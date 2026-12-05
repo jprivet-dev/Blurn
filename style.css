@@ -13,6 +13,32 @@
   filter: none;
 }
 
+@media (max-width: 575.98px) {
+  #controls {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "level-row level peek toggle";
+  }
+
+  #controls.open {
+    grid-template-areas:
+      "order order order order"
+      "presets back back back"
+      "level-row level peek toggle";
+  }
+
+  #controls:not(.open) .more {
+    display: none;
+  }
+
+  #blur-order { grid-area: order; }
+  #level-presets { grid-area: presets; }
+  #back { grid-area: back; justify-self: end; }
+  #controls > label { grid-area: level; }
+  #peek { grid-area: peek; }
+  #level-row { grid-area: level-row; }
+  #more-toggle { grid-area: toggle; }
+}
+
 #peek {
   touch-action: none;
   user-select: none;

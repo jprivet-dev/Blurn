@@ -178,6 +178,13 @@ peek.addEventListener('keyup', (event) => isPeekKey(event) && setPeek(false));
 peek.addEventListener('blur', () => setPeek(false));
 peek.addEventListener('contextmenu', (event) => event.preventDefault());
 
+const moreToggle = document.getElementById('more-toggle');
+moreToggle.addEventListener('click', () => {
+  const open = document.getElementById('controls').classList.toggle('open');
+  moreToggle.classList.toggle('active', open);
+  moreToggle.setAttribute('aria-expanded', open);
+});
+
 document.getElementById('learn').addEventListener('click', () => setMode('study'));
 document.getElementById('back').addEventListener('click', () => setMode('edit'));
 
