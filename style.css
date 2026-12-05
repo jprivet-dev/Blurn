@@ -1,0 +1,81 @@
+#output {
+  padding-bottom: 8rem;
+}
+
+#output .word.blurred {
+  cursor: help;
+  filter: blur(0.3em);
+  transition: filter 0.1s;
+  user-select: none;
+}
+
+#output.peek .word.blurred,
+#output .word.blurred.revealed {
+  filter: none;
+}
+
+#output.reveal-above {
+  padding-top: 33vh;
+  padding-bottom: max(8rem, 67vh);
+}
+
+#output.reveal-above::before {
+  content: "";
+  position: fixed;
+  top: 33%;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed rgba(var(--bs-primary-rgb), 0.3);
+  pointer-events: none;
+}
+
+#level-options {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.theme-toggle .bi {
+  display: none;
+}
+
+[data-theme="auto"] .theme-toggle .bi-display,
+[data-theme="dark"] .theme-toggle .bi-moon-stars,
+[data-theme="light"] .theme-toggle .bi-sun {
+  display: inline;
+}
+
+@media (max-width: 575.98px) {
+  #controls {
+    grid-template-columns: auto auto 1fr auto auto;
+    grid-template-areas:
+      "toggle level . back peek"
+      "level-row level-row level-row level-row level-row";
+  }
+
+  #controls.open {
+    grid-template-areas:
+      "order order order order order"
+      "options options options options options"
+      "toggle level . back peek"
+      "level-row level-row level-row level-row level-row";
+  }
+
+  #controls:not(.open) .more {
+    display: none;
+  }
+
+  #blur-order { grid-area: order; justify-self: start; }
+  #theme-study { grid-area: order; justify-self: end; }
+  #level-options { grid-area: options; justify-self: start; }
+  #back { grid-area: back; }
+  #controls > label { grid-area: level; }
+  #peek { grid-area: peek; }
+  #level-row { grid-area: level-row; }
+  #more-toggle { grid-area: toggle; }
+}
+
+#peek {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

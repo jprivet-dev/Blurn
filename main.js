@@ -1,0 +1,283 @@
+import { marked } from './vendor/marked.esm.js';
+import DOMPurify from './vendor/purify.es.mjs';
+import { blurMask, blurOrders, numberingPrefix, randomSeed } from './blur.js';
+import { examples } from './examples.js';
+
+const STORAGE_KEY = 'blurn';
+
+const source = document.getElementById('source');
+const text = document.getElementById('text');
+const sourceRef = document.getElementById('source-ref');
+const level = document.getElementById('level');
+const levelValue = document.getElementById('level-value');
+const blurOrder = document.getElementById('blur-order');
+const output = document.getElementById('output');
+const editSection = document.getElementById('edit');
+const studySection = document.getElementById('study');
+const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
+const BLOCK_SELECTOR = [
+  'p', 'li', 'tr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+  'dt', 'dd', 'caption', 'figcaption', 'summary', 'legend',
+  'blockquote', 'div', 'section', 'article', 'aside', 'details', 'figure', 'address',
+].join(', ');
+
+const validators = {
+  source: (v) => v === 'custom' || Object.hasOwn(examples, v),
+  text: (v) => typeof v === 'string',
+  level: (v) => Number.isInteger(v) && v >= 0 && v <= 100,
+  order: (v) => blurOrders.includes(v),
+  mode: (v) => v === 'edit' || v === 'study',
+  seed: (v) => Number.isInteger(v),
+  revealAbove: (v) => typeof v === 'boolean',
+  theme: (v) => v === null || v === 'light' || v === 'dark',
+  lines: (v) => typeof v === 'boolean',
+};
+
+function load() {
+  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false };
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return defaults;
+  }
+  return Object.fromEntries(
+    Object.entries(defaults).map(([key, value]) => [key, validators[key](saved?.[key]) ? saved[key] : value]),
+  );
+}
+
+const state = load();
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (error) {
+    console.warn('Blurn: unable to save to localStorage', error);
+  }
+}
+
+function currentText() {
+  return state.source === 'custom' ? state.text : examples[state.source].text;
+}
+
+function showSource() {
+  text.value = currentText();
+  text.readOnly = state.source !== 'custom';
+  sourceRef.replaceChildren();
+  const example = examples[state.source];
+  if (!example) return;
+  const { title, author, work, edition, site, url } = example.source;
+  const cite = Object.assign(document.createElement('i'), { textContent: title });
+  const link = Object.assign(document.createElement('a'), { href: url, textContent: site, target: '_blank', rel: 'noopener' });
+  const details = [work, edition].filter(Boolean).join(', ');
+  sourceRef.append(cite, author ? `, ${author}` : '', details ? ` — ${details}` : '', ' — ', link);
+}
+
+function wrapWords(root, splitLines) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  const nodes = [];
+  const brLines = new Map();
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node.nodeType === Node.TEXT_NODE) {
+      nodes.push({ node, line: brLines.get(node.parentElement.closest(BLOCK_SELECTOR) ?? root) ?? 0 });
+    } else if (splitLines && node.tagName === 'BR') {
+      const block = node.closest(BLOCK_SELECTOR) ?? root;
+      brLines.set(block, (brLines.get(block) ?? 0) + 1);
+    }
+  }
+  const blockIds = new Map();
+  const blockId = (element) => blockIds.get(element) ?? blockIds.set(element, blockIds.size).get(element);
+  const codeLines = new Map();
+  const seenHeadings = new Set();
+  for (const { node, line } of nodes) {
+    const pre = node.parentElement.closest('pre');
+    const block = blockId(pre ?? node.parentElement.closest(BLOCK_SELECTOR) ?? root);
+    const fragment = document.createDocumentFragment();
+    let data = node.data;
+    const heading = node.parentElement.closest('h1, h2, h3, h4, h5, h6');
+    if (heading && !seenHeadings.has(heading)) {
+      seenHeadings.add(heading);
+      const prefix = numberingPrefix(data);
+      fragment.append(data.slice(0, prefix));
+      data = data.slice(prefix);
+    }
+    for (const { segment, isWordLike } of segmenter.segment(data)) {
+      if (!isWordLike) {
+        if (pre) codeLines.set(pre, (codeLines.get(pre) ?? 0) + segment.split('\n').length - 1);
+        fragment.append(segment);
+        continue;
+      }
+      const span = document.createElement('span');
+      span.className = 'word';
+      span.dataset.block = `${block}:${codeLines.get(pre) ?? line}`;
+      span.textContent = segment;
+      fragment.append(span);
+    }
+    node.replaceWith(fragment);
+  }
+}
+
+function applyBlur() {
+  const words = output.querySelectorAll('.word');
+  const items = [...words].map((word) => ({ length: [...word.textContent].length, block: word.dataset.block }));
+  const mask = blurMask(items, state.seed, state.level, state.order, state.lines);
+  words.forEach((word, i) => {
+    word.classList.toggle('blurred', mask[i]);
+    if (mask[i]) word.title = word.textContent;
+    else word.removeAttribute('title');
+  });
+  levelValue.textContent = state.level;
+}
+
+const revealZone = new IntersectionObserver((entries) => {
+  for (const entry of entries) entry.target.classList.toggle('revealed', entry.intersectionRatio >= 0.99);
+}, { rootMargin: '100% 0px -67% 0px', threshold: 0.99 });
+
+function watchRevealZone() {
+  revealZone.disconnect();
+  output.classList.toggle('reveal-above', state.revealAbove);
+  for (const word of output.querySelectorAll('.word')) {
+    word.classList.remove('revealed');
+    if (state.revealAbove) revealZone.observe(word);
+  }
+}
+
+function render() {
+  output.innerHTML = DOMPurify.sanitize(marked.parse(currentText(), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
+  for (const table of output.querySelectorAll('table')) {
+    table.classList.add('table', 'table-striped');
+    table.tBodies[0]?.classList.add('table-group-divider');
+    const wrapper = Object.assign(document.createElement('div'), { className: 'table-responsive' });
+    table.replaceWith(wrapper);
+    wrapper.append(table);
+  }
+  wrapWords(output, state.lines);
+  applyBlur();
+  watchRevealZone();
+}
+
+function showMode() {
+  editSection.hidden = state.mode !== 'edit';
+  studySection.hidden = state.mode !== 'study';
+  if (state.mode === 'study') render();
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  save();
+  showMode();
+}
+
+const lines = document.getElementById('lines');
+
+source.addEventListener('change', () => {
+  state.source = source.value;
+  state.seed = randomSeed();
+  if (examples[state.source]) state.lines = examples[state.source].lines;
+  lines.checked = state.lines;
+  save();
+  showSource();
+});
+
+lines.addEventListener('change', () => {
+  state.lines = lines.checked;
+  save();
+  render();
+});
+
+text.addEventListener('input', () => {
+  state.text = text.value;
+  state.seed = randomSeed();
+  save();
+});
+
+function setLevel(value) {
+  level.value = value;
+  state.level = Number(level.value);
+  save();
+  applyBlur();
+}
+
+level.addEventListener('input', () => setLevel(level.value));
+document.getElementById('level-down').addEventListener('click', () => {
+  level.stepDown();
+  setLevel(level.value);
+});
+document.getElementById('level-up').addEventListener('click', () => {
+  level.stepUp();
+  setLevel(level.value);
+});
+document.getElementById('level-presets').addEventListener('click', (event) => {
+  const preset = event.target.closest('[data-level]');
+  if (preset) setLevel(preset.dataset.level);
+});
+
+blurOrder.addEventListener('change', (event) => {
+  state.order = event.target.value;
+  save();
+  applyBlur();
+});
+
+const revealAbove = document.getElementById('reveal-above');
+revealAbove.addEventListener('change', () => {
+  state.revealAbove = revealAbove.checked;
+  save();
+  watchRevealZone();
+});
+
+const peek = document.getElementById('peek');
+const setPeek = (active) => output.classList.toggle('peek', active);
+const isPeekKey = (event) => event.key === ' ' || event.key === 'Enter';
+
+peek.addEventListener('pointerdown', () => setPeek(true));
+for (const type of ['pointerup', 'pointerleave', 'pointercancel']) peek.addEventListener(type, () => setPeek(false));
+peek.addEventListener('keydown', (event) => isPeekKey(event) && setPeek(true));
+peek.addEventListener('keyup', (event) => isPeekKey(event) && setPeek(false));
+peek.addEventListener('blur', () => setPeek(false));
+peek.addEventListener('contextmenu', (event) => event.preventDefault());
+
+const THEMES = [null, 'dark', 'light'];
+const THEME_LABELS = { auto: 'Thème : automatique', dark: 'Thème : sombre', light: 'Thème : clair' };
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+const themeButtons = document.querySelectorAll('.theme-toggle');
+
+function showTheme() {
+  const mode = state.theme ?? 'auto';
+  document.documentElement.dataset.theme = mode;
+  document.documentElement.dataset.bsTheme = state.theme ?? (systemDark.matches ? 'dark' : 'light');
+  for (const button of themeButtons) {
+    button.title = THEME_LABELS[mode];
+    button.setAttribute('aria-label', THEME_LABELS[mode]);
+  }
+}
+
+for (const button of themeButtons) {
+  button.addEventListener('click', () => {
+    state.theme = THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length];
+    save();
+    showTheme();
+  });
+}
+systemDark.addEventListener('change', showTheme);
+
+const moreToggle = document.getElementById('more-toggle');
+moreToggle.addEventListener('click', () => {
+  const open = document.getElementById('controls').classList.toggle('open');
+  moreToggle.classList.toggle('active', open);
+  moreToggle.setAttribute('aria-expanded', open);
+});
+
+document.getElementById('learn').addEventListener('click', () => setMode('study'));
+document.getElementById('back').addEventListener('click', () => setMode('edit'));
+
+for (const [key, example] of Object.entries(examples)) source.add(new Option(example.label, key));
+source.value = state.source;
+showSource();
+level.value = state.level;
+state.level = Number(level.value);
+blurOrder.querySelector(`input[value="${state.order}"]`).checked = true;
+revealAbove.checked = state.revealAbove;
+lines.checked = state.lines;
+showTheme();
+showMode();
