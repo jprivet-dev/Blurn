@@ -135,6 +135,14 @@ function setLevel(value) {
 }
 
 level.addEventListener('input', () => setLevel(level.value));
+document.getElementById('level-down').addEventListener('click', () => {
+  level.stepDown();
+  setLevel(level.value);
+});
+document.getElementById('level-up').addEventListener('click', () => {
+  level.stepUp();
+  setLevel(level.value);
+});
 document.getElementById('level-presets').addEventListener('click', (event) => {
   const preset = event.target.closest('[data-level]');
   if (preset) setLevel(preset.dataset.level);
