@@ -2,7 +2,7 @@ export const examples = {
   bateauIvre: {
     label: 'Le Bateau ivre — Arthur Rimbaud',
     lines: true,
-    source: { title: 'Le Bateau ivre', author: 'Arthur Rimbaud', work: 'Poésies complètes', edition: 'L. Vanier, 1895', url: 'https://fr.wikisource.org/wiki/Po%C3%A9sies_(Rimbaud)/%C3%A9d._Vanier,_1895/Le_Bateau_ivre' },
+    source: { title: 'Le Bateau ivre', author: 'Arthur Rimbaud', work: 'Poésies complètes', edition: 'L. Vanier, 1895', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Po%C3%A9sies_(Rimbaud)/%C3%A9d._Vanier,_1895/Le_Bateau_ivre' },
     text: `# Le Bateau ivre
 
 Comme je descendais des Fleuves impassibles,
@@ -134,7 +134,7 @@ Ni nager sous les yeux horribles des pontons\u00a0!
   leMot: {
     label: 'Le mot — Victor Hugo',
     lines: true,
-    source: { title: 'Jeunes gens, prenez garde aux choses que vous dites', author: 'Victor Hugo', work: 'Toute la lyre', edition: 'Ollendorf, 1935', url: 'https://fr.wikisource.org/wiki/Toute_la_lyre/III/XXI' },
+    source: { title: 'Jeunes gens, prenez garde aux choses que vous dites', author: 'Victor Hugo', work: 'Toute la lyre', edition: 'Ollendorf, 1935', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Toute_la_lyre/III/XXI' },
     text: `# Le mot
 
 Jeunes gens, prenez garde aux choses que vous dites.
@@ -173,7 +173,7 @@ Et c’est fait. Vous avez un ennemi mortel.
   tiradeDuNez: {
     label: 'La tirade du nez — Edmond Rostand',
     lines: true,
-    source: { title: 'Cyrano de Bergerac', author: 'Edmond Rostand', work: 'acte I, scène IV', edition: 'E. Fasquelle, 1926', url: 'https://fr.wikisource.org/wiki/Cyrano_de_Bergerac_(Rostand)/Acte_I#Sc%C3%A8ne_IV' },
+    source: { title: 'Cyrano de Bergerac', author: 'Edmond Rostand', work: 'acte I, scène IV', edition: 'E. Fasquelle, 1926', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Cyrano_de_Bergerac_(Rostand)/Acte_I#Sc%C3%A8ne_IV' },
     text: `# La tirade du nez
 
 Ah\u00a0! non\u00a0! c’est un peu court, jeune homme\u00a0!
@@ -230,6 +230,143 @@ Que vous n’en eussiez pas articulé le quart
 De la moitié du commencement d’une, car
 Je me les sers moi-même, avec assez de verve,
 Mais je ne permets pas qu’un autre me les serve.
+`,
+  },
+  elements: {
+    label: 'Éléments chimiques',
+    lines: false,
+    source: { title: 'Liste des éléments chimiques', site: 'Wikipédia', url: 'https://fr.wikipedia.org/wiki/Liste_des_%C3%A9l%C3%A9ments_chimiques' },
+    text: `# Éléments chimiques
+
+| Numéro | Nom | Symbole |
+| --- | --- | --- |
+| 1 | Hydrogène | H |
+| 2 | Hélium | He |
+| 3 | Lithium | Li |
+| 4 | Béryllium | Be |
+| 5 | Bore | B |
+| 6 | Carbone | C |
+| 7 | Azote | N |
+| 8 | Oxygène | O |
+| 9 | Fluor | F |
+| 10 | Néon | Ne |
+| 11 | Sodium | Na |
+| 12 | Magnésium | Mg |
+| 13 | Aluminium | Al |
+| 14 | Silicium | Si |
+| 15 | Phosphore | P |
+| 16 | Soufre | S |
+| 17 | Chlore | Cl |
+| 18 | Argon | Ar |
+| 19 | Potassium | K |
+| 20 | Calcium | Ca |
+| 21 | Scandium | Sc |
+| 22 | Titane | Ti |
+| 23 | Vanadium | V |
+| 24 | Chrome | Cr |
+| 25 | Manganèse | Mn |
+| 26 | Fer | Fe |
+| 27 | Cobalt | Co |
+| 28 | Nickel | Ni |
+| 29 | Cuivre | Cu |
+| 30 | Zinc | Zn |
+| 31 | Gallium | Ga |
+| 32 | Germanium | Ge |
+| 33 | Arsenic | As |
+| 34 | Sélénium | Se |
+| 35 | Brome | Br |
+| 36 | Krypton | Kr |
+| 37 | Rubidium | Rb |
+| 38 | Strontium | Sr |
+| 39 | Yttrium | Y |
+| 40 | Zirconium | Zr |
+| 41 | Niobium | Nb |
+| 42 | Molybdène | Mo |
+| 43 | Technétium | Tc |
+| 44 | Ruthénium | Ru |
+| 45 | Rhodium | Rh |
+| 46 | Palladium | Pd |
+| 47 | Argent | Ag |
+| 48 | Cadmium | Cd |
+| 49 | Indium | In |
+| 50 | Étain | Sn |
+| 51 | Antimoine | Sb |
+| 52 | Tellure | Te |
+| 53 | Iode | I |
+| 54 | Xénon | Xe |
+| 55 | Césium | Cs |
+| 56 | Baryum | Ba |
+| 57 | Lanthane | La |
+| 58 | Cérium | Ce |
+| 59 | Praséodyme | Pr |
+| 60 | Néodyme | Nd |
+| 61 | Prométhium | Pm |
+| 62 | Samarium | Sm |
+| 63 | Europium | Eu |
+| 64 | Gadolinium | Gd |
+| 65 | Terbium | Tb |
+| 66 | Dysprosium | Dy |
+| 67 | Holmium | Ho |
+| 68 | Erbium | Er |
+| 69 | Thulium | Tm |
+| 70 | Ytterbium | Yb |
+| 71 | Lutécium | Lu |
+| 72 | Hafnium | Hf |
+| 73 | Tantale | Ta |
+| 74 | Tungstène | W |
+| 75 | Rhénium | Re |
+| 76 | Osmium | Os |
+| 77 | Iridium | Ir |
+| 78 | Platine | Pt |
+| 79 | Or | Au |
+| 80 | Mercure | Hg |
+| 81 | Thallium | Tl |
+| 82 | Plomb | Pb |
+| 83 | Bismuth | Bi |
+| 84 | Polonium | Po |
+| 85 | Astate | At |
+| 86 | Radon | Rn |
+| 87 | Francium | Fr |
+| 88 | Radium | Ra |
+| 89 | Actinium | Ac |
+| 90 | Thorium | Th |
+| 91 | Protactinium | Pa |
+| 92 | Uranium | U |
+| 93 | Neptunium | Np |
+| 94 | Plutonium | Pu |
+| 95 | Américium | Am |
+| 96 | Curium | Cm |
+| 97 | Berkélium | Bk |
+| 98 | Californium | Cf |
+| 99 | Einsteinium | Es |
+| 100 | Fermium | Fm |
+| 101 | Mendélévium | Md |
+| 102 | Nobélium | No |
+| 103 | Lawrencium | Lr |
+| 104 | Rutherfordium | Rf |
+| 105 | Dubnium | Db |
+| 106 | Seaborgium | Sg |
+| 107 | Bohrium | Bh |
+| 108 | Hassium | Hs |
+| 109 | Meitnérium | Mt |
+| 110 | Darmstadtium | Ds |
+| 111 | Roentgenium | Rg |
+| 112 | Copernicium | Cn |
+| 113 | Nihonium | Nh |
+| 114 | Flérovium | Fl |
+| 115 | Moscovium | Mc |
+| 116 | Livermorium | Lv |
+| 117 | Tennesse | Ts |
+| 118 | Oganesson | Og |
+| 119 | Ununennium | Uue |
+| 120 | Unbinilium | Ubn |
+| 121 | Unbiunium | Ubu |
+| 122 | Unbibium | Ubb |
+| 123 | Unbitrium | Ubt |
+| 124 | Unbiquadium | Ubq |
+| 125 | Unbipentium | Ubp |
+| 126 | Unbihexium | Ubh |
+| 127 | Unbiseptium | Ubs |
 `,
   },
 };
