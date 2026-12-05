@@ -49,6 +49,12 @@ function blockMask(words, level, fromEnd) {
   return mask;
 }
 
+const NUMBERING = /^\s*(?:\d+(?:\.\d+)+\.?|\d+[.)]|[IVXLCDM]+[.)]|[A-Za-z][.)])(?=\s)/;
+
+export function numberingPrefix(text) {
+  return text.match(NUMBERING)?.[0].length ?? 0;
+}
+
 export function blurMask(words, seed, level, blurOrder = 'random') {
   return Object.hasOwn(blockDirections, blurOrder)
     ? blockMask(words, level, blockDirections[blurOrder])

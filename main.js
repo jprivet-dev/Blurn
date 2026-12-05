@@ -1,6 +1,6 @@
 import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
-import { blurMask, blurOrders, randomSeed } from './blur.js';
+import { blurMask, blurOrders, numberingPrefix, randomSeed } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -68,11 +68,20 @@ function wrapWords(root) {
   const blockIds = new Map();
   const blockId = (element) => blockIds.get(element) ?? blockIds.set(element, blockIds.size).get(element);
   const codeLines = new Map();
+  const seenHeadings = new Set();
   for (const node of nodes) {
     const pre = node.parentElement.closest('pre');
     const block = blockId(pre ?? node.parentElement.closest(BLOCK_SELECTOR) ?? root);
     const fragment = document.createDocumentFragment();
-    for (const { segment, isWordLike } of segmenter.segment(node.data)) {
+    let data = node.data;
+    const heading = node.parentElement.closest('h1, h2, h3, h4, h5, h6');
+    if (heading && !seenHeadings.has(heading)) {
+      seenHeadings.add(heading);
+      const prefix = numberingPrefix(data);
+      fragment.append(data.slice(0, prefix));
+      data = data.slice(prefix);
+    }
+    for (const { segment, isWordLike } of segmenter.segment(data)) {
       if (!isWordLike) {
         if (pre) codeLines.set(pre, (codeLines.get(pre) ?? 0) + segment.split('\n').length - 1);
         fragment.append(segment);
