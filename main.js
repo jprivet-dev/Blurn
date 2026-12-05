@@ -1,6 +1,6 @@
 import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
-import { blurMask, randomSeed } from './blur.js';
+import { blurMask, blurOrders, randomSeed } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -9,6 +9,7 @@ const source = document.getElementById('source');
 const text = document.getElementById('text');
 const level = document.getElementById('level');
 const levelValue = document.getElementById('level-value');
+const blurOrder = document.getElementById('blur-order');
 const output = document.getElementById('output');
 const editSection = document.getElementById('edit');
 const studySection = document.getElementById('study');
@@ -18,12 +19,13 @@ const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
   text: (v) => typeof v === 'string',
   level: (v) => Number.isInteger(v) && v >= 0 && v <= 100,
+  order: (v) => blurOrders.includes(v),
   mode: (v) => v === 'edit' || v === 'study',
   seed: (v) => Number.isInteger(v),
 };
 
 function load() {
-  const defaults = { source: 'custom', text: '', level: 30, mode: 'edit', seed: randomSeed() };
+  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed() };
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -76,7 +78,8 @@ function wrapWords(root) {
 
 function applyBlur() {
   const words = output.querySelectorAll('.word');
-  const mask = blurMask(words.length, state.seed, state.level);
+  const lengths = [...words].map((word) => [...word.textContent].length);
+  const mask = blurMask(lengths, state.seed, state.level, state.order);
   words.forEach((word, i) => word.classList.toggle('blurred', mask[i]));
   levelValue.textContent = state.level;
 }
@@ -118,6 +121,12 @@ level.addEventListener('input', () => {
   applyBlur();
 });
 
+blurOrder.addEventListener('change', (event) => {
+  state.order = event.target.value;
+  save();
+  applyBlur();
+});
+
 output.addEventListener('click', (event) => {
   event.target.closest('.word.blurred')?.classList.toggle('revealed');
 });
@@ -141,4 +150,5 @@ source.value = state.source;
 showSource();
 level.value = state.level;
 state.level = Number(level.value);
+blurOrder.querySelector(`input[value="${state.order}"]`).checked = true;
 showMode();
