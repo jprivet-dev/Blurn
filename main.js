@@ -1,0 +1,132 @@
+import { marked } from './vendor/marked.esm.js';
+import DOMPurify from './vendor/purify.es.mjs';
+import { blurMask, randomSeed } from './blur.js';
+import { examples } from './examples.js';
+
+const STORAGE_KEY = 'blurn';
+
+const source = document.getElementById('source');
+const text = document.getElementById('text');
+const level = document.getElementById('level');
+const levelValue = document.getElementById('level-value');
+const output = document.getElementById('output');
+const editSection = document.getElementById('edit');
+const studySection = document.getElementById('study');
+const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
+
+const validators = {
+  source: (v) => v === 'custom' || Object.hasOwn(examples, v),
+  text: (v) => typeof v === 'string',
+  level: (v) => Number.isInteger(v) && v >= 0 && v <= 100,
+  mode: (v) => v === 'edit' || v === 'study',
+  seed: (v) => Number.isInteger(v),
+};
+
+function load() {
+  const defaults = { source: 'custom', text: '', level: 30, mode: 'edit', seed: randomSeed() };
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return defaults;
+  }
+  return Object.fromEntries(
+    Object.entries(defaults).map(([key, value]) => [key, validators[key](saved?.[key]) ? saved[key] : value]),
+  );
+}
+
+const state = load();
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (error) {
+    console.warn('Blurn: unable to save to localStorage', error);
+  }
+}
+
+function currentText() {
+  return state.source === 'custom' ? state.text : examples[state.source].text;
+}
+
+function showSource() {
+  text.value = currentText();
+  text.readOnly = state.source !== 'custom';
+}
+
+function wrapWords(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const node of nodes) {
+    const fragment = document.createDocumentFragment();
+    for (const { segment, isWordLike } of segmenter.segment(node.data)) {
+      if (!isWordLike) {
+        fragment.append(segment);
+        continue;
+      }
+      const span = document.createElement('span');
+      span.className = 'word';
+      span.textContent = segment;
+      fragment.append(span);
+    }
+    node.replaceWith(fragment);
+  }
+}
+
+function applyBlur() {
+  const words = output.querySelectorAll('.word');
+  const mask = blurMask(words.length, state.seed, state.level);
+  words.forEach((word, i) => word.classList.toggle('blurred', mask[i]));
+  levelValue.textContent = state.level;
+}
+
+function render() {
+  output.innerHTML = DOMPurify.sanitize(marked.parse(currentText()));
+  wrapWords(output);
+  applyBlur();
+}
+
+function showMode() {
+  editSection.hidden = state.mode !== 'edit';
+  studySection.hidden = state.mode !== 'study';
+  if (state.mode === 'study') render();
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  save();
+  showMode();
+}
+
+source.addEventListener('change', () => {
+  state.source = source.value;
+  state.seed = randomSeed();
+  save();
+  showSource();
+});
+
+text.addEventListener('input', () => {
+  state.text = text.value;
+  state.seed = randomSeed();
+  save();
+});
+
+level.addEventListener('input', () => {
+  state.level = Number(level.value);
+  save();
+  applyBlur();
+});
+
+output.addEventListener('click', (event) => {
+  event.target.closest('.word.blurred')?.classList.toggle('revealed');
+});
+
+document.getElementById('learn').addEventListener('click', () => setMode('study'));
+document.getElementById('back').addEventListener('click', () => setMode('edit'));
+
+for (const [key, example] of Object.entries(examples)) source.add(new Option(example.label, key));
+source.value = state.source;
+showSource();
+level.value = state.level;
+showMode();

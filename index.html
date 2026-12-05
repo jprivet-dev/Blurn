@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blurn</title>
+  <link rel="stylesheet" href="vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main class="container py-4">
+    <h1 class="mb-4">Blurn</h1>
+
+    <section id="edit">
+      <label for="source" class="form-label">Texte</label>
+      <select id="source" class="form-select mb-3">
+        <option value="custom">Mon texte</option>
+      </select>
+      <label for="text" class="form-label">Texte à apprendre (Markdown)</label>
+      <textarea id="text" class="form-control font-monospace mb-3" rows="14"></textarea>
+      <button id="learn" type="button" class="btn btn-primary">Apprendre</button>
+    </section>
+
+    <section id="study" hidden>
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <button id="back" type="button" class="btn btn-outline-secondary">Modifier</button>
+        <label for="level" class="form-label mb-0 text-nowrap">Mots floutés : <span id="level-value"></span>%</label>
+        <input id="level" type="range" class="form-range" min="0" max="100" step="5">
+      </div>
+      <article id="output"></article>
+    </section>
+  </main>
+</body>
+</html>

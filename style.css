@@ -1,0 +1,9 @@
+#output .word.blurred {
+  cursor: pointer;
+  transition: filter 0.2s;
+}
+
+#output .word.blurred:not(.revealed) {
+  filter: blur(0.3em);
+  user-select: none;
+}
