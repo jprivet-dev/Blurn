@@ -1,19 +1,232 @@
 export const examples = {
-  lorem: {
-    label: 'Lorem ipsum',
-    text: `# Lorem ipsum
+  bateauIvre: {
+    label: 'Le Bateau ivre — Arthur Rimbaud',
+    source: { title: 'Le Bateau ivre', author: 'Arthur Rimbaud', work: 'Poésies complètes', edition: 'L. Vanier, 1895', url: 'https://fr.wikisource.org/wiki/Po%C3%A9sies_(Rimbaud)/%C3%A9d._Vanier,_1895/Le_Bateau_ivre' },
+    text: `# Le Bateau ivre
 
-Lorem ipsum dolor sit amet, **consectetur adipiscing elit**. Sed do eiusmod tempor incididunt ut labore et dolore
-magna aliqua.
+Comme je descendais des Fleuves impassibles,
+Je ne me sentis plus guidé par les haleurs\u00a0;
+Des Peaux-Rouges criards les avaient pris pour cibles,
+Les ayant cloués nus aux poteaux de couleurs.
 
-## Ut enim ad minim
+J’étais insoucieux de tous les équipages,
+Porteur de blés flamands ou de cotons anglais.
+Quand avec mes haleurs ont fini ces tapages,
+Les Fleuves m’ont laissé descendre où je voulais.
 
-- Quis nostrud exercitation ullamco laboris.
-- Nisi ut aliquip ex ea commodo consequat.
-- Duis aute irure dolor in *reprehenderit* in voluptate.
+Dans les clapotements furieux des marées,
+Moi, l’autre hiver, plus sourd que les cerveaux d’enfants,
+Je courus\u00a0! Et les Péninsules démarrées,
+N’ont pas subi tohu-bohus plus triomphants.
 
-Velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui
-officia deserunt mollit anim id est laborum.
+La tempête a béni mes éveils maritimes.
+Plus léger qu’un bouchon j’ai dansé sur les flots
+Qu’on appelle rouleurs éternels de victimes,
+Dix nuits, sans regretter l’œil niais des falots.
+
+Plus douce qu’aux enfants la chair des pommes sures,
+L’eau verte pénétra ma coque de sapin
+Et des taches de vins bleus et des vomissures
+Me lava, dispersant gouvernail et grappin.
+
+Et dès lors, je me suis baigné dans le poème
+De la mer, infusé d’astres, et latescent,
+Dévorant les azurs verts où, flottaison blême
+Et ravie, un noyé pensif parfois descend,
+
+Où, teignant tout à coup les bleuités, délires
+Et rythmes lents sous les rutilements du jour,
+Plus fortes que l’alcool, plus vastes que nos lyres,
+Fermentent les rousseurs amères de l’amour.
+
+Je sais les cieux crevant en éclairs, et les trombes,
+Et les ressacs, et les courants, je sais le soir,
+L’aube exaltée ainsi qu’un peuple de colombes,
+Et j’ai vu quelquefois ce que l’homme a cru voir.
+
+J’ai vu le soleil bas taché d’horreurs mystiques
+Illuminant de longs figements violets,
+Pareils à des acteurs de drames très antiques,
+Les flots roulant au loin leurs frissons de volets\u00a0;
+
+J’ai rêvé la nuit verte aux neiges éblouies,
+Baisers montant aux yeux des mers avec lenteur,
+La circulation des sèves inouïes
+Et l’éveil jaune et bleu des phosphores chanteurs.
+
+J’ai suivi des mois pleins, pareille aux vacheries
+Hystériques, la houle à l’assaut des récifs,
+Sans songer que les pieds lumineux des Maries
+Pussent forcer le muffle aux Océans poussifs\u00a0;
+
+J’ai heurté, savez-vous\u00a0? d’incroyables Florides,
+Mêlant aux fleurs des yeux de panthères, aux peaux
+D’hommes, des arcs-en-ciel tendus comme des brides,
+Sous l’horizon des mers, à de glauques troupeaux\u00a0;
+
+J’ai vu fermenter les marais énormes, nasses
+Où pourrit dans les joncs tout un Léviathan,
+Des écroulements d’eaux au milieu des bonaces,
+Et les lointains vers les gouffres cataractant\u00a0!
+
+Glaciers, soleils d’argent, flots nacreux, cieux de braises.
+Échouages hideux au fond des golfes bruns
+Où les serpents géants dévorés des punaises
+Choient des arbres tordus, avec de noirs parfums.
+
+J’aurais voulu montrer aux enfants ces dorades
+Du flot bleu, ces poissons d’or, ces poissons chantants.
+Des écumes de fleurs ont béni mes dérades
+Et d’ineffables vents m’ont ailé par instants.
+
+Parfois, martyr lassé des pôles et des zones,
+La mer dont le sanglot faisait mon roulis doux
+Montait vers moi ses fleurs d’ombre aux ventouses jaunes
+Et je restais, ainsi qu’une femme à genoux,
+
+Presqu’île, ballottant sur mes bords les querelles
+Et les fientes d’oiseaux clabaudeurs aux yeux blonds,
+Et je voguais, lorsqu’à travers mes liens frêles
+Des noyés descendaient dormir, à reculons.
+
+Or moi, bateau perdu sous les cheveux des anses,
+Jeté par l’ouragan dans l’éther sans oiseau,
+Moi dont les Monitors et les voiliers des Hanses
+N’auraient pas repêché la carcasse ivre d’eau,
+
+Libre, fumant, monté de brumes violettes,
+Moi qui trouais le ciel rougeoyant comme un mur
+Qui porte, confiture exquise aux bons poètes,
+Des lichens de soleil et des morves d’azur,
+
+Qui courais taché de lunules électriques,
+Plante folle, escorté des hippocampes noirs,
+Quand les Juillets faisaient crouler à coups de triques
+Les cieux ultramarins aux ardents entonnoirs,
+
+Moi qui tremblais, sentant geindre à cinquante lieues
+Le rut des Béhémots et les Maelstroms épais,
+Fileur éternel des immobilités bleues,
+Je regrette l’Europe aux anciens parapets.
+
+J’ai vu des archipels sidéraux\u00a0! Et des îles
+Dont les cieux délirants sont ouverts au vogueur\u00a0:
+— Est-ce en ces nuits sans fonds que tu dors et t’exiles,
+Million d’oiseaux d’or, ô future Vigueur\u00a0?
+
+Mais, vrai, j’ai trop pleuré\u00a0! Les aubes sont navrantes,
+Toute lune est atroce et tout soleil amer.
+L’âcre amour m’a gonflé de torpeurs enivrantes.
+Oh\u00a0! que ma quille éclate\u00a0! Oh\u00a0! que j’aille à la mer\u00a0!
+
+Si je désire une eau d’Europe, c’est la flache
+Noire et froide où, vers le crépuscule embaumé,
+Un enfant accroupi, plein de tristesse, lâche
+Un bateau frêle comme un papillon de mai.
+
+Je ne puis plus, baigné de vos langueurs, ô lames,
+Enlever leur sillage aux porteurs de cotons,
+Ni traverser l’orgueil des drapeaux et des flammes,
+Ni nager sous les yeux horribles des pontons\u00a0!
+`,
+  },
+  leMot: {
+    label: 'Le mot — Victor Hugo',
+    source: { title: 'Jeunes gens, prenez garde aux choses que vous dites', author: 'Victor Hugo', work: 'Toute la lyre', edition: 'Ollendorf, 1935', url: 'https://fr.wikisource.org/wiki/Toute_la_lyre/III/XXI' },
+    text: `# Le mot
+
+Jeunes gens, prenez garde aux choses que vous dites.
+Tout peut sortir d’un mot qu’en passant vous perdîtes.
+Tout, la haine et le deuil\u00a0! — Et ne m’objectez pas
+Que vos amis sont sûrs et que vous parlez bas… —
+Écoutez bien ceci\u00a0:
+
+Tête-à-tête, en pantoufle,
+Portes closes, chez vous, sans un témoin qui souffle,
+Vous dites à l’oreille au plus mystérieux
+De vos amis de cœur, ou, si vous l’aimez mieux,
+Vous murmurez tout seul, croyant presque vous taire,
+Dans le fond d’une cave à trente pieds sous terre,
+Un mot désagréable à quelque individu\u00a0;
+Ce mot que vous croyez qu’on n’a pas entendu,
+Que vous disiez si bas dans un lieu sourd et sombre,
+Court à peine lâché, part, bondit, sort de l’ombre\u00a0!
+Tenez, il est dehors\u00a0! Il connaît son chemin.
+Il marche, il a deux pieds, un bâton à la main,
+De bons souliers ferrés, un passeport en règle\u00a0;
+— Au besoin, il prendrait des ailes comme l’aigle\u00a0! —
+Il vous échappe, il fuit, rien ne l’arrêtera.
+Il suit le quai, franchit la place, et cætera,
+Passe l’eau sans bateau dans la saison des crues,
+Et va, tout à travers un dédale de rues,
+Droit chez l’individu dont vous avez parlé.
+Il sait le numéro, l’étage\u00a0; il a la clé,
+Il monte l’escalier, ouvre la porte, passe,
+Entre, arrive, et, railleur, regardant l’homme en face,
+Dit\u00a0: — Me voilà\u00a0! je sors de la bouche d’un tel. —
+
+Et c’est fait. Vous avez un ennemi mortel.
+`,
+  },
+  tiradeDuNez: {
+    label: 'La tirade du nez — Edmond Rostand',
+    source: { title: 'Cyrano de Bergerac', author: 'Edmond Rostand', work: 'acte I, scène IV', edition: 'E. Fasquelle, 1926', url: 'https://fr.wikisource.org/wiki/Cyrano_de_Bergerac_(Rostand)/Acte_I#Sc%C3%A8ne_IV' },
+    text: `# La tirade du nez
+
+Ah\u00a0! non\u00a0! c’est un peu court, jeune homme\u00a0!
+On pouvait dire… Oh\u00a0! Dieu\u00a0!… bien des choses en somme…
+En variant le ton, — par exemple, tenez\u00a0:
+Agressif\u00a0: «\u00a0Moi, monsieur, si j’avais un tel nez,
+Il faudrait sur-le-champ que je me l’amputasse\u00a0!\u00a0»
+Amical\u00a0: «\u00a0Mais il doit tremper dans votre tasse\u00a0!
+Pour boire, faites-vous fabriquer un hanap\u00a0!\u00a0»
+Descriptif\u00a0: «\u00a0C’est un roc\u00a0!… c’est un pic\u00a0!… c’est un cap\u00a0!
+Que dis-je, c’est un cap\u00a0?… C’est une péninsule\u00a0!\u00a0»
+Curieux\u00a0: «\u00a0De quoi sert cette oblongue capsule\u00a0?
+D’écritoire, monsieur, ou de boîte à ciseaux\u00a0?\u00a0»
+Gracieux\u00a0: «\u00a0Aimez-vous à ce point les oiseaux
+Que paternellement vous vous préoccupâtes
+De tendre ce perchoir à leurs petites pattes\u00a0?\u00a0»
+Truculent\u00a0: «\u00a0Çà, monsieur, lorsque vous pétunez,
+La vapeur du tabac vous sort-elle du nez
+Sans qu’un voisin ne crie au feu de cheminée\u00a0?\u00a0»
+Prévenant\u00a0: «\u00a0Gardez-vous, votre tête entraînée
+Par ce poids, de tomber en avant sur le sol\u00a0!\u00a0»
+Tendre\u00a0: «\u00a0Faites-lui faire un petit parasol
+De peur que sa couleur au soleil ne se fane\u00a0!\u00a0»
+Pédant\u00a0: «\u00a0L’animal seul, monsieur, qu’Aristophane
+Appelle Hippocampelephantocamélos
+Dut avoir sous le front tant de chair sur tant d’os\u00a0!\u00a0»
+Cavalier\u00a0: «\u00a0Quoi, l’ami, ce croc est à la mode\u00a0?
+Pour pendre son chapeau, c’est vraiment très commode\u00a0!\u00a0»
+Emphatique\u00a0: «\u00a0Aucun vent ne peut, nez magistral,
+T’enrhumer tout entier, excepté le mistral\u00a0!\u00a0»
+Dramatique\u00a0: «\u00a0C’est la Mer Rouge quand il saigne\u00a0!\u00a0»
+Admiratif\u00a0: «\u00a0Pour un parfumeur, quelle enseigne\u00a0!\u00a0»
+Lyrique\u00a0: «\u00a0Est-ce une conque, êtes-vous un triton\u00a0?\u00a0»
+Naïf\u00a0: «\u00a0Ce monument, quand le visite-t-on\u00a0?\u00a0»
+Respectueux\u00a0: «\u00a0Souffrez, monsieur, qu’on vous salue,
+C’est là ce qui s’appelle avoir pignon sur rue\u00a0!\u00a0»
+Campagnard\u00a0: «\u00a0Hé, ardé\u00a0! C’est-y un nez\u00a0? Nanain\u00a0!
+C’est queuqu’navet géant ou ben queuqu’melon nain\u00a0!\u00a0»
+Militaire\u00a0: «\u00a0Pointez contre cavalerie\u00a0!\u00a0»
+Pratique\u00a0: «\u00a0Voulez-vous le mettre en loterie\u00a0?
+Assurément, monsieur, ce sera le gros lot\u00a0!\u00a0»
+Enfin parodiant Pyrame en un sanglot\u00a0:
+«\u00a0Le voilà donc ce nez qui des traits de son maître
+A détruit l’harmonie\u00a0! Il en rougit, le traître\u00a0!\u00a0»
+— Voilà ce qu’à peu près, mon cher, vous m’auriez dit
+Si vous aviez un peu de lettres et d’esprit\u00a0:
+Mais d’esprit, ô le plus lamentable des êtres,
+Vous n’en eûtes jamais un atome, et de lettres
+Vous n’avez que les trois qui forment le mot\u00a0: sot\u00a0!
+Eussiez-vous eu, d’ailleurs, l’invention qu’il faut
+Pour pouvoir là, devant ces nobles galeries,
+Me servir toutes ces folles plaisanteries,
+Que vous n’en eussiez pas articulé le quart
+De la moitié du commencement d’une, car
+Je me les sers moi-même, avec assez de verve,
+Mais je ne permets pas qu’un autre me les serve.
 `,
   },
 };

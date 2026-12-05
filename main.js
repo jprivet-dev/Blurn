@@ -7,6 +7,7 @@ const STORAGE_KEY = 'blurn';
 
 const source = document.getElementById('source');
 const text = document.getElementById('text');
+const sourceRef = document.getElementById('source-ref');
 const level = document.getElementById('level');
 const levelValue = document.getElementById('level-value');
 const blurOrder = document.getElementById('blur-order');
@@ -61,6 +62,13 @@ function currentText() {
 function showSource() {
   text.value = currentText();
   text.readOnly = state.source !== 'custom';
+  sourceRef.replaceChildren();
+  const example = examples[state.source];
+  if (!example) return;
+  const { title, author, work, edition, url } = example.source;
+  const cite = Object.assign(document.createElement('i'), { textContent: title });
+  const link = Object.assign(document.createElement('a'), { href: url, textContent: 'Wikisource', target: '_blank', rel: 'noopener' });
+  sourceRef.append(cite, `, ${author} — ${work}, ${edition} — `, link);
 }
 
 function wrapWords(root) {
