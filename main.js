@@ -14,7 +14,11 @@ const output = document.getElementById('output');
 const editSection = document.getElementById('edit');
 const studySection = document.getElementById('study');
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
-const BLOCK_SELECTOR = 'p, li, tr, h1, h2, h3, h4, h5, h6';
+const BLOCK_SELECTOR = [
+  'p', 'li', 'tr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+  'dt', 'dd', 'caption', 'figcaption', 'summary', 'legend',
+  'blockquote', 'div', 'section', 'article', 'aside', 'details', 'figure', 'address',
+].join(', ');
 
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
