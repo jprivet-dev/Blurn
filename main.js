@@ -122,6 +122,17 @@ output.addEventListener('click', (event) => {
   event.target.closest('.word.blurred')?.classList.toggle('revealed');
 });
 
+const peek = document.getElementById('peek');
+const setPeek = (active) => output.classList.toggle('peek', active);
+const isPeekKey = (event) => event.key === ' ' || event.key === 'Enter';
+
+peek.addEventListener('pointerdown', () => setPeek(true));
+for (const type of ['pointerup', 'pointerleave', 'pointercancel']) peek.addEventListener(type, () => setPeek(false));
+peek.addEventListener('keydown', (event) => isPeekKey(event) && setPeek(true));
+peek.addEventListener('keyup', (event) => isPeekKey(event) && setPeek(false));
+peek.addEventListener('blur', () => setPeek(false));
+peek.addEventListener('contextmenu', (event) => event.preventDefault());
+
 document.getElementById('learn').addEventListener('click', () => setMode('study'));
 document.getElementById('back').addEventListener('click', () => setMode('edit'));
 
