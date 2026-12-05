@@ -88,7 +88,11 @@ function applyBlur() {
   const words = output.querySelectorAll('.word');
   const items = [...words].map((word) => ({ length: [...word.textContent].length, block: word.dataset.block }));
   const mask = blurMask(items, state.seed, state.level, state.order);
-  words.forEach((word, i) => word.classList.toggle('blurred', mask[i]));
+  words.forEach((word, i) => {
+    word.classList.toggle('blurred', mask[i]);
+    if (mask[i]) word.title = word.textContent;
+    else word.removeAttribute('title');
+  });
   levelValue.textContent = state.level;
 }
 
@@ -140,10 +144,6 @@ blurOrder.addEventListener('change', (event) => {
   state.order = event.target.value;
   save();
   applyBlur();
-});
-
-output.addEventListener('click', (event) => {
-  event.target.closest('.word.blurred')?.classList.toggle('revealed');
 });
 
 const peek = document.getElementById('peek');

@@ -3,16 +3,13 @@
 }
 
 #output .word.blurred {
-  cursor: pointer;
-  transition: filter 0.1s;
-}
-
-#output .word.blurred:not(.revealed) {
+  cursor: help;
   filter: blur(0.3em);
+  transition: filter 0.1s;
   user-select: none;
 }
 
-#output.peek .word.blurred:not(.revealed) {
+#output.peek .word.blurred {
   filter: none;
 }
 
