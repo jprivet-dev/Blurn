@@ -15,6 +15,7 @@
 }
 
 #output.reveal-above {
+  padding-top: 50vh;
   padding-bottom: max(8rem, 50vh);
 }
 
