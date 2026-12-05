@@ -27,7 +27,6 @@
         <div class="container">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <div class="d-flex flex-wrap align-items-center gap-2">
-              <label for="level" class="btn btn-sm btn-secondary pe-none">Mots floutés : <span id="level-value"></span>%</label>
               <div id="blur-order" class="btn-group btn-group-sm" role="group" aria-label="Ordre de floutage">
                 <input type="radio" class="btn-check" name="blur-order" id="order-random" value="random" autocomplete="off">
                 <label class="btn btn-outline-secondary" for="order-random" title="Aléatoire">
@@ -66,6 +65,24 @@
                   <span class="visually-hidden">Du début à la fin de chaque bloc</span>
                 </label>
               </div>
+              <div id="level-presets" class="btn-group btn-group-sm" role="group" aria-label="Niveau de floutage prédéfini">
+                <button type="button" class="btn btn-outline-secondary" data-level="0" aria-label="Aucun mot flouté (0 %)" title="Aucun mot flouté (0 %)">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-circle" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
+                  </svg>
+                </button>
+                <button type="button" class="btn btn-outline-secondary" data-level="50" aria-label="La moitié des mots floutés (50 %)" title="La moitié des mots floutés (50 %)">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-circle-half" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M8 15A7 7 0 1 0 8 1zm0 1A8 8 0 1 1 8 0a8 8 0 0 1 0 16"/>
+                  </svg>
+                </button>
+                <button type="button" class="btn btn-outline-secondary" data-level="100" aria-label="Tous les mots floutés (100 %)" title="Tous les mots floutés (100 %)">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-circle-fill" viewBox="0 0 16 16" aria-hidden="true">
+                    <circle cx="8" cy="8" r="8"/>
+                  </svg>
+                </button>
+              </div>
+              <label for="level" class="btn btn-sm btn-secondary pe-none">Mots floutés : <span id="level-value"></span>%</label>
             </div>
             <div class="d-flex gap-2">
               <button id="back" type="button" class="btn btn-sm btn-outline-secondary">

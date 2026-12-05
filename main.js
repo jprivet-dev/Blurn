@@ -123,10 +123,17 @@ text.addEventListener('input', () => {
   save();
 });
 
-level.addEventListener('input', () => {
+function setLevel(value) {
+  level.value = value;
   state.level = Number(level.value);
   save();
   applyBlur();
+}
+
+level.addEventListener('input', () => setLevel(level.value));
+document.getElementById('level-presets').addEventListener('click', (event) => {
+  const preset = event.target.closest('[data-level]');
+  if (preset) setLevel(preset.dataset.level);
 });
 
 blurOrder.addEventListener('change', (event) => {
