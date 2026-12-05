@@ -130,16 +130,16 @@ function applyBlur() {
   levelValue.textContent = state.level;
 }
 
-const upperHalf = new IntersectionObserver((entries) => {
+const revealZone = new IntersectionObserver((entries) => {
   for (const entry of entries) entry.target.classList.toggle('revealed', entry.intersectionRatio >= 0.99);
-}, { rootMargin: '100% 0px -50% 0px', threshold: 0.99 });
+}, { rootMargin: '100% 0px -67% 0px', threshold: 0.99 });
 
-function watchUpperHalf() {
-  upperHalf.disconnect();
+function watchRevealZone() {
+  revealZone.disconnect();
   output.classList.toggle('reveal-above', state.revealAbove);
   for (const word of output.querySelectorAll('.word')) {
     word.classList.remove('revealed');
-    if (state.revealAbove) upperHalf.observe(word);
+    if (state.revealAbove) revealZone.observe(word);
   }
 }
 
@@ -153,7 +153,7 @@ function render() {
   }
   wrapWords(output, state.lines);
   applyBlur();
-  watchUpperHalf();
+  watchRevealZone();
 }
 
 function showMode() {
@@ -222,7 +222,7 @@ const revealAbove = document.getElementById('reveal-above');
 revealAbove.addEventListener('change', () => {
   state.revealAbove = revealAbove.checked;
   save();
-  watchUpperHalf();
+  watchRevealZone();
 });
 
 const peek = document.getElementById('peek');

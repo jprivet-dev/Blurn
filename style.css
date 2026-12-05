@@ -15,14 +15,14 @@
 }
 
 #output.reveal-above {
-  padding-top: 50vh;
-  padding-bottom: max(8rem, 50vh);
+  padding-top: 33vh;
+  padding-bottom: max(8rem, 67vh);
 }
 
 #output.reveal-above::before {
   content: "";
   position: fixed;
-  top: 50%;
+  top: 33%;
   left: 0;
   right: 0;
   border-top: 1px dashed rgba(var(--bs-primary-rgb), 0.3);
