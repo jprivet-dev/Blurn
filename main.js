@@ -146,7 +146,8 @@ function watchRevealZone() {
 function render() {
   output.innerHTML = DOMPurify.sanitize(marked.parse(currentText(), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
   for (const table of output.querySelectorAll('table')) {
-    table.classList.add('table');
+    table.classList.add('table', 'table-striped');
+    table.tBodies[0]?.classList.add('table-group-divider');
     const wrapper = Object.assign(document.createElement('div'), { className: 'table-responsive' });
     table.replaceWith(wrapper);
     wrapper.append(table);
