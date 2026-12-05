@@ -27,10 +27,11 @@ const validators = {
   order: (v) => blurOrders.includes(v),
   mode: (v) => v === 'edit' || v === 'study',
   seed: (v) => Number.isInteger(v),
+  revealAbove: (v) => typeof v === 'boolean',
 };
 
 function load() {
-  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed() };
+  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false };
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -109,10 +110,24 @@ function applyBlur() {
   levelValue.textContent = state.level;
 }
 
+const upperHalf = new IntersectionObserver((entries) => {
+  for (const entry of entries) entry.target.classList.toggle('revealed', entry.isIntersecting);
+}, { rootMargin: '0px 0px -50% 0px' });
+
+function watchUpperHalf() {
+  upperHalf.disconnect();
+  output.classList.toggle('reveal-above', state.revealAbove);
+  for (const word of output.querySelectorAll('.word')) {
+    word.classList.remove('revealed');
+    if (state.revealAbove) upperHalf.observe(word);
+  }
+}
+
 function render() {
   output.innerHTML = DOMPurify.sanitize(marked.parse(currentText()));
   wrapWords(output);
   applyBlur();
+  watchUpperHalf();
 }
 
 function showMode() {
@@ -167,6 +182,13 @@ blurOrder.addEventListener('change', (event) => {
   applyBlur();
 });
 
+const revealAbove = document.getElementById('reveal-above');
+revealAbove.addEventListener('change', () => {
+  state.revealAbove = revealAbove.checked;
+  save();
+  watchUpperHalf();
+});
+
 const peek = document.getElementById('peek');
 const setPeek = (active) => output.classList.toggle('peek', active);
 const isPeekKey = (event) => event.key === ' ' || event.key === 'Enter';
@@ -194,4 +216,5 @@ showSource();
 level.value = state.level;
 state.level = Number(level.value);
 blurOrder.querySelector(`input[value="${state.order}"]`).checked = true;
+revealAbove.checked = state.revealAbove;
 showMode();

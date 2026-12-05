@@ -9,8 +9,28 @@
   user-select: none;
 }
 
-#output.peek .word.blurred {
+#output.peek .word.blurred,
+#output .word.blurred.revealed {
   filter: none;
+}
+
+#output.reveal-above {
+  padding-bottom: max(8rem, 50vh);
+}
+
+#output.reveal-above::before {
+  content: "";
+  position: fixed;
+  top: 50%;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed rgba(var(--bs-primary-rgb), 0.3);
+  pointer-events: none;
+}
+
+#level-options {
+  display: flex;
+  gap: 0.5rem;
 }
 
 @media (max-width: 575.98px) {
@@ -33,7 +53,7 @@
   }
 
   #blur-order { grid-area: more; justify-self: start; }
-  #level-presets { grid-area: more; justify-self: end; }
+  #level-options { grid-area: more; justify-self: end; }
   #back { grid-area: back; }
   #controls > label { grid-area: level; }
   #peek { grid-area: peek; }
