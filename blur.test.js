@@ -67,6 +67,43 @@ for (const [order, expected] of [
   });
 }
 
+for (const order of blurOrders) {
+  test(`${order} per block: each block gets its own share`, () => {
+    for (let level = 0; level <= 100; level += 2) {
+      for (const block of blockMasks(blurMask(words, seed, level, order, true))) {
+        assert.equal(block.filter(Boolean).length, Math.round((level / 100) * block.length), `at ${level}%`);
+      }
+    }
+  });
+
+  test(`${order} per block: raising the level only adds blurred words`, () => {
+    let previous = blurMask(words, seed, 0, order, true);
+    for (let level = 1; level <= 100; level++) {
+      const current = blurMask(words, seed, level, order, true);
+      previous.forEach((wasBlurred, i) => assert.ok(!wasBlurred || current[i], `word ${i} unblurred at ${level}%`));
+      previous = current;
+    }
+  });
+}
+
+test('long per block: blurred words are the longest ones of each block', () => {
+  for (let level = 2; level < 100; level += 2) {
+    const mask = blurMask(words, seed, level, 'long', true);
+    for (const indices of Map.groupBy(words.keys(), (i) => words[i].block).values()) {
+      const blurredIn = indices.filter((i) => mask[i]).map((i) => words[i].length);
+      const clearIn = indices.filter((i) => !mask[i]).map((i) => words[i].length);
+      if (blurredIn.length && clearIn.length) assert.ok(Math.min(...blurredIn) >= Math.max(...clearIn), `at ${level}%`);
+    }
+  }
+});
+
+test('random per block: blocks of the same size are not blurred alike', () => {
+  const patterns = blockMasks(blurMask(words, seed, 40, 'random', true))
+    .filter((block) => block.length === 7)
+    .map((block) => block.join());
+  assert.ok(new Set(patterns).size > 1);
+});
+
 test('numbering prefixes are detected', () => {
   for (const [text, prefix] of [
     ['1. Introduction', '1.'],

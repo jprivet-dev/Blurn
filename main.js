@@ -30,10 +30,11 @@ const validators = {
   seed: (v) => Number.isInteger(v),
   revealAbove: (v) => typeof v === 'boolean',
   theme: (v) => v === null || v === 'light' || v === 'dark',
+  lines: (v) => typeof v === 'boolean',
 };
 
 function load() {
-  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null };
+  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false };
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -71,15 +72,24 @@ function showSource() {
   sourceRef.append(cite, `, ${author} — ${work}, ${edition} — `, link);
 }
 
-function wrapWords(root) {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+function wrapWords(root, splitLines) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   const nodes = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode);
+  const brLines = new Map();
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node.nodeType === Node.TEXT_NODE) {
+      nodes.push({ node, line: brLines.get(node.parentElement.closest(BLOCK_SELECTOR) ?? root) ?? 0 });
+    } else if (splitLines && node.tagName === 'BR') {
+      const block = node.closest(BLOCK_SELECTOR) ?? root;
+      brLines.set(block, (brLines.get(block) ?? 0) + 1);
+    }
+  }
   const blockIds = new Map();
   const blockId = (element) => blockIds.get(element) ?? blockIds.set(element, blockIds.size).get(element);
   const codeLines = new Map();
   const seenHeadings = new Set();
-  for (const node of nodes) {
+  for (const { node, line } of nodes) {
     const pre = node.parentElement.closest('pre');
     const block = blockId(pre ?? node.parentElement.closest(BLOCK_SELECTOR) ?? root);
     const fragment = document.createDocumentFragment();
@@ -99,7 +109,7 @@ function wrapWords(root) {
       }
       const span = document.createElement('span');
       span.className = 'word';
-      span.dataset.block = `${block}:${codeLines.get(pre) ?? 0}`;
+      span.dataset.block = `${block}:${codeLines.get(pre) ?? line}`;
       span.textContent = segment;
       fragment.append(span);
     }
@@ -110,7 +120,7 @@ function wrapWords(root) {
 function applyBlur() {
   const words = output.querySelectorAll('.word');
   const items = [...words].map((word) => ({ length: [...word.textContent].length, block: word.dataset.block }));
-  const mask = blurMask(items, state.seed, state.level, state.order);
+  const mask = blurMask(items, state.seed, state.level, state.order, state.lines);
   words.forEach((word, i) => {
     word.classList.toggle('blurred', mask[i]);
     if (mask[i]) word.title = word.textContent;
@@ -133,8 +143,8 @@ function watchUpperHalf() {
 }
 
 function render() {
-  output.innerHTML = DOMPurify.sanitize(marked.parse(currentText()));
-  wrapWords(output);
+  output.innerHTML = DOMPurify.sanitize(marked.parse(currentText(), { breaks: state.lines }));
+  wrapWords(output, state.lines);
   applyBlur();
   watchUpperHalf();
 }
@@ -151,11 +161,21 @@ function setMode(mode) {
   showMode();
 }
 
+const lines = document.getElementById('lines');
+
 source.addEventListener('change', () => {
   state.source = source.value;
   state.seed = randomSeed();
+  if (examples[state.source]) state.lines = examples[state.source].lines;
+  lines.checked = state.lines;
   save();
   showSource();
+});
+
+lines.addEventListener('change', () => {
+  state.lines = lines.checked;
+  save();
+  render();
 });
 
 text.addEventListener('input', () => {
@@ -250,5 +270,6 @@ level.value = state.level;
 state.level = Number(level.value);
 blurOrder.querySelector(`input[value="${state.order}"]`).checked = true;
 revealAbove.checked = state.revealAbove;
+lines.checked = state.lines;
 showTheme();
 showMode();

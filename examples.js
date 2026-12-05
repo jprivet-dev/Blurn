@@ -1,6 +1,7 @@
 export const examples = {
   bateauIvre: {
     label: 'Le Bateau ivre — Arthur Rimbaud',
+    lines: true,
     source: { title: 'Le Bateau ivre', author: 'Arthur Rimbaud', work: 'Poésies complètes', edition: 'L. Vanier, 1895', url: 'https://fr.wikisource.org/wiki/Po%C3%A9sies_(Rimbaud)/%C3%A9d._Vanier,_1895/Le_Bateau_ivre' },
     text: `# Le Bateau ivre
 
@@ -132,6 +133,7 @@ Ni nager sous les yeux horribles des pontons\u00a0!
   },
   leMot: {
     label: 'Le mot — Victor Hugo',
+    lines: true,
     source: { title: 'Jeunes gens, prenez garde aux choses que vous dites', author: 'Victor Hugo', work: 'Toute la lyre', edition: 'Ollendorf, 1935', url: 'https://fr.wikisource.org/wiki/Toute_la_lyre/III/XXI' },
     text: `# Le mot
 
@@ -170,6 +172,7 @@ Et c’est fait. Vous avez un ennemi mortel.
   },
   tiradeDuNez: {
     label: 'La tirade du nez — Edmond Rostand',
+    lines: true,
     source: { title: 'Cyrano de Bergerac', author: 'Edmond Rostand', work: 'acte I, scène IV', edition: 'E. Fasquelle, 1926', url: 'https://fr.wikisource.org/wiki/Cyrano_de_Bergerac_(Rostand)/Acte_I#Sc%C3%A8ne_IV' },
     text: `# La tirade du nez
 

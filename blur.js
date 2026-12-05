@@ -55,8 +55,20 @@ export function numberingPrefix(text) {
   return text.match(NUMBERING)?.[0].length ?? 0;
 }
 
-export function blurMask(words, seed, level, blurOrder = 'random') {
-  return Object.hasOwn(blockDirections, blurOrder)
-    ? blockMask(words, level, blockDirections[blurOrder])
-    : globalMask(words, seed, level, blurOrder);
+function perBlockMask(words, seed, level, blurOrder) {
+  const mask = new Array(words.length).fill(false);
+  let blockIndex = 0;
+  for (const indices of Map.groupBy(words.keys(), (i) => words[i].block).values()) {
+    const blockSeed = (seed + blockIndex++ * 0x9e3779b9) | 0;
+    const blockMaskValues = globalMask(indices.map((i) => words[i]), blockSeed, level, blurOrder);
+    indices.forEach((i, k) => {
+      mask[i] = blockMaskValues[k];
+    });
+  }
+  return mask;
+}
+
+export function blurMask(words, seed, level, blurOrder = 'random', perBlock = false) {
+  if (Object.hasOwn(blockDirections, blurOrder)) return blockMask(words, level, blockDirections[blurOrder]);
+  return perBlock ? perBlockMask(words, seed, level, blurOrder) : globalMask(words, seed, level, blurOrder);
 }
