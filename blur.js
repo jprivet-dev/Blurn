@@ -13,14 +13,18 @@ export function randomSeed() {
 }
 
 const comparators = {
-  long: (lengths) => (a, b) => lengths[b] - lengths[a],
-  short: (lengths) => (a, b) => lengths[a] - lengths[b],
+  long: (words) => (a, b) => words[b].length - words[a].length,
+  short: (words) => (a, b) => words[a].length - words[b].length,
 };
 
-export const blurOrders = ['random', ...Object.keys(comparators)];
+const blockDirections = { end: true, start: false };
 
-export function blurMask(lengths, seed, level, blurOrder = 'random') {
-  const count = lengths.length;
+export const blurOrders = ['random', ...Object.keys(comparators), ...Object.keys(blockDirections)];
+
+const blurredCount = (count, level) => Math.round((level / 100) * count);
+
+function globalMask(words, seed, level, blurOrder) {
+  const count = words.length;
   const order = [...Array(count).keys()];
   const random = mulberry32(seed);
   for (let i = count - 1; i > 0; i--) {
@@ -28,9 +32,25 @@ export function blurMask(lengths, seed, level, blurOrder = 'random') {
     [order[i], order[j]] = [order[j], order[i]];
   }
   const comparator = comparators[blurOrder];
-  if (comparator) order.sort(comparator(lengths));
-  const blurredCount = Math.round((level / 100) * count);
+  if (comparator) order.sort(comparator(words));
   const mask = new Array(count).fill(false);
-  for (let rank = 0; rank < blurredCount; rank++) mask[order[rank]] = true;
+  for (const i of order.slice(0, blurredCount(count, level))) mask[i] = true;
   return mask;
+}
+
+function blockMask(words, level, fromEnd) {
+  const blocks = Map.groupBy(words.keys(), (i) => words[i].block);
+  const mask = new Array(words.length).fill(false);
+  for (const indices of blocks.values()) {
+    const count = blurredCount(indices.length, level);
+    const chosen = fromEnd ? indices.slice(indices.length - count) : indices.slice(0, count);
+    for (const i of chosen) mask[i] = true;
+  }
+  return mask;
+}
+
+export function blurMask(words, seed, level, blurOrder = 'random') {
+  return Object.hasOwn(blockDirections, blurOrder)
+    ? blockMask(words, level, blockDirections[blurOrder])
+    : globalMask(words, seed, level, blurOrder);
 }

@@ -14,6 +14,7 @@ const output = document.getElementById('output');
 const editSection = document.getElementById('edit');
 const studySection = document.getElementById('study');
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
+const BLOCK_SELECTOR = 'p, li, tr, h1, h2, h3, h4, h5, h6';
 
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
@@ -60,15 +61,22 @@ function wrapWords(root) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
+  const blockIds = new Map();
+  const blockId = (element) => blockIds.get(element) ?? blockIds.set(element, blockIds.size).get(element);
+  const codeLines = new Map();
   for (const node of nodes) {
+    const pre = node.parentElement.closest('pre');
+    const block = blockId(pre ?? node.parentElement.closest(BLOCK_SELECTOR) ?? root);
     const fragment = document.createDocumentFragment();
     for (const { segment, isWordLike } of segmenter.segment(node.data)) {
       if (!isWordLike) {
+        if (pre) codeLines.set(pre, (codeLines.get(pre) ?? 0) + segment.split('\n').length - 1);
         fragment.append(segment);
         continue;
       }
       const span = document.createElement('span');
       span.className = 'word';
+      span.dataset.block = `${block}:${codeLines.get(pre) ?? 0}`;
       span.textContent = segment;
       fragment.append(span);
     }
@@ -78,8 +86,8 @@ function wrapWords(root) {
 
 function applyBlur() {
   const words = output.querySelectorAll('.word');
-  const lengths = [...words].map((word) => [...word.textContent].length);
-  const mask = blurMask(lengths, state.seed, state.level, state.order);
+  const items = [...words].map((word) => ({ length: [...word.textContent].length, block: word.dataset.block }));
+  const mask = blurMask(items, state.seed, state.level, state.order);
   words.forEach((word, i) => word.classList.toggle('blurred', mask[i]));
   levelValue.textContent = state.level;
 }
