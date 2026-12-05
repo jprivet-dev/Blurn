@@ -1,3 +1,7 @@
+#output {
+  padding-bottom: 8rem;
+}
+
 #output .word.blurred {
   cursor: pointer;
   transition: filter 0.2s;

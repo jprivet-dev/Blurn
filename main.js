@@ -129,4 +129,5 @@ for (const [key, example] of Object.entries(examples)) source.add(new Option(exa
 source.value = state.source;
 showSource();
 level.value = state.level;
+state.level = Number(level.value);
 showMode();
