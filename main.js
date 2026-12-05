@@ -111,8 +111,8 @@ function applyBlur() {
 }
 
 const upperHalf = new IntersectionObserver((entries) => {
-  for (const entry of entries) entry.target.classList.toggle('revealed', entry.isIntersecting);
-}, { rootMargin: '0px 0px -50% 0px' });
+  for (const entry of entries) entry.target.classList.toggle('revealed', entry.intersectionRatio >= 0.99);
+}, { rootMargin: '100% 0px -50% 0px', threshold: 0.99 });
 
 function watchUpperHalf() {
   upperHalf.disconnect();
