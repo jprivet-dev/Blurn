@@ -34,6 +34,16 @@
   gap: 0.5rem;
 }
 
+.theme-toggle .bi {
+  display: none;
+}
+
+[data-theme="auto"] .theme-toggle .bi-display,
+[data-theme="dark"] .theme-toggle .bi-moon-stars,
+[data-theme="light"] .theme-toggle .bi-sun {
+  display: inline;
+}
+
 @media (max-width: 575.98px) {
   #controls {
     grid-template-columns: auto auto 1fr auto auto;
@@ -44,7 +54,8 @@
 
   #controls.open {
     grid-template-areas:
-      "more more more more more"
+      "order order order order order"
+      "options options options options options"
       "toggle level . back peek"
       "level-row level-row level-row level-row level-row";
   }
@@ -53,8 +64,9 @@
     display: none;
   }
 
-  #blur-order { grid-area: more; justify-self: start; }
-  #level-options { grid-area: more; justify-self: end; }
+  #blur-order { grid-area: order; justify-self: start; }
+  #theme-study { grid-area: order; justify-self: end; }
+  #level-options { grid-area: options; justify-self: start; }
   #back { grid-area: back; }
   #controls > label { grid-area: level; }
   #peek { grid-area: peek; }

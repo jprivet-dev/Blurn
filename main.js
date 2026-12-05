@@ -28,10 +28,11 @@ const validators = {
   mode: (v) => v === 'edit' || v === 'study',
   seed: (v) => Number.isInteger(v),
   revealAbove: (v) => typeof v === 'boolean',
+  theme: (v) => v === null || v === 'light' || v === 'dark',
 };
 
 function load() {
-  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false };
+  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null };
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -200,6 +201,30 @@ peek.addEventListener('keyup', (event) => isPeekKey(event) && setPeek(false));
 peek.addEventListener('blur', () => setPeek(false));
 peek.addEventListener('contextmenu', (event) => event.preventDefault());
 
+const THEMES = [null, 'dark', 'light'];
+const THEME_LABELS = { auto: 'Thème : automatique', dark: 'Thème : sombre', light: 'Thème : clair' };
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+const themeButtons = document.querySelectorAll('.theme-toggle');
+
+function showTheme() {
+  const mode = state.theme ?? 'auto';
+  document.documentElement.dataset.theme = mode;
+  document.documentElement.dataset.bsTheme = state.theme ?? (systemDark.matches ? 'dark' : 'light');
+  for (const button of themeButtons) {
+    button.title = THEME_LABELS[mode];
+    button.setAttribute('aria-label', THEME_LABELS[mode]);
+  }
+}
+
+for (const button of themeButtons) {
+  button.addEventListener('click', () => {
+    state.theme = THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length];
+    save();
+    showTheme();
+  });
+}
+systemDark.addEventListener('change', showTheme);
+
 const moreToggle = document.getElementById('more-toggle');
 moreToggle.addEventListener('click', () => {
   const open = document.getElementById('controls').classList.toggle('open');
@@ -217,4 +242,5 @@ level.value = state.level;
 state.level = Number(level.value);
 blurOrder.querySelector(`input[value="${state.order}"]`).checked = true;
 revealAbove.checked = state.revealAbove;
+showTheme();
 showMode();
