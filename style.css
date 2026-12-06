@@ -19,15 +19,15 @@
 }
 
 #output.reveal-above {
-  padding-top: 50svh;
-  padding-bottom: max(8rem, 50svh);
+  padding-top: 45svh;
+  padding-bottom: max(8rem, 55svh);
 }
 
 #output.reveal-above::before,
 #output.reveal-above::after {
   content: "";
   position: fixed;
-  bottom: 50svh;
+  bottom: 55svh;
   width: 1rem;
   border-top: 2px solid var(--bs-danger);
   pointer-events: none;

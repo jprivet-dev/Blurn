@@ -145,7 +145,7 @@ function watchRevealZone() {
     for (const word of words) word.classList.remove('revealed');
     return;
   }
-  const fromBottom = parseFloat(getComputedStyle(output).paddingTop);
+  const fromBottom = parseFloat(getComputedStyle(output, '::before').bottom);
   revealZone = new IntersectionObserver((entries) => {
     for (const entry of entries) entry.target.classList.toggle('revealed', entry.intersectionRatio >= 0.99);
   }, { rootMargin: `100% 0px ${-Math.round(fromBottom)}px 0px`, threshold: 0.99 });
@@ -247,6 +247,7 @@ peek.addEventListener('keydown', (event) => isPeekKey(event) && setPeek(true));
 peek.addEventListener('keyup', (event) => isPeekKey(event) && setPeek(false));
 peek.addEventListener('blur', () => setPeek(false));
 peek.addEventListener('contextmenu', (event) => event.preventDefault());
+peek.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false });
 
 const THEMES = [null, 'dark', 'light'];
 const THEME_LABELS = { auto: 'Thème : automatique', dark: 'Thème : sombre', light: 'Thème : clair' };
