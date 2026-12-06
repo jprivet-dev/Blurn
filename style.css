@@ -1,3 +1,19 @@
+:root {
+  --blurn-red: #e63946;
+}
+
+.brand {
+  color: var(--blurn-red);
+}
+
+.logo {
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 50%;
+  background: var(--blurn-red);
+  filter: blur(0.15em);
+}
+
 #output {
   padding-bottom: 8rem;
 }

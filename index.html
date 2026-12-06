@@ -25,13 +25,21 @@
 <body>
   <main class="container py-4">
     <section id="edit">
-      <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="mb-0">Blurn</h1>
-        <button type="button" class="btn btn-sm btn-outline-primary theme-toggle" aria-label="Changer de thème" title="Changer de thème">
-          <svg width="16" height="16" fill="currentColor" class="bi bi-display" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#display"/></svg>
-          <svg width="16" height="16" fill="currentColor" class="bi bi-moon-stars" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#moon-stars"/></svg>
-          <svg width="16" height="16" fill="currentColor" class="bi bi-sun" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#sun"/></svg>
-        </button>
+      <div class="d-flex justify-content-between align-items-start gap-3 mb-4">
+        <div>
+          <h1 class="brand d-flex align-items-center gap-2 mb-1"><span class="logo" aria-hidden="true"></span>Blurn</h1>
+          <p class="text-body-secondary mb-0">Floutez, récitez, retenez.</p>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="https://github.com/jprivet-dev/Blurn" class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" aria-label="Code source sur GitHub" title="Code source sur GitHub">
+            <svg width="16" height="16" fill="currentColor" class="bi bi-github" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#github"/></svg>
+          </a>
+          <button type="button" class="btn btn-sm btn-outline-primary theme-toggle" aria-label="Changer de thème" title="Changer de thème">
+            <svg width="16" height="16" fill="currentColor" class="bi bi-display" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#display"/></svg>
+            <svg width="16" height="16" fill="currentColor" class="bi bi-moon-stars" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#moon-stars"/></svg>
+            <svg width="16" height="16" fill="currentColor" class="bi bi-sun" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#sun"/></svg>
+          </button>
+        </div>
       </div>
       <label for="source" class="form-label">Texte</label>
       <select id="source" class="form-select mb-3">
