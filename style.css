@@ -89,6 +89,33 @@
   display: inline;
 }
 
+@media print {
+  #study .fixed-bottom,
+  .scroll-jump,
+  #output button {
+    display: none !important;
+  }
+
+  main.container {
+    max-width: none;
+    padding: 0;
+  }
+
+  #output,
+  #output.reveal-above {
+    padding: 0;
+  }
+
+  #output.reveal-above::before,
+  #output.reveal-above::after {
+    content: none;
+  }
+
+  #output .word.blurred.revealed {
+    filter: blur(0.3em);
+  }
+}
+
 #peek {
   touch-action: none;
   user-select: none;

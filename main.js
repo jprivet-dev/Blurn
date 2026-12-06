@@ -380,6 +380,11 @@ for (const button of themeButtons) {
   });
 }
 systemDark.addEventListener('change', showTheme);
+addEventListener('beforeprint', () => {
+  document.documentElement.dataset.bsTheme = 'light';
+});
+addEventListener('afterprint', showTheme);
+document.getElementById('print').addEventListener('click', () => print());
 
 const textSmaller = document.getElementById('text-smaller');
 const textLarger = document.getElementById('text-larger');
