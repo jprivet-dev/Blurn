@@ -2,6 +2,10 @@
   padding-bottom: 8rem;
 }
 
+#output > * {
+  zoom: var(--text-zoom, 1);
+}
+
 #output .word.blurred {
   cursor: help;
   filter: blur(0.3em);
@@ -15,18 +19,30 @@
 }
 
 #output.reveal-above {
-  padding-top: 33vh;
-  padding-bottom: max(8rem, 67vh);
+  padding-top: 50svh;
+  padding-bottom: max(8rem, calc(100lvh - 50svh));
+}
+
+#output.reveal-above::before,
+#output.reveal-above::after {
+  content: "";
+  position: fixed;
+  top: 50svh;
+  width: 1rem;
+  border-top: 2px solid var(--bs-danger);
+  pointer-events: none;
 }
 
 #output.reveal-above::before {
-  content: "";
-  position: fixed;
-  top: 33%;
   left: 0;
+}
+
+#output.reveal-above::after {
   right: 0;
-  border-top: 1px dashed rgba(var(--bs-primary-rgb), 0.3);
-  pointer-events: none;
+}
+
+#bar-inner {
+  max-width: 960px;
 }
 
 #level-options {
@@ -46,18 +62,18 @@
 
 @media (max-width: 575.98px) {
   #controls {
-    grid-template-columns: auto auto 1fr auto auto;
+    grid-template-columns: auto auto 1fr auto;
     grid-template-areas:
-      "toggle level . back peek"
-      "level-row level-row level-row level-row level-row";
+      "toggle level . size"
+      "level-row level-row level-row level-row";
   }
 
   #controls.open {
     grid-template-areas:
-      "order order order order order"
-      "options options options options options"
-      "toggle level . back peek"
-      "level-row level-row level-row level-row level-row";
+      "order order order order"
+      "options options options options"
+      "toggle level . size"
+      "level-row level-row level-row level-row";
   }
 
   #controls:not(.open) .more {
@@ -67,9 +83,8 @@
   #blur-order { grid-area: order; justify-self: start; }
   #theme-study { grid-area: order; justify-self: end; }
   #level-options { grid-area: options; justify-self: start; }
-  #back { grid-area: back; }
+  #text-size { grid-area: size; }
   #controls > label { grid-area: level; }
-  #peek { grid-area: peek; }
   #level-row { grid-area: level-row; }
   #more-toggle { grid-area: toggle; }
 }
