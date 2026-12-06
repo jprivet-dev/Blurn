@@ -11,6 +11,8 @@ const sourceRef = document.getElementById('source-ref');
 const importRow = document.getElementById('import-row');
 const level = document.getElementById('level');
 const levelValue = document.getElementById('level-value');
+const lettersInput = document.getElementById('letters');
+const lettersValue = document.getElementById('letters-value');
 const blurOrder = document.getElementById('blur-order');
 const output = document.getElementById('output');
 const editSection = document.getElementById('edit');
@@ -38,11 +40,13 @@ const validators = {
   lines: (v) => typeof v === 'boolean',
   blurHeadings: (v) => typeof v === 'boolean',
   blurNumbers: (v) => typeof v === 'boolean',
+  mask: (v) => v === 'blur' || v === 'underline',
+  letters: (v) => Number.isInteger(v) && v >= 10 && v <= 100,
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
 };
 
 function load() {
-  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, textSize: 100 };
+  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, mask: 'blur', letters: 100, textSize: 100 };
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -127,10 +131,19 @@ function applyBlur() {
   const mask = blurMask(items, state.seed, state.level, state.order, state.lines);
   words.forEach((word, i) => {
     word.classList.toggle('blurred', mask[i]);
-    if (mask[i]) word.title = word.textContent;
-    else word.removeAttribute('title');
+    if (!mask[i]) {
+      if (word.firstElementChild) word.textContent = word.textContent;
+      word.removeAttribute('title');
+      return;
+    }
+    const letters = [...word.textContent];
+    const hidden = Math.max(1, Math.round((letters.length * state.letters) / 100));
+    const masked = Object.assign(document.createElement('span'), { className: 'masked', textContent: letters.slice(-hidden).join('') });
+    word.replaceChildren(letters.slice(0, -hidden).join(''), masked);
+    word.title = word.textContent;
   });
   levelValue.textContent = state.level;
+  lettersValue.textContent = state.letters;
 }
 
 let revealZone;
@@ -338,6 +351,21 @@ blurOrder.addEventListener('change', (event) => {
   applyBlur();
 });
 
+const maskChoice = document.getElementById('mask');
+const showMask = () => output.classList.toggle('mask-underline', state.mask === 'underline');
+
+maskChoice.addEventListener('change', (event) => {
+  state.mask = event.target.value;
+  save();
+  showMask();
+});
+
+lettersInput.addEventListener('input', () => {
+  state.letters = Number(lettersInput.value);
+  save();
+  applyBlur();
+});
+
 const revealAbove = document.getElementById('reveal-above');
 revealAbove.addEventListener('change', () => {
   state.revealAbove = revealAbove.checked;
@@ -446,6 +474,9 @@ level.value = state.level;
 state.level = Number(level.value);
 blurOrder.querySelector(`input[value="${state.order}"]`).checked = true;
 showBlurOrder();
+maskChoice.querySelector(`input[value="${state.mask}"]`).checked = true;
+showMask();
+lettersInput.value = state.letters;
 revealAbove.checked = state.revealAbove;
 lines.checked = state.lines;
 blurHeadings.checked = state.blurHeadings;

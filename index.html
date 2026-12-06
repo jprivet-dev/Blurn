@@ -121,6 +121,12 @@
               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
             <div class="modal-body vstack gap-3">
+              <div id="mask" class="btn-group btn-group-sm align-self-start" role="group" aria-label="Masquage des mots">
+                <input type="radio" class="btn-check" name="mask" id="mask-blur" value="blur" autocomplete="off">
+                <label class="btn btn-outline-primary" for="mask-blur">Flou</label>
+                <input type="radio" class="btn-check" name="mask" id="mask-underline" value="underline" autocomplete="off">
+                <label class="btn btn-outline-primary" for="mask-underline">Souligné</label>
+              </div>
               <div class="d-flex align-items-center gap-2">
                 <div id="blur-order" class="btn-group btn-group-sm" role="group" aria-label="Ordre de floutage">
                   <input type="radio" class="btn-check" name="blur-order" id="order-random" value="random" autocomplete="off">
@@ -150,6 +156,11 @@
                   </label>
                 </div>
                 <div id="blur-order-label" class="form-text mt-0" aria-hidden="true"></div>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <label for="letters" class="text-nowrap">Lettres masquées</label>
+                <input id="letters" type="range" class="form-range" min="10" max="100" step="10">
+                <span class="text-nowrap"><span id="letters-value"></span>%</span>
               </div>
               <div class="form-check form-switch">
                 <input id="lines" class="form-check-input" type="checkbox" role="switch">

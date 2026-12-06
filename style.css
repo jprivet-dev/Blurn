@@ -8,14 +8,29 @@
 
 #output .word.blurred {
   cursor: help;
-  filter: blur(0.3em);
-  transition: filter 0.1s;
   user-select: none;
 }
 
-#output.peek .word.blurred,
-#output .word.blurred.revealed {
+#output .word.blurred .masked {
+  filter: blur(0.3em);
+  transition: filter 0.1s;
+}
+
+#output.mask-underline .word.blurred .masked {
   filter: none;
+  color: transparent;
+  text-decoration: underline;
+  text-decoration-color: var(--bs-secondary-color);
+  text-decoration-thickness: 1px;
+}
+
+@media screen {
+  #output.peek .word.blurred .masked,
+  #output .word.blurred.revealed .masked {
+    filter: none;
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 #output.reveal-above {
@@ -109,10 +124,6 @@
   #output.reveal-above::before,
   #output.reveal-above::after {
     content: none;
-  }
-
-  #output .word.blurred.revealed {
-    filter: blur(0.3em);
   }
 }
 
