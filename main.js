@@ -36,11 +36,12 @@ const validators = {
   theme: (v) => v === null || v === 'light' || v === 'dark',
   lines: (v) => typeof v === 'boolean',
   blurHeadings: (v) => typeof v === 'boolean',
+  blurNumbers: (v) => typeof v === 'boolean',
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
 };
 
 function load() {
-  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, textSize: 100 };
+  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, textSize: 100 };
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -83,7 +84,7 @@ function wrapWords(root, splitLines, blurHeadings) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   const nodes = [];
   const brLines = new Map();
-  const unblurred = blurHeadings ? 'thead, button' : 'thead, button, h1, h2, h3, h4, h5, h6';
+  const unblurred = blurHeadings ? 'thead, button, .no-blur' : 'thead, button, .no-blur, h1, h2, h3, h4, h5, h6';
   while (walker.nextNode()) {
     const node = walker.currentNode;
     if (node.nodeType === Node.TEXT_NODE && node.parentElement.closest(unblurred)) continue;
@@ -216,6 +217,8 @@ function render() {
   for (const table of output.querySelectorAll('table')) {
     table.classList.add('table', 'table-striped');
     table.tBodies[0]?.classList.add('table-group-divider');
+    const numbered = [...(table.tHead?.rows[0]?.cells ?? [])].findIndex((th) => th.textContent.trim() === '#');
+    if (numbered >= 0 && !state.blurNumbers) for (const row of table.tBodies[0]?.rows ?? []) row.cells[numbered]?.classList.add('no-blur');
     const wrapper = Object.assign(document.createElement('div'), { className: 'table-responsive' });
     table.replaceWith(wrapper);
     wrapper.append(table);
@@ -259,6 +262,13 @@ lines.addEventListener('change', () => {
 const blurHeadings = document.getElementById('blur-headings');
 blurHeadings.addEventListener('change', () => {
   state.blurHeadings = blurHeadings.checked;
+  save();
+  render();
+});
+
+const blurNumbers = document.getElementById('blur-numbers');
+blurNumbers.addEventListener('change', () => {
+  state.blurNumbers = blurNumbers.checked;
   save();
   render();
 });
@@ -408,6 +418,7 @@ showBlurOrder();
 revealAbove.checked = state.revealAbove;
 lines.checked = state.lines;
 blurHeadings.checked = state.blurHeadings;
+blurNumbers.checked = state.blurNumbers;
 showTextSize();
 showTheme();
 showMode();
