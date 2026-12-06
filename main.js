@@ -70,7 +70,7 @@ function showSource() {
   text.readOnly = state.source !== 'custom';
   sourceRef.replaceChildren();
   const example = examples[state.source];
-  if (!example) return;
+  if (!example?.source) return;
   const { title, author, work, edition, site, url } = example.source;
   const cite = Object.assign(document.createElement('i'), { textContent: title });
   const link = Object.assign(document.createElement('a'), { href: url, textContent: site, target: '_blank', rel: 'noopener' });
