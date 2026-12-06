@@ -1,3 +1,19 @@
+:root {
+  --blurn-red: #e63946;
+}
+
+.brand {
+  color: var(--blurn-red);
+}
+
+.logo {
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 50%;
+  background: var(--blurn-red);
+  filter: blur(0.15em);
+}
+
 #output {
   padding-bottom: 8rem;
 }
@@ -8,14 +24,29 @@
 
 #output .word.blurred {
   cursor: help;
-  filter: blur(0.3em);
-  transition: filter 0.1s;
   user-select: none;
 }
 
-#output.peek .word.blurred,
-#output .word.blurred.revealed {
+#output .word.blurred .masked {
+  filter: blur(0.3em);
+  transition: filter 0.1s;
+}
+
+#output.mask-underline .word.blurred .masked {
   filter: none;
+  color: transparent;
+  text-decoration: underline;
+  text-decoration-color: var(--bs-secondary-color);
+  text-decoration-thickness: 1px;
+}
+
+@media screen {
+  #output.peek .word.blurred .masked,
+  #output .word.blurred.revealed .masked {
+    filter: none;
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 #output.reveal-above {
@@ -87,6 +118,29 @@
 [data-theme="dark"] .theme-toggle .bi-moon-stars,
 [data-theme="light"] .theme-toggle .bi-sun {
   display: inline;
+}
+
+@media print {
+  #study .fixed-bottom,
+  .scroll-jump,
+  #output button {
+    display: none !important;
+  }
+
+  main.container {
+    max-width: none;
+    padding: 0;
+  }
+
+  #output,
+  #output.reveal-above {
+    padding: 0;
+  }
+
+  #output.reveal-above::before,
+  #output.reveal-above::after {
+    content: none;
+  }
 }
 
 #peek {

@@ -1,2 +1,58 @@
 # Blurn
+
 Memorize texts by progressively blurring their words.
+
+**Try it online: https://www.jprivet.dev/Blurn/**
+
+Write or import a text in Markdown, then switch to study mode: a share of the words is blurred, and you raise it little
+by little until you can recite the whole text by heart.
+
+## Features
+
+- **Blur level**: slider from 0 to 100 % of the words, with 0 / 50 / 100 % presets.
+- **Blur order**: random, longest words first, shortest words first, from the end or from the start of each block.
+- **One line = one block**: keep line breaks and apply the percentage to each line, handy for poems.
+- **Masking**: blur or underline (fill-in-the-blank), and share of hidden letters in each masked word, the beginning
+  of the word staying readable as a hint.
+- **Reading aids**: hold the eye button to see the text in clear, or show the words above a marker line in clear
+  while scrolling.
+- **Headings and `#` columns**: blurred or not, as you choose.
+- **Tables**: sort rows by any column or shuffle them, without changing which words are blurred.
+- **Import and export**: load a `.txt` or `.md` file, export the current text as `.md`.
+- **Print**: print or save as PDF the blurred text, full page width, always in light theme.
+- **Examples**: French poems and drama, chemical elements, English irregular verbs, multiplication tables.
+- **Comfort**: text size, light / dark / automatic theme, device back button returns to the editor.
+
+Everything runs in the browser, without account nor server: the text and settings are saved in the browser's
+`localStorage`.
+
+## Run locally
+
+The app uses JavaScript modules, which browsers do not load from a file opened directly: serve the folder with any
+static server. With [nvm](https://github.com/nvm-sh/nvm):
+
+```bash
+nvm install
+npx serve
+```
+
+`nvm install` installs and selects the Node.js version from `.nvmrc`, then open the URL printed by `serve`.
+
+## Tests
+
+```bash
+nvm use
+node --test
+```
+
+## Dependencies
+
+No build step and no package to install: the libraries are vendored in `vendor/`.
+
+- [Bootstrap](https://getbootstrap.com/) and [Bootstrap Icons](https://icons.getbootstrap.com/)
+- [marked](https://marked.js.org/) to render Markdown
+- [DOMPurify](https://github.com/cure53/DOMPurify) to sanitize the rendered HTML
+
+## License
+
+[MIT](LICENSE)

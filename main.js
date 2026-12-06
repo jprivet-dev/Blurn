@@ -8,8 +8,11 @@ const STORAGE_KEY = 'blurn';
 const source = document.getElementById('source');
 const text = document.getElementById('text');
 const sourceRef = document.getElementById('source-ref');
+const importRow = document.getElementById('import-row');
 const level = document.getElementById('level');
 const levelValue = document.getElementById('level-value');
+const lettersInput = document.getElementById('letters');
+const lettersValue = document.getElementById('letters-value');
 const blurOrder = document.getElementById('blur-order');
 const output = document.getElementById('output');
 const editSection = document.getElementById('edit');
@@ -37,11 +40,13 @@ const validators = {
   lines: (v) => typeof v === 'boolean',
   blurHeadings: (v) => typeof v === 'boolean',
   blurNumbers: (v) => typeof v === 'boolean',
+  mask: (v) => v === 'blur' || v === 'underline',
+  letters: (v) => Number.isInteger(v) && v >= 10 && v <= 100,
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
 };
 
 function load() {
-  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, textSize: 100 };
+  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, mask: 'blur', letters: 100, textSize: 100 };
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -70,6 +75,7 @@ function currentText() {
 function showSource() {
   text.value = currentText();
   text.readOnly = state.source !== 'custom';
+  importRow.hidden = state.source !== 'custom';
   sourceRef.replaceChildren();
   const example = examples[state.source];
   if (!example?.source) return;
@@ -125,10 +131,19 @@ function applyBlur() {
   const mask = blurMask(items, state.seed, state.level, state.order, state.lines);
   words.forEach((word, i) => {
     word.classList.toggle('blurred', mask[i]);
-    if (mask[i]) word.title = word.textContent;
-    else word.removeAttribute('title');
+    if (!mask[i]) {
+      if (word.firstElementChild) word.textContent = word.textContent;
+      word.removeAttribute('title');
+      return;
+    }
+    const letters = [...word.textContent];
+    const hidden = Math.max(1, Math.round((letters.length * state.letters) / 100));
+    const masked = Object.assign(document.createElement('span'), { className: 'masked', textContent: letters.slice(-hidden).join('') });
+    word.replaceChildren(letters.slice(0, -hidden).join(''), masked);
+    word.title = word.textContent;
   });
   levelValue.textContent = state.level;
+  lettersValue.textContent = state.letters;
 }
 
 let revealZone;
@@ -273,6 +288,30 @@ blurNumbers.addEventListener('change', () => {
   render();
 });
 
+const IMPORT_MAX_SIZE = 1024 * 1024;
+const importFile = document.getElementById('import-file');
+document.getElementById('import').addEventListener('click', () => importFile.click());
+importFile.addEventListener('change', async () => {
+  const [file] = importFile.files;
+  importFile.value = '';
+  if (!file) return;
+  if (file.size > IMPORT_MAX_SIZE) {
+    alert('Fichier trop volumineux : 1 Mo maximum.');
+    return;
+  }
+  if (state.text.trim() && !confirm('Remplacer « Mon texte » par le contenu du fichier ?')) return;
+  state.text = await file.text();
+  state.seed = randomSeed();
+  save();
+  showSource();
+});
+
+document.getElementById('export').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([currentText()], { type: 'text/markdown' }));
+  Object.assign(document.createElement('a'), { href: url, download: `${source.selectedOptions[0].text}.md` }).click();
+  setTimeout(() => URL.revokeObjectURL(url));
+});
+
 text.addEventListener('input', () => {
   state.text = text.value;
   state.seed = randomSeed();
@@ -309,6 +348,21 @@ blurOrder.addEventListener('change', (event) => {
   state.order = event.target.value;
   save();
   showBlurOrder();
+  applyBlur();
+});
+
+const maskChoice = document.getElementById('mask');
+const showMask = () => output.classList.toggle('mask-underline', state.mask === 'underline');
+
+maskChoice.addEventListener('change', (event) => {
+  state.mask = event.target.value;
+  save();
+  showMask();
+});
+
+lettersInput.addEventListener('input', () => {
+  state.letters = Number(lettersInput.value);
+  save();
   applyBlur();
 });
 
@@ -354,6 +408,11 @@ for (const button of themeButtons) {
   });
 }
 systemDark.addEventListener('change', showTheme);
+addEventListener('beforeprint', () => {
+  document.documentElement.dataset.bsTheme = 'light';
+});
+addEventListener('afterprint', showTheme);
+document.getElementById('print').addEventListener('click', () => print());
 
 const textSmaller = document.getElementById('text-smaller');
 const textLarger = document.getElementById('text-larger');
@@ -408,13 +467,21 @@ addEventListener('popstate', () => {
 });
 if (state.mode === 'study' && !history.state?.study) history.pushState({ study: true }, '');
 
-for (const [key, example] of Object.entries(examples)) source.add(new Option(example.label, key));
+const groups = Map.groupBy(Object.entries(examples), ([, example]) => example.category);
+for (const [category, entries] of groups) {
+  const group = Object.assign(document.createElement('optgroup'), { label: category });
+  for (const [key, example] of entries) group.append(new Option(example.label, key));
+  source.append(group);
+}
 source.value = state.source;
 showSource();
 level.value = state.level;
 state.level = Number(level.value);
 blurOrder.querySelector(`input[value="${state.order}"]`).checked = true;
 showBlurOrder();
+maskChoice.querySelector(`input[value="${state.mask}"]`).checked = true;
+showMask();
+lettersInput.value = state.letters;
 revealAbove.checked = state.revealAbove;
 lines.checked = state.lines;
 blurHeadings.checked = state.blurHeadings;
