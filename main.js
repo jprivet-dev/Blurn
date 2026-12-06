@@ -130,18 +130,24 @@ function applyBlur() {
   levelValue.textContent = state.level;
 }
 
-const revealZone = new IntersectionObserver((entries) => {
-  for (const entry of entries) entry.target.classList.toggle('revealed', entry.intersectionRatio >= 0.99);
-}, { rootMargin: '100% 0px -67% 0px', threshold: 0.99 });
+let revealZone;
 
 function watchRevealZone() {
-  revealZone.disconnect();
+  revealZone?.disconnect();
   output.classList.toggle('reveal-above', state.revealAbove);
-  for (const word of output.querySelectorAll('.word')) {
-    word.classList.remove('revealed');
-    if (state.revealAbove) revealZone.observe(word);
+  const words = output.querySelectorAll('.word');
+  if (!state.revealAbove) {
+    for (const word of words) word.classList.remove('revealed');
+    return;
   }
+  const line = parseFloat(getComputedStyle(output).paddingTop);
+  revealZone = new IntersectionObserver((entries) => {
+    for (const entry of entries) entry.target.classList.toggle('revealed', entry.intersectionRatio >= 0.99);
+  }, { rootMargin: `100% 0px ${line - innerHeight}px 0px`, threshold: 0.99 });
+  for (const word of words) revealZone.observe(word);
 }
+
+addEventListener('resize', () => state.mode === 'study' && watchRevealZone());
 
 function render() {
   output.innerHTML = DOMPurify.sanitize(marked.parse(currentText(), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
