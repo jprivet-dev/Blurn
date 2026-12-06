@@ -293,6 +293,12 @@ importFile.addEventListener('change', async () => {
   showSource();
 });
 
+document.getElementById('export').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([currentText()], { type: 'text/markdown' }));
+  Object.assign(document.createElement('a'), { href: url, download: `${source.selectedOptions[0].text}.md` }).click();
+  setTimeout(() => URL.revokeObjectURL(url));
+});
+
 text.addEventListener('input', () => {
   state.text = text.value;
   state.seed = randomSeed();

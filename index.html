@@ -38,7 +38,7 @@
         <option value="custom">Mon texte</option>
       </select>
       <div id="import-row" class="mb-3">
-        <button id="import" type="button" class="btn btn-sm btn-outline-primary">
+        <button id="import" type="button" class="btn btn-outline-primary">
           <svg width="16" height="16" fill="currentColor" class="bi bi-file-earmark-arrow-up" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#file-earmark-arrow-up"/></svg>
           Importer un fichier .txt ou .md
         </button>
@@ -47,7 +47,16 @@
       <label for="text" class="form-label">Texte à apprendre (Markdown)</label>
       <textarea id="text" class="form-control font-monospace" rows="14"></textarea>
       <div id="source-ref" class="form-text mb-3"></div>
-      <button id="learn" type="button" class="btn btn-primary">Apprendre</button>
+      <div class="d-flex justify-content-between align-items-center">
+        <button id="export" type="button" class="btn btn-outline-primary">
+          <svg width="16" height="16" fill="currentColor" class="bi bi-file-earmark-arrow-down" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#file-earmark-arrow-down"/></svg>
+          Exporter en .md
+        </button>
+        <button id="learn" type="button" class="btn btn-primary">
+          <svg width="16" height="16" fill="currentColor" class="bi bi-mortarboard" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#mortarboard"/></svg>
+          Apprendre
+        </button>
+      </div>
     </section>
 
     <section id="study" hidden>
