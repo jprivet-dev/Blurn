@@ -19,15 +19,15 @@
 }
 
 #output.reveal-above {
-  padding-top: 50svh;
-  padding-bottom: max(8rem, 50svh);
+  padding-top: 45svh;
+  padding-bottom: max(8rem, 55svh);
 }
 
 #output.reveal-above::before,
 #output.reveal-above::after {
   content: "";
   position: fixed;
-  bottom: 50svh;
+  bottom: 55svh;
   width: 1rem;
   border-top: 2px solid var(--bs-danger);
   pointer-events: none;
@@ -87,35 +87,6 @@
 [data-theme="dark"] .theme-toggle .bi-moon-stars,
 [data-theme="light"] .theme-toggle .bi-sun {
   display: inline;
-}
-
-@media (max-width: 575.98px) {
-  #controls {
-    grid-template-columns: auto auto 1fr auto;
-    grid-template-areas:
-      "toggle level . size"
-      "level-row level-row level-row level-row";
-  }
-
-  #controls.open {
-    grid-template-areas:
-      "order order order order"
-      "options options options options"
-      "toggle level . size"
-      "level-row level-row level-row level-row";
-  }
-
-  #controls:not(.open) .more {
-    display: none;
-  }
-
-  #blur-order { grid-area: order; justify-self: start; }
-  #theme-study { grid-area: order; justify-self: end; }
-  #level-options { grid-area: options; justify-self: start; }
-  #text-size { grid-area: size; }
-  #controls > label { grid-area: level; }
-  #level-row { grid-area: level-row; }
-  #more-toggle { grid-area: toggle; }
 }
 
 #peek {

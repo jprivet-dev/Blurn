@@ -1,6 +1,6 @@
 import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
-import { blurMask, blurOrders, numberingPrefix, randomSeed } from './blur.js';
+import { blurMask, blurOrders, randomSeed, shuffle } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -35,11 +35,13 @@ const validators = {
   revealAbove: (v) => typeof v === 'boolean',
   theme: (v) => v === null || v === 'light' || v === 'dark',
   lines: (v) => typeof v === 'boolean',
+  blurHeadings: (v) => typeof v === 'boolean',
+  blurNumbers: (v) => typeof v === 'boolean',
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
 };
 
 function load() {
-  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, textSize: 100 };
+  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, textSize: 100 };
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -70,7 +72,7 @@ function showSource() {
   text.readOnly = state.source !== 'custom';
   sourceRef.replaceChildren();
   const example = examples[state.source];
-  if (!example) return;
+  if (!example?.source) return;
   const { title, author, work, edition, site, url } = example.source;
   const cite = Object.assign(document.createElement('i'), { textContent: title });
   const link = Object.assign(document.createElement('a'), { href: url, textContent: site, target: '_blank', rel: 'noopener' });
@@ -78,12 +80,14 @@ function showSource() {
   sourceRef.append(cite, author ? `, ${author}` : '', details ? ` — ${details}` : '', ' — ', link);
 }
 
-function wrapWords(root, splitLines) {
+function wrapWords(root, splitLines, blurHeadings) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   const nodes = [];
   const brLines = new Map();
+  const unblurred = blurHeadings ? 'thead, button, .no-blur' : 'thead, button, .no-blur, h1, h2, h3, h4, h5, h6';
   while (walker.nextNode()) {
     const node = walker.currentNode;
+    if (node.nodeType === Node.TEXT_NODE && node.parentElement.closest(unblurred)) continue;
     if (node.nodeType === Node.TEXT_NODE) {
       nodes.push({ node, line: brLines.get(node.parentElement.closest(BLOCK_SELECTOR) ?? root) ?? 0 });
     } else if (splitLines && node.tagName === 'BR') {
@@ -94,20 +98,11 @@ function wrapWords(root, splitLines) {
   const blockIds = new Map();
   const blockId = (element) => blockIds.get(element) ?? blockIds.set(element, blockIds.size).get(element);
   const codeLines = new Map();
-  const seenHeadings = new Set();
   for (const { node, line } of nodes) {
     const pre = node.parentElement.closest('pre');
     const block = blockId(pre ?? node.parentElement.closest(BLOCK_SELECTOR) ?? root);
     const fragment = document.createDocumentFragment();
-    let data = node.data;
-    const heading = node.parentElement.closest('h1, h2, h3, h4, h5, h6');
-    if (heading && !seenHeadings.has(heading)) {
-      seenHeadings.add(heading);
-      const prefix = numberingPrefix(data);
-      fragment.append(data.slice(0, prefix));
-      data = data.slice(prefix);
-    }
-    for (const { segment, isWordLike } of segmenter.segment(data)) {
+    for (const { segment, isWordLike } of segmenter.segment(node.data)) {
       if (!isWordLike) {
         if (pre) codeLines.set(pre, (codeLines.get(pre) ?? 0) + segment.split('\n').length - 1);
         fragment.append(segment);
@@ -123,8 +118,9 @@ function wrapWords(root, splitLines) {
   }
 }
 
+let words = [];
+
 function applyBlur() {
-  const words = output.querySelectorAll('.word');
   const items = [...words].map((word) => ({ length: [...word.textContent].length, block: word.dataset.block }));
   const mask = blurMask(items, state.seed, state.level, state.order, state.lines);
   words.forEach((word, i) => {
@@ -140,12 +136,11 @@ let revealZone;
 function watchRevealZone() {
   revealZone?.disconnect();
   output.classList.toggle('reveal-above', state.revealAbove);
-  const words = output.querySelectorAll('.word');
   if (!state.revealAbove) {
     for (const word of words) word.classList.remove('revealed');
     return;
   }
-  const fromBottom = parseFloat(getComputedStyle(output).paddingTop);
+  const fromBottom = parseFloat(getComputedStyle(output, '::before').bottom);
   revealZone = new IntersectionObserver((entries) => {
     for (const entry of entries) entry.target.classList.toggle('revealed', entry.intersectionRatio >= 0.99);
   }, { rootMargin: `100% 0px ${-Math.round(fromBottom)}px 0px`, threshold: 0.99 });
@@ -154,16 +149,83 @@ function watchRevealZone() {
 
 addEventListener('resize', () => state.mode === 'study' && watchRevealZone());
 
+const collator = new Intl.Collator('fr', { numeric: true });
+const SORT_ICONS = { none: 'arrow-down-up', asc: 'sort-alpha-down', desc: 'sort-alpha-up' };
+const NEXT_DIRECTION = { none: 'asc', asc: 'desc', desc: 'none' };
+const icon = (name, size = 16) =>
+  `<svg width="${size}" height="${size}" fill="currentColor" class="bi" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#${name}"/></svg>`;
+
+function makeSortable(table, wrapper) {
+  const body = table.tBodies[0];
+  const headers = [...(table.tHead?.rows[0]?.cells ?? [])];
+  if (!body || !headers.length) return;
+  const original = [...body.rows];
+  let sorted = { column: -1, direction: 'none' };
+
+  const show = (rows, shuffled = false) => {
+    body.append(...rows);
+    shuffleButton.classList.toggle('btn-outline-secondary', !shuffled);
+    shuffleButton.classList.toggle('btn-primary', shuffled);
+    headers.forEach((th, column) => {
+      const direction = sorted.column === column ? sorted.direction : 'none';
+      th.querySelector('use').setAttribute('href', `vendor/bootstrap-icons.svg#${SORT_ICONS[direction]}`);
+      const button = th.querySelector('button');
+      button.classList.toggle('btn-outline-secondary', direction === 'none');
+      button.classList.toggle('btn-primary', direction !== 'none');
+      if (direction === 'none') th.removeAttribute('aria-sort');
+      else th.setAttribute('aria-sort', direction === 'asc' ? 'ascending' : 'descending');
+    });
+  };
+
+  headers.forEach((th, column) => {
+    const label = `Trier par ${th.textContent.trim()}`;
+    const button = Object.assign(document.createElement('button'), {
+      type: 'button',
+      className: 'btn btn-sm d-flex justify-content-center align-items-center w-100 py-1 mt-1',
+      title: label,
+    });
+    button.setAttribute('aria-label', label);
+    button.insertAdjacentHTML('beforeend', icon(SORT_ICONS.none, 12));
+    th.append(button);
+    button.addEventListener('click', () => {
+      const direction = sorted.column === column ? NEXT_DIRECTION[sorted.direction] : 'asc';
+      sorted = { column, direction };
+      const cell = (row) => row.cells[column]?.textContent.trim() ?? '';
+      const sign = direction === 'asc' ? 1 : -1;
+      show(direction === 'none' ? original : [...original].sort((a, b) => sign * collator.compare(cell(a), cell(b))));
+    });
+  });
+
+  const shuffleButton = Object.assign(document.createElement('button'), {
+    type: 'button',
+    className: 'btn btn-sm d-flex align-items-center gap-2 py-1 lh-1',
+  });
+  shuffleButton.insertAdjacentHTML('beforeend', icon('shuffle', 12));
+  shuffleButton.append('Mélanger le tableau suivant');
+  shuffleButton.addEventListener('click', () => {
+    sorted = { column: -1, direction: 'none' };
+    show(shuffle(original, randomSeed()), true);
+  });
+  const bar = Object.assign(document.createElement('div'), { className: 'd-flex justify-content-end mb-2' });
+  bar.append(shuffleButton);
+  wrapper.before(bar);
+  show(original);
+}
+
 function render() {
   output.innerHTML = DOMPurify.sanitize(marked.parse(currentText(), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
   for (const table of output.querySelectorAll('table')) {
     table.classList.add('table', 'table-striped');
     table.tBodies[0]?.classList.add('table-group-divider');
+    const numbered = [...(table.tHead?.rows[0]?.cells ?? [])].findIndex((th) => th.textContent.trim() === '#');
+    if (numbered >= 0 && !state.blurNumbers) for (const row of table.tBodies[0]?.rows ?? []) row.cells[numbered]?.classList.add('no-blur');
     const wrapper = Object.assign(document.createElement('div'), { className: 'table-responsive' });
     table.replaceWith(wrapper);
     wrapper.append(table);
+    makeSortable(table, wrapper);
   }
-  wrapWords(output, state.lines);
+  wrapWords(output, state.lines, state.blurHeadings);
+  words = [...output.querySelectorAll('.word')];
   applyBlur();
   watchRevealZone();
 }
@@ -197,6 +259,20 @@ lines.addEventListener('change', () => {
   render();
 });
 
+const blurHeadings = document.getElementById('blur-headings');
+blurHeadings.addEventListener('change', () => {
+  state.blurHeadings = blurHeadings.checked;
+  save();
+  render();
+});
+
+const blurNumbers = document.getElementById('blur-numbers');
+blurNumbers.addEventListener('change', () => {
+  state.blurNumbers = blurNumbers.checked;
+  save();
+  render();
+});
+
 text.addEventListener('input', () => {
   state.text = text.value;
   state.seed = randomSeed();
@@ -224,9 +300,15 @@ document.getElementById('level-presets').addEventListener('click', (event) => {
   if (preset) setLevel(preset.dataset.level);
 });
 
+const blurOrderLabel = document.getElementById('blur-order-label');
+const showBlurOrder = () => {
+  blurOrderLabel.textContent = blurOrder.querySelector('input:checked + label').title;
+};
+
 blurOrder.addEventListener('change', (event) => {
   state.order = event.target.value;
   save();
+  showBlurOrder();
   applyBlur();
 });
 
@@ -247,6 +329,7 @@ peek.addEventListener('keydown', (event) => isPeekKey(event) && setPeek(true));
 peek.addEventListener('keyup', (event) => isPeekKey(event) && setPeek(false));
 peek.addEventListener('blur', () => setPeek(false));
 peek.addEventListener('contextmenu', (event) => event.preventDefault());
+peek.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false });
 
 const THEMES = [null, 'dark', 'light'];
 const THEME_LABELS = { auto: 'Thème : automatique', dark: 'Thème : sombre', light: 'Thème : clair' };
@@ -314,15 +397,16 @@ addEventListener('scroll', () => {
 scrollTop.addEventListener('click', () => scrollTo({ top: 0 }));
 scrollBottom.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
 
-const moreToggle = document.getElementById('more-toggle');
-moreToggle.addEventListener('click', () => {
-  const open = document.getElementById('controls').classList.toggle('open');
-  moreToggle.classList.toggle('active', open);
-  moreToggle.setAttribute('aria-expanded', open);
+document.getElementById('learn').addEventListener('click', () => {
+  history.pushState({ study: true }, '');
+  setMode('study');
 });
-
-document.getElementById('learn').addEventListener('click', () => setMode('study'));
-document.getElementById('back').addEventListener('click', () => setMode('edit'));
+document.getElementById('back').addEventListener('click', () => history.back());
+addEventListener('popstate', () => {
+  bootstrap.Modal.getInstance('#options')?.hide();
+  setMode(history.state?.study ? 'study' : 'edit');
+});
+if (state.mode === 'study' && !history.state?.study) history.pushState({ study: true }, '');
 
 for (const [key, example] of Object.entries(examples)) source.add(new Option(example.label, key));
 source.value = state.source;
@@ -330,8 +414,11 @@ showSource();
 level.value = state.level;
 state.level = Number(level.value);
 blurOrder.querySelector(`input[value="${state.order}"]`).checked = true;
+showBlurOrder();
 revealAbove.checked = state.revealAbove;
 lines.checked = state.lines;
+blurHeadings.checked = state.blurHeadings;
+blurNumbers.checked = state.blurNumbers;
 showTextSize();
 showTheme();
 showMode();

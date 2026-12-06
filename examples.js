@@ -238,7 +238,7 @@ Mais je ne permets pas qu’un autre me les serve.
     source: { title: 'Liste des éléments chimiques', site: 'Wikipédia', url: 'https://fr.wikipedia.org/wiki/Liste_des_%C3%A9l%C3%A9ments_chimiques' },
     text: `# Éléments chimiques
 
-| Numéro | Nom | Symbole |
+| # | Nom | Symbole |
 | --- | --- | --- |
 | 1 | Hydrogène | H |
 | 2 | Hélium | He |
@@ -367,6 +367,284 @@ Mais je ne permets pas qu’un autre me les serve.
 | 125 | Unbipentium | Ubp |
 | 126 | Unbihexium | Ubh |
 | 127 | Unbiseptium | Ubs |
+`,
+  },
+  irregularVerbs: {
+    label: 'Verbes irréguliers anglais (3ᵉ)',
+    lines: false,
+    text: `# Verbes irréguliers anglais (3ᵉ)
+
+| # | Français | Base verbale | Prétérit | Participe passé |
+| --- | --- | --- | --- | --- |
+| 1 | être | be | was, were | been |
+| 2 | devenir | become | became | become |
+| 3 | commencer | begin | began | begun |
+| 4 | parier | bet | bet | bet |
+| 5 | gonfler, souffler | blow | blew | blown |
+| 6 | casser | break | broke | broken |
+| 7 | apporter | bring | brought | brought |
+| 8 | construire | build | built | built |
+| 9 | brûler | burn | burnt, burned | burnt, burned |
+| 10 | acheter | buy | bought | bought |
+| 11 | jeter | cast | cast | cast |
+| 12 | attraper | catch | caught | caught |
+| 13 | choisir | choose | chose | chosen |
+| 14 | venir | come | came | come |
+| 15 | couper | cut | cut | cut |
+| 16 | creuser, fouiller | dig | dug | dug |
+| 17 | faire | do | did | done |
+| 18 | dessiner | draw | drew | drawn |
+| 19 | boire | drink | drank | drunk |
+| 20 | conduire | drive | drove | driven |
+| 21 | manger | eat | ate | eaten |
+| 22 | tomber | fall | fell | fallen |
+| 23 | nourrir | feed | fed | fed |
+| 24 | se battre | fight | fought | fought |
+| 25 | trouver | find | found | found |
+| 26 | voler | fly | flew | flown |
+| 27 | interdire | forbid | forbade | forbidden |
+| 28 | oublier | forget | forgot | forgotten |
+| 29 | obtenir, avoir | get | got | got |
+| 30 | donner | give | gave | given |
+| 31 | aller | go | went | gone |
+| 32 | grandir, cultiver | grow | grew | grown |
+| 33 | accrocher | hang | hung | hung |
+| 34 | avoir | have | had | had |
+| 35 | entendre | hear | heard | heard |
+| 36 | tenir | hold | held | held |
+| 37 | blesser, faire mal | hurt | hurt | hurt |
+| 38 | garder | keep | kept | kept |
+| 39 | connaître, savoir | know | knew | known |
+| 40 | diriger, guider | lead | led | led |
+| 41 | apprendre | learn | learnt, learned | learnt, learned |
+| 42 | quitter | leave | left | left |
+| 43 | permettre, louer | let | let | let |
+| 44 | perdre | lose | lost | lost |
+| 45 | fabriquer, faire | make | made | made |
+| 46 | signifier | mean | meant | meant |
+| 47 | rencontrer | meet | met | met |
+| 48 | surmonter, vaincre | overcome | overcame | overcome |
+| 49 | payer | pay | paid | paid |
+| 50 | mettre | put | put | put |
+| 51 | lire | read | read | read |
+| 52 | monter (à cheval), faire (du vélo) | ride | rode | ridden |
+| 53 | sonner | ring | rang | rung |
+| 54 | s'élever, se lever (soleil) | rise | rose | risen |
+| 55 | courir | run | ran | run |
+| 56 | dire | say | said | said |
+| 57 | voir | see | saw | seen |
+| 58 | vendre | sell | sold | sold |
+| 59 | envoyer | send | sent | sent |
+| 60 | mettre (la table), se coucher (soleil) | set | set | set |
+| 61 | abattre, tirer (arme), tourner (film) | shoot | shot | shot |
+| 62 | chanter | sing | sang | sung |
+| 63 | s'asseoir | sit | sat | sat |
+| 64 | dormir | sleep | slept | slept |
+| 65 | parler | speak | spoke | spoken |
+| 66 | dépenser, passer du temps | spend | spent | spent |
+| 67 | abîmer, gâcher | spoil | spoilt, spoiled | spoilt, spoiled |
+| 68 | répandre, étendre, propager | spread | spread | spread |
+| 69 | se tenir debout | stand | stood | stood |
+| 70 | nager | swim | swam | swum |
+| 71 | prendre | take | took | taken |
+| 72 | enseigner | teach | taught | taught |
+| 73 | dire, raconter | tell | told | told |
+| 74 | penser | think | thought | thought |
+| 75 | jeter | throw | threw | thrown |
+| 76 | comprendre | understand | understood | understood |
+| 77 | s'éveiller | wake | woke | woken |
+| 78 | se réveiller | wake up | woke up | woken up |
+| 79 | porter (un vêtement) | wear | wore | worn |
+| 80 | gagner | win | won | won |
+| 81 | écrire | write | wrote | written |
+
+## Remarques
+
+- **burn** : "burnt" est plus courant en anglais britannique, "burned" en anglais américain.
+- **learn** : "learnt" est plus courant en anglais britannique.
+- **read** : Prononciation différente au passé (/red/).
+`,
+  },
+  multiplicationTables: {
+    label: 'Tables de multiplication',
+    lines: false,
+    text: `# Tables de multiplication
+
+## Table de 2
+
+| Opération | Résultat |
+| --- | --- |
+| 0 × 2 | 0 |
+| 1 × 2 | 2 |
+| 2 × 2 | 4 |
+| 3 × 2 | 6 |
+| 4 × 2 | 8 |
+| 5 × 2 | 10 |
+| 6 × 2 | 12 |
+| 7 × 2 | 14 |
+| 8 × 2 | 16 |
+| 9 × 2 | 18 |
+| 10 × 2 | 20 |
+
+## Table de 3
+
+| Opération | Résultat |
+| --- | --- |
+| 0 × 3 | 0 |
+| 1 × 3 | 3 |
+| 2 × 3 | 6 |
+| 3 × 3 | 9 |
+| 4 × 3 | 12 |
+| 5 × 3 | 15 |
+| 6 × 3 | 18 |
+| 7 × 3 | 21 |
+| 8 × 3 | 24 |
+| 9 × 3 | 27 |
+| 10 × 3 | 30 |
+
+## Table de 4
+
+| Opération | Résultat |
+| --- | --- |
+| 0 × 4 | 0 |
+| 1 × 4 | 4 |
+| 2 × 4 | 8 |
+| 3 × 4 | 12 |
+| 4 × 4 | 16 |
+| 5 × 4 | 20 |
+| 6 × 4 | 24 |
+| 7 × 4 | 28 |
+| 8 × 4 | 32 |
+| 9 × 4 | 36 |
+| 10 × 4 | 40 |
+
+## Table de 5
+
+| Opération | Résultat |
+| --- | --- |
+| 0 × 5 | 0 |
+| 1 × 5 | 5 |
+| 2 × 5 | 10 |
+| 3 × 5 | 15 |
+| 4 × 5 | 20 |
+| 5 × 5 | 25 |
+| 6 × 5 | 30 |
+| 7 × 5 | 35 |
+| 8 × 5 | 40 |
+| 9 × 5 | 45 |
+| 10 × 5 | 50 |
+
+## Table de 6
+
+| Opération | Résultat |
+| --- | --- |
+| 0 × 6 | 0 |
+| 1 × 6 | 6 |
+| 2 × 6 | 12 |
+| 3 × 6 | 18 |
+| 4 × 6 | 24 |
+| 5 × 6 | 30 |
+| 6 × 6 | 36 |
+| 7 × 6 | 42 |
+| 8 × 6 | 48 |
+| 9 × 6 | 54 |
+| 10 × 6 | 60 |
+
+## Table de 7
+
+| Opération | Résultat |
+| --- | --- |
+| 0 × 7 | 0 |
+| 1 × 7 | 7 |
+| 2 × 7 | 14 |
+| 3 × 7 | 21 |
+| 4 × 7 | 28 |
+| 5 × 7 | 35 |
+| 6 × 7 | 42 |
+| 7 × 7 | 49 |
+| 8 × 7 | 56 |
+| 9 × 7 | 63 |
+| 10 × 7 | 70 |
+
+## Table de 8
+
+| Opération | Résultat |
+| --- | --- |
+| 0 × 8 | 0 |
+| 1 × 8 | 8 |
+| 2 × 8 | 16 |
+| 3 × 8 | 24 |
+| 4 × 8 | 32 |
+| 5 × 8 | 40 |
+| 6 × 8 | 48 |
+| 7 × 8 | 56 |
+| 8 × 8 | 64 |
+| 9 × 8 | 72 |
+| 10 × 8 | 80 |
+
+## Table de 9
+
+| Opération | Résultat |
+| --- | --- |
+| 0 × 9 | 0 |
+| 1 × 9 | 9 |
+| 2 × 9 | 18 |
+| 3 × 9 | 27 |
+| 4 × 9 | 36 |
+| 5 × 9 | 45 |
+| 6 × 9 | 54 |
+| 7 × 9 | 63 |
+| 8 × 9 | 72 |
+| 9 × 9 | 81 |
+| 10 × 9 | 90 |
+
+## Table de 10
+
+| Opération | Résultat |
+| --- | --- |
+| 0 × 10 | 0 |
+| 1 × 10 | 10 |
+| 2 × 10 | 20 |
+| 3 × 10 | 30 |
+| 4 × 10 | 40 |
+| 5 × 10 | 50 |
+| 6 × 10 | 60 |
+| 7 × 10 | 70 |
+| 8 × 10 | 80 |
+| 9 × 10 | 90 |
+| 10 × 10 | 100 |
+
+## Table de 11
+
+| Opération | Résultat |
+| --- | --- |
+| 0 × 11 | 0 |
+| 1 × 11 | 11 |
+| 2 × 11 | 22 |
+| 3 × 11 | 33 |
+| 4 × 11 | 44 |
+| 5 × 11 | 55 |
+| 6 × 11 | 66 |
+| 7 × 11 | 77 |
+| 8 × 11 | 88 |
+| 9 × 11 | 99 |
+| 10 × 11 | 110 |
+
+## Table de 12
+
+| Opération | Résultat |
+| --- | --- |
+| 0 × 12 | 0 |
+| 1 × 12 | 12 |
+| 2 × 12 | 24 |
+| 3 × 12 | 36 |
+| 4 × 12 | 48 |
+| 5 × 12 | 60 |
+| 6 × 12 | 72 |
+| 7 × 12 | 84 |
+| 8 × 12 | 96 |
+| 9 × 12 | 108 |
+| 10 × 12 | 120 |
 `,
   },
 };
