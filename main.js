@@ -467,7 +467,12 @@ addEventListener('popstate', () => {
 });
 if (state.mode === 'study' && !history.state?.study) history.pushState({ study: true }, '');
 
-for (const [key, example] of Object.entries(examples)) source.add(new Option(example.label, key));
+const groups = Map.groupBy(Object.entries(examples), ([, example]) => example.category);
+for (const [category, entries] of groups) {
+  const group = Object.assign(document.createElement('optgroup'), { label: category });
+  for (const [key, example] of entries) group.append(new Option(example.label, key));
+  source.append(group);
+}
 source.value = state.source;
 showSource();
 level.value = state.level;
