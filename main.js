@@ -8,6 +8,7 @@ const STORAGE_KEY = 'blurn';
 const source = document.getElementById('source');
 const text = document.getElementById('text');
 const sourceRef = document.getElementById('source-ref');
+const importRow = document.getElementById('import-row');
 const level = document.getElementById('level');
 const levelValue = document.getElementById('level-value');
 const blurOrder = document.getElementById('blur-order');
@@ -70,6 +71,7 @@ function currentText() {
 function showSource() {
   text.value = currentText();
   text.readOnly = state.source !== 'custom';
+  importRow.hidden = state.source !== 'custom';
   sourceRef.replaceChildren();
   const example = examples[state.source];
   if (!example?.source) return;
@@ -271,6 +273,24 @@ blurNumbers.addEventListener('change', () => {
   state.blurNumbers = blurNumbers.checked;
   save();
   render();
+});
+
+const IMPORT_MAX_SIZE = 1024 * 1024;
+const importFile = document.getElementById('import-file');
+document.getElementById('import').addEventListener('click', () => importFile.click());
+importFile.addEventListener('change', async () => {
+  const [file] = importFile.files;
+  importFile.value = '';
+  if (!file) return;
+  if (file.size > IMPORT_MAX_SIZE) {
+    alert('Fichier trop volumineux : 1 Mo maximum.');
+    return;
+  }
+  if (state.text.trim() && !confirm('Remplacer « Mon texte » par le contenu du fichier ?')) return;
+  state.text = await file.text();
+  state.seed = randomSeed();
+  save();
+  showSource();
 });
 
 text.addEventListener('input', () => {
