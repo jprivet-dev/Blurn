@@ -50,7 +50,7 @@ const validators = {
 };
 
 function load() {
-  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 1, textSize: 100 };
+  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, textSize: 100 };
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -183,11 +183,15 @@ function makeSortable(table, wrapper) {
   if (!body || !headers.length) return;
   const original = [...body.rows];
   let sorted = { column: -1, direction: 'none' };
+  let shuffled = false;
 
-  const show = (rows, shuffled = false) => {
+  const show = (rows, isShuffled = false) => {
     body.append(...rows);
+    shuffled = isShuffled;
     shuffleButton.classList.toggle('btn-outline-secondary', !shuffled);
     shuffleButton.classList.toggle('btn-primary', shuffled);
+    shuffleButton.innerHTML = icon(shuffled ? 'arrow-counterclockwise' : 'shuffle', 12);
+    shuffleButton.append(shuffled ? 'Rétablir le tableau suivant' : 'Mélanger le tableau suivant');
     headers.forEach((th, column) => {
       const direction = sorted.column === column ? sorted.direction : 'none';
       th.querySelector('use').setAttribute('href', `vendor/bootstrap-icons.svg#${SORT_ICONS[direction]}`);
@@ -222,11 +226,9 @@ function makeSortable(table, wrapper) {
     type: 'button',
     className: 'btn btn-sm d-flex align-items-center gap-2 py-1 lh-1',
   });
-  shuffleButton.insertAdjacentHTML('beforeend', icon('shuffle', 12));
-  shuffleButton.append('Mélanger le tableau suivant');
   shuffleButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
-    show(shuffle(original, randomSeed()), true);
+    show(shuffled ? original : shuffle(original, randomSeed()), !shuffled);
   });
   const bar = Object.assign(document.createElement('div'), { className: 'd-flex justify-content-end mb-2' });
   bar.append(shuffleButton);
@@ -366,16 +368,16 @@ function showAlternate() {
   alternateStart.value = state.alternateStart;
 }
 
-function setAlternate() {
-  state.alternateEvery = Number(alternateEvery.value);
-  state.alternateStart = Math.min(state.alternateEvery, Number(alternateStart.value));
+function setAlternate(every, start) {
+  state.alternateEvery = every;
+  state.alternateStart = start;
   save();
   showAlternate();
   applyBlur();
 }
 
-alternateEvery.addEventListener('change', setAlternate);
-alternateStart.addEventListener('change', setAlternate);
+alternateEvery.addEventListener('change', () => setAlternate(Number(alternateEvery.value), Number(alternateEvery.value)));
+alternateStart.addEventListener('change', () => setAlternate(state.alternateEvery, Number(alternateStart.value)));
 
 blurOrder.addEventListener('change', (event) => {
   state.order = event.target.value;
