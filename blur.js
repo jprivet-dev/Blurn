@@ -21,6 +21,15 @@ const blockDirections = { end: true, start: false };
 
 export const blurOrders = ['random', ...Object.keys(comparators), ...Object.keys(blockDirections)];
 
+export function alternateMask(words, every, start) {
+  const positions = new Map();
+  return words.map(({ block }) => {
+    const position = positions.get(block) ?? 0;
+    positions.set(block, position + 1);
+    return position >= start - 1 && (position - start + 1) % every === 0;
+  });
+}
+
 const blurredCount = (count, level) => Math.round((level / 100) * count);
 
 export function shuffle(items, seed) {
