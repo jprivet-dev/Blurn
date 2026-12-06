@@ -145,10 +145,10 @@ function watchRevealZone() {
     for (const word of words) word.classList.remove('revealed');
     return;
   }
-  const line = parseFloat(getComputedStyle(output).paddingTop);
+  const fromBottom = parseFloat(getComputedStyle(output).paddingTop);
   revealZone = new IntersectionObserver((entries) => {
     for (const entry of entries) entry.target.classList.toggle('revealed', entry.intersectionRatio >= 0.99);
-  }, { rootMargin: `100% 0px ${Math.round(line - innerHeight)}px 0px`, threshold: 0.99 });
+  }, { rootMargin: `100% 0px ${-Math.round(fromBottom)}px 0px`, threshold: 0.99 });
   for (const word of words) revealZone.observe(word);
 }
 

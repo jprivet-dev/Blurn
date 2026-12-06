@@ -20,14 +20,14 @@
 
 #output.reveal-above {
   padding-top: 50svh;
-  padding-bottom: max(8rem, calc(100lvh - 50svh));
+  padding-bottom: max(8rem, 50svh);
 }
 
 #output.reveal-above::before,
 #output.reveal-above::after {
   content: "";
   position: fixed;
-  top: 50svh;
+  bottom: 50svh;
   width: 1rem;
   border-top: 2px solid var(--bs-danger);
   pointer-events: none;
