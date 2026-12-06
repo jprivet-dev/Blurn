@@ -21,6 +21,10 @@ const BLOCK_SELECTOR = [
   'blockquote', 'div', 'section', 'article', 'aside', 'details', 'figure', 'address',
 ].join(', ');
 
+const TEXT_SIZE_MIN = 80;
+const TEXT_SIZE_MAX = 200;
+const TEXT_SIZE_STEP = 10;
+
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
   text: (v) => typeof v === 'string',
@@ -31,10 +35,11 @@ const validators = {
   revealAbove: (v) => typeof v === 'boolean',
   theme: (v) => v === null || v === 'light' || v === 'dark',
   lines: (v) => typeof v === 'boolean',
+  textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
 };
 
 function load() {
-  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false };
+  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, textSize: 100 };
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -267,6 +272,27 @@ for (const button of themeButtons) {
 }
 systemDark.addEventListener('change', showTheme);
 
+const textSmaller = document.getElementById('text-smaller');
+const textLarger = document.getElementById('text-larger');
+const textReset = document.getElementById('text-reset');
+
+function showTextSize() {
+  output.style.setProperty('--text-zoom', state.textSize / 100);
+  textSmaller.disabled = state.textSize <= TEXT_SIZE_MIN;
+  textLarger.disabled = state.textSize >= TEXT_SIZE_MAX;
+  textReset.disabled = state.textSize === 100;
+}
+
+function setTextSize(size) {
+  state.textSize = Math.min(TEXT_SIZE_MAX, Math.max(TEXT_SIZE_MIN, size));
+  save();
+  showTextSize();
+}
+
+textSmaller.addEventListener('click', () => setTextSize(state.textSize - TEXT_SIZE_STEP));
+textLarger.addEventListener('click', () => setTextSize(state.textSize + TEXT_SIZE_STEP));
+textReset.addEventListener('click', () => setTextSize(100));
+
 const moreToggle = document.getElementById('more-toggle');
 moreToggle.addEventListener('click', () => {
   const open = document.getElementById('controls').classList.toggle('open');
@@ -285,5 +311,6 @@ state.level = Number(level.value);
 blurOrder.querySelector(`input[value="${state.order}"]`).checked = true;
 revealAbove.checked = state.revealAbove;
 lines.checked = state.lines;
+showTextSize();
 showTheme();
 showMode();

@@ -45,7 +45,7 @@
     <section id="study" hidden>
       <article id="output"></article>
       <div class="fixed-bottom bg-body border-top py-2 py-sm-3">
-        <div class="container">
+        <div id="bar-inner" class="container-fluid">
           <div id="controls" class="d-grid d-sm-flex flex-wrap align-items-center gap-2">
             <div id="blur-order" class="btn-group btn-group-sm more" role="group" aria-label="Ordre de floutage">
               <input type="radio" class="btn-check" name="blur-order" id="order-random" value="random" autocomplete="off">
@@ -103,21 +103,30 @@
               <svg width="16" height="16" fill="currentColor" class="bi bi-sun" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#sun"/></svg>
             </button>
             <label for="level" class="text-primary fw-semibold small"><span class="d-none d-lg-inline">Mots floutés : </span><span id="level-value"></span>%</label>
-            <button id="back" type="button" class="btn btn-sm btn-outline-primary ms-sm-auto" aria-label="Modifier" title="Modifier">
-              <svg width="16" height="16" fill="currentColor" class="bi bi-pencil me-lg-1" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#pencil"/></svg>
-              <span class="d-none d-lg-inline">Modifier</span>
-            </button>
-            <button id="peek" type="button" class="btn btn-sm btn-outline-primary" aria-label="Maintenir pour voir le texte en clair" title="Maintenir pour voir le texte en clair">
-              <svg width="16" height="16" fill="currentColor" class="bi bi-eye me-lg-1" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#eye"/></svg>
-              <span class="d-none d-lg-inline">Voir</span>
-            </button>
+            <div id="text-size" class="btn-group btn-group-sm ms-sm-auto" role="group" aria-label="Taille du texte">
+              <button id="text-smaller" type="button" class="btn btn-outline-primary" aria-label="Réduire le texte" title="Réduire le texte">
+                <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-out" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-out"/></svg>
+              </button>
+              <button id="text-reset" type="button" class="btn btn-outline-primary" aria-label="Taille du texte par défaut" title="Taille du texte par défaut">
+                <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
+              </button>
+              <button id="text-larger" type="button" class="btn btn-outline-primary" aria-label="Agrandir le texte" title="Agrandir le texte">
+                <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-in" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-in"/></svg>
+              </button>
+            </div>
             <div id="level-row" class="d-flex align-items-center gap-2 w-100">
+              <button id="back" type="button" class="btn btn-sm btn-outline-primary" aria-label="Retour à la saisie" title="Retour à la saisie">
+                <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-left" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-left"/></svg>
+              </button>
               <button id="level-down" type="button" class="btn btn-sm btn-outline-primary" aria-label="Flouter moins de mots" title="Flouter moins de mots">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-dash-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#dash-lg"/></svg>
               </button>
               <input id="level" type="range" class="form-range" min="0" max="100" step="2">
               <button id="level-up" type="button" class="btn btn-sm btn-outline-primary" aria-label="Flouter plus de mots" title="Flouter plus de mots">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-plus-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#plus-lg"/></svg>
+              </button>
+              <button id="peek" type="button" class="btn btn-sm btn-outline-primary" aria-label="Maintenir pour voir le texte en clair" title="Maintenir pour voir le texte en clair">
+                <svg width="16" height="16" fill="currentColor" class="bi bi-eye" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#eye"/></svg>
               </button>
             </div>
             <button id="more-toggle" type="button" class="btn btn-sm btn-outline-primary d-sm-none" aria-controls="controls" aria-expanded="false" aria-label="Plus d'options" title="Plus d'options">
