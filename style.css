@@ -41,6 +41,35 @@
   right: 0;
 }
 
+.scroll-jump {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  right: 1rem;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s, visibility 0.3s;
+}
+
+.scroll-jump.visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+#scroll-top {
+  position: fixed;
+  top: 1rem;
+  z-index: 1030;
+}
+
+#scroll-bottom {
+  position: absolute;
+  bottom: calc(100% + 1rem);
+}
+
 #bar-inner {
   max-width: 960px;
 }

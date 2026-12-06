@@ -293,6 +293,27 @@ textSmaller.addEventListener('click', () => setTextSize(state.textSize - TEXT_SI
 textLarger.addEventListener('click', () => setTextSize(state.textSize + TEXT_SIZE_STEP));
 textReset.addEventListener('click', () => setTextSize(100));
 
+const scrollTop = document.getElementById('scroll-top');
+const scrollBottom = document.getElementById('scroll-bottom');
+let lastScrollY = scrollY;
+let scrollIdle;
+
+addEventListener('scroll', () => {
+  const down = scrollY > lastScrollY;
+  lastScrollY = scrollY;
+  const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 1;
+  scrollTop.classList.toggle('visible', !down && scrollY > 0);
+  scrollBottom.classList.toggle('visible', down && !atBottom);
+  clearTimeout(scrollIdle);
+  scrollIdle = setTimeout(() => {
+    scrollTop.classList.remove('visible');
+    scrollBottom.classList.remove('visible');
+  }, 2000);
+});
+
+scrollTop.addEventListener('click', () => scrollTo({ top: 0 }));
+scrollBottom.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
+
 const moreToggle = document.getElementById('more-toggle');
 moreToggle.addEventListener('click', () => {
   const open = document.getElementById('controls').classList.toggle('open');
