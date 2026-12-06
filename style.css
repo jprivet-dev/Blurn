@@ -54,22 +54,14 @@
   padding-bottom: max(8rem, 55svh);
 }
 
-#output.reveal-above::before,
-#output.reveal-above::after {
+#output.reveal-above::before {
   content: "";
   position: fixed;
-  bottom: 55svh;
-  width: 1rem;
-  border-top: 2px solid var(--bs-danger);
-  pointer-events: none;
-}
-
-#output.reveal-above::before {
   left: 0;
-}
-
-#output.reveal-above::after {
   right: 0;
+  bottom: 55svh;
+  border-top: 2px solid color-mix(in srgb, var(--blurn-red) 40%, transparent);
+  pointer-events: none;
 }
 
 .scroll-jump {
@@ -137,8 +129,7 @@
     padding: 0;
   }
 
-  #output.reveal-above::before,
-  #output.reveal-above::after {
+  #output.reveal-above::before {
     content: none;
   }
 }
