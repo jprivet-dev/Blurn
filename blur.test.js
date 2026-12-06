@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blurMask, blurOrders, numberingPrefix } from './blur.js';
+import { blurMask, blurOrders, numberingPrefix, shuffle } from './blur.js';
 
 const words = Array.from({ length: 50 }, (_, i) => ({ length: ((i * 7) % 11) + 1, block: Math.floor(i / 7) }));
 const count = words.length;
@@ -102,6 +102,15 @@ test('random per block: blocks of the same size are not blurred alike', () => {
     .filter((block) => block.length === 7)
     .map((block) => block.join());
   assert.ok(new Set(patterns).size > 1);
+});
+
+test('shuffle keeps every item, depends on the seed and leaves the input untouched', () => {
+  const items = Array.from({ length: 20 }, (_, i) => i);
+  const result = shuffle(items, seed);
+  assert.deepEqual([...result].sort((a, b) => a - b), items);
+  assert.deepEqual(shuffle(items, seed), result);
+  assert.notDeepEqual(shuffle(items, seed + 1), result);
+  assert.deepEqual(items, Array.from({ length: 20 }, (_, i) => i));
 });
 
 test('numbering prefixes are detected', () => {

@@ -23,14 +23,19 @@ export const blurOrders = ['random', ...Object.keys(comparators), ...Object.keys
 
 const blurredCount = (count, level) => Math.round((level / 100) * count);
 
+export function shuffle(items, seed) {
+  const result = [...items];
+  const random = mulberry32(seed);
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
 function globalMask(words, seed, level, blurOrder) {
   const count = words.length;
-  const order = [...Array(count).keys()];
-  const random = mulberry32(seed);
-  for (let i = count - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
-  }
+  const order = shuffle(words.keys(), seed);
   const comparator = comparators[blurOrder];
   if (comparator) order.sort(comparator(words));
   const mask = new Array(count).fill(false);

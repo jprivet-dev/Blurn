@@ -1,6 +1,6 @@
 import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
-import { blurMask, blurOrders, numberingPrefix, randomSeed } from './blur.js';
+import { blurMask, blurOrders, numberingPrefix, randomSeed, shuffle } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -84,6 +84,7 @@ function wrapWords(root, splitLines) {
   const brLines = new Map();
   while (walker.nextNode()) {
     const node = walker.currentNode;
+    if (node.nodeType === Node.TEXT_NODE && node.parentElement.closest('thead, button')) continue;
     if (node.nodeType === Node.TEXT_NODE) {
       nodes.push({ node, line: brLines.get(node.parentElement.closest(BLOCK_SELECTOR) ?? root) ?? 0 });
     } else if (splitLines && node.tagName === 'BR') {
@@ -123,8 +124,9 @@ function wrapWords(root, splitLines) {
   }
 }
 
+let words = [];
+
 function applyBlur() {
-  const words = output.querySelectorAll('.word');
   const items = [...words].map((word) => ({ length: [...word.textContent].length, block: word.dataset.block }));
   const mask = blurMask(items, state.seed, state.level, state.order, state.lines);
   words.forEach((word, i) => {
@@ -140,7 +142,6 @@ let revealZone;
 function watchRevealZone() {
   revealZone?.disconnect();
   output.classList.toggle('reveal-above', state.revealAbove);
-  const words = output.querySelectorAll('.word');
   if (!state.revealAbove) {
     for (const word of words) word.classList.remove('revealed');
     return;
@@ -154,6 +155,69 @@ function watchRevealZone() {
 
 addEventListener('resize', () => state.mode === 'study' && watchRevealZone());
 
+const collator = new Intl.Collator('fr', { numeric: true });
+const SORT_ICONS = { none: 'arrow-down-up', asc: 'sort-alpha-down', desc: 'sort-alpha-up' };
+const NEXT_DIRECTION = { none: 'asc', asc: 'desc', desc: 'none' };
+const icon = (name, size = 16) =>
+  `<svg width="${size}" height="${size}" fill="currentColor" class="bi" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#${name}"/></svg>`;
+
+function makeSortable(table, wrapper) {
+  const body = table.tBodies[0];
+  const headers = [...(table.tHead?.rows[0]?.cells ?? [])];
+  if (!body || !headers.length) return;
+  const original = [...body.rows];
+  let sorted = { column: -1, direction: 'none' };
+
+  const show = (rows, shuffled = false) => {
+    body.append(...rows);
+    shuffleButton.classList.toggle('btn-outline-secondary', !shuffled);
+    shuffleButton.classList.toggle('btn-primary', shuffled);
+    headers.forEach((th, column) => {
+      const direction = sorted.column === column ? sorted.direction : 'none';
+      th.querySelector('use').setAttribute('href', `vendor/bootstrap-icons.svg#${SORT_ICONS[direction]}`);
+      const button = th.querySelector('button');
+      button.classList.toggle('btn-outline-secondary', direction === 'none');
+      button.classList.toggle('btn-primary', direction !== 'none');
+      if (direction === 'none') th.removeAttribute('aria-sort');
+      else th.setAttribute('aria-sort', direction === 'asc' ? 'ascending' : 'descending');
+    });
+  };
+
+  headers.forEach((th, column) => {
+    const label = `Trier par ${th.textContent.trim()}`;
+    const button = Object.assign(document.createElement('button'), {
+      type: 'button',
+      className: 'btn btn-sm d-flex justify-content-center align-items-center w-100 py-1 mt-1',
+      title: label,
+    });
+    button.setAttribute('aria-label', label);
+    button.insertAdjacentHTML('beforeend', icon(SORT_ICONS.none, 12));
+    th.append(button);
+    button.addEventListener('click', () => {
+      const direction = sorted.column === column ? NEXT_DIRECTION[sorted.direction] : 'asc';
+      sorted = { column, direction };
+      const cell = (row) => row.cells[column]?.textContent.trim() ?? '';
+      const sign = direction === 'asc' ? 1 : -1;
+      show(direction === 'none' ? original : [...original].sort((a, b) => sign * collator.compare(cell(a), cell(b))));
+    });
+  });
+
+  const shuffleButton = Object.assign(document.createElement('button'), {
+    type: 'button',
+    className: 'btn btn-sm d-flex align-items-center gap-2 py-1 lh-1',
+  });
+  shuffleButton.insertAdjacentHTML('beforeend', icon('shuffle', 12));
+  shuffleButton.append('Mélanger le tableau suivant');
+  shuffleButton.addEventListener('click', () => {
+    sorted = { column: -1, direction: 'none' };
+    show(shuffle(original, randomSeed()), true);
+  });
+  const bar = Object.assign(document.createElement('div'), { className: 'd-flex justify-content-end mb-2' });
+  bar.append(shuffleButton);
+  wrapper.before(bar);
+  show(original);
+}
+
 function render() {
   output.innerHTML = DOMPurify.sanitize(marked.parse(currentText(), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
   for (const table of output.querySelectorAll('table')) {
@@ -162,8 +226,10 @@ function render() {
     const wrapper = Object.assign(document.createElement('div'), { className: 'table-responsive' });
     table.replaceWith(wrapper);
     wrapper.append(table);
+    makeSortable(table, wrapper);
   }
   wrapWords(output, state.lines);
+  words = [...output.querySelectorAll('.word')];
   applyBlur();
   watchRevealZone();
 }
