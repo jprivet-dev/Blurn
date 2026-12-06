@@ -1,6 +1,129 @@
 export const examples = {
+  jeVisJeMeurs: {
+    label: 'Je vis, je meurs — Louise Labé (version modernisée)',
+    category: 'Poésie et théâtre',
+    lines: true,
+    source: { title: 'Je vis, je meurs', author: 'Louise Labé', work: 'Les Muses françaises, t. I', edition: 'version modernisée, Louis-Michaud, 1908', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Les_Muses_fran%C3%A7aises/Louise_Labb%C3%A9' },
+    text: `# Je vis, je meurs
+
+Je vis, je meurs\u00a0; je me brûle et me noie.
+J’ai chaud extrême en endurant froidure\u00a0;
+La vie m’est et trop molle et trop dure.
+J’ai grands ennuis entremêlés de joie.
+
+Tout à un coup je ris et je larmoie.
+Et en plaisir maint grief tourment j’endure\u00a0;
+Mon bien s’en va, et à jamais il dure.
+Tout en un coup je sèche et je verdoie.
+
+Ainsi Amour inconstamment me mène\u00a0:
+Et quand je pense avoir plus de douleur.
+Sans y penser je me trouve hors de peine.
+
+Puis quand je crois ma joie être certaine\u00a0;
+Et être au haut de mon désiré heur,
+Il me remet en mon premier malheur.
+`,
+  },
+  lEmpreinte: {
+    label: 'L’Empreinte — Anna de Noailles',
+    category: 'Poésie et théâtre',
+    lines: true,
+    source: { title: 'L’Empreinte', author: 'Anna de Noailles', work: 'Le Cœur innombrable', edition: 'Calmann Lévy, 1901', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Le_C%C5%93ur_innombrable/L%E2%80%99Empreinte' },
+    text: `# L’Empreinte
+
+Je m’appuierai si bien et si fort à la vie,
+D’une si rude étreinte et d’un tel serrement
+Qu’avant que la douceur du jour me soit ravie
+Elle s’échauffera de mon enlacement.
+
+La mer, abondamment sur le monde étalée,
+Gardera dans la route errante de son eau
+Le goût de ma douleur qui est âcre et salée
+Et sur les jours mouvants roule comme un bateau.
+
+Je laisserai de moi dans le pli des collines
+La chaleur de mes yeux qui les ont vu fleurir,
+Et la cigale assise aux branches de l’épine
+Fera crier le cri strident de mon désir.
+
+Dans les champs printaniers la verdure nouvelle
+Et le gazon touffu sur les bords des fossés
+Sentiront palpiter et fuir comme des ailes
+Les ombres de mes mains qui les ont tant pressés.
+
+La nature qui fut ma joie et mon domaine
+Respirera dans l’air ma persistante ardeur.
+Et sur l’abattement de la tristesse humaine
+Je laisserai la forme unique de mon cœur.
+`,
+  },
+  tiradeDuNez: {
+    label: 'La tirade du nez — Edmond Rostand',
+    category: 'Poésie et théâtre',
+    lines: true,
+    source: { title: 'Cyrano de Bergerac', author: 'Edmond Rostand', work: 'acte I, scène IV', edition: 'E. Fasquelle, 1926', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Cyrano_de_Bergerac_(Rostand)/Acte_I#Sc%C3%A8ne_IV' },
+    text: `# La tirade du nez
+
+Ah\u00a0! non\u00a0! c’est un peu court, jeune homme\u00a0!
+On pouvait dire… Oh\u00a0! Dieu\u00a0!… bien des choses en somme…
+En variant le ton, — par exemple, tenez\u00a0:
+Agressif\u00a0: «\u00a0Moi, monsieur, si j’avais un tel nez,
+Il faudrait sur-le-champ que je me l’amputasse\u00a0!\u00a0»
+Amical\u00a0: «\u00a0Mais il doit tremper dans votre tasse\u00a0!
+Pour boire, faites-vous fabriquer un hanap\u00a0!\u00a0»
+Descriptif\u00a0: «\u00a0C’est un roc\u00a0!… c’est un pic\u00a0!… c’est un cap\u00a0!
+Que dis-je, c’est un cap\u00a0?… C’est une péninsule\u00a0!\u00a0»
+Curieux\u00a0: «\u00a0De quoi sert cette oblongue capsule\u00a0?
+D’écritoire, monsieur, ou de boîte à ciseaux\u00a0?\u00a0»
+Gracieux\u00a0: «\u00a0Aimez-vous à ce point les oiseaux
+Que paternellement vous vous préoccupâtes
+De tendre ce perchoir à leurs petites pattes\u00a0?\u00a0»
+Truculent\u00a0: «\u00a0Çà, monsieur, lorsque vous pétunez,
+La vapeur du tabac vous sort-elle du nez
+Sans qu’un voisin ne crie au feu de cheminée\u00a0?\u00a0»
+Prévenant\u00a0: «\u00a0Gardez-vous, votre tête entraînée
+Par ce poids, de tomber en avant sur le sol\u00a0!\u00a0»
+Tendre\u00a0: «\u00a0Faites-lui faire un petit parasol
+De peur que sa couleur au soleil ne se fane\u00a0!\u00a0»
+Pédant\u00a0: «\u00a0L’animal seul, monsieur, qu’Aristophane
+Appelle Hippocampelephantocamélos
+Dut avoir sous le front tant de chair sur tant d’os\u00a0!\u00a0»
+Cavalier\u00a0: «\u00a0Quoi, l’ami, ce croc est à la mode\u00a0?
+Pour pendre son chapeau, c’est vraiment très commode\u00a0!\u00a0»
+Emphatique\u00a0: «\u00a0Aucun vent ne peut, nez magistral,
+T’enrhumer tout entier, excepté le mistral\u00a0!\u00a0»
+Dramatique\u00a0: «\u00a0C’est la Mer Rouge quand il saigne\u00a0!\u00a0»
+Admiratif\u00a0: «\u00a0Pour un parfumeur, quelle enseigne\u00a0!\u00a0»
+Lyrique\u00a0: «\u00a0Est-ce une conque, êtes-vous un triton\u00a0?\u00a0»
+Naïf\u00a0: «\u00a0Ce monument, quand le visite-t-on\u00a0?\u00a0»
+Respectueux\u00a0: «\u00a0Souffrez, monsieur, qu’on vous salue,
+C’est là ce qui s’appelle avoir pignon sur rue\u00a0!\u00a0»
+Campagnard\u00a0: «\u00a0Hé, ardé\u00a0! C’est-y un nez\u00a0? Nanain\u00a0!
+C’est queuqu’navet géant ou ben queuqu’melon nain\u00a0!\u00a0»
+Militaire\u00a0: «\u00a0Pointez contre cavalerie\u00a0!\u00a0»
+Pratique\u00a0: «\u00a0Voulez-vous le mettre en loterie\u00a0?
+Assurément, monsieur, ce sera le gros lot\u00a0!\u00a0»
+Enfin parodiant Pyrame en un sanglot\u00a0:
+«\u00a0Le voilà donc ce nez qui des traits de son maître
+A détruit l’harmonie\u00a0! Il en rougit, le traître\u00a0!\u00a0»
+— Voilà ce qu’à peu près, mon cher, vous m’auriez dit
+Si vous aviez un peu de lettres et d’esprit\u00a0:
+Mais d’esprit, ô le plus lamentable des êtres,
+Vous n’en eûtes jamais un atome, et de lettres
+Vous n’avez que les trois qui forment le mot\u00a0: sot\u00a0!
+Eussiez-vous eu, d’ailleurs, l’invention qu’il faut
+Pour pouvoir là, devant ces nobles galeries,
+Me servir toutes ces folles plaisanteries,
+Que vous n’en eussiez pas articulé le quart
+De la moitié du commencement d’une, car
+Je me les sers moi-même, avec assez de verve,
+Mais je ne permets pas qu’un autre me les serve.
+`,
+  },
   bateauIvre: {
     label: 'Le Bateau ivre — Arthur Rimbaud',
+    category: 'Poésie et théâtre',
     lines: true,
     source: { title: 'Le Bateau ivre', author: 'Arthur Rimbaud', work: 'Poésies complètes', edition: 'L. Vanier, 1895', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Po%C3%A9sies_(Rimbaud)/%C3%A9d._Vanier,_1895/Le_Bateau_ivre' },
     text: `# Le Bateau ivre
@@ -133,6 +256,7 @@ Ni nager sous les yeux horribles des pontons\u00a0!
   },
   leMot: {
     label: 'Le mot — Victor Hugo',
+    category: 'Poésie et théâtre',
     lines: true,
     source: { title: 'Jeunes gens, prenez garde aux choses que vous dites', author: 'Victor Hugo', work: 'Toute la lyre', edition: 'Ollendorf, 1935', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Toute_la_lyre/III/XXI' },
     text: `# Le mot
@@ -170,70 +294,29 @@ Dit\u00a0: — Me voilà\u00a0! je sors de la bouche d’un tel. —
 Et c’est fait. Vous avez un ennemi mortel.
 `,
   },
-  tiradeDuNez: {
-    label: 'La tirade du nez — Edmond Rostand',
+  rosesDeSaadi: {
+    label: 'Les Roses de Saadi — Marceline Desbordes-Valmore',
+    category: 'Poésie et théâtre',
     lines: true,
-    source: { title: 'Cyrano de Bergerac', author: 'Edmond Rostand', work: 'acte I, scène IV', edition: 'E. Fasquelle, 1926', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Cyrano_de_Bergerac_(Rostand)/Acte_I#Sc%C3%A8ne_IV' },
-    text: `# La tirade du nez
+    source: { title: 'Les Roses de Saadi', author: 'Marceline Desbordes-Valmore', work: 'Poésies inédites', edition: 'Jules Fick, 1860', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Po%C3%A9sies_in%C3%A9dites_(Marceline_Desbordes-Valmore)/Les_Roses_de_Saadi' },
+    text: `# Les Roses de Saadi
 
-Ah\u00a0! non\u00a0! c’est un peu court, jeune homme\u00a0!
-On pouvait dire… Oh\u00a0! Dieu\u00a0!… bien des choses en somme…
-En variant le ton, — par exemple, tenez\u00a0:
-Agressif\u00a0: «\u00a0Moi, monsieur, si j’avais un tel nez,
-Il faudrait sur-le-champ que je me l’amputasse\u00a0!\u00a0»
-Amical\u00a0: «\u00a0Mais il doit tremper dans votre tasse\u00a0!
-Pour boire, faites-vous fabriquer un hanap\u00a0!\u00a0»
-Descriptif\u00a0: «\u00a0C’est un roc\u00a0!… c’est un pic\u00a0!… c’est un cap\u00a0!
-Que dis-je, c’est un cap\u00a0?… C’est une péninsule\u00a0!\u00a0»
-Curieux\u00a0: «\u00a0De quoi sert cette oblongue capsule\u00a0?
-D’écritoire, monsieur, ou de boîte à ciseaux\u00a0?\u00a0»
-Gracieux\u00a0: «\u00a0Aimez-vous à ce point les oiseaux
-Que paternellement vous vous préoccupâtes
-De tendre ce perchoir à leurs petites pattes\u00a0?\u00a0»
-Truculent\u00a0: «\u00a0Çà, monsieur, lorsque vous pétunez,
-La vapeur du tabac vous sort-elle du nez
-Sans qu’un voisin ne crie au feu de cheminée\u00a0?\u00a0»
-Prévenant\u00a0: «\u00a0Gardez-vous, votre tête entraînée
-Par ce poids, de tomber en avant sur le sol\u00a0!\u00a0»
-Tendre\u00a0: «\u00a0Faites-lui faire un petit parasol
-De peur que sa couleur au soleil ne se fane\u00a0!\u00a0»
-Pédant\u00a0: «\u00a0L’animal seul, monsieur, qu’Aristophane
-Appelle Hippocampelephantocamélos
-Dut avoir sous le front tant de chair sur tant d’os\u00a0!\u00a0»
-Cavalier\u00a0: «\u00a0Quoi, l’ami, ce croc est à la mode\u00a0?
-Pour pendre son chapeau, c’est vraiment très commode\u00a0!\u00a0»
-Emphatique\u00a0: «\u00a0Aucun vent ne peut, nez magistral,
-T’enrhumer tout entier, excepté le mistral\u00a0!\u00a0»
-Dramatique\u00a0: «\u00a0C’est la Mer Rouge quand il saigne\u00a0!\u00a0»
-Admiratif\u00a0: «\u00a0Pour un parfumeur, quelle enseigne\u00a0!\u00a0»
-Lyrique\u00a0: «\u00a0Est-ce une conque, êtes-vous un triton\u00a0?\u00a0»
-Naïf\u00a0: «\u00a0Ce monument, quand le visite-t-on\u00a0?\u00a0»
-Respectueux\u00a0: «\u00a0Souffrez, monsieur, qu’on vous salue,
-C’est là ce qui s’appelle avoir pignon sur rue\u00a0!\u00a0»
-Campagnard\u00a0: «\u00a0Hé, ardé\u00a0! C’est-y un nez\u00a0? Nanain\u00a0!
-C’est queuqu’navet géant ou ben queuqu’melon nain\u00a0!\u00a0»
-Militaire\u00a0: «\u00a0Pointez contre cavalerie\u00a0!\u00a0»
-Pratique\u00a0: «\u00a0Voulez-vous le mettre en loterie\u00a0?
-Assurément, monsieur, ce sera le gros lot\u00a0!\u00a0»
-Enfin parodiant Pyrame en un sanglot\u00a0:
-«\u00a0Le voilà donc ce nez qui des traits de son maître
-A détruit l’harmonie\u00a0! Il en rougit, le traître\u00a0!\u00a0»
-— Voilà ce qu’à peu près, mon cher, vous m’auriez dit
-Si vous aviez un peu de lettres et d’esprit\u00a0:
-Mais d’esprit, ô le plus lamentable des êtres,
-Vous n’en eûtes jamais un atome, et de lettres
-Vous n’avez que les trois qui forment le mot\u00a0: sot\u00a0!
-Eussiez-vous eu, d’ailleurs, l’invention qu’il faut
-Pour pouvoir là, devant ces nobles galeries,
-Me servir toutes ces folles plaisanteries,
-Que vous n’en eussiez pas articulé le quart
-De la moitié du commencement d’une, car
-Je me les sers moi-même, avec assez de verve,
-Mais je ne permets pas qu’un autre me les serve.
+J’ai voulu, ce matin, te rapporter des roses\u00a0;
+Mais j’en avais tant pris dans mes ceintures closes
+Que les nœuds trop serrés n’ont pu les contenir.
+
+Les nœuds ont éclaté. Les roses envolées
+Dans le vent, à la mer s’en sont toutes allées.
+Elles ont suivi l’eau pour ne plus revenir.
+
+La vague en a paru rouge et comme enflammée\u00a0:
+Ce soir ma robe encore en est toute embaumée…
+Respires-en sur moi l’odorant souvenir.
 `,
   },
   elements: {
     label: 'Éléments chimiques',
+    category: 'Tableaux',
     lines: false,
     source: { title: 'Liste des éléments chimiques', site: 'Wikipédia', url: 'https://fr.wikipedia.org/wiki/Liste_des_%C3%A9l%C3%A9ments_chimiques' },
     text: `# Éléments chimiques
@@ -371,6 +454,7 @@ Mais je ne permets pas qu’un autre me les serve.
   },
   irregularVerbs: {
     label: 'Verbes irréguliers anglais (3ᵉ)',
+    category: 'Tableaux',
     lines: false,
     text: `# Verbes irréguliers anglais (3ᵉ)
 
@@ -467,6 +551,7 @@ Mais je ne permets pas qu’un autre me les serve.
   },
   multiplicationTables: {
     label: 'Tables de multiplication',
+    category: 'Tableaux',
     lines: false,
     text: `# Tables de multiplication
 
