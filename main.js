@@ -387,8 +387,16 @@ addEventListener('scroll', () => {
 scrollTop.addEventListener('click', () => scrollTo({ top: 0 }));
 scrollBottom.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
 
-document.getElementById('learn').addEventListener('click', () => setMode('study'));
-document.getElementById('back').addEventListener('click', () => setMode('edit'));
+document.getElementById('learn').addEventListener('click', () => {
+  history.pushState({ study: true }, '');
+  setMode('study');
+});
+document.getElementById('back').addEventListener('click', () => history.back());
+addEventListener('popstate', () => {
+  bootstrap.Modal.getInstance('#options')?.hide();
+  setMode(history.state?.study ? 'study' : 'edit');
+});
+if (state.mode === 'study' && !history.state?.study) history.pushState({ study: true }, '');
 
 for (const [key, example] of Object.entries(examples)) source.add(new Option(example.label, key));
 source.value = state.source;
