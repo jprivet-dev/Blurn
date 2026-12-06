@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blurMask, blurOrders, shuffle } from './blur.js';
+import { alternateMask, blurMask, blurOrders, shuffle } from './blur.js';
 
 const words = Array.from({ length: 50 }, (_, i) => ({ length: ((i * 7) % 11) + 1, block: Math.floor(i / 7) }));
 const count = words.length;
@@ -115,4 +115,15 @@ test('shuffle keeps every item, depends on the seed and leaves the input untouch
 
 test('empty text', () => {
   for (const order of blurOrders) assert.deepEqual(blurMask([], seed, 50, order), []);
+  assert.deepEqual(alternateMask([], 2, 1), []);
+});
+
+test('alternate: blurs one word every N, from the chosen word, restarting at each block', () => {
+  const block = (id, size) => Array.from({ length: size }, () => ({ length: 3, block: id }));
+  const text = [...block('a', 7), ...block('b', 4)];
+  const marks = (mask) => mask.map((value) => (value ? 'x' : '.')).join('');
+  assert.equal(marks(alternateMask(text, 2, 1)), 'x.x.x.x' + 'x.x.');
+  assert.equal(marks(alternateMask(text, 2, 2)), '.x.x.x.' + '.x.x');
+  assert.equal(marks(alternateMask(text, 3, 1)), 'x..x..x' + 'x..x');
+  assert.equal(marks(alternateMask(text, 3, 3)), '..x..x.' + '..x.');
 });

@@ -114,6 +114,16 @@
               <button id="level-up" type="button" class="btn btn-sm btn-outline-primary" aria-label="Flouter plus de mots" title="Flouter plus de mots">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-plus-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#plus-lg"/></svg>
               </button>
+              <div id="alternate" class="flex-grow-1" hidden>
+                <div class="d-flex justify-content-center align-items-center gap-2 text-primary fw-semibold small text-nowrap">
+                  <label for="alternate-every"><span class="d-none d-sm-inline">Flouter </span>1 mot sur</label>
+                  <select id="alternate-every" class="form-select form-select-sm w-auto">
+                    <option>2</option><option>3</option><option>4</option><option>5</option>
+                  </select>
+                  <label for="alternate-start">dès le<span class="d-none d-sm-inline"> mot</span></label>
+                  <select id="alternate-start" class="form-select form-select-sm w-auto"></select>
+                </div>
+              </div>
               <button id="peek" type="button" class="btn btn-sm btn-outline-primary" aria-label="Maintenir pour voir le texte en clair" title="Maintenir pour voir le texte en clair">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-eye" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#eye"/></svg>
               </button>
@@ -161,6 +171,11 @@
                   <label class="btn btn-outline-primary" for="order-start" title="Du début à la fin de chaque bloc">
                     <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-bar-right" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-bar-right"/></svg>
                     <span class="visually-hidden">Du début à la fin de chaque bloc</span>
+                  </label>
+                  <input type="radio" class="btn-check" name="blur-order" id="order-alternate" value="alternate" autocomplete="off">
+                  <label class="btn btn-outline-primary" for="order-alternate" title="Un mot sur N, à intervalle régulier">
+                    <svg width="16" height="16" fill="currentColor" class="bi bi-distribute-horizontal" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#distribute-horizontal"/></svg>
+                    <span class="visually-hidden">Un mot sur N, à intervalle régulier</span>
                   </label>
                 </div>
                 <div id="blur-order-label" class="form-text mt-0" aria-hidden="true"></div>
