@@ -1,6 +1,6 @@
 import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
-import { blurMask, blurOrders, numberingPrefix, randomSeed, shuffle } from './blur.js';
+import { blurMask, blurOrders, randomSeed, shuffle } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -35,11 +35,12 @@ const validators = {
   revealAbove: (v) => typeof v === 'boolean',
   theme: (v) => v === null || v === 'light' || v === 'dark',
   lines: (v) => typeof v === 'boolean',
+  blurHeadings: (v) => typeof v === 'boolean',
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
 };
 
 function load() {
-  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, textSize: 100 };
+  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, textSize: 100 };
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -78,13 +79,14 @@ function showSource() {
   sourceRef.append(cite, author ? `, ${author}` : '', details ? ` — ${details}` : '', ' — ', link);
 }
 
-function wrapWords(root, splitLines) {
+function wrapWords(root, splitLines, blurHeadings) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   const nodes = [];
   const brLines = new Map();
+  const unblurred = blurHeadings ? 'thead, button' : 'thead, button, h1, h2, h3, h4, h5, h6';
   while (walker.nextNode()) {
     const node = walker.currentNode;
-    if (node.nodeType === Node.TEXT_NODE && node.parentElement.closest('thead, button')) continue;
+    if (node.nodeType === Node.TEXT_NODE && node.parentElement.closest(unblurred)) continue;
     if (node.nodeType === Node.TEXT_NODE) {
       nodes.push({ node, line: brLines.get(node.parentElement.closest(BLOCK_SELECTOR) ?? root) ?? 0 });
     } else if (splitLines && node.tagName === 'BR') {
@@ -95,20 +97,11 @@ function wrapWords(root, splitLines) {
   const blockIds = new Map();
   const blockId = (element) => blockIds.get(element) ?? blockIds.set(element, blockIds.size).get(element);
   const codeLines = new Map();
-  const seenHeadings = new Set();
   for (const { node, line } of nodes) {
     const pre = node.parentElement.closest('pre');
     const block = blockId(pre ?? node.parentElement.closest(BLOCK_SELECTOR) ?? root);
     const fragment = document.createDocumentFragment();
-    let data = node.data;
-    const heading = node.parentElement.closest('h1, h2, h3, h4, h5, h6');
-    if (heading && !seenHeadings.has(heading)) {
-      seenHeadings.add(heading);
-      const prefix = numberingPrefix(data);
-      fragment.append(data.slice(0, prefix));
-      data = data.slice(prefix);
-    }
-    for (const { segment, isWordLike } of segmenter.segment(data)) {
+    for (const { segment, isWordLike } of segmenter.segment(node.data)) {
       if (!isWordLike) {
         if (pre) codeLines.set(pre, (codeLines.get(pre) ?? 0) + segment.split('\n').length - 1);
         fragment.append(segment);
@@ -228,7 +221,7 @@ function render() {
     wrapper.append(table);
     makeSortable(table, wrapper);
   }
-  wrapWords(output, state.lines);
+  wrapWords(output, state.lines, state.blurHeadings);
   words = [...output.querySelectorAll('.word')];
   applyBlur();
   watchRevealZone();
@@ -263,6 +256,13 @@ lines.addEventListener('change', () => {
   render();
 });
 
+const blurHeadings = document.getElementById('blur-headings');
+blurHeadings.addEventListener('change', () => {
+  state.blurHeadings = blurHeadings.checked;
+  save();
+  render();
+});
+
 text.addEventListener('input', () => {
   state.text = text.value;
   state.seed = randomSeed();
@@ -290,9 +290,15 @@ document.getElementById('level-presets').addEventListener('click', (event) => {
   if (preset) setLevel(preset.dataset.level);
 });
 
+const blurOrderLabel = document.getElementById('blur-order-label');
+const showBlurOrder = () => {
+  blurOrderLabel.textContent = blurOrder.querySelector('input:checked + label').title;
+};
+
 blurOrder.addEventListener('change', (event) => {
   state.order = event.target.value;
   save();
+  showBlurOrder();
   applyBlur();
 });
 
@@ -381,13 +387,6 @@ addEventListener('scroll', () => {
 scrollTop.addEventListener('click', () => scrollTo({ top: 0 }));
 scrollBottom.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
 
-const moreToggle = document.getElementById('more-toggle');
-moreToggle.addEventListener('click', () => {
-  const open = document.getElementById('controls').classList.toggle('open');
-  moreToggle.classList.toggle('active', open);
-  moreToggle.setAttribute('aria-expanded', open);
-});
-
 document.getElementById('learn').addEventListener('click', () => setMode('study'));
 document.getElementById('back').addEventListener('click', () => setMode('edit'));
 
@@ -397,8 +396,10 @@ showSource();
 level.value = state.level;
 state.level = Number(level.value);
 blurOrder.querySelector(`input[value="${state.order}"]`).checked = true;
+showBlurOrder();
 revealAbove.checked = state.revealAbove;
 lines.checked = state.lines;
+blurHeadings.checked = state.blurHeadings;
 showTextSize();
 showTheme();
 showMode();

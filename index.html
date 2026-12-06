@@ -19,6 +19,7 @@
   </script>
   <link rel="stylesheet" href="vendor/bootstrap.min.css">
   <link rel="stylesheet" href="style.css">
+  <script src="vendor/bootstrap.bundle.min.js" defer></script>
   <script type="module" src="main.js"></script>
 </head>
 <body>
@@ -52,35 +53,8 @@
           <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-down" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-down"/></svg>
         </button>
         <div id="bar-inner" class="container-fluid">
-          <div id="controls" class="d-grid d-sm-flex flex-wrap align-items-center gap-2">
-            <div id="blur-order" class="btn-group btn-group-sm more" role="group" aria-label="Ordre de floutage">
-              <input type="radio" class="btn-check" name="blur-order" id="order-random" value="random" autocomplete="off">
-              <label class="btn btn-outline-primary" for="order-random" title="Aléatoire">
-                <svg width="16" height="16" fill="currentColor" class="bi bi-shuffle" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#shuffle"/></svg>
-                <span class="visually-hidden">Aléatoire</span>
-              </label>
-              <input type="radio" class="btn-check" name="blur-order" id="order-long" value="long" autocomplete="off">
-              <label class="btn btn-outline-primary" for="order-long" title="Des plus longs aux plus courts">
-                <svg width="16" height="16" fill="currentColor" class="bi bi-sort-down" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#sort-down"/></svg>
-                <span class="visually-hidden">Des plus longs aux plus courts</span>
-              </label>
-              <input type="radio" class="btn-check" name="blur-order" id="order-short" value="short" autocomplete="off">
-              <label class="btn btn-outline-primary" for="order-short" title="Des plus courts aux plus longs">
-                <svg width="16" height="16" fill="currentColor" class="bi bi-sort-up" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#sort-up"/></svg>
-                <span class="visually-hidden">Des plus courts aux plus longs</span>
-              </label>
-              <input type="radio" class="btn-check" name="blur-order" id="order-end" value="end" autocomplete="off">
-              <label class="btn btn-outline-primary" for="order-end" title="De la fin au début de chaque bloc">
-                <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-bar-left" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-bar-left"/></svg>
-                <span class="visually-hidden">De la fin au début de chaque bloc</span>
-              </label>
-              <input type="radio" class="btn-check" name="blur-order" id="order-start" value="start" autocomplete="off">
-              <label class="btn btn-outline-primary" for="order-start" title="Du début à la fin de chaque bloc">
-                <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-bar-right" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-bar-right"/></svg>
-                <span class="visually-hidden">Du début à la fin de chaque bloc</span>
-              </label>
-            </div>
-            <div id="level-options" class="more">
+          <div id="controls" class="d-flex flex-wrap align-items-center gap-2">
+            <div id="level-options">
               <div id="level-presets" class="btn-group btn-group-sm" role="group" aria-label="Niveau de floutage prédéfini">
                 <button type="button" class="btn btn-outline-primary" data-level="0" aria-label="Aucun mot flouté (0 %)" title="Aucun mot flouté (0 %)">
                   <svg width="16" height="16" fill="currentColor" class="bi bi-circle" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#circle"/></svg>
@@ -97,29 +71,11 @@
                 <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-bar-up" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-bar-up"/></svg>
                 <span class="visually-hidden">Afficher en clair les mots au-dessus de la ligne de repère</span>
               </label>
-              <input type="checkbox" class="btn-check" id="lines" autocomplete="off">
-              <label class="btn btn-sm btn-outline-primary" for="lines" title="Une ligne = un bloc : garder les retours à la ligne et appliquer le pourcentage à chaque ligne">
-                <svg width="16" height="16" fill="currentColor" class="bi bi-text-wrap" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#text-wrap"/></svg>
-                <span class="visually-hidden">Une ligne = un bloc : garder les retours à la ligne et appliquer le pourcentage à chaque ligne</span>
-              </label>
             </div>
-            <button id="theme-study" type="button" class="btn btn-sm btn-outline-primary theme-toggle more" aria-label="Changer de thème" title="Changer de thème">
-              <svg width="16" height="16" fill="currentColor" class="bi bi-display" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#display"/></svg>
-              <svg width="16" height="16" fill="currentColor" class="bi bi-moon-stars" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#moon-stars"/></svg>
-              <svg width="16" height="16" fill="currentColor" class="bi bi-sun" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#sun"/></svg>
-            </button>
             <label for="level" class="text-primary fw-semibold small"><span class="d-none d-lg-inline">Mots floutés : </span><span id="level-value"></span>%</label>
-            <div id="text-size" class="btn-group btn-group-sm ms-sm-auto" role="group" aria-label="Taille du texte">
-              <button id="text-smaller" type="button" class="btn btn-outline-primary" aria-label="Réduire le texte" title="Réduire le texte">
-                <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-out" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-out"/></svg>
-              </button>
-              <button id="text-reset" type="button" class="btn btn-outline-primary" aria-label="Taille du texte par défaut" title="Taille du texte par défaut">
-                <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
-              </button>
-              <button id="text-larger" type="button" class="btn btn-outline-primary" aria-label="Agrandir le texte" title="Agrandir le texte">
-                <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-in" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-in"/></svg>
-              </button>
-            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary ms-auto" data-bs-toggle="modal" data-bs-target="#options" aria-label="Options" title="Options">
+              <svg width="16" height="16" fill="currentColor" class="bi bi-gear" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#gear"/></svg>
+            </button>
             <div id="level-row" class="d-flex align-items-center gap-2 w-100">
               <button id="back" type="button" class="btn btn-sm btn-outline-primary" aria-label="Retour à la saisie" title="Retour à la saisie">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-left" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-left"/></svg>
@@ -135,9 +91,74 @@
                 <svg width="16" height="16" fill="currentColor" class="bi bi-eye" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#eye"/></svg>
               </button>
             </div>
-            <button id="more-toggle" type="button" class="btn btn-sm btn-outline-primary d-sm-none" aria-controls="controls" aria-expanded="false" aria-label="Plus d'options" title="Plus d'options">
-              <svg width="16" height="16" fill="currentColor" class="bi bi-three-dots" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#three-dots"/></svg>
-            </button>
+          </div>
+        </div>
+      </div>
+      <div class="modal fade" id="options" tabindex="-1" aria-labelledby="options-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h2 id="options-title" class="modal-title fs-5">Options</h2>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body vstack gap-3">
+              <div class="d-flex align-items-center gap-2">
+                <div id="blur-order" class="btn-group btn-group-sm" role="group" aria-label="Ordre de floutage">
+                  <input type="radio" class="btn-check" name="blur-order" id="order-random" value="random" autocomplete="off">
+                  <label class="btn btn-outline-primary" for="order-random" title="Aléatoire">
+                    <svg width="16" height="16" fill="currentColor" class="bi bi-shuffle" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#shuffle"/></svg>
+                    <span class="visually-hidden">Aléatoire</span>
+                  </label>
+                  <input type="radio" class="btn-check" name="blur-order" id="order-long" value="long" autocomplete="off">
+                  <label class="btn btn-outline-primary" for="order-long" title="Des plus longs aux plus courts">
+                    <svg width="16" height="16" fill="currentColor" class="bi bi-sort-down" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#sort-down"/></svg>
+                    <span class="visually-hidden">Des plus longs aux plus courts</span>
+                  </label>
+                  <input type="radio" class="btn-check" name="blur-order" id="order-short" value="short" autocomplete="off">
+                  <label class="btn btn-outline-primary" for="order-short" title="Des plus courts aux plus longs">
+                    <svg width="16" height="16" fill="currentColor" class="bi bi-sort-up" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#sort-up"/></svg>
+                    <span class="visually-hidden">Des plus courts aux plus longs</span>
+                  </label>
+                  <input type="radio" class="btn-check" name="blur-order" id="order-end" value="end" autocomplete="off">
+                  <label class="btn btn-outline-primary" for="order-end" title="De la fin au début de chaque bloc">
+                    <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-bar-left" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-bar-left"/></svg>
+                    <span class="visually-hidden">De la fin au début de chaque bloc</span>
+                  </label>
+                  <input type="radio" class="btn-check" name="blur-order" id="order-start" value="start" autocomplete="off">
+                  <label class="btn btn-outline-primary" for="order-start" title="Du début à la fin de chaque bloc">
+                    <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-bar-right" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-bar-right"/></svg>
+                    <span class="visually-hidden">Du début à la fin de chaque bloc</span>
+                  </label>
+                </div>
+                <div id="blur-order-label" class="form-text mt-0" aria-hidden="true"></div>
+              </div>
+              <div class="form-check form-switch">
+                <input id="lines" class="form-check-input" type="checkbox" role="switch">
+                <label for="lines" class="form-check-label">Une ligne = un bloc : garder les retours à la ligne et appliquer le pourcentage à chaque ligne</label>
+              </div>
+              <div class="form-check form-switch">
+                <input id="blur-headings" class="form-check-input" type="checkbox" role="switch">
+                <label for="blur-headings" class="form-check-label">Flouter les titres</label>
+              </div>
+              <div class="d-flex justify-content-between">
+                <div id="text-size" class="btn-group btn-group-sm" role="group" aria-label="Taille du texte">
+                  <button id="text-smaller" type="button" class="btn btn-outline-primary" aria-label="Réduire le texte" title="Réduire le texte">
+                    <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-out" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-out"/></svg>
+                  </button>
+                  <button id="text-reset" type="button" class="btn btn-outline-primary" aria-label="Taille du texte par défaut" title="Taille du texte par défaut">
+                    <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
+                  </button>
+                  <button id="text-larger" type="button" class="btn btn-outline-primary" aria-label="Agrandir le texte" title="Agrandir le texte">
+                    <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-in" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-in"/></svg>
+                  </button>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-primary theme-toggle" aria-label="Changer de thème" title="Changer de thème">
+                  <svg width="16" height="16" fill="currentColor" class="bi bi-display" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#display"/></svg>
+                  <svg width="16" height="16" fill="currentColor" class="bi bi-moon-stars" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#moon-stars"/></svg>
+                  <svg width="16" height="16" fill="currentColor" class="bi bi-sun" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#sun"/></svg>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

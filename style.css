@@ -89,35 +89,6 @@
   display: inline;
 }
 
-@media (max-width: 575.98px) {
-  #controls {
-    grid-template-columns: auto auto 1fr auto;
-    grid-template-areas:
-      "toggle level . size"
-      "level-row level-row level-row level-row";
-  }
-
-  #controls.open {
-    grid-template-areas:
-      "order order order order"
-      "options options options options"
-      "toggle level . size"
-      "level-row level-row level-row level-row";
-  }
-
-  #controls:not(.open) .more {
-    display: none;
-  }
-
-  #blur-order { grid-area: order; justify-self: start; }
-  #theme-study { grid-area: order; justify-self: end; }
-  #level-options { grid-area: options; justify-self: start; }
-  #text-size { grid-area: size; }
-  #controls > label { grid-area: level; }
-  #level-row { grid-area: level-row; }
-  #more-toggle { grid-area: toggle; }
-}
-
 #peek {
   touch-action: none;
   user-select: none;

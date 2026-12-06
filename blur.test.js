@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blurMask, blurOrders, numberingPrefix, shuffle } from './blur.js';
+import { blurMask, blurOrders, shuffle } from './blur.js';
 
 const words = Array.from({ length: 50 }, (_, i) => ({ length: ((i * 7) % 11) + 1, block: Math.floor(i / 7) }));
 const count = words.length;
@@ -111,26 +111,6 @@ test('shuffle keeps every item, depends on the seed and leaves the input untouch
   assert.deepEqual(shuffle(items, seed), result);
   assert.notDeepEqual(shuffle(items, seed + 1), result);
   assert.deepEqual(items, Array.from({ length: 20 }, (_, i) => i));
-});
-
-test('numbering prefixes are detected', () => {
-  for (const [text, prefix] of [
-    ['1. Introduction', '1.'],
-    ['1.2 Contexte', '1.2'],
-    ['1.2.3. Détails', '1.2.3.'],
-    ['2) Méthode', '2)'],
-    ['IV. Résultats', 'IV.'],
-    ['A. Annexe', 'A.'],
-    ['b) Variante', 'b)'],
-  ]) {
-    assert.equal(numberingPrefix(text), prefix.length, text);
-  }
-});
-
-test('words and dates are not numbering', () => {
-  for (const text of ['A Tale of Two Cities', '1789 La Révolution', 'Introduction', 'Introduction 1. Contexte', '1.', '']) {
-    assert.equal(numberingPrefix(text), 0, text);
-  }
 });
 
 test('empty text', () => {
