@@ -11,8 +11,6 @@ const sourceRef = document.getElementById('source-ref');
 const importRow = document.getElementById('import-row');
 const clearButton = document.getElementById('clear');
 const copyButton = document.getElementById('copy');
-const level = document.getElementById('level');
-const levelValue = document.getElementById('level-value');
 const lettersInput = document.getElementById('letters');
 const lettersValue = document.getElementById('letters-value');
 const blurOrder = document.getElementById('blur-order');
@@ -158,7 +156,7 @@ function showPreview() {
 function applyBlur() {
   blurWords(words);
   blurWords(previewWords);
-  levelValue.textContent = state.invert ? 100 - state.level : state.level;
+  for (const value of document.querySelectorAll('.level-value')) value.textContent = state.invert ? 100 - state.level : state.level;
   lettersValue.textContent = state.letters;
 }
 
@@ -391,41 +389,43 @@ text.addEventListener('input', () => {
   save();
 });
 
-function setLevel(value) {
-  level.value = value;
-  state.level = Number(level.value);
+function showSettings() {
+  for (const select of document.querySelectorAll('[data-key="alternateStart"]')) {
+    select.replaceChildren(...Array.from({ length: state.alternateEvery }, (_, i) => new Option(i + 1)));
+  }
+  for (const control of document.querySelectorAll('[data-key]')) control.value = state[control.dataset.key];
+}
+
+function setSetting(key, value) {
+  state[key] = value;
+  if (key === 'alternateEvery') state.alternateStart = value;
   save();
+  showSettings();
   applyBlur();
 }
 
-level.addEventListener('input', () => setLevel(level.value));
-document.getElementById('level-down').addEventListener('click', () => {
-  level.stepDown();
-  setLevel(level.value);
+document.addEventListener('input', (event) => {
+  const { key } = event.target.dataset;
+  if (key) setSetting(key, Number(event.target.value));
 });
-document.getElementById('level-up').addEventListener('click', () => {
-  level.stepUp();
-  setLevel(level.value);
+document.addEventListener('click', (event) => {
+  const step = event.target.closest('[data-step]');
+  if (!step) return;
+  const range = step.parentElement.querySelector('[data-key="level"]');
+  range.stepUp(Number(step.dataset.step));
+  setSetting('level', Number(range.value));
 });
 document.getElementById('level-presets').addEventListener('click', (event) => {
   const preset = event.target.closest('[data-level]');
-  if (preset) setLevel(preset.dataset.level);
+  if (preset) setSetting('level', Number(preset.dataset.level));
 });
 
 const blurOrderLabel = document.getElementById('blur-order-label');
-const levelControls = ['level-presets', 'level-down', 'level', 'level-up'].map((id) => document.getElementById(id));
-levelControls.push(document.querySelector('label[for="level"]'));
-const alternateEvery = document.getElementById('alternate-every');
-const alternateStart = document.getElementById('alternate-start');
-
-const rangeSelects = Object.entries({ firstCount: 'first-count', firstStart: 'first-start', lastCount: 'last-count', lastStart: 'last-start' })
-  .map(([key, id]) => [key, document.getElementById(id)]);
-const fixedRows = ['alternate', 'first', 'last'];
 
 const showBlurOrder = () => {
   blurOrderLabel.textContent = blurOrder.querySelector('input:checked + label').title;
-  for (const control of levelControls) control.hidden = fixedRows.includes(state.order);
-  for (const id of fixedRows) document.getElementById(id).hidden = state.order !== id;
+  const group = ['alternate', 'first', 'last'].includes(state.order) ? state.order : 'level';
+  for (const element of document.querySelectorAll('[data-show-for]')) element.hidden = element.dataset.showFor !== group;
 };
 
 const invert = document.getElementById('invert');
@@ -446,31 +446,6 @@ function showInvert() {
 
 invert.addEventListener('change', () => setInvert(invert.checked));
 invertBadge.addEventListener('click', () => setInvert(!state.invert));
-
-for (const [key, select] of rangeSelects) {
-  select.addEventListener('change', () => {
-    state[key] = Number(select.value);
-    save();
-    applyBlur();
-  });
-}
-
-function showAlternate() {
-  alternateEvery.value = state.alternateEvery;
-  alternateStart.replaceChildren(...Array.from({ length: state.alternateEvery }, (_, i) => new Option(i + 1)));
-  alternateStart.value = state.alternateStart;
-}
-
-function setAlternate(every, start) {
-  state.alternateEvery = every;
-  state.alternateStart = start;
-  save();
-  showAlternate();
-  applyBlur();
-}
-
-alternateEvery.addEventListener('change', () => setAlternate(Number(alternateEvery.value), Number(alternateEvery.value)));
-alternateStart.addEventListener('change', () => setAlternate(state.alternateEvery, Number(alternateStart.value)));
 
 blurOrder.addEventListener('change', (event) => {
   state.order = event.target.value;
@@ -605,12 +580,10 @@ for (const [category, entries] of groups) {
 }
 source.value = state.source;
 showSource();
-level.value = state.level;
-state.level = Number(level.value);
+showSettings();
+state.level = Number(document.querySelector('[data-key="level"]').value);
 blurOrder.querySelector(`input[value="${state.order}"]`).checked = true;
 showBlurOrder();
-showAlternate();
-for (const [key, select] of rangeSelects) select.value = state[key];
 invert.checked = state.invert;
 showInvert();
 maskChoice.querySelector(`input[value="${state.mask}"]`).checked = true;

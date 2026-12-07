@@ -90,7 +90,7 @@
           <div id="controls" class="d-flex flex-wrap align-items-center gap-2">
             <button id="invert-badge" type="button" class="btn btn-sm btn-outline-primary"aria-pressed="false" aria-label="Inverser le floutage" title="Inverser le floutage">i</button>
             <div id="level-options">
-              <div id="level-presets" class="btn-group btn-group-sm" role="group" aria-label="Niveau de floutage prédéfini">
+              <div id="level-presets" class="btn-group btn-group-sm" role="group" aria-label="Niveau de floutage prédéfini" data-show-for="level">
                 <button type="button" class="btn btn-outline-primary" data-level="0" aria-label="Aucun mot flouté (0 %)" title="Aucun mot flouté (0 %)">
                   <svg width="16" height="16" fill="currentColor" class="bi bi-circle" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#circle"/></svg>
                 </button>
@@ -106,7 +106,7 @@
                 <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-bar-up" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-bar-up"/></svg>
                 <span class="visually-hidden">Afficher en clair les mots au-dessus de la ligne de repère</span>
               </label>            </div>
-            <label for="level" class="text-primary fw-semibold small"><span class="d-none d-lg-inline">Mots floutés : </span><span id="level-value"></span>%</label>
+            <span class="text-primary fw-semibold small" data-show-for="level"><span class="d-none d-lg-inline">Mots floutés : </span><span class="level-value"></span>%</span>
             <button id="print" type="button" class="btn btn-sm btn-outline-primary ms-auto" aria-label="Imprimer" title="Imprimer">
               <svg width="16" height="16" fill="currentColor" class="bi bi-printer" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#printer"/></svg>
             </button>
@@ -117,41 +117,41 @@
               <button id="back" type="button" class="btn btn-sm btn-outline-primary" aria-label="Retour à la saisie" title="Retour à la saisie">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-left" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-left"/></svg>
               </button>
-              <button id="level-down" type="button" class="btn btn-sm btn-outline-primary" aria-label="Flouter moins de mots" title="Flouter moins de mots">
+              <button type="button" class="btn btn-sm btn-outline-primary" data-step="-1" data-show-for="level" aria-label="Flouter moins de mots" title="Flouter moins de mots">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-dash-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#dash-lg"/></svg>
               </button>
-              <input id="level" type="range" class="form-range" min="0" max="100" step="2">
-              <button id="level-up" type="button" class="btn btn-sm btn-outline-primary" aria-label="Flouter plus de mots" title="Flouter plus de mots">
+              <input type="range" class="form-range" min="0" max="100" step="2" data-key="level" data-show-for="level" aria-label="Pourcentage de mots floutés">
+              <button type="button" class="btn btn-sm btn-outline-primary" data-step="1" data-show-for="level" aria-label="Flouter plus de mots" title="Flouter plus de mots">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-plus-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#plus-lg"/></svg>
               </button>
-              <div id="alternate" class="flex-grow-1" hidden>
+              <div class="flex-grow-1" data-show-for="alternate" hidden>
                 <div class="d-flex justify-content-center align-items-center gap-2 text-primary fw-semibold small text-nowrap">
-                  <label for="alternate-every"><span class="d-none d-sm-inline">Flouter </span>1 mot sur</label>
-                  <select id="alternate-every" class="form-select form-select-sm w-auto">
+                  <span><span class="d-none d-sm-inline">Flouter </span>1 mot sur</span>
+                  <select class="form-select form-select-sm w-auto" data-key="alternateEvery" aria-label="Flouter 1 mot sur">
                     <option>2</option><option>3</option><option>4</option><option>5</option>
                   </select>
-                  <label for="alternate-start">dès le<span class="d-none d-sm-inline"> mot</span></label>
-                  <select id="alternate-start" class="form-select form-select-sm w-auto"></select>
+                  <span>dès le<span class="d-none d-sm-inline"> mot</span></span>
+                  <select class="form-select form-select-sm w-auto" data-key="alternateStart" aria-label="Premier mot flouté"></select>
                 </div>
               </div>
-              <div id="first" class="flex-grow-1" hidden>
+              <div class="flex-grow-1" data-show-for="first" hidden>
                 <div class="d-flex justify-content-center align-items-center gap-2 text-primary fw-semibold small text-nowrap">
-                  <select id="first-count" class="form-select form-select-sm w-auto" aria-label="Nombre de mots floutés">
+                  <select class="form-select form-select-sm w-auto" data-key="firstCount" aria-label="Nombre de mots floutés">
                     <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
                   </select>
                   <span>mots dès le</span>
-                  <select id="first-start" class="form-select form-select-sm w-auto" aria-label="Premier mot flouté">
+                  <select class="form-select form-select-sm w-auto" data-key="firstStart" aria-label="Premier mot flouté">
                     <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
                   </select>
                 </div>
               </div>
-              <div id="last" class="flex-grow-1" hidden>
+              <div class="flex-grow-1" data-show-for="last" hidden>
                 <div class="d-flex justify-content-center align-items-center gap-2 text-primary fw-semibold small text-nowrap">
-                  <select id="last-count" class="form-select form-select-sm w-auto" aria-label="Nombre de mots floutés">
+                  <select class="form-select form-select-sm w-auto" data-key="lastCount" aria-label="Nombre de mots floutés">
                     <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
                   </select>
                   <span>mots dès le</span>
-                  <select id="last-start" class="form-select form-select-sm w-auto" aria-label="Premier mot flouté depuis la fin">
+                  <select class="form-select form-select-sm w-auto" data-key="lastStart" aria-label="Premier mot flouté depuis la fin">
                     <option value="1">1er</option><option value="2">2e</option><option value="3">3e</option><option value="4">4e</option><option value="5">5e</option>
                   </select>
                   <span>depuis la fin</span>
@@ -226,6 +226,49 @@
               <div id="preview" class="border rounded small p-2" aria-hidden="true">
                 <p class="mb-2">Ceci est un premier paragraphe avec un retour à la ligne forcé,<br>suivi d'une seconde ligne dans le même paragraphe.</p>
                 <p class="mb-0">Voici un deuxième paragraphe, lui aussi coupé en deux,<br>pour voir comment chaque bloc est flouté.</p>
+              </div>
+              <div id="mode-settings" class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-outline-primary" data-step="-1" data-show-for="level" aria-label="Flouter moins de mots" title="Flouter moins de mots">
+                  <svg width="16" height="16" fill="currentColor" class="bi bi-dash-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#dash-lg"/></svg>
+                </button>
+                <input type="range" class="form-range" min="0" max="100" step="2" data-key="level" data-show-for="level" aria-label="Pourcentage de mots floutés">
+                <button type="button" class="btn btn-sm btn-outline-primary" data-step="1" data-show-for="level" aria-label="Flouter plus de mots" title="Flouter plus de mots">
+                  <svg width="16" height="16" fill="currentColor" class="bi bi-plus-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#plus-lg"/></svg>
+                </button>
+                <span class="text-primary fw-semibold small text-nowrap" data-show-for="level"><span class="level-value"></span>%</span>
+                <div class="flex-grow-1" data-show-for="alternate" hidden>
+                  <div class="d-flex justify-content-center align-items-center gap-2 text-primary fw-semibold small text-nowrap">
+                    <span>Flouter 1 mot sur</span>
+                    <select class="form-select form-select-sm w-auto" data-key="alternateEvery" aria-label="Flouter 1 mot sur">
+                      <option>2</option><option>3</option><option>4</option><option>5</option>
+                    </select>
+                    <span>dès le mot</span>
+                    <select class="form-select form-select-sm w-auto" data-key="alternateStart" aria-label="Premier mot flouté"></select>
+                  </div>
+                </div>
+                <div class="flex-grow-1" data-show-for="first" hidden>
+                  <div class="d-flex justify-content-center align-items-center gap-2 text-primary fw-semibold small text-nowrap">
+                    <select class="form-select form-select-sm w-auto" data-key="firstCount" aria-label="Nombre de mots floutés">
+                      <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+                    </select>
+                    <span>mots dès le</span>
+                    <select class="form-select form-select-sm w-auto" data-key="firstStart" aria-label="Premier mot flouté">
+                      <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="flex-grow-1" data-show-for="last" hidden>
+                  <div class="d-flex justify-content-center align-items-center gap-2 text-primary fw-semibold small text-nowrap">
+                    <select class="form-select form-select-sm w-auto" data-key="lastCount" aria-label="Nombre de mots floutés">
+                      <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+                    </select>
+                    <span>mots dès le</span>
+                    <select class="form-select form-select-sm w-auto" data-key="lastStart" aria-label="Premier mot flouté depuis la fin">
+                      <option value="1">1er</option><option value="2">2e</option><option value="3">3e</option><option value="4">4e</option><option value="5">5e</option>
+                    </select>
+                    <span>depuis la fin</span>
+                  </div>
+                </div>
               </div>
               <div class="d-flex align-items-center gap-2">
                 <label for="letters" class="text-nowrap">Lettres masquées</label>
