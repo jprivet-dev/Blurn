@@ -22,17 +22,17 @@
   zoom: var(--text-zoom, 1);
 }
 
-#output .word.blurred {
+:is(#output, #preview) .word.blurred {
   cursor: help;
   user-select: none;
 }
 
-#output .word.blurred .masked {
+:is(#output, #preview) .word.blurred .masked {
   filter: blur(0.3em);
   transition: filter 0.1s;
 }
 
-#output.mask-underline .word.blurred .masked {
+:is(#output, #preview).mask-underline .word.blurred .masked {
   filter: none;
   color: transparent;
   text-decoration: underline;

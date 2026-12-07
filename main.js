@@ -144,9 +144,26 @@ function wrapWords(root, splitLines, blurHeadings) {
 }
 
 let words = [];
+const preview = document.getElementById('preview');
+const previewText = preview.innerHTML;
+let previewWords = [];
+
+function showPreview() {
+  preview.innerHTML = previewText;
+  wrapWords(preview, state.lines, false);
+  previewWords = [...preview.querySelectorAll('.word')];
+  blurWords(previewWords);
+}
 
 function applyBlur() {
-  const items = [...words].map((word) => ({ length: [...word.textContent].length, block: word.dataset.block }));
+  blurWords(words);
+  blurWords(previewWords);
+  levelValue.textContent = state.invert ? 100 - state.level : state.level;
+  lettersValue.textContent = state.letters;
+}
+
+function blurWords(list) {
+  const items = list.map((word) => ({ length: [...word.textContent].length, block: word.dataset.block }));
   const masks = {
     alternate: () => alternateMask(items, state.alternateEvery, state.alternateStart),
     first: () => rangeMask(items, state.firstCount, state.firstStart, false),
@@ -154,7 +171,7 @@ function applyBlur() {
   };
   const mask = (masks[state.order]?.() ?? blurMask(items, state.seed, state.level, state.order, state.lines))
     .map((blurred) => blurred !== state.invert);
-  words.forEach((word, i) => {
+  list.forEach((word, i) => {
     word.classList.toggle('blurred', mask[i]);
     if (!mask[i]) {
       if (word.firstElementChild) word.textContent = word.textContent;
@@ -167,8 +184,6 @@ function applyBlur() {
     word.replaceChildren(letters.slice(0, -hidden).join(''), masked);
     word.title = word.textContent;
   });
-  levelValue.textContent = state.invert ? 100 - state.level : state.level;
-  lettersValue.textContent = state.letters;
 }
 
 let revealZone;
@@ -299,12 +314,14 @@ source.addEventListener('change', () => {
   lines.checked = state.lines;
   save();
   showSource();
+  showPreview();
 });
 
 lines.addEventListener('change', () => {
   state.lines = lines.checked;
   save();
   render();
+  showPreview();
 });
 
 const blurHeadings = document.getElementById('blur-headings');
@@ -463,7 +480,9 @@ blurOrder.addEventListener('change', (event) => {
 });
 
 const maskChoice = document.getElementById('mask');
-const showMask = () => output.classList.toggle('mask-underline', state.mask === 'underline');
+const showMask = () => {
+  for (const element of [output, preview]) element.classList.toggle('mask-underline', state.mask === 'underline');
+};
 
 maskChoice.addEventListener('change', (event) => {
   state.mask = event.target.value;
@@ -601,6 +620,7 @@ revealAbove.checked = state.revealAbove;
 lines.checked = state.lines;
 blurHeadings.checked = state.blurHeadings;
 blurNumbers.checked = state.blurNumbers;
+showPreview();
 showTextSize();
 showTheme();
 showMode();
