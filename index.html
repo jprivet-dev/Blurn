@@ -124,6 +124,19 @@
                   <select id="alternate-start" class="form-select form-select-sm w-auto"></select>
                 </div>
               </div>
+              <div id="edges" class="flex-grow-1" hidden>
+                <div class="d-flex justify-content-center align-items-center gap-2 text-primary fw-semibold small text-nowrap">
+                  <span class="d-none d-sm-inline">Flouter les</span>
+                  <select id="edges-first" class="form-select form-select-sm w-auto" aria-label="Nombre de premiers mots floutés">
+                    <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+                  </select>
+                  <span>premiers et</span>
+                  <select id="edges-last" class="form-select form-select-sm w-auto" aria-label="Nombre de derniers mots floutés">
+                    <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+                  </select>
+                  <span>derniers<span class="d-none d-sm-inline"> mots</span></span>
+                </div>
+              </div>
               <button id="peek" type="button" class="btn btn-sm btn-outline-primary" aria-label="Maintenir pour voir le texte en clair" title="Maintenir pour voir le texte en clair">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-eye" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#eye"/></svg>
               </button>
@@ -139,13 +152,13 @@
               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
             <div class="modal-body vstack gap-3">
-              <div id="mask" class="btn-group btn-group-sm align-self-start" role="group" aria-label="Masquage des mots">
-                <input type="radio" class="btn-check" name="mask" id="mask-blur" value="blur" autocomplete="off">
-                <label class="btn btn-outline-primary" for="mask-blur">Flou</label>
-                <input type="radio" class="btn-check" name="mask" id="mask-underline" value="underline" autocomplete="off">
-                <label class="btn btn-outline-primary" for="mask-underline">Souligné</label>
-              </div>
-              <div class="d-flex align-items-center gap-2">
+              <div class="d-flex flex-wrap justify-content-between gap-2">
+                <div id="mask" class="btn-group btn-group-sm" role="group" aria-label="Masquage des mots">
+                  <input type="radio" class="btn-check" name="mask" id="mask-blur" value="blur" autocomplete="off">
+                  <label class="btn btn-outline-primary" for="mask-blur">Flou</label>
+                  <input type="radio" class="btn-check" name="mask" id="mask-underline" value="underline" autocomplete="off">
+                  <label class="btn btn-outline-primary" for="mask-underline">Souligné</label>
+                </div>
                 <div id="blur-order" class="btn-group btn-group-sm" role="group" aria-label="Ordre de floutage">
                   <input type="radio" class="btn-check" name="blur-order" id="order-random" value="random" autocomplete="off">
                   <label class="btn btn-outline-primary" for="order-random" title="Aléatoire">
@@ -172,14 +185,19 @@
                     <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-bar-right" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-bar-right"/></svg>
                     <span class="visually-hidden">Du début à la fin de chaque bloc</span>
                   </label>
+                  <input type="radio" class="btn-check" name="blur-order" id="order-edges" value="edges" autocomplete="off">
+                  <label class="btn btn-outline-primary" for="order-edges" title="Les premiers et derniers mots de chaque bloc">
+                    <svg width="16" height="16" fill="currentColor" class="bi bi-arrows-collapse-vertical" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrows-collapse-vertical"/></svg>
+                    <span class="visually-hidden">Les premiers et derniers mots de chaque bloc</span>
+                  </label>
                   <input type="radio" class="btn-check" name="blur-order" id="order-alternate" value="alternate" autocomplete="off">
                   <label class="btn btn-outline-primary" for="order-alternate" title="Un mot sur N, à intervalle régulier">
                     <svg width="16" height="16" fill="currentColor" class="bi bi-distribute-horizontal" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#distribute-horizontal"/></svg>
                     <span class="visually-hidden">Un mot sur N, à intervalle régulier</span>
                   </label>
                 </div>
-                <div id="blur-order-label" class="form-text mt-0" aria-hidden="true"></div>
               </div>
+              <div id="blur-order-label" class="border rounded text-center small text-body-secondary py-1 px-2" aria-hidden="true"></div>
               <div class="d-flex align-items-center gap-2">
                 <label for="letters" class="text-nowrap">Lettres masquées</label>
                 <input id="letters" type="range" class="form-range" min="10" max="100" step="10">

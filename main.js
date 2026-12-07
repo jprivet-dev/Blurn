@@ -1,6 +1,6 @@
 import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
-import { alternateMask, blurMask, blurOrders, randomSeed, shuffle } from './blur.js';
+import { alternateMask, blurMask, blurOrders, edgesMask, randomSeed, shuffle } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -29,12 +29,13 @@ const TEXT_SIZE_MAX = 200;
 const TEXT_SIZE_STEP = 10;
 
 const ALTERNATE_MAX = 5;
+const EDGES_MAX = 5;
 
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
   text: (v) => typeof v === 'string',
   level: (v) => Number.isInteger(v) && v >= 0 && v <= 100,
-  order: (v) => blurOrders.includes(v) || v === 'alternate',
+  order: (v) => blurOrders.includes(v) || v === 'alternate' || v === 'edges',
   mode: (v) => v === 'edit' || v === 'study',
   seed: (v) => Number.isInteger(v),
   revealAbove: (v) => typeof v === 'boolean',
@@ -46,11 +47,13 @@ const validators = {
   letters: (v) => Number.isInteger(v) && v >= 10 && v <= 100,
   alternateEvery: (v) => Number.isInteger(v) && v >= 2 && v <= ALTERNATE_MAX,
   alternateStart: (v) => Number.isInteger(v) && v >= 1 && v <= ALTERNATE_MAX,
+  edgesFirst: (v) => Number.isInteger(v) && v >= 0 && v <= EDGES_MAX,
+  edgesLast: (v) => Number.isInteger(v) && v >= 0 && v <= EDGES_MAX,
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
 };
 
 function load() {
-  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, textSize: 100 };
+  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, edgesFirst: 1, edgesLast: 0, textSize: 100 };
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -133,9 +136,11 @@ let words = [];
 
 function applyBlur() {
   const items = [...words].map((word) => ({ length: [...word.textContent].length, block: word.dataset.block }));
-  const mask = state.order === 'alternate'
-    ? alternateMask(items, state.alternateEvery, state.alternateStart)
-    : blurMask(items, state.seed, state.level, state.order, state.lines);
+  const masks = {
+    alternate: () => alternateMask(items, state.alternateEvery, state.alternateStart),
+    edges: () => edgesMask(items, state.edgesFirst, state.edgesLast),
+  };
+  const mask = masks[state.order]?.() ?? blurMask(items, state.seed, state.level, state.order, state.lines);
   words.forEach((word, i) => {
     word.classList.toggle('blurred', mask[i]);
     if (!mask[i]) {
@@ -355,12 +360,26 @@ const alternateRow = document.getElementById('alternate');
 const alternateEvery = document.getElementById('alternate-every');
 const alternateStart = document.getElementById('alternate-start');
 
+const edgesRow = document.getElementById('edges');
+const edgesFirst = document.getElementById('edges-first');
+const edgesLast = document.getElementById('edges-last');
+
 const showBlurOrder = () => {
   blurOrderLabel.textContent = blurOrder.querySelector('input:checked + label').title;
-  const alternate = state.order === 'alternate';
-  for (const control of levelControls) control.hidden = alternate;
-  alternateRow.hidden = !alternate;
+  for (const control of levelControls) control.hidden = state.order === 'alternate' || state.order === 'edges';
+  alternateRow.hidden = state.order !== 'alternate';
+  edgesRow.hidden = state.order !== 'edges';
 };
+
+const setEdges = () => {
+  state.edgesFirst = Number(edgesFirst.value);
+  state.edgesLast = Number(edgesLast.value);
+  save();
+  applyBlur();
+};
+
+edgesFirst.addEventListener('change', setEdges);
+edgesLast.addEventListener('change', setEdges);
 
 function showAlternate() {
   alternateEvery.value = state.alternateEvery;
@@ -515,6 +534,8 @@ state.level = Number(level.value);
 blurOrder.querySelector(`input[value="${state.order}"]`).checked = true;
 showBlurOrder();
 showAlternate();
+edgesFirst.value = state.edgesFirst;
+edgesLast.value = state.edgesLast;
 maskChoice.querySelector(`input[value="${state.mask}"]`).checked = true;
 showMask();
 lettersInput.value = state.letters;

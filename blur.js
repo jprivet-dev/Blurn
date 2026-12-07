@@ -21,6 +21,17 @@ const blockDirections = { end: true, start: false };
 
 export const blurOrders = ['random', ...Object.keys(comparators), ...Object.keys(blockDirections)];
 
+export function edgesMask(words, first, last) {
+  const sizes = new Map();
+  for (const { block } of words) sizes.set(block, (sizes.get(block) ?? 0) + 1);
+  const positions = new Map();
+  return words.map(({ block }) => {
+    const position = positions.get(block) ?? 0;
+    positions.set(block, position + 1);
+    return position < first || position >= sizes.get(block) - last;
+  });
+}
+
 export function alternateMask(words, every, start) {
   const positions = new Map();
   return words.map(({ block }) => {
