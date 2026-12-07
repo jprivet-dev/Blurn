@@ -321,6 +321,8 @@ function setMark(word, mark) {
 
 function showMarks() {
   clearMarks.disabled = !marks.size;
+  clearMarks.classList.toggle('btn-primary', marks.size > 0);
+  clearMarks.classList.toggle('btn-outline-primary', !marks.size);
 }
 
 function hideWordActions() {
