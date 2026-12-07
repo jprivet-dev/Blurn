@@ -294,6 +294,7 @@ function render() {
 function showMode() {
   editSection.hidden = state.mode !== 'edit';
   studySection.hidden = state.mode !== 'study';
+  setPeek(false);
   if (state.mode === 'study') render();
 }
 
@@ -479,16 +480,13 @@ revealAbove.addEventListener('change', () => {
 });
 
 const peek = document.getElementById('peek');
-const setPeek = (active) => output.classList.toggle('peek', active);
-const isPeekKey = (event) => event.key === ' ' || event.key === 'Enter';
+const setPeek = (active) => {
+  output.classList.toggle('peek', active);
+  peek.classList.toggle('active', active);
+  peek.setAttribute('aria-pressed', active);
+};
 
-peek.addEventListener('pointerdown', () => setPeek(true));
-for (const type of ['pointerup', 'pointerleave', 'pointercancel']) peek.addEventListener(type, () => setPeek(false));
-peek.addEventListener('keydown', (event) => isPeekKey(event) && setPeek(true));
-peek.addEventListener('keyup', (event) => isPeekKey(event) && setPeek(false));
-peek.addEventListener('blur', () => setPeek(false));
-peek.addEventListener('contextmenu', (event) => event.preventDefault());
-peek.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false });
+peek.addEventListener('click', () => setPeek(!output.classList.contains('peek')));
 
 const THEMES = [null, 'dark', 'light'];
 const THEME_LABELS = { auto: 'Thème : automatique', dark: 'Thème : sombre', light: 'Thème : clair' };
