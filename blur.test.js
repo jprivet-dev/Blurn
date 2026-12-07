@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alternateMask, blurMask, blurOrders, edgesMask, shuffle } from './blur.js';
+import { alternateMask, blurMask, blurOrders, rangeMask, shuffle } from './blur.js';
 
 const words = Array.from({ length: 50 }, (_, i) => ({ length: ((i * 7) % 11) + 1, block: Math.floor(i / 7) }));
 const count = words.length;
@@ -116,17 +116,18 @@ test('shuffle keeps every item, depends on the seed and leaves the input untouch
 test('empty text', () => {
   for (const order of blurOrders) assert.deepEqual(blurMask([], seed, 50, order), []);
   assert.deepEqual(alternateMask([], 2, 1), []);
-  assert.deepEqual(edgesMask([], 1, 1), []);
+  assert.deepEqual(rangeMask([], 1, 1, false), []);
 });
 
-test('edges: blurs the first N and last M words of each block', () => {
+test('range: blurs N words of each block from the chosen word, counted from the start or the end', () => {
   const block = (id, size) => Array.from({ length: size }, () => ({ length: 3, block: id }));
   const text = [...block('a', 6), ...block('b', 2)];
   const marks = (mask) => mask.map((value) => (value ? 'x' : '.')).join('');
-  assert.equal(marks(edgesMask(text, 1, 0)), 'x.....' + 'x.');
-  assert.equal(marks(edgesMask(text, 0, 2)), '....xx' + 'xx');
-  assert.equal(marks(edgesMask(text, 2, 1)), 'xx...x' + 'xx');
-  assert.equal(marks(edgesMask(text, 0, 0)), '......' + '..');
+  assert.equal(marks(rangeMask(text, 1, 1, false)), 'x.....' + 'x.');
+  assert.equal(marks(rangeMask(text, 2, 2, false)), '.xx...' + '.x');
+  assert.equal(marks(rangeMask(text, 1, 1, true)), '.....x' + '.x');
+  assert.equal(marks(rangeMask(text, 2, 2, true)), '...xx.' + 'x.');
+  assert.equal(marks(rangeMask(text, 5, 3, false)), '..xxxx' + '..');
 });
 
 test('alternate: blurs one word every N, from the chosen word, restarting at each block', () => {
