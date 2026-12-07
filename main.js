@@ -47,13 +47,14 @@ const validators = {
   letters: (v) => Number.isInteger(v) && v >= 10 && v <= 100,
   alternateEvery: (v) => Number.isInteger(v) && v >= 2 && v <= ALTERNATE_MAX,
   alternateStart: (v) => Number.isInteger(v) && v >= 1 && v <= ALTERNATE_MAX,
+  invert: (v) => typeof v === 'boolean',
   edgesFirst: (v) => Number.isInteger(v) && v >= 0 && v <= EDGES_MAX,
   edgesLast: (v) => Number.isInteger(v) && v >= 0 && v <= EDGES_MAX,
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
 };
 
 function load() {
-  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, edgesFirst: 1, edgesLast: 0, textSize: 100 };
+  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, edgesFirst: 1, edgesLast: 0, invert: false, textSize: 100 };
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -140,7 +141,8 @@ function applyBlur() {
     alternate: () => alternateMask(items, state.alternateEvery, state.alternateStart),
     edges: () => edgesMask(items, state.edgesFirst, state.edgesLast),
   };
-  const mask = masks[state.order]?.() ?? blurMask(items, state.seed, state.level, state.order, state.lines);
+  const mask = (masks[state.order]?.() ?? blurMask(items, state.seed, state.level, state.order, state.lines))
+    .map((blurred) => blurred !== state.invert);
   words.forEach((word, i) => {
     word.classList.toggle('blurred', mask[i]);
     if (!mask[i]) {
@@ -154,7 +156,7 @@ function applyBlur() {
     word.replaceChildren(letters.slice(0, -hidden).join(''), masked);
     word.title = word.textContent;
   });
-  levelValue.textContent = state.level;
+  levelValue.textContent = state.invert ? 100 - state.level : state.level;
   lettersValue.textContent = state.letters;
 }
 
@@ -371,6 +373,25 @@ const showBlurOrder = () => {
   edgesRow.hidden = state.order !== 'edges';
 };
 
+const invert = document.getElementById('invert');
+const invertBadge = document.getElementById('invert-badge');
+
+function setInvert(inverted) {
+  state.invert = inverted;
+  invert.checked = inverted;
+  showInvert();
+  save();
+  applyBlur();
+}
+
+function showInvert() {
+  invertBadge.classList.toggle('active', state.invert);
+  invertBadge.setAttribute('aria-pressed', state.invert);
+}
+
+invert.addEventListener('change', () => setInvert(invert.checked));
+invertBadge.addEventListener('click', () => setInvert(!state.invert));
+
 const setEdges = () => {
   state.edgesFirst = Number(edgesFirst.value);
   state.edgesLast = Number(edgesLast.value);
@@ -535,6 +556,8 @@ blurOrder.querySelector(`input[value="${state.order}"]`).checked = true;
 showBlurOrder();
 showAlternate();
 edgesFirst.value = state.edgesFirst;
+invert.checked = state.invert;
+showInvert();
 edgesLast.value = state.edgesLast;
 maskChoice.querySelector(`input[value="${state.mask}"]`).checked = true;
 showMask();

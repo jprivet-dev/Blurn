@@ -97,6 +97,12 @@
   max-width: 960px;
 }
 
+#invert-badge {
+  min-width: 2rem;
+  font-size: 1.125rem;
+  line-height: 1.3125rem;
+}
+
 #level-options {
   display: flex;
   gap: 0.5rem;

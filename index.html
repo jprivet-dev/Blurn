@@ -78,6 +78,7 @@
         </button>
         <div id="bar-inner" class="container-fluid">
           <div id="controls" class="d-flex flex-wrap align-items-center gap-2">
+            <button id="invert-badge" type="button" class="btn btn-sm btn-outline-primary"aria-pressed="false" aria-label="Inverser le floutage" title="Inverser le floutage">i</button>
             <div id="level-options">
               <div id="level-presets" class="btn-group btn-group-sm" role="group" aria-label="Niveau de floutage prédéfini">
                 <button type="button" class="btn btn-outline-primary" data-level="0" aria-label="Aucun mot flouté (0 %)" title="Aucun mot flouté (0 %)">
@@ -94,8 +95,7 @@
               <label class="btn btn-sm btn-outline-primary" for="reveal-above" title="Afficher en clair les mots au-dessus de la ligne de repère">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-bar-up" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-bar-up"/></svg>
                 <span class="visually-hidden">Afficher en clair les mots au-dessus de la ligne de repère</span>
-              </label>
-            </div>
+              </label>            </div>
             <label for="level" class="text-primary fw-semibold small"><span class="d-none d-lg-inline">Mots floutés : </span><span id="level-value"></span>%</label>
             <button id="print" type="button" class="btn btn-sm btn-outline-primary ms-auto" aria-label="Imprimer" title="Imprimer">
               <svg width="16" height="16" fill="currentColor" class="bi bi-printer" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#printer"/></svg>
@@ -214,6 +214,10 @@
               <div class="form-check form-switch">
                 <input id="blur-numbers" class="form-check-input" type="checkbox" role="switch">
                 <label for="blur-numbers" class="form-check-label">Flouter les colonnes #</label>
+              </div>
+              <div class="form-check form-switch">
+                <input id="invert" class="form-check-input" type="checkbox" role="switch">
+                <label for="invert" class="form-check-label">Inverser le floutage : montrer les mots masqués, masquer les autres</label>
               </div>
               <div class="d-flex justify-content-between">
                 <div id="text-size" class="btn-group btn-group-sm" role="group" aria-label="Taille du texte">
