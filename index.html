@@ -31,10 +31,10 @@
           <p class="text-body-secondary mb-0">Floutez, récitez, retenez.</p>
         </div>
         <div class="d-flex gap-2">
-          <a href="https://github.com/jprivet-dev/Blurn" class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" aria-label="Code source sur GitHub" title="Code source sur GitHub">
+          <a href="https://github.com/jprivet-dev/Blurn" class="btn btn-sm btn-outline-primary btn-round" target="_blank" rel="noopener" aria-label="Code source sur GitHub" title="Code source sur GitHub">
             <svg width="16" height="16" fill="currentColor" class="bi bi-github" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#github"/></svg>
           </a>
-          <button type="button" class="btn btn-sm btn-outline-primary theme-toggle" aria-label="Changer de thème" title="Changer de thème">
+          <button type="button" class="btn btn-sm btn-outline-primary btn-round theme-toggle" aria-label="Changer de thème" title="Changer de thème">
             <svg width="16" height="16" fill="currentColor" class="bi bi-display" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#display"/></svg>
             <svg width="16" height="16" fill="currentColor" class="bi bi-moon-stars" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#moon-stars"/></svg>
             <svg width="16" height="16" fill="currentColor" class="bi bi-sun" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#sun"/></svg>
@@ -55,10 +55,10 @@
       <div class="d-flex justify-content-between align-items-end gap-2 mb-2">
         <label for="text" class="form-label mb-0">Texte à apprendre (Markdown)</label>
         <div class="d-flex gap-2">
-          <button id="copy" type="button" class="btn btn-sm btn-outline-primary" aria-label="Copier le texte" title="Copier le texte">
+          <button id="copy" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Copier le texte" title="Copier le texte">
             <svg width="16" height="16" fill="currentColor" class="bi" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#clipboard"/></svg>
           </button>
-          <button id="clear" type="button" class="btn btn-sm btn-outline-primary" aria-label="Vider le texte" title="Vider le texte">
+          <button id="clear" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Vider le texte" title="Vider le texte">
             <svg width="16" height="16" fill="currentColor" class="bi bi-eraser" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#eraser"/></svg>
           </button>
         </div>
@@ -80,13 +80,13 @@
     <section id="study" hidden>
       <article id="output"></article>
       <div id="word-actions" role="group" aria-label="Marquer le mot" hidden>
-        <button type="button" class="btn btn-success rounded-circle shadow-sm" data-mark="found" aria-label="Mot trouvé" title="Mot trouvé">
+        <button type="button" class="btn btn-success btn-round shadow-sm" data-mark="found" aria-label="Mot trouvé" title="Mot trouvé">
           <svg width="16" height="16" fill="currentColor" class="bi bi-check-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#check-lg"/></svg>
         </button>
-        <button type="button" class="btn btn-danger rounded-circle shadow-sm" data-mark="missed" aria-label="Mot raté" title="Mot raté">
+        <button type="button" class="btn btn-danger btn-round shadow-sm" data-mark="missed" aria-label="Mot raté" title="Mot raté">
           <svg width="16" height="16" fill="currentColor" class="bi bi-x-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#x-lg"/></svg>
         </button>
-        <button type="button" class="btn btn-secondary rounded-circle shadow-sm" data-mark="" aria-label="Retirer la marque" title="Retirer la marque">
+        <button type="button" class="btn btn-secondary btn-round shadow-sm" data-mark="" aria-label="Retirer la marque" title="Retirer la marque">
           <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
         </button>
       </div>
@@ -99,43 +99,43 @@
         </button>
         <div id="bar-inner" class="container-fluid">
           <div id="controls" class="d-flex flex-wrap align-items-center gap-2">
-            <button id="invert-badge" type="button" class="btn btn-sm btn-outline-primary"aria-pressed="false" aria-label="Inverser le floutage" title="Inverser le floutage">i</button>
+            <button id="invert-badge" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-pressed="false" aria-label="Inverser le floutage" title="Inverser le floutage">i</button>
             <div id="level-options">
               <div id="level-presets" class="btn-group btn-group-sm" role="group" aria-label="Niveau de floutage prédéfini" data-show-for="level">
-                <button type="button" class="btn btn-outline-primary" data-level="0" aria-label="Aucun mot flouté (0 %)" title="Aucun mot flouté (0 %)">
+                <button type="button" class="btn btn-sm btn-outline-primary btn-round" data-level="0" aria-label="Aucun mot flouté (0 %)" title="Aucun mot flouté (0 %)">
                   <svg width="16" height="16" fill="currentColor" class="bi bi-circle" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#circle"/></svg>
                 </button>
-                <button type="button" class="btn btn-outline-primary" data-level="50" aria-label="La moitié des mots floutés (50 %)" title="La moitié des mots floutés (50 %)">
+                <button type="button" class="btn btn-sm btn-outline-primary btn-round" data-level="50" aria-label="La moitié des mots floutés (50 %)" title="La moitié des mots floutés (50 %)">
                   <svg width="16" height="16" fill="currentColor" class="bi bi-circle-half" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#circle-half"/></svg>
                 </button>
-                <button type="button" class="btn btn-outline-primary" data-level="100" aria-label="Tous les mots floutés (100 %)" title="Tous les mots floutés (100 %)">
+                <button type="button" class="btn btn-sm btn-outline-primary btn-round" data-level="100" aria-label="Tous les mots floutés (100 %)" title="Tous les mots floutés (100 %)">
                   <svg width="16" height="16" fill="currentColor" class="bi bi-circle-fill" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#circle-fill"/></svg>
                 </button>
               </div>
               <input type="checkbox" class="btn-check" id="reveal-above" autocomplete="off">
-              <label class="btn btn-sm btn-outline-primary" for="reveal-above" title="Afficher en clair les mots au-dessus de la ligne de repère">
+              <label class="btn btn-sm btn-outline-primary btn-round" for="reveal-above" title="Afficher en clair les mots au-dessus de la ligne de repère">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-bar-up" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-bar-up"/></svg>
                 <span class="visually-hidden">Afficher en clair les mots au-dessus de la ligne de repère</span>
               </label>            </div>
             <span class="text-primary fw-semibold small" data-show-for="level"><span class="d-none d-lg-inline">Mots floutés : </span><span class="level-value"></span>%</span>
-            <button id="clear-marks" type="button" class="btn btn-sm btn-outline-primary ms-auto" aria-label="Effacer les marques" title="Effacer les marques" disabled>
+            <button id="clear-marks" type="button" class="btn btn-sm btn-outline-primary btn-round ms-auto" aria-label="Effacer les marques" title="Effacer les marques" disabled>
               <svg width="16" height="16" fill="currentColor" class="bi bi-eraser" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#eraser"/></svg>
             </button>
-            <button id="print" type="button" class="btn btn-sm btn-outline-primary" aria-label="Imprimer" title="Imprimer">
+            <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Imprimer" title="Imprimer">
               <svg width="16" height="16" fill="currentColor" class="bi bi-printer" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#printer"/></svg>
             </button>
-            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#options" aria-label="Options" title="Options">
+            <button type="button" class="btn btn-sm btn-outline-primary btn-round" data-bs-toggle="modal" data-bs-target="#options" aria-label="Options" title="Options">
               <svg width="16" height="16" fill="currentColor" class="bi bi-gear" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#gear"/></svg>
             </button>
             <div id="level-row" class="d-flex align-items-center gap-2 w-100">
-              <button id="back" type="button" class="btn btn-sm btn-outline-primary" aria-label="Retour à la saisie" title="Retour à la saisie">
+              <button id="back" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Retour à la saisie" title="Retour à la saisie">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-left" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-left"/></svg>
               </button>
-              <button type="button" class="btn btn-sm btn-outline-primary" data-step="-1" data-show-for="level" aria-label="Flouter moins de mots" title="Flouter moins de mots">
+              <button type="button" class="btn btn-sm btn-outline-primary btn-round" data-step="-1" data-show-for="level" aria-label="Flouter moins de mots" title="Flouter moins de mots">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-dash-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#dash-lg"/></svg>
               </button>
               <input type="range" class="form-range" min="0" max="100" step="2" data-key="level" data-show-for="level" aria-label="Pourcentage de mots floutés">
-              <button type="button" class="btn btn-sm btn-outline-primary" data-step="1" data-show-for="level" aria-label="Flouter plus de mots" title="Flouter plus de mots">
+              <button type="button" class="btn btn-sm btn-outline-primary btn-round" data-step="1" data-show-for="level" aria-label="Flouter plus de mots" title="Flouter plus de mots">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-plus-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#plus-lg"/></svg>
               </button>
               <div class="flex-grow-1" data-show-for="alternate" hidden>
@@ -171,7 +171,7 @@
                   <span>depuis la fin</span>
                 </div>
               </div>
-              <button id="peek" type="button" class="btn btn-sm btn-outline-primary" aria-pressed="false" aria-label="Voir le texte en clair" title="Voir le texte en clair">
+              <button id="peek" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-pressed="false" aria-label="Voir le texte en clair" title="Voir le texte en clair">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-eye" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#eye"/></svg>
               </button>
             </div>
@@ -195,42 +195,42 @@
                 </div>
                 <div id="blur-order" class="btn-group btn-group-sm" role="group" aria-label="Ordre de floutage">
                   <input type="radio" class="btn-check" name="blur-order" id="order-random" value="random" autocomplete="off">
-                  <label class="btn btn-outline-primary" for="order-random" title="% des mots, au hasard">
+                  <label class="btn btn-outline-primary btn-round" for="order-random" title="% des mots, au hasard">
                     <svg width="16" height="16" fill="currentColor" class="bi bi-shuffle" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#shuffle"/></svg>
                     <span class="visually-hidden">% des mots, au hasard</span>
                   </label>
                   <input type="radio" class="btn-check" name="blur-order" id="order-long" value="long" autocomplete="off">
-                  <label class="btn btn-outline-primary" for="order-long" title="% des mots, les plus longs d'abord">
+                  <label class="btn btn-outline-primary btn-round" for="order-long" title="% des mots, les plus longs d'abord">
                     <svg width="16" height="16" fill="currentColor" class="bi bi-sort-down" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#sort-down"/></svg>
                     <span class="visually-hidden">% des mots, les plus longs d'abord</span>
                   </label>
                   <input type="radio" class="btn-check" name="blur-order" id="order-short" value="short" autocomplete="off">
-                  <label class="btn btn-outline-primary" for="order-short" title="% des mots, les plus courts d'abord">
+                  <label class="btn btn-outline-primary btn-round" for="order-short" title="% des mots, les plus courts d'abord">
                     <svg width="16" height="16" fill="currentColor" class="bi bi-sort-up" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#sort-up"/></svg>
                     <span class="visually-hidden">% des mots, les plus courts d'abord</span>
                   </label>
                   <input type="radio" class="btn-check" name="blur-order" id="order-start" value="start" autocomplete="off">
-                  <label class="btn btn-outline-primary" for="order-start" title="% des mots de chaque bloc, depuis le début">
+                  <label class="btn btn-outline-primary btn-round" for="order-start" title="% des mots de chaque bloc, depuis le début">
                     <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-bar-right" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-bar-right"/></svg>
                     <span class="visually-hidden">% des mots de chaque bloc, depuis le début</span>
                   </label>
                   <input type="radio" class="btn-check" name="blur-order" id="order-end" value="end" autocomplete="off">
-                  <label class="btn btn-outline-primary" for="order-end" title="% des mots de chaque bloc, depuis la fin">
+                  <label class="btn btn-outline-primary btn-round" for="order-end" title="% des mots de chaque bloc, depuis la fin">
                     <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-bar-left" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-bar-left"/></svg>
                     <span class="visually-hidden">% des mots de chaque bloc, depuis la fin</span>
                   </label>
                   <input type="radio" class="btn-check" name="blur-order" id="order-first" value="first" autocomplete="off">
-                  <label class="btn btn-outline-primary" for="order-first" title="N mots de chaque bloc, dès le mot K">
+                  <label class="btn btn-outline-primary btn-round" for="order-first" title="N mots de chaque bloc, dès le mot K">
                     <svg width="16" height="16" fill="currentColor" class="bi bi-skip-end" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#skip-end"/></svg>
                     <span class="visually-hidden">N mots de chaque bloc, dès le mot K</span>
                   </label>
                   <input type="radio" class="btn-check" name="blur-order" id="order-last" value="last" autocomplete="off">
-                  <label class="btn btn-outline-primary" for="order-last" title="N mots de chaque bloc, dès le mot K depuis la fin">
+                  <label class="btn btn-outline-primary btn-round" for="order-last" title="N mots de chaque bloc, dès le mot K depuis la fin">
                     <svg width="16" height="16" fill="currentColor" class="bi bi-skip-start" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#skip-start"/></svg>
                     <span class="visually-hidden">N mots de chaque bloc, dès le mot K depuis la fin</span>
                   </label>
                   <input type="radio" class="btn-check" name="blur-order" id="order-alternate" value="alternate" autocomplete="off">
-                  <label class="btn btn-outline-primary" for="order-alternate" title="1 mot sur N de chaque bloc, dès le mot K">
+                  <label class="btn btn-outline-primary btn-round" for="order-alternate" title="1 mot sur N de chaque bloc, dès le mot K">
                     <svg width="16" height="16" fill="currentColor" class="bi bi-distribute-horizontal" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#distribute-horizontal"/></svg>
                     <span class="visually-hidden">1 mot sur N de chaque bloc, dès le mot K</span>
                   </label>
@@ -242,11 +242,11 @@
                 <p class="mb-0">Voici un deuxième paragraphe, lui aussi coupé en deux,<br>pour voir comment chaque bloc est flouté.</p>
               </div>
               <div id="mode-settings" class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-sm btn-outline-primary" data-step="-1" data-show-for="level" aria-label="Flouter moins de mots" title="Flouter moins de mots">
+                <button type="button" class="btn btn-sm btn-outline-primary btn-round" data-step="-1" data-show-for="level" aria-label="Flouter moins de mots" title="Flouter moins de mots">
                   <svg width="16" height="16" fill="currentColor" class="bi bi-dash-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#dash-lg"/></svg>
                 </button>
                 <input type="range" class="form-range" min="0" max="100" step="2" data-key="level" data-show-for="level" aria-label="Pourcentage de mots floutés">
-                <button type="button" class="btn btn-sm btn-outline-primary" data-step="1" data-show-for="level" aria-label="Flouter plus de mots" title="Flouter plus de mots">
+                <button type="button" class="btn btn-sm btn-outline-primary btn-round" data-step="1" data-show-for="level" aria-label="Flouter plus de mots" title="Flouter plus de mots">
                   <svg width="16" height="16" fill="currentColor" class="bi bi-plus-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#plus-lg"/></svg>
                 </button>
                 <span class="text-primary fw-semibold small text-nowrap" data-show-for="level"><span class="level-value"></span>%</span>
@@ -307,17 +307,17 @@
               </div>
               <div class="d-flex justify-content-between">
                 <div id="text-size" class="btn-group btn-group-sm" role="group" aria-label="Taille du texte">
-                  <button id="text-smaller" type="button" class="btn btn-outline-primary" aria-label="Réduire le texte" title="Réduire le texte">
+                  <button id="text-smaller" type="button" class="btn btn-outline-primary btn-round" aria-label="Réduire le texte" title="Réduire le texte">
                     <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-out" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-out"/></svg>
                   </button>
-                  <button id="text-reset" type="button" class="btn btn-outline-primary" aria-label="Taille du texte par défaut" title="Taille du texte par défaut">
+                  <button id="text-reset" type="button" class="btn btn-outline-primary btn-round" aria-label="Taille du texte par défaut" title="Taille du texte par défaut">
                     <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
                   </button>
-                  <button id="text-larger" type="button" class="btn btn-outline-primary" aria-label="Agrandir le texte" title="Agrandir le texte">
+                  <button id="text-larger" type="button" class="btn btn-outline-primary btn-round" aria-label="Agrandir le texte" title="Agrandir le texte">
                     <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-in" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-in"/></svg>
                   </button>
                 </div>
-                <button type="button" class="btn btn-sm btn-outline-primary theme-toggle" aria-label="Changer de thème" title="Changer de thème">
+                <button type="button" class="btn btn-sm btn-outline-primary btn-round theme-toggle" aria-label="Changer de thème" title="Changer de thème">
                   <svg width="16" height="16" fill="currentColor" class="bi bi-display" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#display"/></svg>
                   <svg width="16" height="16" fill="currentColor" class="bi bi-moon-stars" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#moon-stars"/></svg>
                   <svg width="16" height="16" fill="currentColor" class="bi bi-sun" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#sun"/></svg>

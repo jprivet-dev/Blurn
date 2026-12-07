@@ -66,13 +66,21 @@
   display: none;
 }
 
-#word-actions .btn {
-  display: flex;
+.btn,
+.btn-sm,
+.btn-group-sm > .btn {
+  --bs-btn-border-radius: 50rem;
+}
+
+.btn-round {
+  display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   width: 2rem;
   height: 2rem;
   padding: 0;
+  border-radius: 50%;
 }
 
 @media screen {
@@ -135,7 +143,6 @@ main,
 }
 
 #invert-badge {
-  min-width: 2rem;
   font-size: 1.125rem;
   line-height: 1.3125rem;
 }
