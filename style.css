@@ -22,17 +22,20 @@
   zoom: var(--text-zoom, 1);
 }
 
-#output .word.blurred {
-  cursor: help;
+:is(#output, #preview) .word.blurred {
   user-select: none;
 }
 
-#output .word.blurred .masked {
+#output .word {
+  cursor: pointer;
+}
+
+:is(#output, #preview) .word.blurred .masked {
   filter: blur(0.3em);
   transition: filter 0.1s;
 }
 
-#output.mask-underline .word.blurred .masked {
+:is(#output, #preview).mask-underline .word.blurred .masked {
   filter: none;
   color: transparent;
   text-decoration: underline;
@@ -40,9 +43,50 @@
   text-decoration-thickness: 1px;
 }
 
+#output .word.found {
+  color: var(--bs-success-text-emphasis);
+}
+
+#output .word.missed {
+  color: var(--bs-danger-text-emphasis);
+}
+
+#output .word.checking {
+  color: var(--bs-warning-text-emphasis);
+}
+
+#word-actions {
+  position: absolute;
+  z-index: 1031;
+  display: flex;
+  gap: 0.25rem;
+}
+
+#word-actions[hidden] {
+  display: none;
+}
+
+.btn,
+.btn-sm,
+.btn-group-sm > .btn {
+  --bs-btn-border-radius: 50rem;
+}
+
+.btn-round {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
 @media screen {
   #output.peek .word.blurred .masked,
-  #output .word.blurred.revealed .masked {
+  #output .word.blurred.revealed .masked,
+  #output .word.blurred.checking .masked {
     filter: none;
     color: inherit;
     text-decoration: none;
@@ -71,7 +115,9 @@
   width: 2rem;
   height: 2rem;
   padding: 0;
+  position: absolute;
   right: 1rem;
+  bottom: calc(100% + 1rem);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.3s, visibility 0.3s;
@@ -82,24 +128,12 @@
   visibility: visible;
 }
 
-#scroll-top {
-  position: fixed;
-  top: 1rem;
-  z-index: 1030;
-}
-
-#scroll-bottom {
-  position: absolute;
-  bottom: calc(100% + 1rem);
-}
-
 main,
 #bar-inner {
   max-width: 960px;
 }
 
 #invert-badge {
-  min-width: 2rem;
   font-size: 1.125rem;
   line-height: 1.3125rem;
 }
@@ -121,6 +155,7 @@ main,
 
 @media print {
   #study .fixed-bottom,
+  #word-actions,
   .scroll-jump,
   #output button {
     display: none !important;
@@ -139,10 +174,4 @@ main,
   #output.reveal-above::before {
     content: none;
   }
-}
-
-#peek {
-  touch-action: none;
-  user-select: none;
-  -webkit-touch-callout: none;
 }

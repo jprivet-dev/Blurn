@@ -10,15 +10,20 @@ by little until you can recite the whole text by heart.
 ## Features
 
 - **Blur level**: slider from 0 to 100 % of the words, with 0 / 50 / 100 % presets.
-- **Blur order**: random, longest words first, shortest words first, from the end or from the start of each block.
-- **First and last words**: blur the first 0 to 5 and the last 0 to 5 words of each block.
+- **Blur order**: random, longest words first, shortest words first, from the start or from the end of each block.
+- **First or last words**: blur 1 to 5 words of each block, starting from a chosen word counted from the start or
+  from the end.
 - **Alternate blur**: one word every 2 to 5, starting from a chosen word of each block, to review every word in turn.
 - **Invert**: show the masked words and mask the others, in any blur mode.
 - **One line = one block**: keep line breaks and apply the percentage to each line, handy for poems.
 - **Masking**: blur or underline (fill-in-the-blank), and share of hidden letters in each masked word, the beginning
   of the word staying readable as a hint.
-- **Reading aids**: hold the eye button to see the text in clear, or show the words above a marker line in clear
+- **Reading aids**: toggle the eye button to see the text in clear, or show the words above a marker line in clear
   while scrolling.
+- **Options preview**: a sample text in the options shows the current settings live, with the settings of the chosen
+  blur mode next to it.
+- **Word marks**: click any word to mark it found (green, never blurred) or missed (red), and clear all marks at
+  once; marks stay through option changes until the text changes.
 - **Headings and `#` columns**: blurred or not, as you choose.
 - **Tables**: sort rows by any column or shuffle them, without changing which words are blurred.
 - **Import and export**: load a `.txt` or `.md` file, export the current text as `.md`.
