@@ -4,7 +4,7 @@ export const examples = {
     category: 'Poésie et théâtre',
     lines: true,
     source: { title: 'Je vis, je meurs', author: 'Louise Labé', work: 'Les Muses françaises, t. I', edition: 'version modernisée, Louis-Michaud, 1908', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Les_Muses_fran%C3%A7aises/Louise_Labb%C3%A9' },
-    text: `# Je vis, je meurs — Louise Labé (version modernisée)
+    text: `# Je vis, je meurs
 
 Je vis, je meurs\u00a0; je me brûle et me noie.
 J’ai chaud extrême en endurant froidure\u00a0;
@@ -30,7 +30,7 @@ Il me remet en mon premier malheur.
     category: 'Poésie et théâtre',
     lines: true,
     source: { title: 'L’Empreinte', author: 'Anna de Noailles', work: 'Le Cœur innombrable', edition: 'Calmann Lévy, 1901', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Le_C%C5%93ur_innombrable/L%E2%80%99Empreinte' },
-    text: `# L’Empreinte — Anna de Noailles
+    text: `# L’Empreinte
 
 Je m’appuierai si bien et si fort à la vie,
 D’une si rude étreinte et d’un tel serrement
@@ -63,7 +63,7 @@ Je laisserai la forme unique de mon cœur.
     category: 'Poésie et théâtre',
     lines: true,
     source: { title: 'Cyrano de Bergerac', author: 'Edmond Rostand', work: 'acte I, scène IV', edition: 'E. Fasquelle, 1926', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Cyrano_de_Bergerac_(Rostand)/Acte_I#Sc%C3%A8ne_IV' },
-    text: `# La tirade du nez — Edmond Rostand
+    text: `# La tirade du nez
 
 Ah\u00a0! non\u00a0! c’est un peu court, jeune homme\u00a0!
 On pouvait dire… Oh\u00a0! Dieu\u00a0!… bien des choses en somme…
@@ -126,7 +126,7 @@ Mais je ne permets pas qu’un autre me les serve.
     category: 'Poésie et théâtre',
     lines: true,
     source: { title: 'Le Bateau ivre', author: 'Arthur Rimbaud', work: 'Poésies complètes', edition: 'L. Vanier, 1895', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Po%C3%A9sies_(Rimbaud)/%C3%A9d._Vanier,_1895/Le_Bateau_ivre' },
-    text: `# Le Bateau ivre — Arthur Rimbaud
+    text: `# Le Bateau ivre
 
 Comme je descendais des Fleuves impassibles,
 Je ne me sentis plus guidé par les haleurs\u00a0;
@@ -259,7 +259,7 @@ Ni nager sous les yeux horribles des pontons\u00a0!
     category: 'Poésie et théâtre',
     lines: true,
     source: { title: 'Jeunes gens, prenez garde aux choses que vous dites', author: 'Victor Hugo', work: 'Toute la lyre', edition: 'Ollendorf, 1935', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Toute_la_lyre/III/XXI' },
-    text: `# Le mot — Victor Hugo
+    text: `# Le mot
 
 Jeunes gens, prenez garde aux choses que vous dites.
 Tout peut sortir d’un mot qu’en passant vous perdîtes.
@@ -299,7 +299,7 @@ Et c’est fait. Vous avez un ennemi mortel.
     category: 'Poésie et théâtre',
     lines: true,
     source: { title: 'Les Roses de Saadi', author: 'Marceline Desbordes-Valmore', work: 'Poésies inédites', edition: 'Jules Fick, 1860', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Po%C3%A9sies_in%C3%A9dites_(Marceline_Desbordes-Valmore)/Les_Roses_de_Saadi' },
-    text: `# Les Roses de Saadi — Marceline Desbordes-Valmore
+    text: `# Les Roses de Saadi
 
 J’ai voulu, ce matin, te rapporter des roses\u00a0;
 Mais j’en avais tant pris dans mes ceintures closes

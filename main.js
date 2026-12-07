@@ -89,14 +89,17 @@ function showSource() {
   importRow.hidden = state.source !== 'custom';
   clearButton.hidden = state.source !== 'custom';
   clearButton.disabled = !state.text;
-  sourceRef.replaceChildren();
+  sourceRef.replaceChildren(...sourceReference());
+}
+
+function sourceReference() {
   const example = examples[state.source];
-  if (!example?.source) return;
+  if (!example?.source) return [];
   const { title, author, work, edition, site, url } = example.source;
   const cite = Object.assign(document.createElement('i'), { textContent: title });
   const link = Object.assign(document.createElement('a'), { href: url, textContent: site, target: '_blank', rel: 'noopener' });
   const details = [work, edition].filter(Boolean).join(', ');
-  sourceRef.append(cite, author ? `, ${author}` : '', details ? ` — ${details}` : '', ' — ', link);
+  return [cite, author ? `, ${author}` : '', details ? ` — ${details}` : '', ' — ', link];
 }
 
 function wrapWords(root, splitLines, blurHeadings) {
@@ -260,6 +263,12 @@ function render() {
     makeSortable(table, wrapper);
   }
   wrapWords(output, state.lines, state.blurHeadings);
+  const reference = sourceReference();
+  if (reference.length) {
+    const footer = Object.assign(document.createElement('footer'), { className: 'form-text border-top pt-2 mt-4' });
+    footer.append(...reference);
+    output.append(footer);
+  }
   words = [...output.querySelectorAll('.word')];
   applyBlur();
   watchRevealZone();
