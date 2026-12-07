@@ -9,6 +9,8 @@ const source = document.getElementById('source');
 const text = document.getElementById('text');
 const sourceRef = document.getElementById('source-ref');
 const importRow = document.getElementById('import-row');
+const clearButton = document.getElementById('clear');
+const copyButton = document.getElementById('copy');
 const level = document.getElementById('level');
 const levelValue = document.getElementById('level-value');
 const lettersInput = document.getElementById('letters');
@@ -85,6 +87,8 @@ function showSource() {
   text.value = currentText();
   text.readOnly = state.source !== 'custom';
   importRow.hidden = state.source !== 'custom';
+  clearButton.hidden = state.source !== 'custom';
+  clearButton.disabled = !state.text;
   sourceRef.replaceChildren();
   const example = examples[state.source];
   if (!example?.source) return;
@@ -328,9 +332,32 @@ document.getElementById('export').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url));
 });
 
+clearButton.addEventListener('click', () => {
+  if (!confirm('Vider « Mon texte » ? Le texte sera perdu.')) return;
+  state.text = '';
+  state.seed = randomSeed();
+  save();
+  showSource();
+});
+
+const copyIcon = copyButton.querySelector('use');
+let copyDone;
+copyButton.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(currentText());
+  } catch {
+    alert('Impossible de copier le texte.');
+    return;
+  }
+  copyIcon.setAttribute('href', 'vendor/bootstrap-icons.svg#check2');
+  clearTimeout(copyDone);
+  copyDone = setTimeout(() => copyIcon.setAttribute('href', 'vendor/bootstrap-icons.svg#clipboard'), 1500);
+});
+
 text.addEventListener('input', () => {
   state.text = text.value;
   state.seed = randomSeed();
+  clearButton.disabled = !state.text;
   save();
 });
 

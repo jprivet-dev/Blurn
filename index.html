@@ -52,7 +52,17 @@
         </button>
         <input id="import-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
       </div>
-      <label for="text" class="form-label">Texte à apprendre (Markdown)</label>
+      <div class="d-flex justify-content-between align-items-end gap-2 mb-2">
+        <label for="text" class="form-label mb-0">Texte à apprendre (Markdown)</label>
+        <div class="d-flex gap-2">
+          <button id="copy" type="button" class="btn btn-sm btn-outline-primary" aria-label="Copier le texte" title="Copier le texte">
+            <svg width="16" height="16" fill="currentColor" class="bi" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#clipboard"/></svg>
+          </button>
+          <button id="clear" type="button" class="btn btn-sm btn-outline-primary" aria-label="Vider le texte" title="Vider le texte">
+            <svg width="16" height="16" fill="currentColor" class="bi bi-eraser" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#eraser"/></svg>
+          </button>
+        </div>
+      </div>
       <textarea id="text" class="form-control font-monospace" rows="14"></textarea>
       <div id="source-ref" class="form-text mb-3"></div>
       <div class="d-flex justify-content-between align-items-center">
