@@ -52,7 +52,7 @@
 }
 
 #output .word.checking {
-  color: var(--bs-primary);
+  color: var(--bs-warning-text-emphasis);
 }
 
 #word-actions {
