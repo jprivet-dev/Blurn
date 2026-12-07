@@ -1,6 +1,6 @@
 import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
-import { alternateMask, blurMask, blurOrders, randomSeed, shuffle } from './blur.js';
+import { alternateMask, blurMask, blurOrders, edgesMask, randomSeed, shuffle } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -9,6 +9,8 @@ const source = document.getElementById('source');
 const text = document.getElementById('text');
 const sourceRef = document.getElementById('source-ref');
 const importRow = document.getElementById('import-row');
+const clearButton = document.getElementById('clear');
+const copyButton = document.getElementById('copy');
 const level = document.getElementById('level');
 const levelValue = document.getElementById('level-value');
 const lettersInput = document.getElementById('letters');
@@ -29,12 +31,13 @@ const TEXT_SIZE_MAX = 200;
 const TEXT_SIZE_STEP = 10;
 
 const ALTERNATE_MAX = 5;
+const EDGES_MAX = 5;
 
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
   text: (v) => typeof v === 'string',
   level: (v) => Number.isInteger(v) && v >= 0 && v <= 100,
-  order: (v) => blurOrders.includes(v) || v === 'alternate',
+  order: (v) => blurOrders.includes(v) || v === 'alternate' || v === 'edges',
   mode: (v) => v === 'edit' || v === 'study',
   seed: (v) => Number.isInteger(v),
   revealAbove: (v) => typeof v === 'boolean',
@@ -46,11 +49,14 @@ const validators = {
   letters: (v) => Number.isInteger(v) && v >= 10 && v <= 100,
   alternateEvery: (v) => Number.isInteger(v) && v >= 2 && v <= ALTERNATE_MAX,
   alternateStart: (v) => Number.isInteger(v) && v >= 1 && v <= ALTERNATE_MAX,
+  invert: (v) => typeof v === 'boolean',
+  edgesFirst: (v) => Number.isInteger(v) && v >= 0 && v <= EDGES_MAX,
+  edgesLast: (v) => Number.isInteger(v) && v >= 0 && v <= EDGES_MAX,
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
 };
 
 function load() {
-  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, textSize: 100 };
+  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, edgesFirst: 1, edgesLast: 0, invert: false, textSize: 100 };
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -81,14 +87,19 @@ function showSource() {
   text.value = currentText();
   text.readOnly = state.source !== 'custom';
   importRow.hidden = state.source !== 'custom';
-  sourceRef.replaceChildren();
+  clearButton.hidden = state.source !== 'custom';
+  clearButton.disabled = !state.text;
+  sourceRef.replaceChildren(...sourceReference());
+}
+
+function sourceReference() {
   const example = examples[state.source];
-  if (!example?.source) return;
+  if (!example?.source) return [];
   const { title, author, work, edition, site, url } = example.source;
   const cite = Object.assign(document.createElement('i'), { textContent: title });
   const link = Object.assign(document.createElement('a'), { href: url, textContent: site, target: '_blank', rel: 'noopener' });
   const details = [work, edition].filter(Boolean).join(', ');
-  sourceRef.append(cite, author ? `, ${author}` : '', details ? ` — ${details}` : '', ' — ', link);
+  return [cite, author ? `, ${author}` : '', details ? ` — ${details}` : '', ' — ', link];
 }
 
 function wrapWords(root, splitLines, blurHeadings) {
@@ -133,9 +144,12 @@ let words = [];
 
 function applyBlur() {
   const items = [...words].map((word) => ({ length: [...word.textContent].length, block: word.dataset.block }));
-  const mask = state.order === 'alternate'
-    ? alternateMask(items, state.alternateEvery, state.alternateStart)
-    : blurMask(items, state.seed, state.level, state.order, state.lines);
+  const masks = {
+    alternate: () => alternateMask(items, state.alternateEvery, state.alternateStart),
+    edges: () => edgesMask(items, state.edgesFirst, state.edgesLast),
+  };
+  const mask = (masks[state.order]?.() ?? blurMask(items, state.seed, state.level, state.order, state.lines))
+    .map((blurred) => blurred !== state.invert);
   words.forEach((word, i) => {
     word.classList.toggle('blurred', mask[i]);
     if (!mask[i]) {
@@ -149,7 +163,7 @@ function applyBlur() {
     word.replaceChildren(letters.slice(0, -hidden).join(''), masked);
     word.title = word.textContent;
   });
-  levelValue.textContent = state.level;
+  levelValue.textContent = state.invert ? 100 - state.level : state.level;
   lettersValue.textContent = state.letters;
 }
 
@@ -249,6 +263,12 @@ function render() {
     makeSortable(table, wrapper);
   }
   wrapWords(output, state.lines, state.blurHeadings);
+  const reference = sourceReference();
+  if (reference.length) {
+    const footer = Object.assign(document.createElement('footer'), { className: 'form-text border-top pt-2 mt-4' });
+    footer.append(...reference);
+    output.append(footer);
+  }
   words = [...output.querySelectorAll('.word')];
   applyBlur();
   watchRevealZone();
@@ -321,9 +341,32 @@ document.getElementById('export').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url));
 });
 
+clearButton.addEventListener('click', () => {
+  if (!confirm('Vider « Mon texte » ? Le texte sera perdu.')) return;
+  state.text = '';
+  state.seed = randomSeed();
+  save();
+  showSource();
+});
+
+const copyIcon = copyButton.querySelector('use');
+let copyDone;
+copyButton.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(currentText());
+  } catch {
+    alert('Impossible de copier le texte.');
+    return;
+  }
+  copyIcon.setAttribute('href', 'vendor/bootstrap-icons.svg#check2');
+  clearTimeout(copyDone);
+  copyDone = setTimeout(() => copyIcon.setAttribute('href', 'vendor/bootstrap-icons.svg#clipboard'), 1500);
+});
+
 text.addEventListener('input', () => {
   state.text = text.value;
   state.seed = randomSeed();
+  clearButton.disabled = !state.text;
   save();
 });
 
@@ -355,12 +398,45 @@ const alternateRow = document.getElementById('alternate');
 const alternateEvery = document.getElementById('alternate-every');
 const alternateStart = document.getElementById('alternate-start');
 
+const edgesRow = document.getElementById('edges');
+const edgesFirst = document.getElementById('edges-first');
+const edgesLast = document.getElementById('edges-last');
+
 const showBlurOrder = () => {
   blurOrderLabel.textContent = blurOrder.querySelector('input:checked + label').title;
-  const alternate = state.order === 'alternate';
-  for (const control of levelControls) control.hidden = alternate;
-  alternateRow.hidden = !alternate;
+  for (const control of levelControls) control.hidden = state.order === 'alternate' || state.order === 'edges';
+  alternateRow.hidden = state.order !== 'alternate';
+  edgesRow.hidden = state.order !== 'edges';
 };
+
+const invert = document.getElementById('invert');
+const invertBadge = document.getElementById('invert-badge');
+
+function setInvert(inverted) {
+  state.invert = inverted;
+  invert.checked = inverted;
+  showInvert();
+  save();
+  applyBlur();
+}
+
+function showInvert() {
+  invertBadge.classList.toggle('active', state.invert);
+  invertBadge.setAttribute('aria-pressed', state.invert);
+}
+
+invert.addEventListener('change', () => setInvert(invert.checked));
+invertBadge.addEventListener('click', () => setInvert(!state.invert));
+
+const setEdges = () => {
+  state.edgesFirst = Number(edgesFirst.value);
+  state.edgesLast = Number(edgesLast.value);
+  save();
+  applyBlur();
+};
+
+edgesFirst.addEventListener('change', setEdges);
+edgesLast.addEventListener('change', setEdges);
 
 function showAlternate() {
   alternateEvery.value = state.alternateEvery;
@@ -515,6 +591,10 @@ state.level = Number(level.value);
 blurOrder.querySelector(`input[value="${state.order}"]`).checked = true;
 showBlurOrder();
 showAlternate();
+edgesFirst.value = state.edgesFirst;
+invert.checked = state.invert;
+showInvert();
+edgesLast.value = state.edgesLast;
 maskChoice.querySelector(`input[value="${state.mask}"]`).checked = true;
 showMask();
 lettersInput.value = state.letters;

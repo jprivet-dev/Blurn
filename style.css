@@ -93,8 +93,15 @@
   bottom: calc(100% + 1rem);
 }
 
+main,
 #bar-inner {
   max-width: 960px;
+}
+
+#invert-badge {
+  min-width: 2rem;
+  font-size: 1.125rem;
+  line-height: 1.3125rem;
 }
 
 #level-options {
@@ -119,7 +126,7 @@
     display: none !important;
   }
 
-  main.container {
+  main.container-fluid {
     max-width: none;
     padding: 0;
   }
