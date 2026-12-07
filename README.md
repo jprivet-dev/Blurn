@@ -22,6 +22,8 @@ by little until you can recite the whole text by heart.
   while scrolling.
 - **Options preview**: a sample text in the options shows the current settings live, with the settings of the chosen
   blur mode next to it.
+- **Word marks**: click any word to mark it found (green, never blurred) or missed (red), and clear all marks at
+  once; marks stay through option changes until the text changes.
 - **Headings and `#` columns**: blurred or not, as you choose.
 - **Tables**: sort rows by any column or shuffle them, without changing which words are blurred.
 - **Import and export**: load a `.txt` or `.md` file, export the current text as `.md`.

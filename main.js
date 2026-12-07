@@ -107,10 +107,10 @@ function wrapWords(root, splitLines, blurHeadings) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   const nodes = [];
   const brLines = new Map();
-  const unblurred = blurHeadings ? 'thead, button, .no-blur' : 'thead, button, .no-blur, h1, h2, h3, h4, h5, h6';
+  const fixed = blurHeadings ? 'thead, .no-blur' : 'thead, .no-blur, h1, h2, h3, h4, h5, h6';
   while (walker.nextNode()) {
     const node = walker.currentNode;
-    if (node.nodeType === Node.TEXT_NODE && node.parentElement.closest(unblurred)) continue;
+    if (node.nodeType === Node.TEXT_NODE && node.parentElement.closest('button')) continue;
     if (node.nodeType === Node.TEXT_NODE) {
       nodes.push({ node, line: brLines.get(node.parentElement.closest(BLOCK_SELECTOR) ?? root) ?? 0 });
     } else if (splitLines && node.tagName === 'BR') {
@@ -121,8 +121,10 @@ function wrapWords(root, splitLines, blurHeadings) {
   const blockIds = new Map();
   const blockId = (element) => blockIds.get(element) ?? blockIds.set(element, blockIds.size).get(element);
   const codeLines = new Map();
+  let index = 0;
   for (const { node, line } of nodes) {
     const pre = node.parentElement.closest('pre');
+    const className = node.parentElement.closest(fixed) ? 'word fixed' : 'word';
     const block = blockId(pre ?? node.parentElement.closest(BLOCK_SELECTOR) ?? root);
     const fragment = document.createDocumentFragment();
     for (const { segment, isWordLike } of segmenter.segment(node.data)) {
@@ -132,7 +134,8 @@ function wrapWords(root, splitLines, blurHeadings) {
         continue;
       }
       const span = document.createElement('span');
-      span.className = 'word';
+      span.className = className;
+      span.dataset.index = index++;
       span.dataset.block = `${block}:${codeLines.get(pre) ?? line}`;
       span.textContent = segment;
       fragment.append(span);
@@ -168,7 +171,7 @@ function blurWords(list) {
     last: () => rangeMask(items, state.lastCount, state.lastStart, true),
   };
   const mask = (masks[state.order]?.() ?? blurMask(items, state.seed, state.level, state.order, state.lines))
-    .map((blurred) => blurred !== state.invert);
+    .map((blurred, i) => blurred !== state.invert && !list[i].classList.contains('found'));
   list.forEach((word, i) => {
     word.classList.toggle('blurred', mask[i]);
     if (!mask[i]) {
@@ -286,10 +289,78 @@ function render() {
     footer.append(...reference);
     output.append(footer);
   }
-  words = [...output.querySelectorAll('.word')];
+  hideWordActions();
+  if (marksText !== currentText()) {
+    marks.clear();
+    marksText = currentText();
+  }
+  const allWords = [...output.querySelectorAll('.word')];
+  for (const word of allWords) showMark(word, marks.get(Number(word.dataset.index)));
+  words = allWords.filter((word) => !word.classList.contains('fixed'));
+  showMarks();
   applyBlur();
   watchRevealZone();
 }
+
+const wordActions = document.getElementById('word-actions');
+const clearMarks = document.getElementById('clear-marks');
+const marks = new Map();
+let marksText;
+let markedWord;
+
+function showMark(word, mark) {
+  word.classList.toggle('found', mark === 'found');
+  word.classList.toggle('missed', mark === 'missed');
+}
+
+function setMark(word, mark) {
+  if (mark) marks.set(Number(word.dataset.index), mark);
+  else marks.delete(Number(word.dataset.index));
+  showMark(word, mark);
+}
+
+function showMarks() {
+  clearMarks.disabled = !marks.size;
+}
+
+function hideWordActions() {
+  wordActions.hidden = true;
+  markedWord?.classList.remove('checking');
+  markedWord = null;
+}
+
+output.addEventListener('click', (event) => {
+  const word = event.target.closest('.word');
+  if (!word) return;
+  hideWordActions();
+  markedWord = word;
+  word.classList.add('checking');
+  wordActions.hidden = false;
+  const rect = word.getBoundingClientRect();
+  const left = Math.min(rect.left - 5, document.documentElement.clientWidth - wordActions.offsetWidth - 8);
+  wordActions.style.left = `${Math.max(8, left) + scrollX}px`;
+  wordActions.style.top = `${rect.bottom + scrollY + 10}px`;
+});
+
+wordActions.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-mark]');
+  if (!button) return;
+  setMark(markedWord, button.dataset.mark);
+  hideWordActions();
+  showMarks();
+  applyBlur();
+});
+
+document.addEventListener('click', (event) => {
+  if (!wordActions.hidden && !event.target.closest('#word-actions, #output .word')) hideWordActions();
+});
+document.addEventListener('keydown', (event) => event.key === 'Escape' && hideWordActions());
+
+clearMarks.addEventListener('click', () => {
+  for (const word of output.querySelectorAll('.found, .missed')) setMark(word, '');
+  showMarks();
+  applyBlur();
+});
 
 function showMode() {
   editSection.hidden = state.mode !== 'edit';

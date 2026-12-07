@@ -79,6 +79,17 @@
 
     <section id="study" hidden>
       <article id="output"></article>
+      <div id="word-actions" role="group" aria-label="Marquer le mot" hidden>
+        <button type="button" class="btn btn-success rounded-circle shadow-sm" data-mark="found" aria-label="Mot trouvé" title="Mot trouvé">
+          <svg width="16" height="16" fill="currentColor" class="bi bi-check-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#check-lg"/></svg>
+        </button>
+        <button type="button" class="btn btn-danger rounded-circle shadow-sm" data-mark="missed" aria-label="Mot raté" title="Mot raté">
+          <svg width="16" height="16" fill="currentColor" class="bi bi-x-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#x-lg"/></svg>
+        </button>
+        <button type="button" class="btn btn-secondary rounded-circle shadow-sm" data-mark="" aria-label="Retirer la marque" title="Retirer la marque">
+          <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
+        </button>
+      </div>
       <button id="scroll-top" type="button" class="btn btn-sm btn-outline-primary rounded-circle bg-body scroll-jump" aria-label="Aller au début du texte" title="Aller au début du texte">
         <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-up" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-up"/></svg>
       </button>
@@ -107,7 +118,10 @@
                 <span class="visually-hidden">Afficher en clair les mots au-dessus de la ligne de repère</span>
               </label>            </div>
             <span class="text-primary fw-semibold small" data-show-for="level"><span class="d-none d-lg-inline">Mots floutés : </span><span class="level-value"></span>%</span>
-            <button id="print" type="button" class="btn btn-sm btn-outline-primary ms-auto" aria-label="Imprimer" title="Imprimer">
+            <button id="clear-marks" type="button" class="btn btn-sm btn-outline-primary ms-auto" aria-label="Effacer les marques" title="Effacer les marques" disabled>
+              <svg width="16" height="16" fill="currentColor" class="bi bi-eraser" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#eraser"/></svg>
+            </button>
+            <button id="print" type="button" class="btn btn-sm btn-outline-primary" aria-label="Imprimer" title="Imprimer">
               <svg width="16" height="16" fill="currentColor" class="bi bi-printer" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#printer"/></svg>
             </button>
             <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#options" aria-label="Options" title="Options">
