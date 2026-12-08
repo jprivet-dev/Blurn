@@ -45,6 +45,7 @@ const validators = {
   lines: (v) => typeof v === 'boolean',
   blurHeadings: (v) => typeof v === 'boolean',
   blurNumbers: (v) => typeof v === 'boolean',
+  blurCode: (v) => typeof v === 'boolean',
   blurCells: (v) => typeof v === 'boolean',
   mask: (v) => v === 'blur' || v === 'underline',
   letters: (v) => Number.isInteger(v) && v >= 10 && v <= 100,
@@ -59,7 +60,7 @@ const validators = {
 };
 
 function load() {
-  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, blurCells: false, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, firstCount: 1, firstStart: 1, lastCount: 1, lastStart: 1, invert: false, textSize: 100 };
+  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, blurCode: true, blurCells: false, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, firstCount: 1, firstStart: 1, lastCount: 1, lastStart: 1, invert: false, textSize: 100 };
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -278,6 +279,7 @@ function makeSortable(table, wrapper) {
 function render() {
   output.innerHTML = DOMPurify.sanitize(marked.parse(currentText(), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
   for (const code of output.querySelectorAll('pre code[class*="language-"]')) hljs.highlightElement(code);
+  if (!state.blurCode) for (const pre of output.querySelectorAll('pre')) pre.classList.add('no-blur');
   for (const table of output.querySelectorAll('table')) {
     table.classList.add('table', 'table-striped');
     table.tBodies[0]?.classList.add('table-group-divider');
@@ -416,6 +418,13 @@ blurNumbers.addEventListener('change', () => {
   save();
   render();
   showPreview();
+});
+
+const blurCode = document.getElementById('blur-code');
+blurCode.addEventListener('change', () => {
+  state.blurCode = blurCode.checked;
+  save();
+  render();
 });
 
 const blurCells = document.getElementById('blur-cells');
@@ -683,6 +692,7 @@ revealAbove.checked = state.revealAbove;
 lines.checked = state.lines;
 blurHeadings.checked = state.blurHeadings;
 blurNumbers.checked = state.blurNumbers;
+blurCode.checked = state.blurCode;
 blurCells.checked = state.blurCells;
 showPreview();
 showTextSize();
