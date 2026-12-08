@@ -30,7 +30,8 @@ by little until you can recite the whole text by heart.
   the whole cell as soon as one of its words is blurred.
 - **Code**: syntax coloring of code blocks with a language (PHP, HTML, JavaScript, CSS, SQL, ...), with the GitHub
   light or dark theme, each word staying blurrable and markable.
-- **Import and export**: load a `.txt` or `.md` file, export the current text as `.md`.
+- **Import and export**: load a `.txt` or `.md` file, export the current text as `.md`, copy it to the clipboard or
+  clear it.
 - **Print**: print or save as PDF the blurred text, full page width, always in light theme.
 - **Examples**: French poems and drama, chemical elements, English irregular verbs, multiplication tables, PHP and
   HTML code.
