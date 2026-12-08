@@ -99,6 +99,10 @@
     color: inherit;
     text-decoration: none;
   }
+
+  #output .word.blurred.revealed .masked {
+    transition: filter 0.15s, color 0.15s;
+  }
 }
 
 #output.reveal-above {

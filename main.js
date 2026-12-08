@@ -238,11 +238,28 @@ function blurWords(list) {
 }
 
 let revealZone;
+let revealQueue = [];
+let revealTimer;
 const repeatsSelect = document.querySelector('[data-key="blockCount"]');
+
+function revealNext() {
+  while (revealQueue.length && (!revealQueue[0].isConnected || revealQueue[0].getBoundingClientRect().bottom < 0)) {
+    revealQueue.shift().classList.add('revealed');
+  }
+  revealQueue.shift()?.classList.add('revealed');
+  if (!revealQueue.length) stopRevealQueue();
+}
+
+function stopRevealQueue() {
+  clearInterval(revealTimer);
+  revealTimer = null;
+}
 
 function watchRevealZone() {
   revealZone?.disconnect();
   revealZone = null;
+  revealQueue = [];
+  stopRevealQueue();
   output.classList.toggle('reveal-above', state.revealAbove);
   repeatsSelect.disabled = !state.revealAbove;
   showRepeats();
@@ -251,9 +268,20 @@ function watchRevealZone() {
     return;
   }
   const fromBottom = parseFloat(getComputedStyle(output, '::before').bottom);
+  const seen = new WeakSet();
   revealZone = new IntersectionObserver((entries) => {
-    for (const entry of entries) entry.target.classList.toggle('revealed', entry.intersectionRatio >= 0.99);
-  }, { rootMargin: `100% 0px ${-Math.round(fromBottom)}px 0px`, threshold: 0.99 });
+    for (const { target, intersectionRatio } of entries) {
+      const first = !seen.has(target);
+      seen.add(target);
+      if (intersectionRatio < 0.99) {
+        target.classList.remove('revealed');
+        revealQueue = revealQueue.filter((word) => word !== target);
+      } else if (first || !target.classList.contains('blurred')) target.classList.add('revealed');
+      else revealQueue.push(target);
+    }
+    revealQueue.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    if (revealQueue.length && !revealTimer) revealTimer = setInterval(revealNext, 40);
+  },{ rootMargin: `100% 0px ${-Math.round(fromBottom)}px 0px`, threshold: 0.99 });
   for (const word of output.querySelectorAll('.word')) revealZone.observe(word);
 }
 
