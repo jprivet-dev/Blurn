@@ -59,8 +59,11 @@ const validators = {
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
 };
 
+const DEFAULTS = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, blurCode: true, blurCells: false, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, firstCount: 1, firstStart: 1, lastCount: 1, lastStart: 1, invert: false, textSize: 100 };
+const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme', 'textSize'];
+
 function load() {
-  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, blurCode: true, blurCells: false, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, firstCount: 1, firstStart: 1, lastCount: 1, lastStart: 1, invert: false, textSize: 100 };
+  const defaults = { ...DEFAULTS, seed: randomSeed() };
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -638,7 +641,6 @@ function setTextSize(size) {
 textSmaller.addEventListener('click', () => setTextSize(state.textSize - TEXT_SIZE_STEP));
 textLarger.addEventListener('click', () => setTextSize(state.textSize + TEXT_SIZE_STEP));
 textReset.addEventListener('click', () => setTextSize(100));
-
 const scrollTop = document.getElementById('scroll-top');
 const scrollBottom = document.getElementById('scroll-bottom');
 let lastScrollY = scrollY;
@@ -677,24 +679,37 @@ for (const [category, entries] of groups) {
   for (const [key, example] of entries) group.append(new Option(example.label, key));
   source.append(group);
 }
+function showOptions() {
+  showSettings();
+  state.level = Number(document.querySelector('[data-key="level"]').value);
+  blurOrder.querySelector(`input[value="${state.order}"]`).checked = true;
+  showBlurOrder();
+  invert.checked = state.invert;
+  showInvert();
+  maskChoice.querySelector(`input[value="${state.mask}"]`).checked = true;
+  showMask();
+  lettersInput.value = state.letters;
+  revealAbove.checked = state.revealAbove;
+  lines.checked = state.lines;
+  blurHeadings.checked = state.blurHeadings;
+  blurNumbers.checked = state.blurNumbers;
+  blurCode.checked = state.blurCode;
+  blurCells.checked = state.blurCells;
+  showPreview();
+}
+
+document.getElementById('reset-options').addEventListener('click', () => {
+  if (!confirm('Restaurer les paramètres par défaut ?')) return;
+  for (const [key, value] of Object.entries(DEFAULTS)) if (!KEPT_ON_RESET.includes(key)) state[key] = value;
+  if (examples[state.source]) state.lines = examples[state.source].lines;
+  save();
+  showOptions();
+  render();
+});
+
 source.value = state.source;
 showSource();
-showSettings();
-state.level = Number(document.querySelector('[data-key="level"]').value);
-blurOrder.querySelector(`input[value="${state.order}"]`).checked = true;
-showBlurOrder();
-invert.checked = state.invert;
-showInvert();
-maskChoice.querySelector(`input[value="${state.mask}"]`).checked = true;
-showMask();
-lettersInput.value = state.letters;
-revealAbove.checked = state.revealAbove;
-lines.checked = state.lines;
-blurHeadings.checked = state.blurHeadings;
-blurNumbers.checked = state.blurNumbers;
-blurCode.checked = state.blurCode;
-blurCells.checked = state.blurCells;
-showPreview();
+showOptions();
 showTextSize();
 showTheme();
 showMode();

@@ -32,8 +32,8 @@ by little until you can recite the whole text by heart.
 - **Import and export**: load a `.txt` or `.md` file, export the current text as `.md`.
 - **Print**: print or save as PDF the blurred text, full page width, always in light theme.
 - **Examples**: French poems and drama, chemical elements, English irregular verbs, multiplication tables, PHP and HTML code.
-- **Comfort**: text size, light / dark / automatic theme, buttons to jump to the start or the end of the text while
-  scrolling, device back button returns to the editor.
+- **Comfort**: text size, light / dark / automatic theme, one button to restore the default blur settings, buttons
+  to jump to the start or the end of the text while scrolling, device back button returns to the editor.
 
 Everything runs in the browser, without account nor server: the text and settings are saved in the browser's
 `localStorage`.
