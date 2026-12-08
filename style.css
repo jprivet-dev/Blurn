@@ -163,6 +163,27 @@ main,
   line-height: 1.3125rem;
 }
 
+#lines-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: -0.5rem 0 0.5rem;
+  background-color: var(--bs-tertiary-bg);
+  border-bottom: var(--bs-border-width) solid var(--bs-border-color);
+}
+
+@media (min-width: 576px) {
+  #lines-notice {
+    margin: -1rem 0 1rem;
+  }
+}
+
+#lines-notice[hidden] {
+  display: none;
+}
+
 #level-options {
   display: flex;
   gap: 0.5rem;
@@ -188,8 +209,13 @@ main,
   display: inline;
 }
 
+#output :is(h1, h2, h3, h4, h5, h6) {
+  scroll-margin-top: 1rem;
+}
+
 @media print {
   #study .fixed-bottom,
+  #toc,
   #word-actions,
   .scroll-jump,
   #output button {

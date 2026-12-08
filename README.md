@@ -10,12 +10,14 @@ by little until you can recite the whole text by heart.
 ## Features
 
 - **Blur level**: slider from 0 to 100 % of the words, with 0 / 50 / 100 % presets.
-- **Blur order**: random, longest words first, shortest words first, from the start or from the end of each block.
+- **Blur order**: longest words first (default), random, shortest words first, from the start or from the end of each
+  block.
 - **First or last words**: blur 1 to 5 words of each block, starting from a chosen word counted from the start or
   from the end.
 - **Alternate blur**: one word every 2 to 5, starting from a chosen word of each block, to review every word in turn.
 - **Invert**: show the masked words and mask the others, in any blur mode.
-- **One line = one block**: keep line breaks and apply the percentage to each line, handy for poems.
+- **One line = one block**: keep line breaks and apply the percentage to each line, handy for poems; with your own
+  text, a notice in study mode recalls it is on, to turn it off or keep it in one click.
 - **Masking**: blur or underline (fill-in-the-blank), and share of hidden letters in each masked word, the beginning
   of the word staying readable as a hint.
 - **Reading aids**: toggle the eye button to see the text in clear, or show the words above a marker line in clear
@@ -26,8 +28,10 @@ by little until you can recite the whole text by heart.
 - **Word marks**: click any word to see it in clear and mark it found (green, never blurred) or missed (red), and
   clear all marks at once; marks stay through option changes until the text changes.
 - **Headings and code blocks**: blurred or not, as you choose.
+- **Table of contents**: a side panel lists the headings of the text, always readable, to jump to any part of it.
 - **Tables**: sort rows by any column or shuffle them as many times as needed, without changing which words are
-  blurred, force or disable the blur of a whole column, and reset the whole table.
+  blurred, force or disable the blur of a whole column (kept through option changes until the text changes), and
+  reset the whole table.
 - **Code**: syntax coloring of code blocks with a language (PHP, HTML, JavaScript, CSS, SQL, ...), with the GitHub
   light or dark theme, each word staying blurrable and markable.
 - **Import and export**: load a `.txt` or `.md` file, export the current text as `.md`, copy it to the clipboard or
