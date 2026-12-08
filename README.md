@@ -19,7 +19,8 @@ by little until you can recite the whole text by heart.
 - **Masking**: blur or underline (fill-in-the-blank), and share of hidden letters in each masked word, the beginning
   of the word staying readable as a hint.
 - **Reading aids**: toggle the eye button to see the text in clear, or show the words above a marker line in clear
-  while scrolling.
+  while scrolling, with each block optionally shown 2 to 5 times in a row, blurred the same way, to recite it again
+  and again.
 - **Options preview**: a sample text with a heading, paragraphs and a table shows the current settings live in the
   options, with the settings of the chosen blur mode next to it.
 - **Word marks**: click any word to see it in clear and mark it found (green, never blurred) or missed (red), and
