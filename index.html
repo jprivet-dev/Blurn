@@ -57,11 +57,13 @@
       <div class="d-flex justify-content-between align-items-end gap-2 mb-2">
         <label for="text" class="form-label mb-0">Texte à apprendre (Markdown)</label>
         <div class="d-flex gap-2">
-          <button id="copy" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Copier le texte" title="Copier le texte">
+          <button id="copy" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Copier le texte" title="Copier le texte">
             <svg width="16" height="16" fill="currentColor" class="bi" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#clipboard"/></svg>
+            <span class="d-none d-sm-inline">Copier</span>
           </button>
-          <button id="clear" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Vider le texte" title="Vider le texte">
-            <svg width="16" height="16" fill="currentColor" class="bi bi-eraser" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#eraser"/></svg>
+          <button id="clear" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Vider le texte" title="Vider le texte">
+            <svg width="16" height="16" fill="currentColor" class="bi bi-trash3" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#trash3"/></svg>
+            <span class="d-none d-sm-inline">Vider</span>
           </button>
         </div>
       </div>

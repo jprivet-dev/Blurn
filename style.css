@@ -95,6 +95,15 @@
   border-radius: 50%;
 }
 
+@media (min-width: 576px) {
+  .btn-round.btn-labeled {
+    width: auto;
+    gap: 0.375rem;
+    padding: 0 0.75rem;
+    border-radius: 50rem;
+  }
+}
+
 @media screen {
   #output.peek .word.blurred .masked,
   #output .word.blurred.revealed .masked,
