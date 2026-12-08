@@ -19,8 +19,8 @@ by little until you can recite the whole text by heart.
 - **Masking**: blur or underline (fill-in-the-blank), and share of hidden letters in each masked word, the beginning
   of the word staying readable as a hint.
 - **Reading aids**: toggle the eye button to see the text in clear, or show the words above a marker line in clear
-  while scrolling, with each block optionally shown 2 to 5 times in a row, blurred the same way, to recite it again
-  and again.
+  while scrolling, one after the other in reading order with a fade, with each block optionally shown 2 to 5 times in
+  a row, blurred the same way, to recite it again and again.
 - **Options preview**: a sample text with a heading, paragraphs and a table shows the current settings live in the
   options, with the settings of the chosen blur mode next to it.
 - **Word marks**: click any word to see it in clear and mark it found (green, never blurred) or missed (red), and
@@ -30,7 +30,8 @@ by little until you can recite the whole text by heart.
   the whole cell as soon as one of its words is blurred.
 - **Code**: syntax coloring of code blocks with a language (PHP, HTML, JavaScript, CSS, SQL, ...), with the GitHub
   light or dark theme, each word staying blurrable and markable.
-- **Import and export**: load a `.txt` or `.md` file, export the current text as `.md`.
+- **Import and export**: load a `.txt` or `.md` file, export the current text as `.md`, copy it to the clipboard or
+  clear it.
 - **Print**: print or save as PDF the blurred text, full page width, always in light theme.
 - **Examples**: French poems and drama, chemical elements, English irregular verbs, multiplication tables, PHP and
   HTML code.
