@@ -118,7 +118,11 @@
               <label class="btn btn-sm btn-outline-primary btn-round" for="reveal-above" title="Afficher en clair les mots au-dessus de la ligne de repère">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-bar-up" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-bar-up"/></svg>
                 <span class="visually-hidden">Afficher en clair les mots au-dessus de la ligne de repère</span>
-              </label>            </div>
+              </label>
+              <select class="form-select form-select-sm w-auto" data-key="blockCount" aria-label="Nombre d'affichages de chaque bloc" title="Nombre d'affichages de chaque bloc" hidden>
+                <option value="1">×1</option><option value="2">×2</option><option value="3">×3</option><option value="4">×4</option><option value="5">×5</option>
+              </select>
+            </div>
             <span class="text-primary fw-semibold small" data-show-for="level"><span class="d-none d-lg-inline">Mots floutés : </span><span class="level-value"></span>%</span>
             <button id="clear-marks" type="button" class="btn btn-sm btn-outline-primary btn-round ms-auto" aria-label="Effacer les marques" title="Effacer les marques" disabled>
               <svg width="16" height="16" fill="currentColor" class="bi bi-eraser" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#eraser"/></svg>

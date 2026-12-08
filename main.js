@@ -41,6 +41,7 @@ const validators = {
   mode: (v) => v === 'edit' || v === 'study',
   seed: (v) => Number.isInteger(v),
   revealAbove: (v) => typeof v === 'boolean',
+  blockCount: (v) => Number.isInteger(v) && v >= 1 && v <= 5,
   theme: (v) => v === null || v === 'light' || v === 'dark',
   lines: (v) => typeof v === 'boolean',
   blurHeadings: (v) => typeof v === 'boolean',
@@ -59,7 +60,7 @@ const validators = {
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
 };
 
-const DEFAULTS = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, blurCode: true, blurCells: false, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, firstCount: 1, firstStart: 1, lastCount: 1, lastStart: 1, invert: false, textSize: 100 };
+const DEFAULTS = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', revealAbove: false, blockCount: 1, theme: null, lines: false, blurHeadings: false, blurNumbers: false, blurCode: true, blurCells: false, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, firstCount: 1, firstStart: 1, lastCount: 1, lastStart: 1, invert: false, textSize: 100 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
 
 function load() {
@@ -168,6 +169,46 @@ function applyBlur() {
   blurWords(previewWords);
   for (const value of document.querySelectorAll('.level-value')) value.textContent = state.invert ? 100 - state.level : state.level;
   lettersValue.textContent = state.letters;
+  showRepeats();
+}
+
+let repeatUnits = [];
+
+function wrapLines(root) {
+  for (const block of new Set([...root.querySelectorAll('br')].map((br) => br.parentElement))) {
+    const groups = [[]];
+    for (const node of [...block.childNodes]) {
+      if (node.nodeName === 'BR') groups.push([]);
+      else groups.at(-1).push(node);
+    }
+    for (const group of groups.filter((nodes) => nodes.length)) {
+      const line = Object.assign(document.createElement('span'), { className: 'line' });
+      group[0].before(line);
+      line.append(...group);
+    }
+  }
+}
+
+function showRepeats() {
+  for (const copy of output.querySelectorAll('.repeat')) {
+    for (const word of copy.querySelectorAll('.word')) revealZone?.unobserve(word);
+    copy.remove();
+  }
+  if (!state.revealAbove) return;
+  for (const unit of repeatUnits) {
+    let anchor = unit;
+    for (let i = 1; i < state.blockCount; i++) {
+      if (unit.classList.contains('line')) {
+        anchor.after(Object.assign(document.createElement('br'), { className: 'repeat' }));
+        anchor = anchor.nextSibling;
+      }
+      const copy = unit.cloneNode(true);
+      copy.classList.add('repeat');
+      anchor.after(copy);
+      anchor = copy;
+      for (const word of copy.querySelectorAll('.word')) revealZone?.observe(word);
+    }
+  }
 }
 
 function blurWords(list) {
@@ -197,10 +238,14 @@ function blurWords(list) {
 }
 
 let revealZone;
+const repeatsSelect = document.querySelector('[data-key="blockCount"]');
 
 function watchRevealZone() {
   revealZone?.disconnect();
+  revealZone = null;
   output.classList.toggle('reveal-above', state.revealAbove);
+  repeatsSelect.hidden = !state.revealAbove;
+  showRepeats();
   if (!state.revealAbove) {
     for (const word of words) word.classList.remove('revealed');
     return;
@@ -209,7 +254,7 @@ function watchRevealZone() {
   revealZone = new IntersectionObserver((entries) => {
     for (const entry of entries) entry.target.classList.toggle('revealed', entry.intersectionRatio >= 0.99);
   }, { rootMargin: `100% 0px ${-Math.round(fromBottom)}px 0px`, threshold: 0.99 });
-  for (const word of words) revealZone.observe(word);
+  for (const word of output.querySelectorAll('.word')) revealZone.observe(word);
 }
 
 addEventListener('resize', () => state.mode === 'study' && watchRevealZone());
@@ -262,6 +307,7 @@ function makeSortable(table, wrapper) {
       const cell = (row) => row.cells[column]?.textContent.trim() ?? '';
       const sign = direction === 'asc' ? 1 : -1;
       show(direction === 'none' ? original : [...original].sort((a, b) => sign * collator.compare(cell(a), cell(b))));
+      showRepeats();
     });
   });
 
@@ -272,6 +318,7 @@ function makeSortable(table, wrapper) {
   shuffleButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
     show(shuffled ? original : shuffle(original, randomSeed()), !shuffled);
+    showRepeats();
   });
   const bar = Object.assign(document.createElement('div'), { className: 'd-flex justify-content-end mb-2' });
   bar.append(shuffleButton);
@@ -294,6 +341,7 @@ function render() {
     makeSortable(table, wrapper);
   }
   wrapWords(output, state.lines, state.blurHeadings);
+  if (state.lines) wrapLines(output);
   const reference = sourceReference();
   if (reference.length) {
     const footer = Object.assign(document.createElement('footer'), { className: 'form-text border-top pt-2 mt-4' });
@@ -308,6 +356,8 @@ function render() {
   const allWords = [...output.querySelectorAll('.word')];
   for (const word of allWords) showMark(word, marks.get(Number(word.dataset.index)));
   words = allWords.filter((word) => !word.classList.contains('fixed'));
+  repeatUnits = [...new Set(words.map((word) => word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)))]
+    .filter((unit) => unit && unit !== output);
   showMarks();
   applyBlur();
   watchRevealZone();
@@ -344,7 +394,7 @@ function hideWordActions() {
 
 output.addEventListener('click', (event) => {
   const word = event.target.closest('.word');
-  if (!word) return;
+  if (!word || word.closest('.repeat')) return;
   hideWordActions();
   markedWord = word;
   word.classList.add('checking');
