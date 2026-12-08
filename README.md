@@ -22,14 +22,15 @@ by little until you can recite the whole text by heart.
   while scrolling.
 - **Options preview**: a sample text in the options shows the current settings live, with the settings of the chosen
   blur mode next to it.
-- **Word marks**: click any word to mark it found (green, never blurred) or missed (red), and clear all marks at
-  once; marks stay through option changes until the text changes.
+- **Word marks**: click any word to see it in clear and mark it found (green, never blurred) or missed (red), and
+  clear all marks at once; marks stay through option changes until the text changes.
 - **Headings and `#` columns**: blurred or not, as you choose.
 - **Tables**: sort rows by any column or shuffle them, without changing which words are blurred.
 - **Import and export**: load a `.txt` or `.md` file, export the current text as `.md`.
 - **Print**: print or save as PDF the blurred text, full page width, always in light theme.
 - **Examples**: French poems and drama, chemical elements, English irregular verbs, multiplication tables.
-- **Comfort**: text size, light / dark / automatic theme, device back button returns to the editor.
+- **Comfort**: text size, light / dark / automatic theme, buttons to jump to the start or the end of the text while
+  scrolling, device back button returns to the editor.
 
 Everything runs in the browser, without account nor server: the text and settings are saved in the browser's
 `localStorage`.
