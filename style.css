@@ -163,6 +163,18 @@ main,
   line-height: 1.3125rem;
 }
 
+#lines-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+#lines-notice[hidden] {
+  display: none;
+}
+
 #level-options {
   display: flex;
   gap: 0.5rem;

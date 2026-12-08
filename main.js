@@ -441,7 +441,25 @@ function render() {
   applyBlur();
   watchRevealZone();
   showToc();
+  showLinesNotice();
 }
+
+const linesNotice = document.getElementById('lines-notice');
+let linesKeptText;
+
+function showLinesNotice() {
+  linesNotice.hidden = state.source !== 'custom' || !state.lines || linesKeptText === currentText();
+}
+
+document.getElementById('lines-off').addEventListener('click', () => {
+  lines.checked = false;
+  lines.dispatchEvent(new Event('change'));
+});
+
+document.getElementById('lines-keep').addEventListener('click', () => {
+  linesKeptText = currentText();
+  showLinesNotice();
+});
 
 const toc = document.getElementById('toc');
 const tocButton = document.getElementById('toc-button');

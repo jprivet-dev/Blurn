@@ -16,7 +16,8 @@ by little until you can recite the whole text by heart.
   from the end.
 - **Alternate blur**: one word every 2 to 5, starting from a chosen word of each block, to review every word in turn.
 - **Invert**: show the masked words and mask the others, in any blur mode.
-- **One line = one block**: keep line breaks and apply the percentage to each line, handy for poems.
+- **One line = one block**: keep line breaks and apply the percentage to each line, handy for poems; with your own
+  text, a notice in study mode recalls it is on, to turn it off or keep it in one click.
 - **Masking**: blur or underline (fill-in-the-blank), and share of hidden letters in each masked word, the beginning
   of the word staying readable as a hint.
 - **Reading aids**: toggle the eye button to see the text in clear, or show the words above a marker line in clear
