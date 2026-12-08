@@ -1,7 +1,7 @@
 import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
-import { alternateMask, blurMask, blurOrders, rangeMask, randomSeed, shuffle, spreadMask } from './blur.js';
+import { alternateMask, blurMask, blurOrders, rangeMask, randomSeed, shuffle } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -47,7 +47,6 @@ const validators = {
   blurHeadings: (v) => typeof v === 'boolean',
   blurNumbers: (v) => typeof v === 'boolean',
   blurCode: (v) => typeof v === 'boolean',
-  blurCells: (v) => typeof v === 'boolean',
   mask: (v) => v === 'blur' || v === 'underline',
   letters: (v) => Number.isInteger(v) && v >= 10 && v <= 100,
   alternateEvery: (v) => Number.isInteger(v) && v >= 2 && v <= ALTERNATE_MAX,
@@ -60,7 +59,7 @@ const validators = {
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
 };
 
-const DEFAULTS = { source: 'custom', text: '', level: 30, order: 'long', mode: 'edit', revealAbove: false, blockCount: 1, theme: null, lines: false, blurHeadings: false, blurNumbers: false, blurCode: true, blurCells: false, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, firstCount: 1, firstStart: 1, lastCount: 1, lastStart: 1, invert: false, textSize: 100 };
+const DEFAULTS = { source: 'custom', text: '', level: 30, order: 'long', mode: 'edit', revealAbove: false, blockCount: 1, theme: null, lines: false, blurHeadings: false, blurNumbers: false, blurCode: true, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, firstCount: 1, firstStart: 1, lastCount: 1, lastStart: 1, invert: false, textSize: 100 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
 
 function load() {
@@ -220,11 +219,10 @@ function blurWords(list) {
   };
   const shown = (masks[state.order]?.() ?? blurMask(items, state.seed, state.level, state.order, state.lines))
     .map((blurred) => blurred !== state.invert);
-  const mask = (state.blurCells ? spreadMask(shown, list.map((word) => word.closest('td'))) : shown)
-    .map((blurred, i) => {
-      const column = columnBlur.get(list[i].closest('td')?.dataset.column);
-      return (column ? column === 'blur' : blurred) && !list[i].classList.contains('found');
-    });
+  const mask = shown.map((blurred, i) => {
+    const column = columnBlur.get(list[i].closest('td')?.dataset.column);
+    return (column ? column === 'blur' : blurred) && !list[i].classList.contains('found');
+  });
   list.forEach((word, i) => {
     word.classList.toggle('blurred', mask[i]);
     if (!mask[i]) {
@@ -548,13 +546,6 @@ blurCode.addEventListener('change', () => {
   render();
 });
 
-const blurCells = document.getElementById('blur-cells');
-blurCells.addEventListener('change', () => {
-  state.blurCells = blurCells.checked;
-  save();
-  applyBlur();
-});
-
 const IMPORT_MAX_SIZE = 1024 * 1024;
 const importFile = document.getElementById('import-file');
 document.getElementById('import').addEventListener('click', () => importFile.click());
@@ -812,7 +803,6 @@ function showOptions() {
   blurHeadings.checked = state.blurHeadings;
   blurNumbers.checked = state.blurNumbers;
   blurCode.checked = state.blurCode;
-  blurCells.checked = state.blurCells;
   showPreview();
 }
 
