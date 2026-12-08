@@ -319,6 +319,7 @@ function addColumnBlurButton(group, key, name) {
   });
   show();
   group.append(button);
+  return show;
 }
 
 function makeSortable(table, wrapper, tableIndex) {
@@ -327,6 +328,7 @@ function makeSortable(table, wrapper, tableIndex) {
   if (!body || !headers.length) return;
   const original = [...body.rows];
   const sortButtons = [];
+  const showColumnBlurs = [];
   let sorted = { column: -1, direction: 'none' };
   let shuffled = false;
 
@@ -335,8 +337,6 @@ function makeSortable(table, wrapper, tableIndex) {
     shuffled = isShuffled;
     shuffleButton.classList.toggle('btn-outline-secondary', !shuffled);
     shuffleButton.classList.toggle('btn-primary', shuffled);
-    shuffleButton.innerHTML = icon(shuffled ? 'arrow-counterclockwise' : 'shuffle', 12);
-    shuffleButton.append(shuffled ? 'Rétablir le tableau suivant' : 'Mélanger le tableau suivant');
     headers.forEach((th, column) => {
       const direction = sorted.column === column ? sorted.direction : 'none';
       const button = sortButtons[column];
@@ -361,7 +361,7 @@ function makeSortable(table, wrapper, tableIndex) {
     sortButtons.push(button);
     const group = Object.assign(document.createElement('div'), { className: 'btn-group btn-group-sm w-100 mt-1' });
     group.append(button);
-    addColumnBlurButton(group, `${tableIndex}:${column}`, name);
+    showColumnBlurs.push(addColumnBlurButton(group, `${tableIndex}:${column}`, name));
     th.append(group);
     button.addEventListener('click', () => {
       const direction = sorted.column === column ? NEXT_DIRECTION[sorted.direction] : 'asc';
@@ -373,17 +373,34 @@ function makeSortable(table, wrapper, tableIndex) {
     });
   });
 
-  const shuffleButton = Object.assign(document.createElement('button'), {
-    type: 'button',
-    className: 'btn btn-sm d-flex align-items-center gap-2 py-1 lh-1',
-  });
+  const tableButton = (iconName, label, className = '') => {
+    const button = Object.assign(document.createElement('button'), {
+      type: 'button',
+      className: `btn btn-sm d-flex align-items-center gap-2 py-1 lh-1 ${className}`,
+      innerHTML: icon(iconName, 12),
+    });
+    button.append(label);
+    return button;
+  };
+  const shuffleButton = tableButton('shuffle', 'Mélanger le tableau');
   shuffleButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
-    show(shuffled ? original : shuffle(original, randomSeed()), !shuffled);
+    show(shuffle(original, randomSeed()), true);
     showRepeats();
   });
+  const resetButton = tableButton('arrow-counterclockwise', 'Réinitialiser', 'btn-outline-secondary');
+  resetButton.addEventListener('click', () => {
+    sorted = { column: -1, direction: 'none' };
+    show(original);
+    headers.forEach((th, column) => columnBlur.delete(`${tableIndex}:${column}`));
+    for (const showColumnBlur of showColumnBlurs) showColumnBlur();
+    applyBlur();
+  });
+  const group = Object.assign(document.createElement('div'), { className: 'btn-group btn-group-sm' });
+  group.setAttribute('role', 'group');
+  group.append(shuffleButton, resetButton);
   const bar = Object.assign(document.createElement('div'), { className: 'd-flex justify-content-end mb-2' });
-  bar.append(shuffleButton);
+  bar.append(group);
   wrapper.before(bar);
   show(original);
 }
