@@ -103,9 +103,13 @@
         </button>
         <div id="bar-inner" class="container-fluid">
           <div id="lines-notice" class="small mb-2" hidden>
-            <span>Une ligne = un bloc est activé</span>
-            <button id="lines-off" type="button" class="btn btn-sm btn-primary">Désactiver</button>
-            <button id="lines-keep" type="button" class="btn btn-sm btn-outline-secondary">Conserver</button>
+            <span>« Garder les retours à la ligne et appliquer le pourcentage à chaque ligne » est activé</span>
+            <button id="lines-off" type="button" class="btn btn-sm btn-danger btn-round" aria-label="Désactiver" title="Désactiver">
+              <svg width="16" height="16" fill="currentColor" class="bi bi-x-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#x-lg"/></svg>
+            </button>
+            <button id="lines-keep" type="button" class="btn btn-sm btn-success btn-round" aria-label="Conserver" title="Conserver">
+              <svg width="16" height="16" fill="currentColor" class="bi bi-check-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#check-lg"/></svg>
+            </button>
           </div>
           <div id="controls" class="d-flex flex-wrap align-items-center gap-2">
             <div id="level-options">
