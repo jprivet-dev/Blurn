@@ -26,8 +26,8 @@ by little until you can recite the whole text by heart.
 - **Word marks**: click any word to see it in clear and mark it found (green, never blurred) or missed (red), and
   clear all marks at once; marks stay through option changes until the text changes.
 - **Headings, `#` columns and code blocks**: blurred or not, as you choose.
-- **Tables**: sort rows by any column or shuffle them, without changing which words are blurred, and optionally blur
-  the whole cell as soon as one of its words is blurred.
+- **Tables**: sort rows by any column or shuffle them, without changing which words are blurred, force or disable the
+  blur of a whole column, and optionally blur the whole cell as soon as one of its words is blurred.
 - **Code**: syntax coloring of code blocks with a language (PHP, HTML, JavaScript, CSS, SQL, ...), with the GitHub
   light or dark theme, each word staying blurrable and markable.
 - **Import and export**: load a `.txt` or `.md` file, export the current text as `.md`, copy it to the clipboard or
