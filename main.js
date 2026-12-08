@@ -451,7 +451,7 @@ let tocTarget;
 function showToc() {
   const headings = [...output.querySelectorAll('h1, h2, h3, h4, h5, h6')];
   const topLevel = Math.min(...headings.map((heading) => Number(heading.tagName[1])));
-  tocButton.disabled = !headings.length;
+  tocButton.disabled = headings.length < 2;
   tocList.replaceChildren(...headings.map((heading) => {
     const link = Object.assign(document.createElement('a'), { href: '#', className: 'd-block py-1 text-decoration-none', textContent: heading.textContent.trim() });
     link.style.paddingLeft = `${Number(heading.tagName[1]) - topLevel}rem`;
