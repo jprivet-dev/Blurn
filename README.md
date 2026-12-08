@@ -27,6 +27,7 @@ by little until you can recite the whole text by heart.
 - **Word marks**: click any word to see it in clear and mark it found (green, never blurred) or missed (red), and
   clear all marks at once; marks stay through option changes until the text changes.
 - **Headings and code blocks**: blurred or not, as you choose.
+- **Table of contents**: a side panel lists the headings of the text, always readable, to jump to any part of it.
 - **Tables**: sort rows by any column or shuffle them as many times as needed, without changing which words are
   blurred, force or disable the blur of a whole column (kept through option changes until the text changes), and
   reset the whole table.

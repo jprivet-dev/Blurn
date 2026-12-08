@@ -440,7 +440,36 @@ function render() {
   showMarks();
   applyBlur();
   watchRevealZone();
+  showToc();
 }
+
+const toc = document.getElementById('toc');
+const tocButton = document.getElementById('toc-button');
+const tocList = document.getElementById('toc-list');
+let tocTarget;
+
+function showToc() {
+  const headings = [...output.querySelectorAll('h1, h2, h3, h4, h5, h6')];
+  const topLevel = Math.min(...headings.map((heading) => Number(heading.tagName[1])));
+  tocButton.disabled = !headings.length;
+  tocList.replaceChildren(...headings.map((heading) => {
+    const link = Object.assign(document.createElement('a'), { href: '#', className: 'd-block py-1 text-decoration-none', textContent: heading.textContent.trim() });
+    link.style.paddingLeft = `${Number(heading.tagName[1]) - topLevel}rem`;
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      tocTarget = heading;
+      bootstrap.Offcanvas.getInstance(toc)?.hide();
+    });
+    const item = document.createElement('li');
+    item.append(link);
+    return item;
+  }));
+}
+
+toc.addEventListener('hidden.bs.offcanvas', () => {
+  tocTarget?.scrollIntoView();
+  tocTarget = null;
+});
 
 const wordActions = document.getElementById('word-actions');
 const clearMarks = document.getElementById('clear-marks');
