@@ -25,7 +25,7 @@ by little until you can recite the whole text by heart.
   options, with the settings of the chosen blur mode next to it.
 - **Word marks**: click any word to see it in clear and mark it found (green, never blurred) or missed (red), and
   clear all marks at once; marks stay through option changes until the text changes.
-- **Headings, `#` columns and code blocks**: blurred or not, as you choose.
+- **Headings and code blocks**: blurred or not, as you choose.
 - **Tables**: sort rows by any column or shuffle them, without changing which words are blurred, and force or disable
   the blur of a whole column.
 - **Code**: syntax coloring of code blocks with a language (PHP, HTML, JavaScript, CSS, SQL, ...), with the GitHub

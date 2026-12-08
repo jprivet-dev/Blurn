@@ -45,7 +45,6 @@ const validators = {
   theme: (v) => v === null || v === 'light' || v === 'dark',
   lines: (v) => typeof v === 'boolean',
   blurHeadings: (v) => typeof v === 'boolean',
-  blurNumbers: (v) => typeof v === 'boolean',
   blurCode: (v) => typeof v === 'boolean',
   mask: (v) => v === 'blur' || v === 'underline',
   letters: (v) => Number.isInteger(v) && v >= 10 && v <= 100,
@@ -59,7 +58,7 @@ const validators = {
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
 };
 
-const DEFAULTS = { source: 'custom', text: '', level: 30, order: 'long', mode: 'edit', revealAbove: false, blockCount: 1, theme: null, lines: false, blurHeadings: false, blurNumbers: false, blurCode: true, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, firstCount: 1, firstStart: 1, lastCount: 1, lastStart: 1, invert: false, textSize: 100 };
+const DEFAULTS = { source: 'custom', text: '', level: 30, order: 'long', mode: 'edit', revealAbove: false, blockCount: 1, theme: null, lines: false, blurHeadings: false, blurCode: true, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, firstCount: 1, firstStart: 1, lastCount: 1, lastStart: 1, invert: false, textSize: 100 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
 
 function load() {
@@ -157,7 +156,6 @@ let previewWords = [];
 
 function showPreview() {
   preview.innerHTML = previewText;
-  if (!state.blurNumbers) for (const cell of preview.querySelectorAll('tbody td:first-child')) cell.classList.add('no-blur');
   wrapWords(preview, state.lines, state.blurHeadings);
   previewWords = [...preview.querySelectorAll('.word:not(.fixed)')];
   blurWords(previewWords);
@@ -363,7 +361,7 @@ function makeSortable(table, wrapper, tableIndex) {
     sortButtons.push(button);
     const group = Object.assign(document.createElement('div'), { className: 'btn-group btn-group-sm w-100 mt-1' });
     group.append(button);
-    if (!body.rows[0]?.cells[column]?.classList.contains('no-blur')) addColumnBlurButton(group, `${tableIndex}:${column}`, name);
+    addColumnBlurButton(group, `${tableIndex}:${column}`, name);
     th.append(group);
     button.addEventListener('click', () => {
       const direction = sorted.column === column ? NEXT_DIRECTION[sorted.direction] : 'asc';
@@ -402,8 +400,6 @@ function render() {
   output.querySelectorAll('table').forEach((table, tableIndex) => {
     table.classList.add('table', 'table-striped');
     table.tBodies[0]?.classList.add('table-group-divider');
-    const numbered = [...(table.tHead?.rows[0]?.cells ?? [])].findIndex((th) => th.textContent.trim() === '#');
-    if (numbered >= 0 && !state.blurNumbers) for (const row of table.tBodies[0]?.rows ?? []) row.cells[numbered]?.classList.add('no-blur');
     for (const row of table.tBodies[0]?.rows ?? []) for (const cell of row.cells) cell.dataset.column = `${tableIndex}:${cell.cellIndex}`;
     const wrapper = Object.assign(document.createElement('div'), { className: 'table-responsive' });
     table.replaceWith(wrapper);
@@ -531,13 +527,6 @@ blurHeadings.addEventListener('change', () => {
   showPreview();
 });
 
-const blurNumbers = document.getElementById('blur-numbers');
-blurNumbers.addEventListener('change', () => {
-  state.blurNumbers = blurNumbers.checked;
-  save();
-  render();
-  showPreview();
-});
 
 const blurCode = document.getElementById('blur-code');
 blurCode.addEventListener('change', () => {
@@ -801,7 +790,6 @@ function showOptions() {
   revealAbove.checked = state.revealAbove;
   lines.checked = state.lines;
   blurHeadings.checked = state.blurHeadings;
-  blurNumbers.checked = state.blurNumbers;
   blurCode.checked = state.blurCode;
   showPreview();
 }
