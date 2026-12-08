@@ -732,4 +732,41 @@ Respires-en sur moi l’odorant souvenir.
 | 10 × 12 | 120 |
 `,
   },
+  code: {
+    label: 'PHP et HTML',
+    category: 'Code',
+    lines: true,
+    text: `# PHP et HTML
+
+## Une fonction PHP
+
+\`\`\`php
+<?php
+
+function greet(string $name, int $times = 1): string
+{
+    // Répète le message autant de fois que demandé
+    return str_repeat("Bonjour $name ! ", $times);
+}
+
+echo greet('Blurn', 2);
+\`\`\`
+
+## Une page HTML
+
+\`\`\`html
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Ma page</title>
+</head>
+<body>
+  <h1 class="title">Bonjour</h1>
+  <p>Un paragraphe avec un <a href="/aide">lien</a>.</p>
+</body>
+</html>
+\`\`\`
+`,
+  },
 };

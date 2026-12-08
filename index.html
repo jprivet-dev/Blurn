@@ -18,6 +18,8 @@
     }
   </script>
   <link rel="stylesheet" href="vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="vendor/github.min.css">
+  <link id="code-dark" rel="stylesheet" href="vendor/github-dark.min.css" disabled>
   <link rel="stylesheet" href="style.css">
   <script src="vendor/bootstrap.bundle.min.js" defer></script>
   <script type="module" src="main.js"></script>
@@ -311,6 +313,10 @@
                   <label for="blur-numbers" class="form-check-label">Flouter les colonnes #</label>
                 </div>
                 <div class="form-check form-switch mb-0">
+                  <input id="blur-code" class="form-check-input" type="checkbox" role="switch">
+                  <label for="blur-code" class="form-check-label">Flouter les blocs de code</label>
+                </div>
+                <div class="form-check form-switch mb-0">
                   <input id="blur-cells" class="form-check-input" type="checkbox" role="switch">
                   <label for="blur-cells" class="form-check-label">Tableaux : flouter toute la cellule dès qu'un de ses mots est flouté</label>
                 </div>
@@ -337,6 +343,10 @@
                   <svg width="16" height="16" fill="currentColor" class="bi bi-sun" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#sun"/></svg>
                 </button>
               </div>
+              <button id="reset-options" type="button" class="btn btn-sm btn-outline-secondary w-100">
+                <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
+                Restaurer les paramètres par défaut
+              </button>
             </div>
           </div>
         </div>

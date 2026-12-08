@@ -1,5 +1,6 @@
 import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
+import hljs from './vendor/highlight.min.js';
 import { alternateMask, blurMask, blurOrders, rangeMask, randomSeed, shuffle, spreadMask } from './blur.js';
 import { examples } from './examples.js';
 
@@ -44,6 +45,7 @@ const validators = {
   lines: (v) => typeof v === 'boolean',
   blurHeadings: (v) => typeof v === 'boolean',
   blurNumbers: (v) => typeof v === 'boolean',
+  blurCode: (v) => typeof v === 'boolean',
   blurCells: (v) => typeof v === 'boolean',
   mask: (v) => v === 'blur' || v === 'underline',
   letters: (v) => Number.isInteger(v) && v >= 10 && v <= 100,
@@ -57,8 +59,11 @@ const validators = {
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
 };
 
+const DEFAULTS = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, blurCode: true, blurCells: false, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, firstCount: 1, firstStart: 1, lastCount: 1, lastStart: 1, invert: false, textSize: 100 };
+const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
+
 function load() {
-  const defaults = { source: 'custom', text: '', level: 30, order: 'random', mode: 'edit', seed: randomSeed(), revealAbove: false, theme: null, lines: false, blurHeadings: false, blurNumbers: false, blurCells: false, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, firstCount: 1, firstStart: 1, lastCount: 1, lastStart: 1, invert: false, textSize: 100 };
+  const defaults = { ...DEFAULTS, seed: randomSeed() };
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -276,6 +281,8 @@ function makeSortable(table, wrapper) {
 
 function render() {
   output.innerHTML = DOMPurify.sanitize(marked.parse(currentText(), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
+  for (const code of output.querySelectorAll('pre code[class*="language-"]')) hljs.highlightElement(code);
+  if (!state.blurCode) for (const pre of output.querySelectorAll('pre')) pre.classList.add('no-blur');
   for (const table of output.querySelectorAll('table')) {
     table.classList.add('table', 'table-striped');
     table.tBodies[0]?.classList.add('table-group-divider');
@@ -414,6 +421,13 @@ blurNumbers.addEventListener('change', () => {
   save();
   render();
   showPreview();
+});
+
+const blurCode = document.getElementById('blur-code');
+blurCode.addEventListener('change', () => {
+  state.blurCode = blurCode.checked;
+  save();
+  render();
 });
 
 const blurCells = document.getElementById('blur-cells');
@@ -578,11 +592,17 @@ const THEMES = [null, 'dark', 'light'];
 const THEME_LABELS = { auto: 'Thème : automatique', dark: 'Thème : sombre', light: 'Thème : clair' };
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
 const themeButtons = document.querySelectorAll('.theme-toggle');
+const codeDark = document.getElementById('code-dark');
+
+function setColorTheme(theme) {
+  document.documentElement.dataset.bsTheme = theme;
+  codeDark.disabled = theme !== 'dark';
+}
 
 function showTheme() {
   const mode = state.theme ?? 'auto';
   document.documentElement.dataset.theme = mode;
-  document.documentElement.dataset.bsTheme = state.theme ?? (systemDark.matches ? 'dark' : 'light');
+  setColorTheme(state.theme ?? (systemDark.matches ? 'dark' : 'light'));
   for (const button of themeButtons) {
     button.title = THEME_LABELS[mode];
     button.setAttribute('aria-label', THEME_LABELS[mode]);
@@ -597,9 +617,7 @@ for (const button of themeButtons) {
   });
 }
 systemDark.addEventListener('change', showTheme);
-addEventListener('beforeprint', () => {
-  document.documentElement.dataset.bsTheme = 'light';
-});
+addEventListener('beforeprint', () => setColorTheme('light'));
 addEventListener('afterprint', showTheme);
 document.getElementById('print').addEventListener('click', () => print());
 
@@ -623,7 +641,6 @@ function setTextSize(size) {
 textSmaller.addEventListener('click', () => setTextSize(state.textSize - TEXT_SIZE_STEP));
 textLarger.addEventListener('click', () => setTextSize(state.textSize + TEXT_SIZE_STEP));
 textReset.addEventListener('click', () => setTextSize(100));
-
 const scrollTop = document.getElementById('scroll-top');
 const scrollBottom = document.getElementById('scroll-bottom');
 let lastScrollY = scrollY;
@@ -662,23 +679,38 @@ for (const [category, entries] of groups) {
   for (const [key, example] of entries) group.append(new Option(example.label, key));
   source.append(group);
 }
+function showOptions() {
+  showSettings();
+  state.level = Number(document.querySelector('[data-key="level"]').value);
+  blurOrder.querySelector(`input[value="${state.order}"]`).checked = true;
+  showBlurOrder();
+  invert.checked = state.invert;
+  showInvert();
+  maskChoice.querySelector(`input[value="${state.mask}"]`).checked = true;
+  showMask();
+  lettersInput.value = state.letters;
+  revealAbove.checked = state.revealAbove;
+  lines.checked = state.lines;
+  blurHeadings.checked = state.blurHeadings;
+  blurNumbers.checked = state.blurNumbers;
+  blurCode.checked = state.blurCode;
+  blurCells.checked = state.blurCells;
+  showPreview();
+}
+
+document.getElementById('reset-options').addEventListener('click', () => {
+  if (!confirm('Restaurer les paramètres par défaut ?')) return;
+  for (const [key, value] of Object.entries(DEFAULTS)) if (!KEPT_ON_RESET.includes(key)) state[key] = value;
+  if (examples[state.source]) state.lines = examples[state.source].lines;
+  save();
+  showOptions();
+  showTextSize();
+  render();
+});
+
 source.value = state.source;
 showSource();
-showSettings();
-state.level = Number(document.querySelector('[data-key="level"]').value);
-blurOrder.querySelector(`input[value="${state.order}"]`).checked = true;
-showBlurOrder();
-invert.checked = state.invert;
-showInvert();
-maskChoice.querySelector(`input[value="${state.mask}"]`).checked = true;
-showMask();
-lettersInput.value = state.letters;
-revealAbove.checked = state.revealAbove;
-lines.checked = state.lines;
-blurHeadings.checked = state.blurHeadings;
-blurNumbers.checked = state.blurNumbers;
-blurCells.checked = state.blurCells;
-showPreview();
+showOptions();
 showTextSize();
 showTheme();
 showMode();

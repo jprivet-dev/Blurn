@@ -24,14 +24,16 @@ by little until you can recite the whole text by heart.
   blur mode next to it.
 - **Word marks**: click any word to see it in clear and mark it found (green, never blurred) or missed (red), and
   clear all marks at once; marks stay through option changes until the text changes.
-- **Headings and `#` columns**: blurred or not, as you choose.
+- **Headings, `#` columns and code blocks**: blurred or not, as you choose.
 - **Tables**: sort rows by any column or shuffle them, without changing which words are blurred, and optionally blur
   the whole cell as soon as one of its words is blurred.
+- **Code**: syntax coloring of code blocks with a language (PHP, HTML, JavaScript, CSS, SQL, ...), each word staying
+  blurrable and markable.
 - **Import and export**: load a `.txt` or `.md` file, export the current text as `.md`.
 - **Print**: print or save as PDF the blurred text, full page width, always in light theme.
-- **Examples**: French poems and drama, chemical elements, English irregular verbs, multiplication tables.
-- **Comfort**: text size, light / dark / automatic theme, buttons to jump to the start or the end of the text while
-  scrolling, device back button returns to the editor.
+- **Examples**: French poems and drama, chemical elements, English irregular verbs, multiplication tables, PHP and HTML code.
+- **Comfort**: text size, light / dark / automatic theme, one button to restore the default settings, buttons
+  to jump to the start or the end of the text while scrolling, device back button returns to the editor.
 
 Everything runs in the browser, without account nor server: the text and settings are saved in the browser's
 `localStorage`.
@@ -62,6 +64,7 @@ No build step and no package to install: the libraries are vendored in `vendor/`
 - [Bootstrap](https://getbootstrap.com/) and [Bootstrap Icons](https://icons.getbootstrap.com/)
 - [marked](https://marked.js.org/) to render Markdown
 - [DOMPurify](https://github.com/cure53/DOMPurify) to sanitize the rendered HTML
+- [highlight.js](https://highlightjs.org/) to color code blocks
 
 ## License
 
