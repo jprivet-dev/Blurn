@@ -238,8 +238,16 @@
               </div>
               <div id="blur-order-label" class="border rounded text-center small text-body-secondary py-1 px-2" aria-hidden="true"></div>
               <div id="preview" class="border rounded small p-2" aria-hidden="true">
+                <h3 class="fs-6 mb-2">Titre de l'exemple</h3>
                 <p class="mb-2">Ceci est un premier paragraphe avec un retour à la ligne forcé,<br>suivi d'une seconde ligne dans le même paragraphe.</p>
-                <p class="mb-0">Voici un deuxième paragraphe, lui aussi coupé en deux,<br>pour voir comment chaque bloc est flouté.</p>
+                <p class="mb-2">Voici un deuxième paragraphe, lui aussi coupé en deux,<br>pour voir comment chaque bloc est flouté.</p>
+                <table class="table table-sm table-striped mb-0">
+                  <thead><tr><th>#</th><th>Colonne 1</th><th>Colonne 2</th></tr></thead>
+                  <tbody class="table-group-divider">
+                    <tr><td>1</td><td>Premier mot</td><td>Autre mot</td></tr>
+                    <tr><td>2</td><td>Deuxième mot</td><td>Dernier mot</td></tr>
+                  </tbody>
+                </table>
               </div>
               <div id="mode-settings" class="d-flex align-items-center gap-2">
                 <button type="button" class="btn btn-sm btn-outline-primary btn-round" data-step="-1" data-show-for="level" aria-label="Flouter moins de mots" title="Flouter moins de mots">

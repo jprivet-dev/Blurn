@@ -151,8 +151,9 @@ let previewWords = [];
 
 function showPreview() {
   preview.innerHTML = previewText;
-  wrapWords(preview, state.lines, false);
-  previewWords = [...preview.querySelectorAll('.word')];
+  if (!state.blurNumbers) for (const cell of preview.querySelectorAll('tbody td:first-child')) cell.classList.add('no-blur');
+  wrapWords(preview, state.lines, state.blurHeadings);
+  previewWords = [...preview.querySelectorAll('.word:not(.fixed)')];
   blurWords(previewWords);
 }
 
@@ -401,6 +402,7 @@ blurHeadings.addEventListener('change', () => {
   state.blurHeadings = blurHeadings.checked;
   save();
   render();
+  showPreview();
 });
 
 const blurNumbers = document.getElementById('blur-numbers');
@@ -408,6 +410,7 @@ blurNumbers.addEventListener('change', () => {
   state.blurNumbers = blurNumbers.checked;
   save();
   render();
+  showPreview();
 });
 
 const IMPORT_MAX_SIZE = 1024 * 1024;
