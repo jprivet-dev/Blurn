@@ -280,7 +280,7 @@ function watchRevealZone() {
       else revealQueue.push(target);
     }
     revealQueue.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-    if (revealQueue.length && !revealTimer) revealTimer = setInterval(revealNext, 40);
+    if (revealQueue.length && !revealTimer) revealTimer = setInterval(revealNext, 30);
   },{ rootMargin: `100% 0px ${-Math.round(fromBottom)}px 0px`, threshold: 0.99 });
   for (const word of output.querySelectorAll('.word')) revealZone.observe(word);
 }
