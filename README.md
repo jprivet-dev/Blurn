@@ -25,7 +25,8 @@ by little until you can recite the whole text by heart.
 - **Word marks**: click any word to see it in clear and mark it found (green, never blurred) or missed (red), and
   clear all marks at once; marks stay through option changes until the text changes.
 - **Headings and `#` columns**: blurred or not, as you choose.
-- **Tables**: sort rows by any column or shuffle them, without changing which words are blurred.
+- **Tables**: sort rows by any column or shuffle them, without changing which words are blurred, and optionally blur
+  the whole cell as soon as one of its words is blurred.
 - **Import and export**: load a `.txt` or `.md` file, export the current text as `.md`.
 - **Print**: print or save as PDF the blurred text, full page width, always in light theme.
 - **Examples**: French poems and drama, chemical elements, English irregular verbs, multiplication tables.
