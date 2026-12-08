@@ -76,6 +76,10 @@
   --bs-btn-border-radius: 50rem;
 }
 
+.form-select {
+  border-radius: 50rem;
+}
+
 #options .form-check {
   font-size: 0.875em;
 }
