@@ -1,5 +1,6 @@
 import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
+import hljs from './vendor/highlight.min.js';
 import { alternateMask, blurMask, blurOrders, rangeMask, randomSeed, shuffle, spreadMask } from './blur.js';
 import { examples } from './examples.js';
 
@@ -276,6 +277,7 @@ function makeSortable(table, wrapper) {
 
 function render() {
   output.innerHTML = DOMPurify.sanitize(marked.parse(currentText(), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
+  for (const code of output.querySelectorAll('pre code[class*="language-"]')) hljs.highlightElement(code);
   for (const table of output.querySelectorAll('table')) {
     table.classList.add('table', 'table-striped');
     table.tBodies[0]?.classList.add('table-group-divider');
@@ -578,11 +580,17 @@ const THEMES = [null, 'dark', 'light'];
 const THEME_LABELS = { auto: 'Thème : automatique', dark: 'Thème : sombre', light: 'Thème : clair' };
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
 const themeButtons = document.querySelectorAll('.theme-toggle');
+const codeDark = document.getElementById('code-dark');
+
+function setColorTheme(theme) {
+  document.documentElement.dataset.bsTheme = theme;
+  codeDark.disabled = theme !== 'dark';
+}
 
 function showTheme() {
   const mode = state.theme ?? 'auto';
   document.documentElement.dataset.theme = mode;
-  document.documentElement.dataset.bsTheme = state.theme ?? (systemDark.matches ? 'dark' : 'light');
+  setColorTheme(state.theme ?? (systemDark.matches ? 'dark' : 'light'));
   for (const button of themeButtons) {
     button.title = THEME_LABELS[mode];
     button.setAttribute('aria-label', THEME_LABELS[mode]);
@@ -597,9 +605,7 @@ for (const button of themeButtons) {
   });
 }
 systemDark.addEventListener('change', showTheme);
-addEventListener('beforeprint', () => {
-  document.documentElement.dataset.bsTheme = 'light';
-});
+addEventListener('beforeprint', () => setColorTheme('light'));
 addEventListener('afterprint', showTheme);
 document.getElementById('print').addEventListener('click', () => print());
 

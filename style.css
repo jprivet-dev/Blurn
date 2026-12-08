@@ -30,6 +30,10 @@
   cursor: pointer;
 }
 
+#output pre code.hljs {
+  border-radius: var(--bs-border-radius);
+}
+
 :is(#output, #preview) .word.blurred .masked {
   filter: blur(0.3em);
   transition: filter 0.1s;
