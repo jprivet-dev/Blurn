@@ -244,7 +244,7 @@ function watchRevealZone() {
   revealZone?.disconnect();
   revealZone = null;
   output.classList.toggle('reveal-above', state.revealAbove);
-  repeatsSelect.hidden = !state.revealAbove;
+  repeatsSelect.disabled = !state.revealAbove;
   showRepeats();
   if (!state.revealAbove) {
     for (const word of words) word.classList.remove('revealed');

@@ -151,6 +151,16 @@ main,
   gap: 0.5rem;
 }
 
+#reveal-above + .btn {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+#reveal-above + .btn + select {
+  margin-left: -1px;
+  border-radius: 0 50rem 50rem 0;
+}
+
 .theme-toggle .bi {
   display: none;
 }
