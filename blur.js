@@ -33,11 +33,6 @@ export function rangeMask(words, count, start, fromEnd) {
   });
 }
 
-export function spreadMask(mask, groups) {
-  const blurred = new Set(groups.filter((group, i) => group !== null && mask[i]));
-  return mask.map((value, i) => value || (groups[i] !== null && blurred.has(groups[i])));
-}
-
 export function alternateMask(words, every, start) {
   const positions = new Map();
   return words.map(({ block }) => {

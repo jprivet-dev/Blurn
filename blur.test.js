@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alternateMask, blurMask, blurOrders, rangeMask, shuffle, spreadMask } from './blur.js';
+import { alternateMask, blurMask, blurOrders, rangeMask, shuffle } from './blur.js';
 
 const words = Array.from({ length: 50 }, (_, i) => ({ length: ((i * 7) % 11) + 1, block: Math.floor(i / 7) }));
 const count = words.length;
@@ -128,14 +128,6 @@ test('range: blurs N words of each block from the chosen word, counted from the 
   assert.equal(marks(rangeMask(text, 1, 1, true)), '.....x' + '.x');
   assert.equal(marks(rangeMask(text, 2, 2, true)), '...xx.' + 'x.');
   assert.equal(marks(rangeMask(text, 5, 3, false)), '..xxxx' + '..');
-});
-
-test('spread: one blurred word blurs its whole group, words without group stay as they are', () => {
-  const marks = (mask) => mask.map((value) => (value ? 'x' : '.')).join('');
-  const mask = [false, true, false, false, false, true, false];
-  const groups = [null, 'a', 'a', 'b', 'b', null, 'a'];
-  assert.equal(marks(spreadMask(mask, groups)), '.xx..xx');
-  assert.deepEqual(spreadMask([], []), []);
 });
 
 test('alternate: blurs one word every N, from the chosen word, restarting at each block', () => {

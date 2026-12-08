@@ -1,7 +1,7 @@
 import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
-import { alternateMask, blurMask, blurOrders, rangeMask, randomSeed, shuffle, spreadMask } from './blur.js';
+import { alternateMask, blurMask, blurOrders, rangeMask, randomSeed, shuffle } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -45,9 +45,7 @@ const validators = {
   theme: (v) => v === null || v === 'light' || v === 'dark',
   lines: (v) => typeof v === 'boolean',
   blurHeadings: (v) => typeof v === 'boolean',
-  blurNumbers: (v) => typeof v === 'boolean',
   blurCode: (v) => typeof v === 'boolean',
-  blurCells: (v) => typeof v === 'boolean',
   mask: (v) => v === 'blur' || v === 'underline',
   letters: (v) => Number.isInteger(v) && v >= 10 && v <= 100,
   alternateEvery: (v) => Number.isInteger(v) && v >= 2 && v <= ALTERNATE_MAX,
@@ -60,7 +58,7 @@ const validators = {
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
 };
 
-const DEFAULTS = { source: 'custom', text: '', level: 30, order: 'long', mode: 'edit', revealAbove: false, blockCount: 1, theme: null, lines: false, blurHeadings: false, blurNumbers: false, blurCode: true, blurCells: false, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, firstCount: 1, firstStart: 1, lastCount: 1, lastStart: 1, invert: false, textSize: 100 };
+const DEFAULTS = { source: 'custom', text: '', level: 30, order: 'long', mode: 'edit', revealAbove: false, blockCount: 1, theme: null, lines: false, blurHeadings: false, blurCode: true, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, firstCount: 1, firstStart: 1, lastCount: 1, lastStart: 1, invert: false, textSize: 100 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
 
 function load() {
@@ -158,7 +156,6 @@ let previewWords = [];
 
 function showPreview() {
   preview.innerHTML = previewText;
-  if (!state.blurNumbers) for (const cell of preview.querySelectorAll('tbody td:first-child')) cell.classList.add('no-blur');
   wrapWords(preview, state.lines, state.blurHeadings);
   previewWords = [...preview.querySelectorAll('.word:not(.fixed)')];
   blurWords(previewWords);
@@ -220,8 +217,10 @@ function blurWords(list) {
   };
   const shown = (masks[state.order]?.() ?? blurMask(items, state.seed, state.level, state.order, state.lines))
     .map((blurred) => blurred !== state.invert);
-  const mask = (state.blurCells ? spreadMask(shown, list.map((word) => word.closest('td'))) : shown)
-    .map((blurred, i) => blurred && !list[i].classList.contains('found'));
+  const mask = shown.map((blurred, i) => {
+    const column = columnBlur.get(list[i].closest('td')?.dataset.column);
+    return (column ? column === 'blur' : blurred) && !list[i].classList.contains('found');
+  });
   list.forEach((word, i) => {
     word.classList.toggle('blurred', mask[i]);
     if (!mask[i]) {
@@ -292,12 +291,44 @@ const SORT_ICONS = { none: 'arrow-down-up', asc: 'sort-alpha-down', desc: 'sort-
 const NEXT_DIRECTION = { none: 'asc', asc: 'desc', desc: 'none' };
 const icon = (name, size = 16) =>
   `<svg width="${size}" height="${size}" fill="currentColor" class="bi" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#${name}"/></svg>`;
+const columnBlur = new Map();
+const COLUMN_BLUR_STATES = [
+  { value: undefined, icon: 'circle-half', label: 'selon les réglages' },
+  { value: 'blur', icon: 'circle-fill', label: 'tous les mots floutés' },
+  { value: 'clear', icon: 'circle', label: 'aucun mot flouté' },
+];
 
-function makeSortable(table, wrapper) {
+function addColumnBlurButton(group, key, name) {
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm d-flex justify-content-center align-items-center py-1' });
+  const show = () => {
+    const current = COLUMN_BLUR_STATES.find((blurState) => blurState.value === columnBlur.get(key));
+    const label = `Floutage de la colonne ${name} : ${current.label}`;
+    button.innerHTML = icon(current.icon, 12);
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.classList.toggle('btn-outline-secondary', !current.value);
+    button.classList.toggle('btn-primary', !!current.value);
+  };
+  button.addEventListener('click', () => {
+    const index = COLUMN_BLUR_STATES.findIndex((blurState) => blurState.value === columnBlur.get(key));
+    const next = COLUMN_BLUR_STATES[(index + 1) % COLUMN_BLUR_STATES.length].value;
+    if (next) columnBlur.set(key, next);
+    else columnBlur.delete(key);
+    show();
+    applyBlur();
+  });
+  show();
+  group.append(button);
+  return show;
+}
+
+function makeSortable(table, wrapper, tableIndex) {
   const body = table.tBodies[0];
   const headers = [...(table.tHead?.rows[0]?.cells ?? [])];
   if (!body || !headers.length) return;
   const original = [...body.rows];
+  const sortButtons = [];
+  const showColumnBlurs = [];
   let sorted = { column: -1, direction: 'none' };
   let shuffled = false;
 
@@ -306,12 +337,10 @@ function makeSortable(table, wrapper) {
     shuffled = isShuffled;
     shuffleButton.classList.toggle('btn-outline-secondary', !shuffled);
     shuffleButton.classList.toggle('btn-primary', shuffled);
-    shuffleButton.innerHTML = icon(shuffled ? 'arrow-counterclockwise' : 'shuffle', 12);
-    shuffleButton.append(shuffled ? 'Rétablir le tableau suivant' : 'Mélanger le tableau suivant');
     headers.forEach((th, column) => {
       const direction = sorted.column === column ? sorted.direction : 'none';
-      th.querySelector('use').setAttribute('href', `vendor/bootstrap-icons.svg#${SORT_ICONS[direction]}`);
-      const button = th.querySelector('button');
+      const button = sortButtons[column];
+      button.querySelector('use').setAttribute('href', `vendor/bootstrap-icons.svg#${SORT_ICONS[direction]}`);
       button.classList.toggle('btn-outline-secondary', direction === 'none');
       button.classList.toggle('btn-primary', direction !== 'none');
       if (direction === 'none') th.removeAttribute('aria-sort');
@@ -320,15 +349,20 @@ function makeSortable(table, wrapper) {
   };
 
   headers.forEach((th, column) => {
-    const label = `Trier par ${th.textContent.trim()}`;
+    const name = th.textContent.trim();
+    const label = `Trier par ${name}`;
     const button = Object.assign(document.createElement('button'), {
       type: 'button',
-      className: 'btn btn-sm d-flex justify-content-center align-items-center w-100 py-1 mt-1',
+      className: 'btn btn-sm d-flex justify-content-center align-items-center flex-grow-1 py-1',
       title: label,
     });
     button.setAttribute('aria-label', label);
     button.insertAdjacentHTML('beforeend', icon(SORT_ICONS.none, 12));
-    th.append(button);
+    sortButtons.push(button);
+    const group = Object.assign(document.createElement('div'), { className: 'btn-group btn-group-sm w-100 mt-1' });
+    group.append(button);
+    showColumnBlurs.push(addColumnBlurButton(group, `${tableIndex}:${column}`, name));
+    th.append(group);
     button.addEventListener('click', () => {
       const direction = sorted.column === column ? NEXT_DIRECTION[sorted.direction] : 'asc';
       sorted = { column, direction };
@@ -339,17 +373,34 @@ function makeSortable(table, wrapper) {
     });
   });
 
-  const shuffleButton = Object.assign(document.createElement('button'), {
-    type: 'button',
-    className: 'btn btn-sm d-flex align-items-center gap-2 py-1 lh-1',
-  });
+  const tableButton = (iconName, label, className = '') => {
+    const button = Object.assign(document.createElement('button'), {
+      type: 'button',
+      className: `btn btn-sm d-flex align-items-center gap-2 py-1 lh-1 ${className}`,
+      innerHTML: icon(iconName, 12),
+    });
+    button.append(label);
+    return button;
+  };
+  const shuffleButton = tableButton('shuffle', 'Mélanger le tableau');
   shuffleButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
-    show(shuffled ? original : shuffle(original, randomSeed()), !shuffled);
+    show(shuffle(original, randomSeed()), true);
     showRepeats();
   });
+  const resetButton = tableButton('arrow-counterclockwise', 'Réinitialiser', 'btn-outline-secondary');
+  resetButton.addEventListener('click', () => {
+    sorted = { column: -1, direction: 'none' };
+    show(original);
+    headers.forEach((th, column) => columnBlur.delete(`${tableIndex}:${column}`));
+    for (const showColumnBlur of showColumnBlurs) showColumnBlur();
+    applyBlur();
+  });
+  const group = Object.assign(document.createElement('div'), { className: 'btn-group btn-group-sm' });
+  group.setAttribute('role', 'group');
+  group.append(shuffleButton, resetButton);
   const bar = Object.assign(document.createElement('div'), { className: 'd-flex justify-content-end mb-2' });
-  bar.append(shuffleButton);
+  bar.append(group);
   wrapper.before(bar);
   show(original);
 }
@@ -358,16 +409,20 @@ function render() {
   output.innerHTML = DOMPurify.sanitize(marked.parse(currentText(), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
   for (const code of output.querySelectorAll('pre code[class*="language-"]')) hljs.highlightElement(code);
   if (!state.blurCode) for (const pre of output.querySelectorAll('pre')) pre.classList.add('no-blur');
-  for (const table of output.querySelectorAll('table')) {
+  if (marksText !== currentText()) {
+    marks.clear();
+    columnBlur.clear();
+    marksText = currentText();
+  }
+  output.querySelectorAll('table').forEach((table, tableIndex) => {
     table.classList.add('table', 'table-striped');
     table.tBodies[0]?.classList.add('table-group-divider');
-    const numbered = [...(table.tHead?.rows[0]?.cells ?? [])].findIndex((th) => th.textContent.trim() === '#');
-    if (numbered >= 0 && !state.blurNumbers) for (const row of table.tBodies[0]?.rows ?? []) row.cells[numbered]?.classList.add('no-blur');
+    for (const row of table.tBodies[0]?.rows ?? []) for (const cell of row.cells) cell.dataset.column = `${tableIndex}:${cell.cellIndex}`;
     const wrapper = Object.assign(document.createElement('div'), { className: 'table-responsive' });
     table.replaceWith(wrapper);
     wrapper.append(table);
-    makeSortable(table, wrapper);
-  }
+    makeSortable(table, wrapper, tableIndex);
+  });
   wrapWords(output, state.lines, state.blurHeadings);
   if (state.lines) wrapLines(output);
   const reference = sourceReference();
@@ -377,10 +432,6 @@ function render() {
     output.append(footer);
   }
   hideWordActions();
-  if (marksText !== currentText()) {
-    marks.clear();
-    marksText = currentText();
-  }
   const allWords = [...output.querySelectorAll('.word')];
   for (const word of allWords) showMark(word, marks.get(Number(word.dataset.index)));
   words = allWords.filter((word) => !word.classList.contains('fixed'));
@@ -493,26 +544,12 @@ blurHeadings.addEventListener('change', () => {
   showPreview();
 });
 
-const blurNumbers = document.getElementById('blur-numbers');
-blurNumbers.addEventListener('change', () => {
-  state.blurNumbers = blurNumbers.checked;
-  save();
-  render();
-  showPreview();
-});
 
 const blurCode = document.getElementById('blur-code');
 blurCode.addEventListener('change', () => {
   state.blurCode = blurCode.checked;
   save();
   render();
-});
-
-const blurCells = document.getElementById('blur-cells');
-blurCells.addEventListener('change', () => {
-  state.blurCells = blurCells.checked;
-  save();
-  applyBlur();
 });
 
 const IMPORT_MAX_SIZE = 1024 * 1024;
@@ -770,9 +807,7 @@ function showOptions() {
   revealAbove.checked = state.revealAbove;
   lines.checked = state.lines;
   blurHeadings.checked = state.blurHeadings;
-  blurNumbers.checked = state.blurNumbers;
   blurCode.checked = state.blurCode;
-  blurCells.checked = state.blurCells;
   showPreview();
 }
 
