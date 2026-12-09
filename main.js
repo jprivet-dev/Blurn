@@ -127,7 +127,7 @@ function applyBlur() {
   for (const word of words) {
     const cell = word.closest('td');
     const column = cell?.closest('table').tHead?.rows[0]?.cells[cell.cellIndex];
-    const blurred = column?.classList.contains('blurred-column') || word.closest('.blurred-block');
+    const blurred = column?.classList.contains('blurred-column') || (word.closest('.blurred-block') && !word.closest('.peek-block'));
     word.classList.toggle('blurred', Boolean(blurred) && !word.classList.contains('found'));
   }
   const blurred = Boolean(output.querySelector('.blurred-block, .blurred-column'));
@@ -148,14 +148,43 @@ const NEXT_DIRECTION = { none: 'asc', asc: 'desc', desc: 'none' };
 const icon = (name, size = 16) =>
   `<svg width="${size}" height="${size}" fill="currentColor" class="bi" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#${name}"/></svg>`;
 
+function roundButton(iconName, label) {
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-primary btn-round', title: label, innerHTML: icon(iconName) });
+  button.setAttribute('aria-label', label);
+  return button;
+}
+
 function addWordTags(block, blockWords) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags' });
-  tags.setAttribute('role', 'group');
-  tags.setAttribute('aria-label', 'Mots du bloc, à cliquer dans l\'ordre');
+  const list = Object.assign(document.createElement('div'), { className: 'word-list' });
+  list.setAttribute('role', 'group');
+  list.setAttribute('aria-label', 'Mots du bloc, à cliquer dans l\'ordre');
   for (const text of [...new Set(blockWords.map((word) => word.textContent))].sort(collator.compare)) {
-    tags.append(Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: text }));
+    list.append(Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: text }));
   }
-  tags.addEventListener('click', (event) => {
+  const peekButton = roundButton('eye', 'Voir le bloc en clair');
+  const resetButton = roundButton('arrow-counterclockwise', 'Recommencer le bloc');
+  const setPeek = (active) => {
+    block.classList.toggle('peek-block', active);
+    peekButton.setAttribute('aria-pressed', active);
+    peekButton.classList.toggle('btn-primary', active);
+    peekButton.classList.toggle('btn-outline-primary', !active);
+  };
+  const showReset = () => {
+    resetButton.disabled = !blockWords.some((word) => word.classList.contains('found'));
+  };
+  peekButton.addEventListener('click', () => {
+    setPeek(!block.classList.contains('peek-block'));
+    applyBlur();
+  });
+  resetButton.addEventListener('click', () => {
+    for (const word of blockWords) word.classList.remove('found');
+    for (const tag of list.children) tag.disabled = false;
+    setPeek(false);
+    showReset();
+    applyBlur();
+  });
+  list.addEventListener('click', (event) => {
     const tag = event.target.closest('button');
     if (!tag) return;
     const next = blockWords.find((word) => !word.classList.contains('found'));
@@ -168,8 +197,14 @@ function addWordTags(block, blockWords) {
     if (!right) return;
     next.classList.add('found');
     tag.disabled = !blockWords.some((word) => !word.classList.contains('found') && word.textContent === tag.textContent);
+    showReset();
     applyBlur();
   });
+  const actions = Object.assign(document.createElement('div'), { className: 'd-flex gap-2' });
+  actions.append(peekButton, resetButton);
+  tags.append(list, actions);
+  setPeek(false);
+  showReset();
   if (block.classList.contains('line')) (block.nextSibling?.nodeName === 'BR' ? block.nextSibling : block).after(tags);
   else if (block.tagName === 'LI') block.append(tags);
   else block.after(tags);
@@ -191,6 +226,7 @@ function addBlockBlurButton(block) {
     if (!blurred && tags) {
       tags.remove();
       tags = null;
+      block.classList.remove('peek-block');
       for (const word of blockWords) word.classList.remove('found');
     }
   };
