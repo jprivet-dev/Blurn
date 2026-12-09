@@ -151,6 +151,9 @@ let words = [];
 let wordSet = new Set();
 let blockOf = new Map();
 let blurButtons = [];
+let blockEntries = [];
+let entryOf = new Map();
+let lastEntry = null;
 
 function inBlur(word) {
   const cell = word.closest('td');
@@ -448,6 +451,25 @@ new ResizeObserver(showTagsPanel).observe(studyBar);
 addEventListener('resize', showTagsPanel);
 addEventListener('scroll', showTagsPanel, { passive: true });
 
+function setBlockBlur(entry, blurred) {
+  if (entry.block.classList.contains('blurred-block') === blurred) return;
+  entry.block.classList.toggle('blurred-block', blurred);
+  entry.show();
+  applyBlur();
+}
+
+function blockBlurDone() {
+  wordTags.refresh();
+  applyBlur();
+  dockTags();
+}
+
+function entryAt(x, y) {
+  let element = document.elementFromPoint(x, y);
+  while (element && !entryOf.has(element)) element = element.parentElement;
+  return entryOf.get(element);
+}
+
 function addBlockBlurButton(block) {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'block-blur' });
   const show = () => {
@@ -458,15 +480,43 @@ function addBlockBlurButton(block) {
     button.setAttribute('aria-label', label);
     button.setAttribute('aria-pressed', blurred);
   };
-  button.addEventListener('click', () => {
-    block.classList.toggle('blurred-block');
-    show();
-    wordTags.refresh();
-    applyBlur();
-    dockTags();
+  const entry = { block, show };
+  button.addEventListener('click', (event) => {
+    if (event.detail) return;
+    setBlockBlur(entry, !block.classList.contains('blurred-block'));
+    lastEntry = entry;
+    blockBlurDone();
+  });
+  button.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    if (event.shiftKey && lastEntry) {
+      const [from, to] = [blockEntries.indexOf(lastEntry), blockEntries.indexOf(entry)].sort((a, b) => a - b);
+      const blurred = lastEntry.block.classList.contains('blurred-block');
+      for (const other of blockEntries.slice(from, to + 1)) setBlockBlur(other, blurred);
+      lastEntry = entry;
+      blockBlurDone();
+      return;
+    }
+    const blurred = !block.classList.contains('blurred-block');
+    setBlockBlur(entry, blurred);
+    lastEntry = entry;
+    const { left, width } = button.getBoundingClientRect();
+    const move = ({ clientY }) => {
+      const other = entryAt(left + width / 2, clientY);
+      if (other) setBlockBlur(other, blurred);
+    };
+    button.setPointerCapture(event.pointerId);
+    button.addEventListener('pointermove', move);
+    button.addEventListener('lostpointercapture', () => {
+      button.removeEventListener('pointermove', move);
+      blockBlurDone();
+    }, { once: true });
   });
   show();
   blurButtons.push(show);
+  blockEntries.push(entry);
+  entryOf.set(block, entry).set(button, entry);
   if (block.tagName === 'PRE') block.before(button);
   else block.prepend(button);
 }
@@ -582,6 +632,9 @@ function render() {
   output.innerHTML = DOMPurify.sanitize(marked.parse(currentText(), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
   for (const code of output.querySelectorAll('pre code[class*="language-"]')) hljs.highlightElement(code);
   blurButtons = [];
+  blockEntries = [];
+  entryOf = new Map();
+  lastEntry = null;
   for (const table of output.querySelectorAll('table')) {
     table.classList.add('table', 'table-striped');
     table.tBodies[0]?.classList.add('table-group-divider');

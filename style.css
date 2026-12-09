@@ -32,6 +32,7 @@
   border: 0;
   background: none;
   color: var(--bs-tertiary-color);
+  touch-action: none;
 }
 
 #output .block-blur[aria-pressed="true"] {

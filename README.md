@@ -10,7 +10,8 @@ recite them.
 ## Features
 
 - **Blocks**: blur a whole heading, paragraph, list item, quote or code block with the button on its right, or each
-  line of a poem when line breaks are kept; every block is back in clear when the text is displayed again, and a
+  line of a poem when line breaks are kept; drag along these buttons, with the mouse or a finger, to blur or unblur
+  several blocks at once, or shift-click a second button to do it for all the blocks in between; every block is back in clear when the text is displayed again, and a
   cross in the tag panel shows the whole page in clear at once.
 - **Rebuild the blurred text**: blur the blocks and table columns you want, and one tag panel above the bottom bar
   gathers all their words (it scrolls with the text and sticks above the bar when it would go below it; drag its
