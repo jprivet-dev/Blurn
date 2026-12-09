@@ -3,18 +3,20 @@ import assert from 'node:assert/strict';
 import { masked, pages, shuffle } from './blur.js';
 
 test('masked picks the blurred words of a block between its margins, rules adding up, or the others when inverted', () => {
-  const rule = { blurStart: 1, blurEnd: 1, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false };
+  const rule = { blurAll: false, blurStart: 1, blurEnd: 1, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false };
   const show = (count, changes) => masked(count, { ...rule, ...changes }).map(Number).join('');
-  assert.equal(show(8), '01111110');
+  assert.equal(show(8, { blurAll: true, blurFirst: 2, blurInvert: true }), '11111111');
+  assert.equal(show(8), '00000000');
+  assert.equal(show(8, { blurInvert: true }), '11111111');
   assert.equal(show(8, { blurFirst: 2 }), '01100000');
   assert.equal(show(8, { blurLast: 1 }), '00000010');
   assert.equal(show(8, { blurFirst: 2, blurLast: 1 }), '01100010');
   assert.equal(show(8, { blurEvery: 2 }), '01010100');
   assert.equal(show(8, { blurEvery: 3, blurFrom: 2 }), '00100100');
   assert.equal(show(8, { blurEvery: 3, blurFrom: 2, blurInvert: true }), '11011011');
-  assert.equal(show(2), '00');
-  assert.equal(show(1, { blurStart: 3 }), '0');
-  assert.equal(show(0), '');
+  assert.equal(show(2, { blurFirst: 2 }), '00');
+  assert.equal(show(1, { blurFirst: 2, blurStart: 3 }), '0');
+  assert.equal(show(0, { blurAll: true }), '');
 });
 
 test('pages cut the words into runs of a given number of distinct words, repeats counting once', () => {

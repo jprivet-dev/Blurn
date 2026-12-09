@@ -32,7 +32,7 @@ const TAGS_SNAP = 48;
 const TAGS_STEP = 40;
 const TAGS_GAP = 8;
 const TAGS_AHEAD = 3;
-const BLUR_RULE_MAX = 99;
+const BLUR_RULE_MAX = 10;
 const isRuleNumber = (min) => (v) => Number.isInteger(v) && v >= min && v <= BLUR_RULE_MAX;
 
 const validators = {
@@ -46,6 +46,7 @@ const validators = {
   autoNext: (v) => typeof v === 'boolean',
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
   tagLimit: (v) => v === 0 || (Number.isInteger(v) && v >= TAG_LIMIT_MIN && v <= TAG_LIMIT_MAX),
+  blurAll: (v) => typeof v === 'boolean',
   blurStart: isRuleNumber(0),
   blurEnd: isRuleNumber(0),
   blurFirst: isRuleNumber(0),
@@ -57,7 +58,7 @@ const validators = {
 
 const DEFAULTS = {
   source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, blurComments: false, textSize: 100, tagLimit: 0, autoNext: false,
-  blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false,
+  blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false,
 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
 
@@ -714,17 +715,30 @@ const blurNumbers = {
   blurFrom: document.getElementById('blur-from'),
 };
 const blurInvert = document.getElementById('blur-invert');
+const blurAll = document.getElementById('blur-all');
+const blurPreview = document.getElementById('blur-preview');
+const PREVIEW_WORDS = 'Le vieux chat gris dort paisiblement sur le grand canapé du salon'.split(' ');
+for (const [key, select] of Object.entries(blurNumbers)) {
+  for (let value = key === 'blurFrom' ? 1 : 0; value <= BLUR_RULE_MAX; value++) select.append(new Option(value, value));
+}
 
 function showBlurRule() {
   for (const [key, input] of Object.entries(blurNumbers)) input.value = state[key];
   blurInvert.checked = state.blurInvert;
-  blurNumbers.blurFrom.disabled = !state.blurEvery;
+  blurAll.checked = state.blurAll;
+  for (const input of [...Object.values(blurNumbers), blurInvert]) input.disabled = state.blurAll;
+  blurNumbers.blurFrom.disabled ||= !state.blurEvery;
+  const flags = masked(PREVIEW_WORDS.length, state);
+  blurPreview.replaceChildren(...PREVIEW_WORDS.flatMap((word, index) => [
+    Object.assign(document.createElement('span'), { className: flags[index] ? 'blurred' : '', textContent: word }), ' ',
+  ]));
 }
 
-for (const input of [...Object.values(blurNumbers), blurInvert]) {
+for (const input of [...Object.values(blurNumbers), blurInvert, blurAll]) {
   input.addEventListener('change', () => {
     for (const [key, field] of Object.entries(blurNumbers)) if (validators[key](Number(field.value))) state[key] = Number(field.value);
     state.blurInvert = blurInvert.checked;
+    state.blurAll = blurAll.checked;
     save();
     showBlurRule();
     wordTags.restart();

@@ -28,14 +28,13 @@ export function pages(texts, limit) {
   return result;
 }
 
-export function masked(count, { blurStart, blurEnd, blurFirst, blurLast, blurEvery, blurFrom, blurInvert }) {
+export function masked(count, { blurAll, blurStart, blurEnd, blurFirst, blurLast, blurEvery, blurFrom, blurInvert }) {
+  if (blurAll) return Array(count).fill(true);
   const inner = Math.max(0, count - blurStart - blurEnd);
-  const all = !blurFirst && !blurLast && !blurEvery;
   return Array.from({ length: count }, (_, index) => {
     const rank = index - blurStart;
     const hit = rank >= 0 && rank < inner && (
-      all
-      || rank < blurFirst
+      rank < blurFirst
       || rank >= inner - blurLast
       || (blurEvery > 0 && rank + 1 >= blurFrom && (rank + 1 - blurFrom) % blurEvery === 0));
     return hit !== blurInvert;
