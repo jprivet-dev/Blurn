@@ -69,20 +69,23 @@
   --bs-btn-active-border-color: var(--bs-orange);
 }
 
+.bar-separator {
+  border-top: var(--bs-border-width) solid rgba(0, 0, 0, 0.15);
+  box-shadow: 0 -0.5em 1.5em rgba(0, 0, 0, 0.1), 0 -0.125em 0.5em rgba(0, 0, 0, 0.15);
+}
+
 .tags-panel {
   position: fixed;
   right: 0;
   left: 0;
   z-index: 1030;
-  border-block: var(--bs-border-width) solid var(--bs-border-color);
+  border: 0;
+  box-shadow: 0 -0.5em 1.5em rgba(0, 0, 0, 0.1), 0 -0.125em 0.5em rgba(0, 0, 0, 0.15),
+    0 0.5em 1.5em rgba(0, 0, 0, 0.1), 0 0.125em 0.5em rgba(0, 0, 0, 0.15);
 }
 
 .tags-panel:has(> .word-tags[hidden]) {
   display: none;
-}
-
-.tags-panel.floating {
-  box-shadow: var(--bs-box-shadow);
 }
 
 .tags-handle,

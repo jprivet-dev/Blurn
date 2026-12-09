@@ -196,10 +196,8 @@ function keepInView(word, upcoming = []) {
   if (!word) return;
   const panel = tagsPanel.getBoundingClientRect();
   const rects = [word, ...upcoming].map((element) => element.getBoundingClientRect());
-  if (tagsPanel.classList.contains('floating') && rects[upcoming.length ? 1 : 0].bottom > panel.top) {
-    tagsTop = Math.max(...rects.map((rect) => rect.bottom)) + scrollY + TAGS_GAP;
-    showTagsPanel();
-  }
+  if (tagsPanel.classList.contains('floating') && rects[upcoming.length ? 1 : 0].bottom > panel.top
+    && placeTags(Math.max(...rects.map((rect) => rect.bottom)) + scrollY + TAGS_GAP)) return;
   const { top, bottom } = word.getBoundingClientRect();
   const limit = tagsPanel.offsetHeight && !tagsPanel.classList.contains('floating')
     ? tagsPanel.getBoundingClientRect().top
@@ -331,7 +329,7 @@ function addWordTags(target, getWords) {
 
 const wordTags = addWordTags(output, blurredWords);
 const studyBar = studySection.querySelector('.fixed-bottom');
-const tagsPanel = Object.assign(document.createElement('div'), { className: 'tags-panel bg-body' });
+const tagsPanel = Object.assign(document.createElement('div'), { className: 'tags-panel bg-body bar-separator' });
 const tagsHandle = Object.assign(document.createElement('button'), { type: 'button', className: 'tags-handle', title: 'Déplacer les tags (double-clic : en bas)', innerHTML: icon('grip-horizontal') });
 tagsHandle.setAttribute('aria-label', 'Déplacer les tags : flèches haut et bas, Fin pour les remettre en bas');
 const tagsDock = Object.assign(document.createElement('button'), { type: 'button', className: 'tags-dock' });
@@ -348,7 +346,7 @@ function showTagsPanel() {
   const max = maxTagsTop();
   const top = tagsTop === null ? max : Math.min(max, tagsTop - scrollY);
   tagsPanel.style.top = `${top}px`;
-  const floating = top < max;
+  const floating = tagsTop !== null && tagsTop - scrollY <= max + 1;
   if (tagsPanel.classList.contains('floating') === floating && tagsDock.innerHTML) return;
   tagsPanel.classList.toggle('floating', floating);
   const label = floating ? 'Coller les tags au menu du bas' : 'Placer les tags sous le bloc flouté le plus bas';
@@ -377,8 +375,17 @@ function placeTagsUnderBlur() {
     ...[...output.querySelectorAll('.blurred-column')].map((th) => th.closest('.table-responsive')),
   ];
   if (!blurred.length) return dockTags();
-  tagsTop = Math.max(...blurred.map((element) => element.getBoundingClientRect().bottom)) + scrollY + TAGS_GAP;
+  placeTags(Math.max(...blurred.map((element) => element.getBoundingClientRect().bottom)) + scrollY + TAGS_GAP);
+}
+
+function placeTags(pageTop) {
+  tagsTop = pageTop;
   showTagsPanel();
+  const max = maxTagsTop();
+  const screenTop = tagsTop - scrollY;
+  if (screenTop >= 0 && screenTop <= max) return false;
+  scrollTo({ top: tagsTop - max, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+  return true;
 }
 
 tagsHandle.addEventListener('pointerdown', (event) => {
@@ -430,7 +437,6 @@ function addBlockBlurButton(block) {
     show();
     wordTags.refresh();
     applyBlur();
-    placeTagsUnderBlur();
   });
   show();
   blurButtons.push(show);
@@ -501,10 +507,7 @@ function makeSortable(table, wrapper) {
     sortButtons.push(button);
     const group = Object.assign(document.createElement('div'), { className: 'btn-group btn-group-sm w-100 mt-1' });
     group.append(button);
-    showColumnBlurs.push(addColumnBlurButton(group, th, name, () => {
-      wordTags.refresh();
-      placeTagsUnderBlur();
-    }));
+    showColumnBlurs.push(addColumnBlurButton(group, th, name, wordTags.refresh));
     th.append(group);
     button.addEventListener('click', () => {
       const direction = sorted.column === column ? NEXT_DIRECTION[sorted.direction] : 'asc';
