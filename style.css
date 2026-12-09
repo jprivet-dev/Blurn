@@ -53,6 +53,21 @@
   transition: filter 0.1s;
 }
 
+#output .word-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.5rem 0 1rem;
+  padding: 0.5rem;
+  border-radius: var(--bs-border-radius);
+  background: var(--bs-tertiary-bg);
+}
+
+#output .word-tags .wrong {
+  --bs-btn-color: var(--bs-danger);
+  --bs-btn-border-color: var(--bs-danger);
+}
+
 #output pre code.hljs {
   border-radius: var(--bs-border-radius);
 }
@@ -169,6 +184,7 @@ main,
   .fixed-bottom,
   #toc,
   .scroll-jump,
+  #output .word-tags,
   #output button {
     display: none !important;
   }

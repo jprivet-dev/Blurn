@@ -127,7 +127,8 @@ function applyBlur() {
   for (const word of words) {
     const cell = word.closest('td');
     const column = cell?.closest('table').tHead?.rows[0]?.cells[cell.cellIndex];
-    word.classList.toggle('blurred', Boolean(column?.classList.contains('blurred-column') || word.closest('.blurred-block')));
+    const blurred = column?.classList.contains('blurred-column') || word.closest('.blurred-block');
+    word.classList.toggle('blurred', Boolean(blurred) && !word.classList.contains('found'));
   }
   const blurred = Boolean(output.querySelector('.blurred-block, .blurred-column'));
   clearBlur.disabled = !blurred;
@@ -147,8 +148,37 @@ const NEXT_DIRECTION = { none: 'asc', asc: 'desc', desc: 'none' };
 const icon = (name, size = 16) =>
   `<svg width="${size}" height="${size}" fill="currentColor" class="bi" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#${name}"/></svg>`;
 
+function addWordTags(block, blockWords) {
+  const tags = Object.assign(document.createElement('div'), { className: 'word-tags' });
+  tags.setAttribute('role', 'group');
+  tags.setAttribute('aria-label', 'Mots du bloc, à cliquer dans l\'ordre');
+  for (const word of [...blockWords].sort((a, b) => collator.compare(a.textContent, b.textContent))) {
+    tags.append(Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: word.textContent }));
+  }
+  tags.addEventListener('click', (event) => {
+    const tag = event.target.closest('button');
+    if (!tag) return;
+    const next = blockWords.find((word) => !word.classList.contains('found'));
+    if (tag.textContent !== next.textContent) {
+      tag.classList.add('wrong');
+      tag.animate({ translate: ['0', '-0.25rem', '0.25rem', '0'] }, 300).finished.then(() => tag.classList.remove('wrong'));
+      return;
+    }
+    next.classList.add('found');
+    tag.disabled = true;
+    tag.classList.replace('btn-outline-secondary', 'btn-success');
+    applyBlur();
+  });
+  if (block.classList.contains('line')) (block.nextSibling?.nodeName === 'BR' ? block.nextSibling : block).after(tags);
+  else if (block.tagName === 'LI') block.append(tags);
+  else block.after(tags);
+  return tags;
+}
+
 function addBlockBlurButton(block) {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'block-blur' });
+  const blockWords = [...block.querySelectorAll('.word')];
+  let tags;
   const show = () => {
     const blurred = block.classList.contains('blurred-block');
     const label = blurred ? 'Afficher le bloc en clair' : 'Flouter le bloc';
@@ -156,6 +186,12 @@ function addBlockBlurButton(block) {
     button.title = label;
     button.setAttribute('aria-label', label);
     button.setAttribute('aria-pressed', blurred);
+    if (blurred && !tags) tags = addWordTags(block, blockWords);
+    if (!blurred && tags) {
+      tags.remove();
+      tags = null;
+      for (const word of blockWords) word.classList.remove('found');
+    }
   };
   button.addEventListener('click', () => {
     block.classList.toggle('blurred-block');
