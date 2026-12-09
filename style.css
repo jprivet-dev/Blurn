@@ -1,5 +1,10 @@
 :root {
   --blurn-red: #e63946;
+  --blurn-missed: #c82333;
+}
+
+[data-bs-theme="dark"] {
+  --blurn-missed: #e8505e;
 }
 
 .brand {
@@ -51,6 +56,19 @@
   user-select: none;
   filter: blur(0.3em);
   transition: filter 0.1s;
+}
+
+#output .word.missed {
+  color: var(--blurn-missed);
+}
+
+#output .word-tags .btn-danger {
+  --bs-btn-bg: var(--blurn-missed);
+  --bs-btn-border-color: var(--blurn-missed);
+  --bs-btn-hover-bg: var(--blurn-missed);
+  --bs-btn-hover-border-color: var(--blurn-missed);
+  --bs-btn-active-bg: var(--blurn-missed);
+  --bs-btn-active-border-color: var(--blurn-missed);
 }
 
 #output .word-tags {

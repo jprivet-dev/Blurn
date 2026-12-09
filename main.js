@@ -215,7 +215,7 @@ function addWordTags(target, getWords, name) {
     applyBlur();
   });
   resetButton.addEventListener('click', () => {
-    for (const word of getWords()) word.classList.remove('found');
+    for (const word of getWords()) word.classList.remove('found', 'missed');
     for (const tag of list.children) showProgress(tag);
     flawless = true;
     mistaken = false;
@@ -231,6 +231,7 @@ function addWordTags(target, getWords, name) {
     if (tag.textContent !== next?.textContent) {
       flawless = false;
       mistaken = true;
+      next?.classList.add('missed');
       showReset();
       tag.classList.add('wrong');
       setTimeout(() => tag.classList.remove('wrong'), 200);
@@ -271,7 +272,7 @@ function addBlockBlurButton(block) {
       tags.remove();
       tags = null;
       block.classList.remove('peek-block');
-      for (const word of blockWords) word.classList.remove('found');
+      for (const word of blockWords) word.classList.remove('found', 'missed');
     }
   };
   button.addEventListener('click', () => {
@@ -325,7 +326,7 @@ function makeSortable(table, wrapper) {
     tableTags?.remove();
     tableTags = null;
     const blurredWords = columnWords();
-    for (const word of body.querySelectorAll('.found')) if (!blurredWords.includes(word)) word.classList.remove('found');
+    for (const word of body.querySelectorAll('.found, .missed')) if (!blurredWords.includes(word)) word.classList.remove('found', 'missed');
     table.classList.remove('peek-block');
     if (!blurredWords.length) return;
     tableTags = addWordTags(table, columnWords, 'le tableau');
