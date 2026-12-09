@@ -143,6 +143,19 @@ function applyBlur() {
   clearBlur.classList.toggle('btn-outline-primary', !blurred);
 }
 
+const resetTags = document.getElementById('reset-tags');
+
+function showResetTags() {
+  const mistaken = Boolean(output.querySelector('.tags-reset.btn-orange'));
+  resetTags.disabled = !output.querySelector('.tags-reset:not(:disabled)');
+  resetTags.classList.toggle('btn-orange', mistaken);
+  resetTags.classList.toggle('btn-outline-primary', !mistaken);
+}
+
+resetTags.addEventListener('click', () => {
+  for (const button of output.querySelectorAll('.tags-reset:not(:disabled)')) button.click();
+});
+
 clearBlur.addEventListener('click', () => {
   for (const element of output.querySelectorAll('.blurred-block, .blurred-column')) element.classList.remove('blurred-block', 'blurred-column');
   for (const show of blurButtons) show();
@@ -232,6 +245,7 @@ function addWordTags(target, getWords, name) {
   const undoButton = roundButton('arrow-return-left', 'Reflouter le mot précédent');
   const peekButton = roundButton('eye', `Voir ${name} en clair`);
   const resetButton = roundButton('arrow-counterclockwise', `Recommencer ${name}`);
+  resetButton.classList.add('tags-reset');
   const setPeek = (active) => {
     target.classList.toggle('peek-block', active);
     peekButton.setAttribute('aria-pressed', active);
@@ -245,6 +259,7 @@ function addWordTags(target, getWords, name) {
     resetButton.disabled = !mistaken && !getWords().some(isFound);
     resetButton.classList.toggle('btn-orange', mistaken);
     resetButton.classList.toggle('btn-outline-primary', !mistaken);
+    showResetTags();
   };
   undoButton.addEventListener('click', () => {
     const last = getWords().filter(isFound).at(-1);
@@ -314,6 +329,7 @@ function removeTags(tags) {
   const scope = tags.parentElement.classList.contains('tags-scope') ? tags.parentElement : null;
   tags.remove();
   scope?.replaceWith(...scope.childNodes);
+  showResetTags();
 }
 
 function addBlockBlurButton(block) {
@@ -497,6 +513,7 @@ function render() {
     if (block && block !== output && !block.closest('table')) addBlockBlurButton(block);
   }
   applyBlur();
+  showResetTags();
   showToc();
   showLinesNotice();
 }
