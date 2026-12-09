@@ -94,11 +94,14 @@
   background: none;
   color: var(--bs-secondary-color);
   line-height: 1;
-  cursor: grab;
   touch-action: none;
 }
 
-.tags-handle:active {
+.tags-panel .tags-handle {
+  cursor: grab;
+}
+
+.tags-panel .tags-handle:active {
   cursor: grabbing;
 }
 

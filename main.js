@@ -31,6 +31,7 @@ const TAG_LIMIT_MAX = 30;
 const TAGS_SNAP = 48;
 const TAGS_STEP = 40;
 const TAGS_GAP = 8;
+const TAGS_AHEAD = 3;
 
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
@@ -191,8 +192,14 @@ function sortTags(list) {
 const isFound = (word) => word.classList.contains('found');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-function keepInView(word) {
+function keepInView(word, upcoming = []) {
   if (!word) return;
+  const panel = tagsPanel.getBoundingClientRect();
+  const rects = [word, ...upcoming].map((element) => element.getBoundingClientRect());
+  if (tagsPanel.classList.contains('floating') && rects[upcoming.length ? 1 : 0].bottom > panel.top) {
+    tagsTop = Math.max(...rects.map((rect) => rect.bottom)) + scrollY + TAGS_GAP;
+    showTagsPanel();
+  }
   const { top, bottom } = word.getBoundingClientRect();
   const limit = tagsPanel.offsetHeight && !tagsPanel.classList.contains('floating')
     ? tagsPanel.getBoundingClientRect().top
@@ -263,7 +270,7 @@ function addWordTags(target, getWords) {
     showTags();
     showReset();
     applyBlur();
-    if (!target.classList.contains('peek-block')) keepInView(last);
+    if (!target.classList.contains('peek-block')) keepInView(last, getWords().filter((word) => !isFound(word)).slice(0, TAGS_AHEAD));
   });
   peekButton.addEventListener('click', () => {
     flawless = false;
@@ -312,7 +319,7 @@ function addWordTags(target, getWords) {
     showTags();
     showReset();
     applyBlur();
-    if (!target.classList.contains('peek-block')) keepInView(getWords().find((word) => !isFound(word)));
+    if (!target.classList.contains('peek-block')) keepInView(next, getWords().filter((word) => !isFound(word)).slice(0, TAGS_AHEAD));
     if (flawless && getWords().every(isFound)) celebrate(tags);
   });
   const actions = Object.assign(document.createElement('div'), { className: 'd-flex gap-2 ms-auto' });

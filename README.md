@@ -23,8 +23,10 @@ recite them.
   clicked before it: the tag flashes red when wrong, and its green background fills up with the share of its
   occurrences found in the batch, until it is fully green once all are found. Next to or below the tags, one button
   blurs the previous word again, one shows all the blurred text in clear, and one starts it all again, orange after
-  a mistake or a step back; confetti celebrate a text rebuilt without any mistake nor peek, and the page scrolls by
-  itself when the next word to find goes behind the tag panel, the bottom bar or off screen.
+  a mistake or a step back; confetti celebrate a text rebuilt without any mistake nor peek, and the word just revealed
+  always stays in sight: once the next word to find goes below the top of a floating tag panel, the panel moves
+  below it and the two words after it, so the sentence to rebuild stays readable, and when the panel sticks above the bottom bar, the page scrolls the word to the middle of the screen once it
+  goes behind the panel or off screen.
 - **Keep line breaks**: keep the line breaks of the text, handy for poems; with your own text, a notice in study mode
   asks whether to keep them, to turn them off or keep them in one click.
 - **Table of contents**: as soon as the text has two headings, a side panel lists them, always readable, to jump to
