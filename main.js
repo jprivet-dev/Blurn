@@ -194,7 +194,10 @@ function addWordTags(block, blockWords) {
   });
   resetButton.addEventListener('click', () => {
     for (const word of blockWords) word.classList.remove('found');
-    for (const tag of list.children) tag.disabled = false;
+    for (const tag of list.children) {
+      tag.disabled = false;
+      tag.style.removeProperty('--progress');
+    }
     flawless = true;
     setPeek(false);
     showReset();
@@ -204,18 +207,17 @@ function addWordTags(block, blockWords) {
     const tag = event.target.closest('button');
     if (!tag) return;
     const next = blockWords.find((word) => !word.classList.contains('found'));
-    const right = tag.textContent === next?.textContent;
-    const state = right ? 'right' : 'wrong';
-    tag.classList.remove('right', 'wrong');
-    tag.classList.add(state);
-    const moves = right ? { scale: [1, 1.1, 1] } : { translate: ['0', '-0.25rem', '0.25rem', '0'] };
-    tag.animate(moves, 400).finished.then(() => tag.classList.remove(state));
-    if (!right) {
+    if (tag.textContent !== next?.textContent) {
       flawless = false;
+      tag.classList.add('wrong');
+      setTimeout(() => tag.classList.remove('wrong'), 200);
       return;
     }
     next.classList.add('found');
-    tag.disabled = !blockWords.some((word) => !word.classList.contains('found') && word.textContent === tag.textContent);
+    const same = blockWords.filter((word) => word.textContent === tag.textContent);
+    const found = same.filter((word) => word.classList.contains('found')).length;
+    tag.style.setProperty('--progress', found / same.length);
+    tag.disabled = found === same.length;
     showReset();
     applyBlur();
     if (flawless && blockWords.every((word) => word.classList.contains('found'))) celebrate(tags);

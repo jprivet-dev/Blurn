@@ -73,32 +73,31 @@
   --bs-btn-border-radius: 0;
   --bs-btn-color: var(--bs-body-color);
   --bs-btn-border-color: var(--bs-border-color);
+  --bs-btn-hover-color: var(--bs-body-color);
+  --bs-btn-hover-bg: transparent;
   --bs-btn-hover-border-color: var(--bs-border-color);
+  --bs-btn-active-color: var(--bs-body-color);
+  --bs-btn-active-bg: transparent;
   --bs-btn-active-border-color: var(--bs-border-color);
   --bs-btn-disabled-color: #fff;
-  --bs-btn-disabled-bg: var(--bs-success);
+  --bs-btn-disabled-bg: transparent;
   --bs-btn-disabled-border-color: var(--bs-border-color);
   --bs-btn-disabled-opacity: 1;
   margin: 0 calc(-1 * var(--bs-border-width)) calc(-1 * var(--bs-border-width)) 0;
-}
-
-#output .word-list .right {
-  --tag-color: var(--bs-success);
+  background-image: linear-gradient(var(--bs-success), var(--bs-success));
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  background-size: calc(var(--progress, 0) * 100%) 100%;
+  transition: background-size 0.25s ease-out, background-color 0.15s, color 0.15s;
 }
 
 #output .word-list .wrong {
-  --tag-color: var(--bs-danger);
-}
-
-#output .word-list :is(.right, .wrong) {
   --bs-btn-color: #fff;
-  --bs-btn-bg: var(--tag-color);
+  --bs-btn-bg: var(--bs-danger);
   --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: var(--tag-color);
+  --bs-btn-hover-bg: var(--bs-danger);
   --bs-btn-active-color: #fff;
-  --bs-btn-active-bg: var(--tag-color);
-  --bs-btn-disabled-color: #fff;
-  --bs-btn-disabled-bg: var(--tag-color);
+  --bs-btn-active-bg: var(--bs-danger);
 }
 
 #output pre code.hljs {
