@@ -280,7 +280,7 @@ function render() {
   words = [...output.querySelectorAll('.word')];
   const blocks = new Set(words.map((word) => word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)));
   for (const block of blocks) {
-    if (block && block !== output && !block.closest('table, h1, h2, h3, h4, h5, h6')) addBlockBlurButton(block);
+    if (block && block !== output && !block.closest('table')) addBlockBlurButton(block);
   }
   applyBlur();
   showToc();
