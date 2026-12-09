@@ -127,15 +127,21 @@ function wrapLines(root) {
 }
 
 let words = [];
+let wordSet = new Set();
 let blurButtons = [];
 const clearBlur = document.getElementById('clear-blur');
 
+function inBlur(word) {
+  const cell = word.closest('td');
+  const column = cell?.closest('table').tHead?.rows[0]?.cells[cell.cellIndex];
+  return Boolean(column?.classList.contains('blurred-column') || word.closest('.blurred-block'));
+}
+
+const blurredWords = () => [...output.querySelectorAll('.word')].filter((word) => wordSet.has(word) && inBlur(word));
+
 function applyBlur() {
   for (const word of words) {
-    const cell = word.closest('td');
-    const column = cell?.closest('table').tHead?.rows[0]?.cells[cell.cellIndex];
-    const blurred = (column?.classList.contains('blurred-column') || word.closest('.blurred-block')) && !word.closest('.peek-block');
-    word.classList.toggle('blurred', Boolean(blurred) && !word.classList.contains('found'));
+    word.classList.toggle('blurred', inBlur(word) && !word.closest('.peek-block') && !word.classList.contains('found'));
   }
   const blurred = Boolean(output.querySelector('.blurred-block, .blurred-column'));
   clearBlur.disabled = !blurred;
@@ -143,22 +149,10 @@ function applyBlur() {
   clearBlur.classList.toggle('btn-outline-primary', !blurred);
 }
 
-const resetTags = document.getElementById('reset-tags');
-
-function showResetTags() {
-  const mistaken = Boolean(output.querySelector('.tags-reset.btn-orange'));
-  resetTags.disabled = !output.querySelector('.tags-reset:not(:disabled)');
-  resetTags.classList.toggle('btn-orange', mistaken);
-  resetTags.classList.toggle('btn-outline-primary', !mistaken);
-}
-
-resetTags.addEventListener('click', () => {
-  for (const button of output.querySelectorAll('.tags-reset:not(:disabled)')) button.click();
-});
-
 clearBlur.addEventListener('click', () => {
   for (const element of output.querySelectorAll('.blurred-block, .blurred-column')) element.classList.remove('blurred-block', 'blurred-column');
   for (const show of blurButtons) show();
+  wordTags.refresh();
   applyBlur();
 });
 
@@ -194,18 +188,15 @@ function sortTags(list) {
 const isFound = (word) => word.classList.contains('found');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-function keepInView(word, tags) {
+function keepInView(word) {
   if (!word) return;
   const { top, bottom } = word.getBoundingClientRect();
-  const limit = Math.min(innerHeight - studySection.querySelector('.fixed-bottom').offsetHeight, tags.getBoundingClientRect().top);
-  if (top >= 0 && bottom <= limit) return;
+  if (top >= 0 && bottom <= innerHeight - studySection.querySelector('.fixed-bottom').offsetHeight) return;
   scrollBy({ top: top - innerHeight / 2, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 }
 
-function addWordTags(target, getWords, name) {
-  const tags = Object.assign(document.createElement('div'), { className: 'word-tags' });
-  if (/^H\d$/.test(target.tagName)) tags.classList.add(target.tagName.toLowerCase());
-  if (target.tagName === 'PRE') tags.classList.add('small');
+function addWordTags(target, getWords) {
+  const tags = Object.assign(document.createElement('div'), { className: 'word-tags container-fluid bar-inner', hidden: true });
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
@@ -241,25 +232,22 @@ function addWordTags(target, getWords, name) {
     for (const tag of list.children) if (tag !== nextButton) showProgress(tag);
     nextButton.hidden = !waiting;
   };
-  showTags();
   const undoButton = roundButton('arrow-return-left', 'Reflouter le mot précédent');
-  const peekButton = roundButton('eye', `Voir ${name} en clair`);
-  const resetButton = roundButton('arrow-counterclockwise', `Recommencer ${name}`);
-  resetButton.classList.add('tags-reset');
+  const peekButton = roundButton('eye', 'Voir le texte flouté en clair');
+  const resetButton = roundButton('arrow-counterclockwise', 'Tout recommencer');
   const setPeek = (active) => {
     target.classList.toggle('peek-block', active);
     peekButton.setAttribute('aria-pressed', active);
     peekButton.classList.toggle('btn-primary', active);
     peekButton.classList.toggle('btn-outline-primary', !active);
   };
-  let flawless = !getWords().some(isFound);
+  let flawless = true;
   let mistaken = false;
   const showReset = () => {
     undoButton.disabled = !getWords().some(isFound);
     resetButton.disabled = !mistaken && !getWords().some(isFound);
     resetButton.classList.toggle('btn-orange', mistaken);
     resetButton.classList.toggle('btn-outline-primary', !mistaken);
-    showResetTags();
   };
   undoButton.addEventListener('click', () => {
     const last = getWords().filter(isFound).at(-1);
@@ -269,23 +257,34 @@ function addWordTags(target, getWords, name) {
     showTags();
     showReset();
     applyBlur();
-    if (!target.classList.contains('peek-block')) keepInView(last, tags);
+    if (!target.classList.contains('peek-block')) keepInView(last);
   });
   peekButton.addEventListener('click', () => {
     flawless = false;
     setPeek(!target.classList.contains('peek-block'));
     applyBlur();
   });
-  resetButton.addEventListener('click', () => {
+  const restart = () => {
     for (const word of getWords()) word.classList.remove('found', 'missed');
     page = [];
-    showTags();
     flawless = true;
     mistaken = false;
     setPeek(false);
-    showReset();
+    refresh();
     applyBlur();
-  });
+  };
+  const refresh = () => {
+    for (const word of output.querySelectorAll('.found, .missed')) if (!inBlur(word)) word.classList.remove('found', 'missed');
+    tags.hidden = !getWords().length;
+    if (tags.hidden) {
+      flawless = true;
+      mistaken = false;
+      setPeek(false);
+    }
+    showTags();
+    showReset();
+  };
+  resetButton.addEventListener('click', restart);
   list.addEventListener('click', (event) => {
     const tag = event.target.closest('button');
     if (!tag) return;
@@ -307,35 +306,21 @@ function addWordTags(target, getWords, name) {
     showTags();
     showReset();
     applyBlur();
-    if (!target.classList.contains('peek-block')) keepInView(getWords().find((word) => !isFound(word)), tags);
+    if (!target.classList.contains('peek-block')) keepInView(getWords().find((word) => !isFound(word)));
     if (flawless && getWords().every(isFound)) celebrate(tags);
   });
   const actions = Object.assign(document.createElement('div'), { className: 'btn-group ms-auto' });
   actions.append(undoButton, peekButton, resetButton);
   tags.append(list, actions);
   setPeek(false);
-  showReset();
-  return tags;
+  return { tags, refresh, restart };
 }
 
-function wrapScope(elements, tags) {
-  const scope = Object.assign(document.createElement('div'), { className: 'tags-scope' });
-  elements[0].before(scope);
-  scope.append(...elements, tags);
-  return scope;
-}
-
-function removeTags(tags) {
-  const scope = tags.parentElement.classList.contains('tags-scope') ? tags.parentElement : null;
-  tags.remove();
-  scope?.replaceWith(...scope.childNodes);
-  showResetTags();
-}
+const wordTags = addWordTags(output, blurredWords);
+studySection.querySelector('.bar-inner').before(wordTags.tags);
 
 function addBlockBlurButton(block) {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'block-blur' });
-  const blockWords = words.filter((word) => block.contains(word));
-  let tags;
   const show = () => {
     const blurred = block.classList.contains('blurred-block');
     const label = blurred ? 'Afficher le bloc en clair' : 'Flouter le bloc';
@@ -343,22 +328,11 @@ function addBlockBlurButton(block) {
     button.title = label;
     button.setAttribute('aria-label', label);
     button.setAttribute('aria-pressed', blurred);
-    if (blurred && !tags) {
-      tags = addWordTags(block, () => blockWords, 'le bloc');
-      if (block.classList.contains('line')) (block.nextSibling?.nodeName === 'BR' ? block.nextSibling : block).after(tags);
-      else if (block.tagName === 'LI') block.append(tags);
-      else wrapScope(block.tagName === 'PRE' ? [button, block] : [block], tags);
-    }
-    if (!blurred && tags) {
-      removeTags(tags);
-      tags = null;
-      block.classList.remove('peek-block');
-      for (const word of blockWords) word.classList.remove('found', 'missed');
-    }
   };
   button.addEventListener('click', () => {
     block.classList.toggle('blurred-block');
     show();
+    wordTags.refresh();
     applyBlur();
   });
   show();
@@ -400,20 +374,6 @@ function makeSortable(table, wrapper) {
   const showColumnBlurs = [];
   let sorted = { column: -1, direction: 'none' };
   let shuffled = false;
-  let tableTags;
-  const columnWords = () => [...body.querySelectorAll('.word')]
-    .filter((word) => headers[word.closest('td, th')?.cellIndex]?.classList.contains('blurred-column'));
-  const showTableTags = () => {
-    if (tableTags) removeTags(tableTags);
-    tableTags = null;
-    const blurredWords = columnWords();
-    for (const word of body.querySelectorAll('.found, .missed')) if (!blurredWords.includes(word)) word.classList.remove('found', 'missed');
-    table.classList.remove('peek-block');
-    if (!blurredWords.length) return;
-    tableTags = addWordTags(table, columnWords, 'le tableau');
-    wrapScope([wrapper.previousElementSibling, wrapper], tableTags);
-  };
-  blurButtons.push(showTableTags);
 
   const show = (rows, isShuffled = false) => {
     body.append(...rows);
@@ -444,7 +404,7 @@ function makeSortable(table, wrapper) {
     sortButtons.push(button);
     const group = Object.assign(document.createElement('div'), { className: 'btn-group btn-group-sm w-100 mt-1' });
     group.append(button);
-    showColumnBlurs.push(addColumnBlurButton(group, th, name, showTableTags));
+    showColumnBlurs.push(addColumnBlurButton(group, th, name, wordTags.refresh));
     th.append(group);
     button.addEventListener('click', () => {
       const direction = sorted.column === column ? NEXT_DIRECTION[sorted.direction] : 'asc';
@@ -475,7 +435,7 @@ function makeSortable(table, wrapper) {
     show(original);
     for (const th of headers) th.classList.remove('blurred-column');
     for (const showColumnBlur of showColumnBlurs) showColumnBlur();
-    showTableTags();
+    wordTags.refresh();
     applyBlur();
   });
   const group = Object.assign(document.createElement('div'), { className: 'btn-group btn-group-sm' });
@@ -508,18 +468,15 @@ function render() {
     output.append(footer);
   }
   words = [...output.querySelectorAll('.word')].filter((word) => state.blurComments || !word.closest('.hljs-comment'));
+  wordSet = new Set(words);
   const blocks = new Set(words.map((word) => word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)));
   for (const block of blocks) {
     if (block && block !== output && !block.closest('table')) addBlockBlurButton(block);
   }
-  applyBlur();
-  showResetTags();
+  wordTags.restart();
   showToc();
   showLinesNotice();
 }
-
-new ResizeObserver(([{ target }]) => document.documentElement.style.setProperty('--bar-height', `${target.offsetHeight}px`))
-  .observe(studySection.querySelector('.fixed-bottom'));
 
 const linesNotice = document.getElementById('lines-notice');
 let linesKeptText;

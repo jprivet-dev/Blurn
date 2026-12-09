@@ -12,24 +12,24 @@ recite them.
 - **Blocks**: blur a whole heading, paragraph, list item, quote or code block with the button on its right, or each
   line of a poem when line breaks are kept; every block is back in clear when the text is displayed again, and one
   button in the bottom bar shows the whole page in clear at once.
-- **Rebuild a block**: a blurred block shows its words below it as tags, each word once, shuffled or in alphabetical
-  order with numbers last, as chosen in the options; all its tags are shown at once, or, if set in the options, in batches
-  of the next 2 to 30 distinct words: once all its words are found, a « Suivant » button after the last tag shows
-  the next batch, or the next batch comes by itself if set in the options; click them in the order of the text to
-  reveal the words one by one, in orange if a wrong tag was clicked before it: the tag flashes red when wrong, and its green background fills up with the share of its occurrences found in the batch, until it is
-  fully green once all are found; next to or below the tags, one button blurs the previous word again, one shows the
-  block in clear, and one starts it again, orange after a mistake or a step back; confetti celebrate a block rebuilt
-  without any mistake nor peek. While a long block or table is on screen, its tags stay at the bottom of the screen,
-  above the menu, and the page scrolls by itself when the next word to find goes behind them or off screen. One
-  button in the bottom bar starts all the blocks and tables again at once, keeping them blurred.
+- **Rebuild the blurred text**: blur the blocks and table columns you want, and one tag zone above the bottom bar
+  gathers all their words, in the order of the page, each word once, shuffled or in alphabetical order with numbers
+  last, as chosen in the options; blurring or unblurring something updates it on the fly. All the tags are shown at
+  once, or, if set in the options, in batches of the next 2 to 30 distinct words: once all its words are found, a
+  « Suivant » button after the last tag shows the next batch, or the next batch comes by itself if set in the
+  options. Click the tags in the order of the text to reveal the words one by one, in orange if a wrong tag was
+  clicked before it: the tag flashes red when wrong, and its green background fills up with the share of its
+  occurrences found in the batch, until it is fully green once all are found. Next to or below the tags, one button
+  blurs the previous word again, one shows all the blurred text in clear, and one starts it all again, orange after
+  a mistake or a step back; confetti celebrate a text rebuilt without any mistake nor peek, and the page scrolls by
+  itself when the next word to find goes behind the bottom bar or off screen.
 - **Keep line breaks**: keep the line breaks of the text, handy for poems; with your own text, a notice in study mode
   asks whether to keep them, to turn them off or keep them in one click.
 - **Table of contents**: as soon as the text has two headings, a side panel lists them, always readable, to jump to
   any part of it.
 - **Tables**: blur a whole column with the button of its header, sort rows by any column or shuffle them as many times
   as needed, and reset the whole table; like blocks, every column is back in clear when the text is displayed again.
-  As soon as a column is blurred, tags below the table let you rebuild the blurred columns, row by row as displayed,
-  the same way as a block.
+  Blurred columns join the tags, row by row as displayed.
 - **Code**: syntax coloring of code blocks with a language (PHP, HTML, JavaScript, CSS, SQL, ...), with the GitHub
   light or dark theme; their comments stay readable and have no tags, unless an option blurs them too.
 - **Full-page editor**: the text fills the page and grows with it, with the main buttons in a bar at the bottom, as
