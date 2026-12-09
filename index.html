@@ -106,21 +106,19 @@
           </button>
         </div>
         <div class="container-fluid bar-inner">
-          <div id="controls" class="d-flex flex-wrap align-items-center gap-2">
+          <div id="controls" class="d-flex align-items-center gap-2">
+            <button id="back" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Retour à la saisie" title="Retour à la saisie">
+              <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-left" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-left"/></svg>
+            </button>
             <button id="toc-button" type="button" class="btn btn-sm btn-outline-primary btn-round ms-auto" data-bs-toggle="offcanvas" data-bs-target="#toc" aria-controls="toc" aria-label="Sommaire" title="Sommaire" disabled>
               <svg width="16" height="16" fill="currentColor" class="bi bi-list-nested" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#list-nested"/></svg>
+            </button>
+            <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Imprimer" title="Imprimer">
+              <svg width="16" height="16" fill="currentColor" class="bi bi-printer" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#printer"/></svg>
             </button>
             <button type="button" class="btn btn-sm btn-outline-primary btn-round" data-bs-toggle="modal" data-bs-target="#options" aria-label="Options" title="Options">
               <svg width="16" height="16" fill="currentColor" class="bi bi-gear" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#gear"/></svg>
             </button>
-            <div id="level-row" class="d-flex align-items-center gap-2 w-100">
-              <button id="back" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Retour à la saisie" title="Retour à la saisie">
-                <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-left" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-left"/></svg>
-              </button>
-              <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round ms-auto" aria-label="Imprimer" title="Imprimer">
-                <svg width="16" height="16" fill="currentColor" class="bi bi-printer" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#printer"/></svg>
-              </button>
-            </div>
           </div>
         </div>
       </div>

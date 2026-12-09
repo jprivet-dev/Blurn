@@ -116,6 +116,10 @@ main,
   max-width: 960px;
 }
 
+#controls {
+  min-height: calc(1.5em + 0.75rem + 2 * var(--bs-border-width));
+}
+
 #edit {
   padding-bottom: 5rem;
 }
