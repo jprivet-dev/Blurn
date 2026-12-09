@@ -28,21 +28,23 @@ by little until you can recite the whole text by heart.
 - **Word marks**: click any word to see it in clear and mark it found (green, never blurred) or missed (red), and
   clear all marks at once; marks stay through option changes until the text changes.
 - **Headings and code blocks**: blurred or not, as you choose.
-- **Table of contents**: a side panel lists the headings of the text, always readable, to jump to any part of it.
+- **Table of contents**: as soon as the text has two headings, a side panel lists them, always readable, to jump to
+  any part of it.
 - **Tables**: sort rows by any column or shuffle them as many times as needed, without changing which words are
   blurred, force or disable the blur of a whole column (kept through option changes until the text changes), and
   reset the whole table.
 - **Code**: syntax coloring of code blocks with a language (PHP, HTML, JavaScript, CSS, SQL, ...), with the GitHub
   light or dark theme, each word staying blurrable and markable.
-- **Full-page editor**: the text fills the page and grows with it, with the main buttons in a bar at the bottom and
-  the buttons to jump to the start or the end of the text, as in study mode.
+- **Full-page editor**: the text fills the page and grows with it, with the main buttons in a bar at the bottom, as
+  in study mode.
 - **Import and export**: load a `.txt` or `.md` file, export the current text as `.md`, copy it to the clipboard or
   clear it.
 - **Print**: print or save as PDF the blurred text, full page width, always in light theme.
 - **Examples**: French poems and drama, chemical elements, English irregular verbs, multiplication tables, PHP and
   HTML code.
 - **Comfort**: text size, light / dark / automatic theme, one button to restore the default settings, buttons
-  to jump to the start or the end of the text while scrolling, device back button returns to the editor.
+  to jump to the start or the end of the text while scrolling, in the editor as in study mode, device back button
+  returns to the editor.
 
 Everything runs in the browser, without account nor server: the text and settings are saved in the browser's
 `localStorage`.
