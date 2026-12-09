@@ -30,6 +30,10 @@ recite them.
   always stays in sight: once the next word to find goes below the top of a floating tag panel, the panel moves
   below it and the two words after it, so the sentence to rebuild stays readable, and when the panel sticks above the bottom bar, the page scrolls the word to the middle of the screen once it
   goes behind the panel or off screen.
+- **Blur rule**: in the options, choose which words of each blurred block or table cell are blurred: a number of
+  first words, a number of last words, one word out of N from word K, adding up, or all of them when the three are at
+  0; leave a number of first and last words out of these rules, and invert it all to blur what was clear and the
+  other way round; the tags follow the words actually blurred.
 - **Keep line breaks**: keep the line breaks of the text, handy for poems; with your own text, a notice in study mode
   asks whether to keep them, to turn them off or keep them in one click.
 - **Table of contents**: as soon as the text has two headings, a side panel lists them, always readable, to jump to

@@ -1,6 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pages, shuffle } from './blur.js';
+import { masked, pages, shuffle } from './blur.js';
+
+test('masked picks the blurred words of a block between its margins, rules adding up, or the others when inverted', () => {
+  const rule = { blurStart: 1, blurEnd: 1, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false };
+  const show = (count, changes) => masked(count, { ...rule, ...changes }).map(Number).join('');
+  assert.equal(show(8), '01111110');
+  assert.equal(show(8, { blurFirst: 2 }), '01100000');
+  assert.equal(show(8, { blurLast: 1 }), '00000010');
+  assert.equal(show(8, { blurFirst: 2, blurLast: 1 }), '01100010');
+  assert.equal(show(8, { blurEvery: 2 }), '01010100');
+  assert.equal(show(8, { blurEvery: 3, blurFrom: 2 }), '00100100');
+  assert.equal(show(8, { blurEvery: 3, blurFrom: 2, blurInvert: true }), '11011011');
+  assert.equal(show(2), '00');
+  assert.equal(show(1, { blurStart: 3 }), '0');
+  assert.equal(show(0), '');
+});
 
 test('pages cut the words into runs of a given number of distinct words, repeats counting once', () => {
   assert.deepEqual(pages(['a', 'b', 'a', 'c', 'b', 'd', 'e'], 2), [[0, 3], [3, 5], [5, 7]]);

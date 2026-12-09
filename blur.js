@@ -28,6 +28,20 @@ export function pages(texts, limit) {
   return result;
 }
 
+export function masked(count, { blurStart, blurEnd, blurFirst, blurLast, blurEvery, blurFrom, blurInvert }) {
+  const inner = Math.max(0, count - blurStart - blurEnd);
+  const all = !blurFirst && !blurLast && !blurEvery;
+  return Array.from({ length: count }, (_, index) => {
+    const rank = index - blurStart;
+    const hit = rank >= 0 && rank < inner && (
+      all
+      || rank < blurFirst
+      || rank >= inner - blurLast
+      || (blurEvery > 0 && rank + 1 >= blurFrom && (rank + 1 - blurFrom) % blurEvery === 0));
+    return hit !== blurInvert;
+  });
+}
+
 export function shuffle(items, seed) {
   const result = [...items];
   const random = mulberry32(seed);

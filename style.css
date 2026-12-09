@@ -197,6 +197,11 @@
   font-size: 0.875em;
 }
 
+#options input[type="number"] {
+  width: 4.5rem;
+  border-radius: 50rem;
+}
+
 .btn-round {
   display: inline-flex;
   flex-shrink: 0;
