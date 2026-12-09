@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { fitsLength, masked, pages, randomSeed, shuffle } from './blur.js';
+import { canInvert, masked, pages, randomSeed, shuffle } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -42,7 +42,7 @@ const validators = {
   theme: (v) => v === null || v === 'light' || v === 'dark',
   lines: (v) => typeof v === 'boolean',
   alphabetical: (v) => typeof v === 'boolean',
-  blurComments: (v) => typeof v === 'boolean',
+  excludeComments: (v) => typeof v === 'boolean',
   autoNext: (v) => typeof v === 'boolean',
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
   tagLimit: (v) => v === 0 || (Number.isInteger(v) && v >= TAG_LIMIT_MIN && v <= TAG_LIMIT_MAX),
@@ -61,8 +61,8 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, blurComments: false, textSize: 100, tagLimit: 0, autoNext: false,
-  blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false, blurMinLetters: 1, blurMaxLetters: 0, blurMinDigits: 1, blurMaxDigits: 0,
+  source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, excludeComments: true, textSize: 100, tagLimit: 0, autoNext: false,
+  blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false, blurMinLetters: 4, blurMaxLetters: 0, blurMinDigits: 1, blurMaxDigits: 0,
 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
 
@@ -162,8 +162,8 @@ function blurredWords() {
   const zoned = [...output.querySelectorAll('.word')].filter((word) => wordSet.has(word) && inBlur(word));
   const blocks = Map.groupBy(zoned, (word) => word.closest('td') ?? blockOf.get(word));
   const hidden = new Set([...blocks.values()].flatMap((block) => {
-    const flags = masked(block.length, state);
-    return block.filter((word, index) => flags[index] && fitsLength(word.textContent, state));
+    const flags = masked(block.map((word) => word.textContent), state);
+    return block.filter((_, index) => flags[index]);
   }));
   return zoned.filter((word) => hidden.has(word));
 }
@@ -593,7 +593,7 @@ function render() {
     footer.append(...reference);
     output.append(footer);
   }
-  words = [...output.querySelectorAll('.word')].filter((word) => state.blurComments || !word.closest('.hljs-comment'));
+  words = [...output.querySelectorAll('.word')].filter((word) => !state.excludeComments || !word.closest('.hljs-comment'));
   wordSet = new Set(words);
   blockOf = new Map(words.map((word) => [word, word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)]));
   for (const block of new Set(blockOf.values())) {
@@ -687,9 +687,9 @@ autoNext.addEventListener('change', () => {
   wordTags.restart();
 });
 
-const blurComments = document.getElementById('blur-comments');
-blurComments.addEventListener('change', () => {
-  state.blurComments = blurComments.checked;
+const excludeComments = document.getElementById('exclude-comments');
+excludeComments.addEventListener('change', () => {
+  state.excludeComments = excludeComments.checked;
   save();
   render();
 });
@@ -731,7 +731,7 @@ const blurPreview = document.getElementById('blur-preview');
 const PREVIEW_SEGMENTS = [...segmenter.segment(
   'Le vieux chat gris dort 14 heures par jour sur le canapé du salon : depuis 2019, il ne chasse plus ! Et la souris ? Elle grignote ses 3 miettes… « Tranquille », dit-elle.',
 )];
-const PREVIEW_COUNT = PREVIEW_SEGMENTS.filter(({ isWordLike }) => isWordLike).length;
+const PREVIEW_WORDS = PREVIEW_SEGMENTS.filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
 for (const [key, select] of Object.entries(blurSelects)) {
   for (let value = validators[key](0) ? 0 : 1; value <= BLUR_RULE_MAX; value++) {
     select.append(new Option((key === 'blurMaxLetters' || key === 'blurMaxDigits') && !value ? 'Sans limite' : value, value));
@@ -742,12 +742,13 @@ function showBlurRule() {
   for (const [key, input] of Object.entries(blurSelects)) input.value = state[key];
   blurInvert.checked = state.blurInvert;
   blurAll.checked = state.blurAll;
-  for (const input of [...Object.values(blurNumbers), blurInvert]) input.disabled = state.blurAll;
+  for (const input of Object.values(blurNumbers)) input.disabled = state.blurAll;
   blurNumbers.blurFrom.disabled ||= !state.blurEvery;
-  const flags = masked(PREVIEW_COUNT, state);
+  blurInvert.disabled = !canInvert(state);
+  const flags = masked(PREVIEW_WORDS, state);
   let index = 0;
   blurPreview.replaceChildren(...PREVIEW_SEGMENTS.map(({ segment, isWordLike }) => (isWordLike
-    ? Object.assign(document.createElement('span'), { className: flags[index++] && fitsLength(segment, state) ? 'blurred' : '', textContent: segment })
+    ? Object.assign(document.createElement('span'), { className: flags[index++] ? 'blurred' : '', textContent: segment })
     : segment)));
 }
 
@@ -910,18 +911,18 @@ for (const [category, entries] of groups) {
 
 document.getElementById('reset-options').addEventListener('click', () => {
   if (!confirm('Restaurer les paramètres par défaut ?')) return;
-  const { lines: oldLines, blurComments: oldComments } = state;
+  const { lines: oldLines, excludeComments: oldComments } = state;
   for (const [key, value] of Object.entries(DEFAULTS)) if (!KEPT_ON_RESET.includes(key)) state[key] = value;
   if (examples[state.source]) state.lines = examples[state.source].lines;
   save();
   lines.checked = state.lines;
   alphabetical.checked = state.alphabetical;
-  blurComments.checked = state.blurComments;
+  excludeComments.checked = state.excludeComments;
   autoNext.checked = state.autoNext;
   tagLimit.value = state.tagLimit;
   showBlurRule();
   showTextSize();
-  if (state.lines !== oldLines || state.blurComments !== oldComments) render();
+  if (state.lines !== oldLines || state.excludeComments !== oldComments) render();
   else wordTags.restart();
 });
 
@@ -929,7 +930,7 @@ source.value = state.source;
 showSource();
 lines.checked = state.lines;
 alphabetical.checked = state.alphabetical;
-blurComments.checked = state.blurComments;
+excludeComments.checked = state.excludeComments;
 autoNext.checked = state.autoNext;
 tagLimit.value = state.tagLimit;
 showBlurRule();

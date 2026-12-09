@@ -158,6 +158,10 @@
                 <input id="blur-all" class="form-check-input" type="checkbox" role="switch">
                 <label for="blur-all" class="form-check-label">Tout flouter</label>
               </div>
+              <div class="form-check form-switch mb-0">
+                <input id="exclude-comments" class="form-check-input" type="checkbox" role="switch">
+                <label for="exclude-comments" class="form-check-label">Exclure les commentaires de code</label>
+              </div>
               <div class="d-flex align-items-center gap-2">
                 <select id="blur-first" class="form-select form-select-sm w-auto"></select>
                 <label for="blur-first">premiers mots floutés</label>
@@ -180,10 +184,6 @@
                 <select id="blur-end" class="form-select form-select-sm w-auto"></select>
                 <label for="blur-end">derniers mots laissés hors floutage</label>
               </div>
-              <div class="form-check form-switch mb-0">
-                <input id="blur-invert" class="form-check-input" type="checkbox" role="switch">
-                <label for="blur-invert" class="form-check-label">Inverser le floutage (le clair devient flou et inversement)</label>
-              </div>
               <div class="d-flex align-items-center gap-2">
                 <label for="blur-min-letters">Mots de</label>
                 <select id="blur-min-letters" class="form-select form-select-sm w-auto"></select>
@@ -199,8 +199,8 @@
                 <span>chiffres</span>
               </div>
               <div class="form-check form-switch mb-0">
-                <input id="blur-comments" class="form-check-input" type="checkbox" role="switch">
-                <label for="blur-comments" class="form-check-label">Flouter les commentaires du code</label>
+                <input id="blur-invert" class="form-check-input" type="checkbox" role="switch">
+                <label for="blur-invert" class="form-check-label">Inverser le floutage (le clair devient flou et inversement)</label>
               </div>
               <p id="blur-preview" class="border rounded px-2 py-1 mb-0" aria-hidden="true"></p>
               <hr class="my-0">
