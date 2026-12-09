@@ -461,6 +461,7 @@ toc.addEventListener('hidden.bs.offcanvas', () => {
 function showMode() {
   editSection.hidden = state.mode !== 'edit';
   studySection.hidden = state.mode !== 'study';
+  studySection.parentElement.classList.toggle('pe-0', state.mode === 'study');
   scrollTo({ top: 0, behavior: 'instant' });
   if (state.mode === 'study') render();
   else fitText();
