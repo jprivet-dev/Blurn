@@ -20,7 +20,7 @@ recite them.
   fully green once all are found; next to or below the tags, one button blurs the previous word again, one starts the
   block again, orange after a mistake or a step back, and one shows it in clear; confetti celebrate a block rebuilt
   without any mistake nor peek. While a long block or table is on screen, its tags stay at the bottom of the screen,
-  above the menu.
+  above the menu, and the page scrolls by itself when the next word to find goes behind them or off screen.
 - **Keep line breaks**: keep the line breaks of the text, handy for poems; with your own text, a notice in study mode
   asks whether to keep them, to turn them off or keep them in one click.
 - **Table of contents**: as soon as the text has two headings, a side panel lists them, always readable, to jump to

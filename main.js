@@ -179,6 +179,15 @@ function sortTags(list) {
 }
 
 const isFound = (word) => word.classList.contains('found');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+function keepInView(word, tags) {
+  if (!word) return;
+  const { top, bottom } = word.getBoundingClientRect();
+  const limit = Math.min(innerHeight - studySection.querySelector('.fixed-bottom').offsetHeight, tags.getBoundingClientRect().top);
+  if (top >= 0 && bottom <= limit) return;
+  scrollBy({ top: top - innerHeight / 2, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+}
 
 function addWordTags(target, getWords, name) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags' });
@@ -245,6 +254,7 @@ function addWordTags(target, getWords, name) {
     showTags();
     showReset();
     applyBlur();
+    if (!target.classList.contains('peek-block')) keepInView(last, tags);
   });
   peekButton.addEventListener('click', () => {
     flawless = false;
@@ -282,6 +292,7 @@ function addWordTags(target, getWords, name) {
     showTags();
     showReset();
     applyBlur();
+    if (!target.classList.contains('peek-block')) keepInView(getWords().find((word) => !isFound(word)), tags);
     if (flawless && getWords().every(isFound)) celebrate(tags);
   });
   const actions = Object.assign(document.createElement('div'), { className: 'btn-group ms-auto' });
