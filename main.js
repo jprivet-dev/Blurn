@@ -161,7 +161,9 @@ function addWordTags(block, blockWords) {
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots du bloc, à cliquer dans l\'ordre');
-  for (const text of [...new Set(blockWords.map((word) => word.textContent))].sort(collator.compare)) {
+  const isNumber = (text) => /^\p{N}/u.test(text);
+  const texts = [...new Set(blockWords.map((word) => word.textContent))];
+  for (const text of texts.sort((a, b) => isNumber(a) - isNumber(b) || collator.compare(a, b))) {
     list.append(Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: text }));
   }
   const peekButton = roundButton('eye', 'Voir le bloc en clair');
