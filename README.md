@@ -9,8 +9,8 @@ recite them.
 
 ## Features
 
-- **Blocks**: blur a whole heading, paragraph, list item, quote or code block with the button on its right, or each line of a
-  poem when line breaks are kept; every block is back in clear when the text is displayed again.
+- **Blocks**: blur a whole heading, paragraph, list item, quote or code block with the button on its right, or each
+  line of a poem when line breaks are kept; every block is back in clear when the text is displayed again.
 - **Keep line breaks**: keep the line breaks of the text, handy for poems; with your own text, a notice in study mode
   asks whether to keep them, to turn them off or keep them in one click.
 - **Table of contents**: as soon as the text has two headings, a side panel lists them, always readable, to jump to
