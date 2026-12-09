@@ -184,8 +184,11 @@ function addWordTags(block, blockWords) {
     peekButton.classList.toggle('btn-outline-primary', !active);
   };
   let flawless = true;
+  let mistaken = false;
   const showReset = () => {
-    resetButton.disabled = !blockWords.some((word) => word.classList.contains('found'));
+    resetButton.disabled = !mistaken && !blockWords.some((word) => word.classList.contains('found'));
+    resetButton.classList.toggle('btn-danger', mistaken);
+    resetButton.classList.toggle('btn-outline-primary', !mistaken);
   };
   peekButton.addEventListener('click', () => {
     flawless = false;
@@ -199,6 +202,7 @@ function addWordTags(block, blockWords) {
       tag.style.removeProperty('--progress');
     }
     flawless = true;
+    mistaken = false;
     setPeek(false);
     showReset();
     applyBlur();
@@ -209,6 +213,8 @@ function addWordTags(block, blockWords) {
     const next = blockWords.find((word) => !word.classList.contains('found'));
     if (tag.textContent !== next?.textContent) {
       flawless = false;
+      mistaken = true;
+      showReset();
       tag.classList.add('wrong');
       setTimeout(() => tag.classList.remove('wrong'), 200);
       return;
