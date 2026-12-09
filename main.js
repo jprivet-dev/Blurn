@@ -349,7 +349,7 @@ function showTagsPanel() {
   const floating = tagsTop !== null && tagsTop - scrollY <= max + 1;
   if (tagsPanel.classList.contains('floating') === floating && tagsDock.innerHTML) return;
   tagsPanel.classList.toggle('floating', floating);
-  const label = floating ? 'Coller les tags au menu du bas' : 'Placer les tags sous le bloc flouté le plus bas';
+  const label = floating ? 'Coller les tags au menu du bas' : 'Placer les tags sous le premier bloc flouté';
   tagsDock.innerHTML = icon(floating ? 'caret-down-fill' : 'caret-up-fill');
   tagsDock.title = label;
   tagsDock.setAttribute('aria-label', label);
@@ -370,12 +370,9 @@ function dropTags() {
 }
 
 function placeTagsUnderBlur() {
-  const blurred = [
-    ...output.querySelectorAll('.blurred-block'),
-    ...[...output.querySelectorAll('.blurred-column')].map((th) => th.closest('.table-responsive')),
-  ];
-  if (!blurred.length) return dockTags();
-  placeTags(Math.max(...blurred.map((element) => element.getBoundingClientRect().bottom)) + scrollY + TAGS_GAP);
+  const first = output.querySelector('.blurred-block, .table-responsive:has(.blurred-column)');
+  if (!first) return dockTags();
+  placeTags(first.getBoundingClientRect().bottom + scrollY + TAGS_GAP);
 }
 
 function placeTags(pageTop) {
@@ -437,6 +434,7 @@ function addBlockBlurButton(block) {
     show();
     wordTags.refresh();
     applyBlur();
+    dockTags();
   });
   show();
   blurButtons.push(show);
@@ -461,6 +459,7 @@ function addColumnBlurButton(group, th, name, onToggle) {
     show();
     onToggle();
     applyBlur();
+    dockTags();
   });
   show();
   blurButtons.push(show);

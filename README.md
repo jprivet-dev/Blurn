@@ -15,7 +15,7 @@ recite them.
 - **Rebuild the blurred text**: blur the blocks and table columns you want, and one tag panel above the bottom bar
   gathers all their words (it scrolls with the text and sticks above the bar when it would go below it; drag its
   handle to move it up or down, it snaps back above the bar when dropped near it; a triangle at its bottom sticks it
-  above the bar, or, once there, moves it below the lowest blurred block; when it is moved out of sight, the page
+  above the bar, or, once there, moves it below the first blurred block; when it is moved out of sight, the page
   scrolls to bring it back just above the bar), in the order of the page, each word once, shuffled or in
   alphabetical order with numbers last, as chosen in the options; blurring or unblurring something updates it on the
   fly. All the tags are shown at
