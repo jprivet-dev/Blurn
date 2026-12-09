@@ -89,8 +89,16 @@ function currentText() {
   return state.source === 'custom' ? state.text : examples[state.source].text;
 }
 
+function fitText() {
+  const top = scrollY;
+  text.style.height = 'auto';
+  text.style.height = `${text.scrollHeight + text.offsetHeight - text.clientHeight}px`;
+  scrollTo({ top, behavior: 'instant' });
+}
+
 function showSource() {
   text.value = currentText();
+  fitText();
   text.readOnly = state.source !== 'custom';
   importRow.hidden = state.source !== 'custom';
   clearButton.hidden = state.source !== 'custom';
@@ -555,7 +563,9 @@ function showMode() {
   editSection.hidden = state.mode !== 'edit';
   studySection.hidden = state.mode !== 'study';
   setPeek(false);
+  scrollTo({ top: 0, behavior: 'instant' });
   if (state.mode === 'study') render();
+  else fitText();
 }
 
 function setMode(mode) {
@@ -645,7 +655,10 @@ copyButton.addEventListener('click', async () => {
   copyDone = setTimeout(() => copyIcon.setAttribute('href', 'vendor/bootstrap-icons.svg#clipboard'), 1500);
 });
 
+addEventListener('resize', () => state.mode === 'edit' && fitText());
+
 text.addEventListener('input', () => {
+  fitText();
   state.text = text.value;
   state.seed = randomSeed();
   clearButton.disabled = !state.text;

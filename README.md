@@ -34,6 +34,8 @@ by little until you can recite the whole text by heart.
   reset the whole table.
 - **Code**: syntax coloring of code blocks with a language (PHP, HTML, JavaScript, CSS, SQL, ...), with the GitHub
   light or dark theme, each word staying blurrable and markable.
+- **Full-page editor**: the text fills the page and grows with it, with the main buttons in a bar at the bottom, as
+  in study mode.
 - **Import and export**: load a `.txt` or `.md` file, export the current text as `.md`, copy it to the clipboard or
   clear it.
 - **Print**: print or save as PDF the blurred text, full page width, always in light theme.

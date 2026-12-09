@@ -154,8 +154,18 @@
 }
 
 main,
-#bar-inner {
+.bar-inner {
   max-width: 960px;
+}
+
+#edit {
+  padding-bottom: 5rem;
+}
+
+#text {
+  overflow: hidden;
+  resize: none;
+  min-height: 70svh;
 }
 
 #invert-badge {
@@ -214,7 +224,7 @@ main,
 }
 
 @media print {
-  #study .fixed-bottom,
+  .fixed-bottom,
   #toc,
   #word-actions,
   .scroll-jump,
