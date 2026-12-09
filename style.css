@@ -75,8 +75,8 @@
   --bs-btn-border-color: var(--bs-border-color);
   --bs-btn-hover-border-color: var(--bs-border-color);
   --bs-btn-active-border-color: var(--bs-border-color);
-  --bs-btn-disabled-color: var(--bs-tertiary-color);
-  --bs-btn-disabled-bg: var(--bs-secondary-bg);
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: var(--bs-success);
   --bs-btn-disabled-border-color: var(--bs-border-color);
   --bs-btn-disabled-opacity: 1;
   margin: 0 calc(-1 * var(--bs-border-width)) calc(-1 * var(--bs-border-width)) 0;
@@ -91,19 +91,14 @@
 }
 
 #output .word-list :is(.right, .wrong) {
-  z-index: 1;
   --bs-btn-color: #fff;
   --bs-btn-bg: var(--tag-color);
-  --bs-btn-border-color: var(--tag-color);
   --bs-btn-hover-color: #fff;
   --bs-btn-hover-bg: var(--tag-color);
-  --bs-btn-hover-border-color: var(--tag-color);
   --bs-btn-active-color: #fff;
   --bs-btn-active-bg: var(--tag-color);
-  --bs-btn-active-border-color: var(--tag-color);
   --bs-btn-disabled-color: #fff;
   --bs-btn-disabled-bg: var(--tag-color);
-  --bs-btn-disabled-border-color: var(--tag-color);
 }
 
 #output pre code.hljs {
