@@ -70,6 +70,8 @@
 }
 
 .bar-separator {
+  --bs-bg-opacity: 0.85;
+  backdrop-filter: blur(8px);
   border-top: var(--bs-border-width) solid rgba(0, 0, 0, 0.15);
   box-shadow: 0 -0.5em 1.5em rgba(0, 0, 0, 0.1), 0 -0.125em 0.5em rgba(0, 0, 0, 0.15);
 }
