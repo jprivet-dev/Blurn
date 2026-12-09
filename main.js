@@ -239,7 +239,7 @@ function addWordTags(block, blockWords) {
     applyBlur();
     if (flawless && blockWords.every((word) => word.classList.contains('found'))) celebrate(tags);
   });
-  const actions = Object.assign(document.createElement('div'), { className: 'd-flex gap-2' });
+  const actions = Object.assign(document.createElement('div'), { className: 'd-flex justify-content-end gap-2' });
   actions.append(peekButton, resetButton);
   tags.append(list, actions);
   setPeek(false);
