@@ -94,23 +94,34 @@
   --bs-btn-padding-y: 0.5em;
   --bs-btn-border-radius: 0;
   --bs-btn-color: var(--bs-body-color);
-  --bs-btn-border-color: var(--bs-border-color);
+  --bs-btn-bg: color-mix(in srgb, var(--bs-body-bg) 84%, #000);
+  --bs-btn-border-color: transparent;
   --bs-btn-hover-color: var(--bs-body-color);
-  --bs-btn-hover-bg: transparent;
-  --bs-btn-hover-border-color: var(--bs-border-color);
+  --bs-btn-hover-bg: var(--bs-btn-bg);
+  --bs-btn-hover-border-color: transparent;
   --bs-btn-active-color: var(--bs-body-color);
-  --bs-btn-active-bg: transparent;
-  --bs-btn-active-border-color: var(--bs-border-color);
+  --bs-btn-active-bg: var(--bs-btn-bg);
+  --bs-btn-active-border-color: transparent;
   --bs-btn-disabled-color: #fff;
   --bs-btn-disabled-bg: transparent;
-  --bs-btn-disabled-border-color: var(--bs-border-color);
+  --bs-btn-disabled-border-color: transparent;
   --bs-btn-disabled-opacity: 1;
   margin: 0 calc(-1 * var(--bs-border-width)) calc(-1 * var(--bs-border-width)) 0;
   background-image: linear-gradient(var(--bs-success), var(--bs-success));
   background-repeat: no-repeat;
+  background-clip: padding-box;
   background-position: left bottom;
   background-size: calc(var(--progress, 0) * 100%) 100%;
   transition: background-size 0.25s ease-out, background-color 0.15s, color 0.15s;
+}
+
+#output .word-list .partial {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #0f5132;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #0f5132;
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #0f5132;
 }
 
 #output .word-list .wrong {
@@ -120,6 +131,7 @@
   --bs-btn-hover-bg: var(--bs-danger);
   --bs-btn-active-color: #fff;
   --bs-btn-active-bg: var(--bs-danger);
+  background-image: none;
 }
 
 #output pre code.hljs {

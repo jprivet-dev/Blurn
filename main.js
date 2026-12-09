@@ -191,6 +191,7 @@ function addWordTags(target, getWords, name) {
     const found = same.filter(isFound).length;
     tag.style.setProperty('--progress', found / same.length);
     tag.disabled = found === same.length;
+    tag.classList.toggle('partial', found > 0 && !tag.disabled);
   };
   for (const tag of list.children) showProgress(tag);
   sortTags(list);
