@@ -311,7 +311,7 @@ function addWordTags(target, getWords, name) {
     if (flawless && getWords().every(isFound)) celebrate(tags);
   });
   const actions = Object.assign(document.createElement('div'), { className: 'btn-group ms-auto' });
-  actions.append(undoButton, resetButton, peekButton);
+  actions.append(undoButton, peekButton, resetButton);
   tags.append(list, actions);
   setPeek(false);
   showReset();
