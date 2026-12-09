@@ -13,8 +13,9 @@ recite them.
   line of a poem when line breaks are kept; every block is back in clear when the text is displayed again, and one
   button in the bottom bar shows the whole page in clear at once.
 - **Rebuild the blurred text**: blur the blocks and table columns you want, and one tag panel above the bottom bar
-  gathers all their words (drag its handle to move it anywhere up and down the screen, it snaps back above the bar
-  when dropped near it; blurring or unblurring something moves it just below the lowest blurred block on screen), in the order of the page, each word once, shuffled or in alphabetical order with numbers
+  gathers all their words (it scrolls with the text and sticks above the bar when it would go below it; drag its
+  handle to move it up or down, it snaps back above the bar when dropped near it; blurring or unblurring something
+  moves it just below the lowest blurred block), in the order of the page, each word once, shuffled or in alphabetical order with numbers
   last, as chosen in the options; blurring or unblurring something updates it on the fly. All the tags are shown at
   once, or, if set in the options, in batches of the next 2 to 30 distinct words: once all its words are found, a
   « Suivant » button after the last tag shows the next batch, or the next batch comes by itself if set in the

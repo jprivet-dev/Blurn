@@ -41,12 +41,11 @@ const validators = {
   alphabetical: (v) => typeof v === 'boolean',
   blurComments: (v) => typeof v === 'boolean',
   autoNext: (v) => typeof v === 'boolean',
-  tagsOffset: (v) => Number.isInteger(v) && v >= 0,
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
   tagLimit: (v) => v === 0 || (Number.isInteger(v) && v >= TAG_LIMIT_MIN && v <= TAG_LIMIT_MAX),
 };
 
-const DEFAULTS = { source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, blurComments: false, textSize: 100, tagLimit: 0, autoNext: false, tagsOffset: 0 };
+const DEFAULTS = { source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, blurComments: false, textSize: 100, tagLimit: 0, autoNext: false };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
 
 function load() {
@@ -195,12 +194,11 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function keepInView(word) {
   if (!word) return;
   const { top, bottom } = word.getBoundingClientRect();
-  const barTop = innerHeight - studyBar.offsetHeight;
-  const panel = tagsPanel.getBoundingClientRect();
-  const free = panel.height ? [[0, panel.top], [panel.bottom, barTop]] : [[0, barTop]];
-  if (free.some(([start, end]) => top >= start && bottom <= end)) return;
-  const [start, end] = free.reduce((a, b) => (b[1] - b[0] > a[1] - a[0] ? b : a));
-  scrollBy({ top: top - (start + end) / 2, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+  const limit = tagsPanel.offsetHeight && !tagsPanel.classList.contains('floating')
+    ? tagsPanel.getBoundingClientRect().top
+    : innerHeight - studyBar.offsetHeight;
+  if (top >= 0 && bottom <= limit) return;
+  scrollBy({ top: top - limit / 2, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 }
 
 function addWordTags(target, getWords) {
@@ -332,16 +330,31 @@ tagsHandle.setAttribute('aria-label', 'Déplacer les tags : flèches haut et bas
 tagsPanel.append(tagsHandle, wordTags.tags);
 studyBar.before(tagsPanel);
 
-function setTagsOffset(offset) {
-  const max = Math.max(0, innerHeight - studyBar.offsetHeight - tagsPanel.offsetHeight);
-  state.tagsOffset = Math.round(Math.min(max, Math.max(0, offset)));
-  tagsPanel.style.setProperty('--tags-offset', `${state.tagsOffset}px`);
-  tagsPanel.classList.toggle('floating', state.tagsOffset > 0);
+let tagsTop = null;
+
+function maxTagsTop() {
+  return innerHeight - studyBar.offsetHeight - tagsPanel.offsetHeight + parseFloat(getComputedStyle(tagsPanel).borderBottomWidth);
+}
+
+function showTagsPanel() {
+  const max = maxTagsTop();
+  const top = tagsTop === null ? max : Math.min(max, tagsTop - scrollY);
+  tagsPanel.style.top = `${top}px`;
+  tagsPanel.classList.toggle('floating', top < max);
+}
+
+function moveTags(screenTop) {
+  tagsTop = Math.min(maxTagsTop(), Math.max(0, screenTop)) + scrollY;
+  showTagsPanel();
+}
+
+function dockTags() {
+  tagsTop = null;
+  showTagsPanel();
 }
 
 function dropTags() {
-  if (state.tagsOffset < TAGS_SNAP) setTagsOffset(0);
-  save();
+  if (tagsTop !== null && maxTagsTop() - (tagsTop - scrollY) < TAGS_SNAP) dockTags();
 }
 
 function placeTagsUnderBlur() {
@@ -349,43 +362,43 @@ function placeTagsUnderBlur() {
     ...output.querySelectorAll('.blurred-block'),
     ...[...output.querySelectorAll('.blurred-column')].map((th) => th.closest('.table-responsive')),
   ];
-  const bottom = Math.max(...blurred.map((element) => element.getBoundingClientRect().bottom));
-  const barTop = innerHeight - studyBar.offsetHeight;
-  setTagsOffset(bottom > 0 && bottom < barTop ? barTop - bottom - tagsPanel.offsetHeight - TAGS_GAP : 0);
-  dropTags();
+  if (!blurred.length) return dockTags();
+  tagsTop = Math.max(...blurred.map((element) => element.getBoundingClientRect().bottom)) + scrollY + TAGS_GAP;
+  showTagsPanel();
 }
 
 tagsHandle.addEventListener('pointerdown', (event) => {
   tagsHandle.setPointerCapture(event.pointerId);
   const startY = event.clientY;
-  const start = state.tagsOffset;
-  const move = ({ clientY }) => setTagsOffset(start + startY - clientY);
+  const start = tagsPanel.getBoundingClientRect().top;
+  const move = ({ clientY }) => moveTags(start + clientY - startY);
   tagsHandle.addEventListener('pointermove', move);
   tagsHandle.addEventListener('lostpointercapture', () => {
     tagsHandle.removeEventListener('pointermove', move);
     dropTags();
   }, { once: true });
 });
-tagsHandle.addEventListener('dblclick', () => {
-  setTagsOffset(0);
-  save();
-});
+tagsHandle.addEventListener('dblclick', dockTags);
 tagsHandle.addEventListener('keydown', (event) => {
-  const offsets = { ArrowUp: state.tagsOffset + TAGS_STEP, ArrowDown: state.tagsOffset - TAGS_STEP, End: 0, Home: Infinity };
-  if (!(event.key in offsets)) return;
+  const top = tagsPanel.getBoundingClientRect().top;
+  const moves = { ArrowUp: top - TAGS_STEP, ArrowDown: top + TAGS_STEP, Home: 0 };
+  if (event.key === 'End') {
+    event.preventDefault();
+    dockTags();
+  }
+  if (!(event.key in moves)) return;
   event.preventDefault();
-  setTagsOffset(offsets[event.key]);
+  moveTags(moves[event.key]);
   dropTags();
 });
 
-const panelSizes = new ResizeObserver(() => {
-  document.documentElement.style.setProperty('--bar-height', `${studyBar.offsetHeight}px`);
+new ResizeObserver(() => {
   document.documentElement.style.setProperty('--tags-height', `${tagsPanel.offsetHeight}px`);
-  setTagsOffset(state.tagsOffset);
-});
-panelSizes.observe(studyBar);
-panelSizes.observe(tagsPanel);
-addEventListener('resize', () => setTagsOffset(state.tagsOffset));
+  showTagsPanel();
+}).observe(tagsPanel);
+new ResizeObserver(showTagsPanel).observe(studyBar);
+addEventListener('resize', showTagsPanel);
+addEventListener('scroll', showTagsPanel, { passive: true });
 
 function addBlockBlurButton(block) {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'block-blur' });
@@ -812,7 +825,6 @@ document.getElementById('reset-options').addEventListener('click', () => {
   blurComments.checked = state.blurComments;
   autoNext.checked = state.autoNext;
   tagLimit.value = state.tagLimit;
-  setTagsOffset(0);
   showTextSize();
   render();
 });
