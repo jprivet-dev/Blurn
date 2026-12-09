@@ -893,6 +893,7 @@ for (const [category, entries] of groups) {
 
 document.getElementById('reset-options').addEventListener('click', () => {
   if (!confirm('Restaurer les paramètres par défaut ?')) return;
+  const { lines: oldLines, blurComments: oldComments } = state;
   for (const [key, value] of Object.entries(DEFAULTS)) if (!KEPT_ON_RESET.includes(key)) state[key] = value;
   if (examples[state.source]) state.lines = examples[state.source].lines;
   save();
@@ -903,7 +904,8 @@ document.getElementById('reset-options').addEventListener('click', () => {
   tagLimit.value = state.tagLimit;
   showBlurRule();
   showTextSize();
-  render();
+  if (state.lines !== oldLines || state.blurComments !== oldComments) render();
+  else wordTags.restart();
 });
 
 source.value = state.source;
