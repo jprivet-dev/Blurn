@@ -4,8 +4,8 @@ Memorize texts by blurring their words.
 
 **Try it online: https://www.jprivet.dev/Blurn/**
 
-Write or import a text in Markdown, then switch to study mode to read it and blur whole table columns to recite them.
-The blurring of the rest of the text is being reworked step by step.
+Write or import a text in Markdown, then switch to study mode to read it and blur whole blocks or table columns to
+recite them.
 
 ## Features
 
@@ -23,7 +23,7 @@ The blurring of the rest of the text is being reworked step by step.
   in study mode.
 - **Import and export**: load a `.txt` or `.md` file, export the current text as `.md`, copy it to the clipboard or
   clear it.
-- **Print**: print or save as PDF the text with its blurred columns, full page width, always in light theme.
+- **Print**: print or save as PDF the text with its blurred blocks and columns, full page width, always in light theme.
 - **Examples**: French poems and drama, chemical elements, English irregular verbs, multiplication tables, PHP and
   HTML code.
 - **Comfort**: text size, light / dark / automatic theme, one button to restore the default settings, buttons

@@ -1,11 +1,10 @@
 import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
-import { alternateMask, blurMask, blurOrders, rangeMask, randomSeed, shuffle } from './blur.js';
+import { randomSeed, shuffle } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
-const GENERAL_BLUR = false;
 
 const source = document.getElementById('source');
 const text = document.getElementById('text');
@@ -13,9 +12,6 @@ const sourceRef = document.getElementById('source-ref');
 const importRow = document.getElementById('import-row');
 const clearButton = document.getElementById('clear');
 const copyButton = document.getElementById('copy');
-const lettersInput = document.getElementById('letters');
-const lettersValue = document.getElementById('letters-value');
-const blurOrder = document.getElementById('blur-order');
 const output = document.getElementById('output');
 const editSection = document.getElementById('edit');
 const studySection = document.getElementById('study');
@@ -30,53 +26,31 @@ const TEXT_SIZE_MIN = 80;
 const TEXT_SIZE_MAX = 200;
 const TEXT_SIZE_STEP = 10;
 
-const ALTERNATE_MAX = 5;
-const RANGE_MAX = 5;
-const isRangeValue = (v) => Number.isInteger(v) && v >= 1 && v <= RANGE_MAX;
-
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
   text: (v) => typeof v === 'string',
-  level: (v) => Number.isInteger(v) && v >= 0 && v <= 100,
-  order: (v) => blurOrders.includes(v) || v === 'alternate' || v === 'first' || v === 'last',
   mode: (v) => v === 'edit' || v === 'study',
-  seed: (v) => Number.isInteger(v),
-  revealAbove: (v) => typeof v === 'boolean',
-  blockCount: (v) => Number.isInteger(v) && v >= 1 && v <= 5,
   theme: (v) => v === null || v === 'light' || v === 'dark',
   lines: (v) => typeof v === 'boolean',
-  blurHeadings: (v) => typeof v === 'boolean',
-  blurCode: (v) => typeof v === 'boolean',
-  mask: (v) => v === 'blur' || v === 'underline',
-  letters: (v) => Number.isInteger(v) && v >= 10 && v <= 100,
-  alternateEvery: (v) => Number.isInteger(v) && v >= 2 && v <= ALTERNATE_MAX,
-  alternateStart: (v) => Number.isInteger(v) && v >= 1 && v <= ALTERNATE_MAX,
-  invert: (v) => typeof v === 'boolean',
-  firstCount: isRangeValue,
-  firstStart: isRangeValue,
-  lastCount: isRangeValue,
-  lastStart: isRangeValue,
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
 };
 
-const DEFAULTS = { source: 'custom', text: '', level: 30, order: 'long', mode: 'edit', revealAbove: false, blockCount: 1, theme: null, lines: false, blurHeadings: false, blurCode: true, mask: 'blur', letters: 100, alternateEvery: 2, alternateStart: 2, firstCount: 1, firstStart: 1, lastCount: 1, lastStart: 1, invert: false, textSize: 100 };
+const DEFAULTS = { source: 'custom', text: '', mode: 'edit', theme: null, lines: false, textSize: 100 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
 
 function load() {
-  const defaults = { ...DEFAULTS, seed: randomSeed() };
   let saved;
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
   } catch {
-    return defaults;
+    return { ...DEFAULTS };
   }
   return Object.fromEntries(
-    Object.entries(defaults).map(([key, value]) => [key, validators[key](saved?.[key]) ? saved[key] : value]),
+    Object.entries(DEFAULTS).map(([key, value]) => [key, validators[key](saved?.[key]) ? saved[key] : value]),
   );
 }
 
 const state = load();
-state.alternateStart = Math.min(state.alternateStart, state.alternateEvery);
 
 function save() {
   try {
@@ -117,68 +91,18 @@ function sourceReference() {
   return [cite, author ? `, ${author}` : '', details ? ` — ${details}` : '', ' — ', link];
 }
 
-function wrapWords(root, splitLines, blurHeadings) {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+function wrapWords(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
-  const brLines = new Map();
-  const fixed = blurHeadings ? 'thead, .no-blur' : 'thead, .no-blur, h1, h2, h3, h4, h5, h6';
-  while (walker.nextNode()) {
-    const node = walker.currentNode;
-    if (node.nodeType === Node.TEXT_NODE && node.parentElement.closest('button')) continue;
-    if (node.nodeType === Node.TEXT_NODE) {
-      nodes.push({ node, line: brLines.get(node.parentElement.closest(BLOCK_SELECTOR) ?? root) ?? 0 });
-    } else if (splitLines && node.tagName === 'BR') {
-      const block = node.closest(BLOCK_SELECTOR) ?? root;
-      brLines.set(block, (brLines.get(block) ?? 0) + 1);
-    }
-  }
-  const blockIds = new Map();
-  const blockId = (element) => blockIds.get(element) ?? blockIds.set(element, blockIds.size).get(element);
-  const codeLines = new Map();
-  let index = 0;
-  for (const { node, line } of nodes) {
-    const pre = node.parentElement.closest('pre');
-    const className = node.parentElement.closest(fixed) ? 'word fixed' : 'word';
-    const block = blockId(pre ?? node.parentElement.closest(BLOCK_SELECTOR) ?? root);
+  while (walker.nextNode()) if (!walker.currentNode.parentElement.closest('button')) nodes.push(walker.currentNode);
+  for (const node of nodes) {
     const fragment = document.createDocumentFragment();
     for (const { segment, isWordLike } of segmenter.segment(node.data)) {
-      if (!isWordLike) {
-        if (pre) codeLines.set(pre, (codeLines.get(pre) ?? 0) + segment.split('\n').length - 1);
-        fragment.append(segment);
-        continue;
-      }
-      const span = document.createElement('span');
-      span.className = className;
-      span.dataset.index = index++;
-      span.dataset.block = `${block}:${codeLines.get(pre) ?? line}`;
-      span.textContent = segment;
-      fragment.append(span);
+      fragment.append(isWordLike ? Object.assign(document.createElement('span'), { className: 'word', textContent: segment }) : segment);
     }
     node.replaceWith(fragment);
   }
 }
-
-let words = [];
-const preview = document.getElementById('preview');
-const previewText = preview.innerHTML;
-let previewWords = [];
-
-function showPreview() {
-  preview.innerHTML = previewText;
-  wrapWords(preview, state.lines, state.blurHeadings);
-  previewWords = [...preview.querySelectorAll('.word:not(.fixed)')];
-  blurWords(previewWords);
-}
-
-function applyBlur() {
-  blurWords(words);
-  blurWords(previewWords);
-  for (const value of document.querySelectorAll('.level-value')) value.textContent = state.invert ? 100 - state.level : state.level;
-  lettersValue.textContent = state.letters;
-  showRepeats();
-}
-
-let repeatUnits = [];
 
 function wrapLines(root) {
   for (const block of new Set([...root.querySelectorAll('br')].map((br) => br.parentElement))) {
@@ -195,115 +119,22 @@ function wrapLines(root) {
   }
 }
 
-function showRepeats() {
-  for (const copy of output.querySelectorAll('.repeat')) {
-    for (const word of copy.querySelectorAll('.word')) revealZone?.unobserve(word);
-    copy.remove();
-  }
-  if (!GENERAL_BLUR || !state.revealAbove) return;
-  for (const unit of repeatUnits) {
-    let anchor = unit;
-    for (let i = 1; i < state.blockCount; i++) {
-      if (unit.classList.contains('line')) {
-        anchor.after(Object.assign(document.createElement('br'), { className: 'repeat' }));
-        anchor = anchor.nextSibling;
-      }
-      const copy = unit.cloneNode(true);
-      copy.classList.add('repeat');
-      anchor.after(copy);
-      anchor = copy;
-      for (const word of copy.querySelectorAll('.word')) revealZone?.observe(word);
-    }
-  }
-}
+let words = [];
 
-function blurWords(list) {
-  const items = list.map((word) => ({ length: [...word.textContent].length, block: word.dataset.block }));
-  const masks = {
-    alternate: () => alternateMask(items, state.alternateEvery, state.alternateStart),
-    first: () => rangeMask(items, state.firstCount, state.firstStart, false),
-    last: () => rangeMask(items, state.lastCount, state.lastStart, true),
-  };
-  const shown = GENERAL_BLUR
-    ? (masks[state.order]?.() ?? blurMask(items, state.seed, state.level, state.order, state.lines)).map((blurred) => blurred !== state.invert)
-    : list.map(() => false);
-  const mask = shown.map((blurred, i) => {
-    const cell = list[i].closest('td');
+function applyBlur() {
+  for (const word of words) {
+    const cell = word.closest('td');
     const column = cell?.closest('table').tHead?.rows[0]?.cells[cell.cellIndex];
-    const forced = column?.classList.contains('blurred-column') || list[i].closest('.blurred-block');
-    return (blurred || !!forced) && !list[i].classList.contains('found');
-  });
-  list.forEach((word, i) => {
-    word.classList.toggle('blurred', mask[i]);
-    if (!mask[i]) {
-      if (word.firstElementChild) word.textContent = word.textContent;
-      word.removeAttribute('title');
-      return;
-    }
-    const letters = [...word.textContent];
-    const hidden = Math.max(1, Math.round((letters.length * (GENERAL_BLUR ? state.letters : 100)) / 100));
-    const masked = Object.assign(document.createElement('span'), { className: 'masked', textContent: letters.slice(-hidden).join('') });
-    word.replaceChildren(letters.slice(0, -hidden).join(''), masked);
-    word.title = word.textContent;
-  });
-}
-
-let revealZone;
-let revealQueue = [];
-let revealTimer;
-const repeatsSelect = document.querySelector('[data-key="blockCount"]');
-
-function revealNext() {
-  while (revealQueue.length && (!revealQueue[0].isConnected || revealQueue[0].getBoundingClientRect().bottom < 0)) {
-    revealQueue.shift().classList.add('revealed');
+    word.classList.toggle('blurred', Boolean(column?.classList.contains('blurred-column') || word.closest('.blurred-block')));
   }
-  revealQueue.shift()?.classList.add('revealed');
-  if (!revealQueue.length) stopRevealQueue();
 }
-
-function stopRevealQueue() {
-  clearInterval(revealTimer);
-  revealTimer = null;
-}
-
-function watchRevealZone() {
-  revealZone?.disconnect();
-  revealZone = null;
-  revealQueue = [];
-  stopRevealQueue();
-  const active = GENERAL_BLUR && state.revealAbove;
-  output.classList.toggle('reveal-above', active);
-  repeatsSelect.disabled = !active;
-  showRepeats();
-  if (!active) {
-    for (const word of words) word.classList.remove('revealed');
-    return;
-  }
-  const fromBottom = parseFloat(getComputedStyle(output, '::before').bottom);
-  const seen = new WeakSet();
-  revealZone = new IntersectionObserver((entries) => {
-    for (const { target, intersectionRatio } of entries) {
-      const first = !seen.has(target);
-      seen.add(target);
-      if (intersectionRatio < 0.99) {
-        target.classList.remove('revealed');
-        revealQueue = revealQueue.filter((word) => word !== target);
-      } else if (first || !target.classList.contains('blurred')) target.classList.add('revealed');
-      else revealQueue.push(target);
-    }
-    revealQueue.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-    if (revealQueue.length && !revealTimer) revealTimer = setInterval(revealNext, 30);
-  },{ rootMargin: `1000000px 0px ${-Math.round(fromBottom)}px 0px`, threshold: 0.99 });
-  for (const word of output.querySelectorAll('.word')) revealZone.observe(word);
-}
-
-addEventListener('resize', () => state.mode === 'study' && watchRevealZone());
 
 const collator = new Intl.Collator('fr', { numeric: true });
 const SORT_ICONS = { none: 'arrow-down-up', asc: 'sort-alpha-down', desc: 'sort-alpha-up' };
 const NEXT_DIRECTION = { none: 'asc', asc: 'desc', desc: 'none' };
 const icon = (name, size = 16) =>
   `<svg width="${size}" height="${size}" fill="currentColor" class="bi" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#${name}"/></svg>`;
+
 function addBlockBlurButton(block) {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'block-blur' });
   const show = () => {
@@ -393,7 +224,6 @@ function makeSortable(table, wrapper) {
       const cell = (row) => row.cells[column]?.textContent.trim() ?? '';
       const sign = direction === 'asc' ? 1 : -1;
       show(direction === 'none' ? original : [...original].sort((a, b) => sign * collator.compare(cell(a), cell(b))));
-      showRepeats();
     });
   });
 
@@ -410,7 +240,6 @@ function makeSortable(table, wrapper) {
   shuffleButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
     show(shuffle(original, randomSeed()), true);
-    showRepeats();
   });
   const resetButton = tableButton('arrow-counterclockwise', 'Réinitialiser', 'btn-outline-secondary');
   resetButton.addEventListener('click', () => {
@@ -432,11 +261,6 @@ function makeSortable(table, wrapper) {
 function render() {
   output.innerHTML = DOMPurify.sanitize(marked.parse(currentText(), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
   for (const code of output.querySelectorAll('pre code[class*="language-"]')) hljs.highlightElement(code);
-  if (!state.blurCode) for (const pre of output.querySelectorAll('pre')) pre.classList.add('no-blur');
-  if (marksText !== currentText()) {
-    marks.clear();
-    marksText = currentText();
-  }
   for (const table of output.querySelectorAll('table')) {
     table.classList.add('table', 'table-striped');
     table.tBodies[0]?.classList.add('table-group-divider');
@@ -445,7 +269,7 @@ function render() {
     wrapper.append(table);
     makeSortable(table, wrapper);
   }
-  wrapWords(output, state.lines, state.blurHeadings);
+  wrapWords(output);
   if (state.lines) wrapLines(output);
   const reference = sourceReference();
   if (reference.length) {
@@ -453,16 +277,12 @@ function render() {
     footer.append(...reference);
     output.append(footer);
   }
-  hideWordActions();
-  const allWords = [...output.querySelectorAll('.word')];
-  for (const word of allWords) showMark(word, marks.get(Number(word.dataset.index)));
-  words = allWords.filter((word) => !word.classList.contains('fixed'));
-  repeatUnits = [...new Set(words.map((word) => word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)))]
-    .filter((unit) => unit && unit !== output);
-  for (const unit of repeatUnits) if (!unit.closest('table')) addBlockBlurButton(unit);
-  showMarks();
+  words = [...output.querySelectorAll('.word')];
+  const blocks = new Set(words.map((word) => word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)));
+  for (const block of blocks) {
+    if (block && block !== output && !block.closest('table, h1, h2, h3, h4, h5, h6')) addBlockBlurButton(block);
+  }
   applyBlur();
-  watchRevealZone();
   showToc();
   showLinesNotice();
 }
@@ -512,72 +332,9 @@ toc.addEventListener('hidden.bs.offcanvas', () => {
   tocTarget = null;
 });
 
-const wordActions = document.getElementById('word-actions');
-const clearMarks = document.getElementById('clear-marks');
-const marks = new Map();
-let marksText;
-let markedWord;
-
-function showMark(word, mark) {
-  word.classList.toggle('found', mark === 'found');
-  word.classList.toggle('missed', mark === 'missed');
-}
-
-function setMark(word, mark) {
-  if (mark) marks.set(Number(word.dataset.index), mark);
-  else marks.delete(Number(word.dataset.index));
-  showMark(word, mark);
-}
-
-function showMarks() {
-  clearMarks.disabled = !marks.size;
-  clearMarks.classList.toggle('btn-primary', marks.size > 0);
-  clearMarks.classList.toggle('btn-outline-primary', !marks.size);
-}
-
-function hideWordActions() {
-  wordActions.hidden = true;
-  markedWord?.classList.remove('checking');
-  markedWord = null;
-}
-
-output.addEventListener('click', (event) => {
-  const word = event.target.closest('.word');
-  if (!GENERAL_BLUR || !word || word.closest('.repeat')) return;
-  hideWordActions();
-  markedWord = word;
-  word.classList.add('checking');
-  wordActions.hidden = false;
-  const rect = word.getBoundingClientRect();
-  const left = Math.min(rect.left - 5, document.documentElement.clientWidth - wordActions.offsetWidth - 8);
-  wordActions.style.left = `${Math.max(8, left) + scrollX}px`;
-  wordActions.style.top = `${rect.bottom + scrollY + 10}px`;
-});
-
-wordActions.addEventListener('click', (event) => {
-  const button = event.target.closest('[data-mark]');
-  if (!button) return;
-  setMark(markedWord, button.dataset.mark);
-  hideWordActions();
-  showMarks();
-  applyBlur();
-});
-
-document.addEventListener('click', (event) => {
-  if (!wordActions.hidden && !event.target.closest('#word-actions, #output .word')) hideWordActions();
-});
-document.addEventListener('keydown', (event) => event.key === 'Escape' && hideWordActions());
-
-clearMarks.addEventListener('click', () => {
-  for (const word of output.querySelectorAll('.found, .missed')) setMark(word, '');
-  showMarks();
-  applyBlur();
-});
-
 function showMode() {
   editSection.hidden = state.mode !== 'edit';
   studySection.hidden = state.mode !== 'study';
-  setPeek(false);
   scrollTo({ top: 0, behavior: 'instant' });
   if (state.mode === 'study') render();
   else fitText();
@@ -593,33 +350,14 @@ const lines = document.getElementById('lines');
 
 source.addEventListener('change', () => {
   state.source = source.value;
-  state.seed = randomSeed();
   if (examples[state.source]) state.lines = examples[state.source].lines;
   lines.checked = state.lines;
   save();
   showSource();
-  showPreview();
 });
 
 lines.addEventListener('change', () => {
   state.lines = lines.checked;
-  save();
-  render();
-  showPreview();
-});
-
-const blurHeadings = document.getElementById('blur-headings');
-blurHeadings.addEventListener('change', () => {
-  state.blurHeadings = blurHeadings.checked;
-  save();
-  render();
-  showPreview();
-});
-
-
-const blurCode = document.getElementById('blur-code');
-blurCode.addEventListener('change', () => {
-  state.blurCode = blurCode.checked;
   save();
   render();
 });
@@ -637,7 +375,6 @@ importFile.addEventListener('change', async () => {
   }
   if (state.text.trim() && !confirm('Remplacer « Mon texte » par le contenu du fichier ?')) return;
   state.text = await file.text();
-  state.seed = randomSeed();
   save();
   showSource();
 });
@@ -651,7 +388,6 @@ document.getElementById('export').addEventListener('click', () => {
 clearButton.addEventListener('click', () => {
   if (!confirm('Vider « Mon texte » ? Le texte sera perdu.')) return;
   state.text = '';
-  state.seed = randomSeed();
   save();
   showSource();
 });
@@ -675,108 +411,9 @@ addEventListener('resize', () => state.mode === 'edit' && fitText());
 text.addEventListener('input', () => {
   fitText();
   state.text = text.value;
-  state.seed = randomSeed();
   clearButton.disabled = !state.text;
   save();
 });
-
-function showSettings() {
-  for (const select of document.querySelectorAll('[data-key="alternateStart"]')) {
-    select.replaceChildren(...Array.from({ length: state.alternateEvery }, (_, i) => new Option(i + 1)));
-  }
-  for (const control of document.querySelectorAll('[data-key]')) control.value = state[control.dataset.key];
-}
-
-function setSetting(key, value) {
-  state[key] = value;
-  if (key === 'alternateEvery') state.alternateStart = value;
-  save();
-  showSettings();
-  applyBlur();
-}
-
-document.addEventListener('input', (event) => {
-  const { key } = event.target.dataset;
-  if (key) setSetting(key, Number(event.target.value));
-});
-document.addEventListener('click', (event) => {
-  const step = event.target.closest('[data-step]');
-  if (!step) return;
-  const range = step.parentElement.querySelector('[data-key="level"]');
-  range.stepUp(Number(step.dataset.step));
-  setSetting('level', Number(range.value));
-});
-document.getElementById('level-presets').addEventListener('click', (event) => {
-  const preset = event.target.closest('[data-level]');
-  if (preset) setSetting('level', Number(preset.dataset.level));
-});
-
-const blurOrderLabel = document.getElementById('blur-order-label');
-
-const showBlurOrder = () => {
-  blurOrderLabel.textContent = blurOrder.querySelector('input:checked + label').title;
-  const group = ['alternate', 'first', 'last'].includes(state.order) ? state.order : 'level';
-  for (const element of document.querySelectorAll('[data-show-for]')) element.hidden = element.dataset.showFor !== group;
-};
-
-const invert = document.getElementById('invert');
-const invertBadge = document.getElementById('invert-badge');
-
-function setInvert(inverted) {
-  state.invert = inverted;
-  invert.checked = inverted;
-  showInvert();
-  save();
-  applyBlur();
-}
-
-function showInvert() {
-  invertBadge.classList.toggle('active', state.invert);
-  invertBadge.setAttribute('aria-pressed', state.invert);
-}
-
-invert.addEventListener('change', () => setInvert(invert.checked));
-invertBadge.addEventListener('click', () => setInvert(!state.invert));
-
-blurOrder.addEventListener('change', (event) => {
-  state.order = event.target.value;
-  save();
-  showBlurOrder();
-  applyBlur();
-});
-
-const maskChoice = document.getElementById('mask');
-const showMask = () => {
-  for (const element of [output, preview]) element.classList.toggle('mask-underline', GENERAL_BLUR && state.mask === 'underline');
-};
-
-maskChoice.addEventListener('change', (event) => {
-  state.mask = event.target.value;
-  save();
-  showMask();
-});
-
-lettersInput.addEventListener('input', () => {
-  state.letters = Number(lettersInput.value);
-  save();
-  applyBlur();
-});
-
-const revealAbove = document.getElementById('reveal-above');
-revealAbove.addEventListener('change', () => {
-  state.revealAbove = revealAbove.checked;
-  save();
-  watchRevealZone();
-});
-
-const peek = document.getElementById('peek');
-const setPeek = (active) => {
-  output.classList.toggle('peek', active);
-  peek.classList.toggle('active', active);
-  peek.setAttribute('aria-pressed', active);
-};
-
-peek.addEventListener('click', () => setPeek(!output.classList.contains('peek')));
 
 const THEMES = [null, 'dark', 'light'];
 const THEME_LABELS = { auto: 'Thème : automatique', dark: 'Thème : sombre', light: 'Thème : clair' };
@@ -870,36 +507,20 @@ for (const [category, entries] of groups) {
   for (const [key, example] of entries) group.append(new Option(example.label, key));
   source.append(group);
 }
-function showOptions() {
-  showSettings();
-  state.level = Number(document.querySelector('[data-key="level"]').value);
-  blurOrder.querySelector(`input[value="${state.order}"]`).checked = true;
-  showBlurOrder();
-  invert.checked = state.invert;
-  showInvert();
-  maskChoice.querySelector(`input[value="${state.mask}"]`).checked = true;
-  showMask();
-  lettersInput.value = state.letters;
-  revealAbove.checked = state.revealAbove;
-  lines.checked = state.lines;
-  blurHeadings.checked = state.blurHeadings;
-  blurCode.checked = state.blurCode;
-  showPreview();
-}
 
 document.getElementById('reset-options').addEventListener('click', () => {
   if (!confirm('Restaurer les paramètres par défaut ?')) return;
   for (const [key, value] of Object.entries(DEFAULTS)) if (!KEPT_ON_RESET.includes(key)) state[key] = value;
   if (examples[state.source]) state.lines = examples[state.source].lines;
   save();
-  showOptions();
+  lines.checked = state.lines;
   showTextSize();
   render();
 });
 
 source.value = state.source;
 showSource();
-showOptions();
+lines.checked = state.lines;
 showTextSize();
 showTheme();
 showMode();
