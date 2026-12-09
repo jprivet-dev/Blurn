@@ -13,8 +13,8 @@ recite them.
   line of a poem when line breaks are kept; every block is back in clear when the text is displayed again, and one
   button in the bottom bar shows the whole page in clear at once.
 - **Rebuild a block**: a blurred block shows its words below it as tags, each word once, shuffled or in alphabetical
-  order with numbers last, as chosen in the options; a long block shows its tags in batches of the next 12 distinct
-  words (2 to 30, set in the options): once all its words are found, a « Suivant » button after the last tag shows
+  order with numbers last, as chosen in the options; all its tags are shown at once, or, if set in the options, in batches
+  of the next 2 to 30 distinct words: once all its words are found, a « Suivant » button after the last tag shows
   the next batch, or the next batch comes by itself if set in the options; click them in the order of the text to
   reveal the words one by one, in orange if a wrong tag was clicked before it: the tag flashes red when wrong, and its green background fills up with the share of its occurrences found in the batch, until it is
   fully green once all are found; next to or below the tags, one button blurs the previous word again, one starts the

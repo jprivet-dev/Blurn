@@ -39,10 +39,10 @@ const validators = {
   blurComments: (v) => typeof v === 'boolean',
   autoNext: (v) => typeof v === 'boolean',
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
-  tagLimit: (v) => Number.isInteger(v) && v >= TAG_LIMIT_MIN && v <= TAG_LIMIT_MAX,
+  tagLimit: (v) => v === 0 || (Number.isInteger(v) && v >= TAG_LIMIT_MIN && v <= TAG_LIMIT_MAX),
 };
 
-const DEFAULTS = { source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, blurComments: false, textSize: 100, tagLimit: 12, autoNext: false };
+const DEFAULTS = { source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, blurComments: false, textSize: 100, tagLimit: 0, autoNext: false };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
 
 function load() {
@@ -190,7 +190,7 @@ function addWordTags(target, getWords, name) {
   const currentPage = () => {
     const all = getWords();
     const next = all.findIndex((word) => !isFound(word));
-    const ranges = pages(all.map((word) => word.textContent), state.tagLimit);
+    const ranges = pages(all.map((word) => word.textContent), state.tagLimit || Infinity);
     const [start, end] = (next === -1 ? ranges.at(-1) : ranges.find(([, last]) => next < last)) ?? [0, 0];
     return all.slice(start, end);
   };
@@ -590,6 +590,7 @@ alphabetical.addEventListener('change', () => {
 });
 
 const tagLimit = document.getElementById('tag-limit');
+tagLimit.append(new Option('Sans limite', 0));
 for (let limit = TAG_LIMIT_MIN; limit <= TAG_LIMIT_MAX; limit++) tagLimit.append(new Option(limit, limit));
 tagLimit.addEventListener('change', () => {
   state.tagLimit = Number(tagLimit.value);
