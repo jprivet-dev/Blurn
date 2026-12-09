@@ -1,6 +1,7 @@
 import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
+import confetti from './vendor/confetti.module.mjs';
 import { randomSeed, shuffle } from './blur.js';
 import { examples } from './examples.js';
 
@@ -154,6 +155,14 @@ function roundButton(iconName, label) {
   return button;
 }
 
+function celebrate(element) {
+  const { top, height } = element.getBoundingClientRect();
+  const y = (top + height / 2) / innerHeight;
+  for (const [x, angle] of [[0.05, 60], [0.95, 120]]) {
+    confetti({ disableForReducedMotion: true, zIndex: 1100, angle, particleCount: 70, spread: 75, startVelocity: 60, origin: { x, y } });
+  }
+}
+
 function addWordTags(block, blockWords) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags' });
   if (/^H\d$/.test(block.tagName)) tags.classList.add(block.tagName.toLowerCase());
@@ -174,16 +183,19 @@ function addWordTags(block, blockWords) {
     peekButton.classList.toggle('btn-primary', active);
     peekButton.classList.toggle('btn-outline-primary', !active);
   };
+  let flawless = true;
   const showReset = () => {
     resetButton.disabled = !blockWords.some((word) => word.classList.contains('found'));
   };
   peekButton.addEventListener('click', () => {
+    flawless = false;
     setPeek(!block.classList.contains('peek-block'));
     applyBlur();
   });
   resetButton.addEventListener('click', () => {
     for (const word of blockWords) word.classList.remove('found');
     for (const tag of list.children) tag.disabled = false;
+    flawless = true;
     setPeek(false);
     showReset();
     applyBlur();
@@ -198,11 +210,15 @@ function addWordTags(block, blockWords) {
     tag.classList.add(state);
     const moves = right ? { scale: [1, 1.1, 1] } : { translate: ['0', '-0.25rem', '0.25rem', '0'] };
     tag.animate(moves, 400).finished.then(() => tag.classList.remove(state));
-    if (!right) return;
+    if (!right) {
+      flawless = false;
+      return;
+    }
     next.classList.add('found');
     tag.disabled = !blockWords.some((word) => !word.classList.contains('found') && word.textContent === tag.textContent);
     showReset();
     applyBlur();
+    if (flawless && blockWords.every((word) => word.classList.contains('found'))) celebrate(tags);
   });
   const actions = Object.assign(document.createElement('div'), { className: 'd-flex gap-2' });
   actions.append(peekButton, resetButton);

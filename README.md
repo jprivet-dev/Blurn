@@ -15,7 +15,7 @@ recite them.
 - **Rebuild a block**: a blurred block shows its words below it as tags in alphabetical order, numbers last, each
   word once; click them in the order of the text to reveal the words one by one: the tag flashes green when right, red
   when wrong, and stays green once all its occurrences are found; next to the tags, one button shows the block in
-  clear and another starts it again.
+  clear and another starts it again; confetti celebrate a block rebuilt without any mistake nor peek.
 - **Keep line breaks**: keep the line breaks of the text, handy for poems; with your own text, a notice in study mode
   asks whether to keep them, to turn them off or keep them in one click.
 - **Table of contents**: as soon as the text has two headings, a side panel lists them, always readable, to jump to
@@ -65,6 +65,7 @@ No build step and no package to install: the libraries are vendored in `vendor/`
 - [marked](https://marked.js.org/) to render Markdown
 - [DOMPurify](https://github.com/cure53/DOMPurify) to sanitize the rendered HTML
 - [highlight.js](https://highlightjs.org/) to color code blocks
+- [canvas-confetti](https://github.com/catdad/canvas-confetti) to celebrate a block rebuilt without mistake
 
 ## License
 
