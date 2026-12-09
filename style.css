@@ -119,6 +119,12 @@
   --tag-bg: color-mix(in srgb, var(--bs-body-bg) 70%, #000);
 }
 
+#output .word-list .next-batch {
+  --bs-btn-bg: var(--bs-primary-bg-subtle);
+  --bs-btn-hover-bg: var(--bs-primary-bg-subtle);
+  --bs-btn-active-bg: var(--bs-primary-bg-subtle);
+}
+
 #output .word-list .partial {
   --bs-btn-bg: var(--bs-success-bg-subtle);
   --bs-btn-hover-bg: var(--bs-success-bg-subtle);

@@ -37,11 +37,12 @@ const validators = {
   lines: (v) => typeof v === 'boolean',
   alphabetical: (v) => typeof v === 'boolean',
   blurComments: (v) => typeof v === 'boolean',
+  autoNext: (v) => typeof v === 'boolean',
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
   tagLimit: (v) => Number.isInteger(v) && v >= TAG_LIMIT_MIN && v <= TAG_LIMIT_MAX,
 };
 
-const DEFAULTS = { source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, blurComments: false, textSize: 100, tagLimit: 12 };
+const DEFAULTS = { source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, blurComments: false, textSize: 100, tagLimit: 12, autoNext: false };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
 
 function load() {
@@ -171,8 +172,8 @@ function celebrate(element) {
 const isNumber = (text) => /^\p{N}/u.test(text);
 
 function sortTags(list) {
-  const tags = [...list.children];
-  list.append(...(state.alphabetical
+  const tags = [...list.querySelectorAll(':scope > :not(.next-batch)')];
+  list.prepend(...(state.alphabetical
     ? tags.sort((a, b) => isNumber(a.textContent) - isNumber(b.textContent) || collator.compare(a.textContent, b.textContent))
     : shuffle(tags, randomSeed())));
 }
@@ -201,15 +202,22 @@ function addWordTags(target, getWords, name) {
     tag.disabled = found === same.length;
     tag.classList.toggle('partial', found > 0 && !tag.disabled);
   };
-  const showTags = () => {
+  const nextButton = Object.assign(document.createElement('button'), {
+    type: 'button',
+    className: 'btn btn-sm btn-outline-secondary next-batch',
+    innerHTML: `Suivant ${icon('chevron-right')}`,
+  });
+  const showTags = (advance = false) => {
     const current = currentPage();
-    if (current[0] !== page[0] || current.length !== page.length) {
+    const waiting = !advance && !state.autoNext && page.length > 0 && page.every(isFound) && current[0] !== page[0];
+    if (!waiting && (current[0] !== page[0] || current.length !== page.length)) {
       page = current;
       list.replaceChildren(...[...new Set(page.map((word) => word.textContent))].map((text) =>
-        Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: text })));
+        Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: text })), nextButton);
       sortTags(list);
     }
-    for (const tag of list.children) showProgress(tag);
+    for (const tag of list.children) if (tag !== nextButton) showProgress(tag);
+    nextButton.hidden = !waiting;
   };
   showTags();
   const undoButton = roundButton('arrow-return-left', 'Reflouter le mot précédent');
@@ -256,6 +264,10 @@ function addWordTags(target, getWords, name) {
   list.addEventListener('click', (event) => {
     const tag = event.target.closest('button');
     if (!tag) return;
+    if (tag === nextButton) {
+      showTags(true);
+      return;
+    }
     const next = getWords().find((word) => !isFound(word));
     if (tag.textContent !== next?.textContent) {
       flawless = false;
@@ -557,6 +569,12 @@ lines.addEventListener('change', () => {
   render();
 });
 
+const autoNext = document.getElementById('auto-next');
+autoNext.addEventListener('change', () => {
+  state.autoNext = autoNext.checked;
+  save();
+});
+
 const blurComments = document.getElementById('blur-comments');
 blurComments.addEventListener('change', () => {
   state.blurComments = blurComments.checked;
@@ -733,6 +751,7 @@ document.getElementById('reset-options').addEventListener('click', () => {
   lines.checked = state.lines;
   alphabetical.checked = state.alphabetical;
   blurComments.checked = state.blurComments;
+  autoNext.checked = state.autoNext;
   tagLimit.value = state.tagLimit;
   showTextSize();
   render();
@@ -743,6 +762,7 @@ showSource();
 lines.checked = state.lines;
 alphabetical.checked = state.alphabetical;
 blurComments.checked = state.blurComments;
+autoNext.checked = state.autoNext;
 tagLimit.value = state.tagLimit;
 showTextSize();
 showTheme();
