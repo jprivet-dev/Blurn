@@ -23,9 +23,10 @@ recite them.
   « Suivant » button after the last tag shows the next batch, or the next batch comes by itself if set in the
   options. Click the tags in the order of the text to reveal the words one by one, in orange if a wrong tag was
   clicked before it: the tag flashes red when wrong, and its green background fills up with the share of its
-  occurrences found in the batch, until it is fully green once all are found. Next to or below the tags, one button
-  blurs the previous word again, one shows all the blurred text in clear, and one starts it all again, orange after
-  a mistake or a step back, and a cross shows the whole page in clear; confetti celebrate a text rebuilt without any mistake nor peek, and the word just revealed
+  occurrences found in the batch, until it is fully green once all are found. The tags are centered; below them, a
+  cross on the left shows the whole page in clear, next to it one button starts it all again, orange after a mistake
+  or a step back, and on the right one button blurs the previous word again and one shows all the blurred text in
+  clear; confetti celebrate a text rebuilt without any mistake nor peek, and the word just revealed
   always stays in sight: once the next word to find goes below the top of a floating tag panel, the panel moves
   below it and the two words after it, so the sentence to rebuild stays readable, and when the panel sticks above the bottom bar, the page scrolls the word to the middle of the screen once it
   goes behind the panel or off screen.

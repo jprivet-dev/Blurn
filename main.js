@@ -315,8 +315,9 @@ function addWordTags(target, getWords) {
     if (!target.classList.contains('peek-block')) keepInView(next, getWords().filter((word) => !isFound(word)).slice(0, TAGS_AHEAD));
     if (flawless && getWords().every(isFound)) celebrate(tags);
   });
-  const actions = Object.assign(document.createElement('div'), { className: 'd-flex gap-2 ms-auto' });
-  actions.append(undoButton, peekButton, resetButton, clearBlur);
+  const actions = Object.assign(document.createElement('div'), { className: 'd-flex gap-2' });
+  resetButton.classList.add('me-auto');
+  actions.append(clearBlur, resetButton, undoButton, peekButton);
   tags.append(list, actions);
   setPeek(false);
   return { tags, refresh, restart };
