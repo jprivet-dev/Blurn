@@ -10,8 +10,8 @@ recite them.
 ## Features
 
 - **Blocks**: blur a whole heading, paragraph, list item, quote or code block with the button on its right, or each
-  line of a poem when line breaks are kept; every block is back in clear when the text is displayed again, and one
-  button in the bottom bar shows the whole page in clear at once.
+  line of a poem when line breaks are kept; every block is back in clear when the text is displayed again, and a
+  cross in the tag panel shows the whole page in clear at once.
 - **Rebuild the blurred text**: blur the blocks and table columns you want, and one tag panel above the bottom bar
   gathers all their words (it scrolls with the text and sticks above the bar when it would go below it; drag its
   handle to move it up or down, it snaps back above the bar when dropped near it; a triangle at its bottom sticks it
@@ -25,7 +25,7 @@ recite them.
   clicked before it: the tag flashes red when wrong, and its green background fills up with the share of its
   occurrences found in the batch, until it is fully green once all are found. Next to or below the tags, one button
   blurs the previous word again, one shows all the blurred text in clear, and one starts it all again, orange after
-  a mistake or a step back; confetti celebrate a text rebuilt without any mistake nor peek, and the word just revealed
+  a mistake or a step back, and a cross shows the whole page in clear; confetti celebrate a text rebuilt without any mistake nor peek, and the word just revealed
   always stays in sight: once the next word to find goes below the top of a floating tag panel, the panel moves
   below it and the two words after it, so the sentence to rebuild stays readable, and when the panel sticks above the bottom bar, the page scrolls the word to the middle of the screen once it
   goes behind the panel or off screen.

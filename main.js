@@ -133,7 +133,6 @@ function wrapLines(root) {
 let words = [];
 let wordSet = new Set();
 let blurButtons = [];
-const clearBlur = document.getElementById('clear-blur');
 
 function inBlur(word) {
   const cell = word.closest('td');
@@ -147,18 +146,7 @@ function applyBlur() {
   for (const word of words) {
     word.classList.toggle('blurred', inBlur(word) && !word.closest('.peek-block') && !word.classList.contains('found'));
   }
-  const blurred = Boolean(output.querySelector('.blurred-block, .blurred-column'));
-  clearBlur.disabled = !blurred;
-  clearBlur.classList.toggle('btn-primary', blurred);
-  clearBlur.classList.toggle('btn-outline-primary', !blurred);
 }
-
-clearBlur.addEventListener('click', () => {
-  for (const element of output.querySelectorAll('.blurred-block, .blurred-column')) element.classList.remove('blurred-block', 'blurred-column');
-  for (const show of blurButtons) show();
-  wordTags.refresh();
-  applyBlur();
-});
 
 const collator = new Intl.Collator('fr', { numeric: true });
 const SORT_ICONS = { none: 'arrow-down-up', asc: 'sort-alpha-down', desc: 'sort-alpha-up' };
@@ -246,6 +234,7 @@ function addWordTags(target, getWords) {
   const undoButton = roundButton('arrow-return-left', 'Reflouter le mot précédent');
   const peekButton = roundButton('eye', 'Voir le texte flouté en clair');
   const resetButton = roundButton('arrow-counterclockwise', 'Tout recommencer');
+  const clearBlur = roundButton('x-lg', 'Tout afficher en clair');
   const setPeek = (active) => {
     target.classList.toggle('peek-block', active);
     peekButton.setAttribute('aria-pressed', active);
@@ -296,6 +285,12 @@ function addWordTags(target, getWords) {
     showReset();
   };
   resetButton.addEventListener('click', restart);
+  clearBlur.addEventListener('click', () => {
+    for (const element of output.querySelectorAll('.blurred-block, .blurred-column')) element.classList.remove('blurred-block', 'blurred-column');
+    for (const show of blurButtons) show();
+    refresh();
+    applyBlur();
+  });
   list.addEventListener('click', (event) => {
     const tag = event.target.closest('button');
     if (!tag) return;
@@ -321,7 +316,7 @@ function addWordTags(target, getWords) {
     if (flawless && getWords().every(isFound)) celebrate(tags);
   });
   const actions = Object.assign(document.createElement('div'), { className: 'd-flex gap-2 ms-auto' });
-  actions.append(undoButton, peekButton, resetButton);
+  actions.append(undoButton, peekButton, resetButton, clearBlur);
   tags.append(list, actions);
   setPeek(false);
   return { tags, refresh, restart };
