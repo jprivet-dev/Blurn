@@ -334,7 +334,8 @@ const studyBar = studySection.querySelector('.fixed-bottom');
 const tagsPanel = Object.assign(document.createElement('div'), { className: 'tags-panel bg-body' });
 const tagsHandle = Object.assign(document.createElement('button'), { type: 'button', className: 'tags-handle', title: 'Déplacer les tags (double-clic : en bas)', innerHTML: icon('grip-horizontal') });
 tagsHandle.setAttribute('aria-label', 'Déplacer les tags : flèches haut et bas, Fin pour les remettre en bas');
-tagsPanel.append(tagsHandle, wordTags.tags);
+const tagsDock = Object.assign(document.createElement('button'), { type: 'button', className: 'tags-dock' });
+tagsPanel.append(tagsHandle, wordTags.tags, tagsDock);
 studyBar.before(tagsPanel);
 
 let tagsTop = null;
@@ -347,7 +348,13 @@ function showTagsPanel() {
   const max = maxTagsTop();
   const top = tagsTop === null ? max : Math.min(max, tagsTop - scrollY);
   tagsPanel.style.top = `${top}px`;
-  tagsPanel.classList.toggle('floating', top < max);
+  const floating = top < max;
+  if (tagsPanel.classList.contains('floating') === floating && tagsDock.innerHTML) return;
+  tagsPanel.classList.toggle('floating', floating);
+  const label = floating ? 'Coller les tags au menu du bas' : 'Placer les tags sous le bloc flouté le plus bas';
+  tagsDock.innerHTML = icon(floating ? 'caret-down-fill' : 'caret-up-fill');
+  tagsDock.title = label;
+  tagsDock.setAttribute('aria-label', label);
 }
 
 function moveTags(screenTop) {
@@ -386,6 +393,7 @@ tagsHandle.addEventListener('pointerdown', (event) => {
   }, { once: true });
 });
 tagsHandle.addEventListener('dblclick', dockTags);
+tagsDock.addEventListener('click', () => (tagsPanel.classList.contains('floating') ? dockTags() : placeTagsUnderBlur()));
 tagsHandle.addEventListener('keydown', (event) => {
   const top = tagsPanel.getBoundingClientRect().top;
   const moves = { ArrowUp: top - TAGS_STEP, ArrowDown: top + TAGS_STEP, Home: 0 };
