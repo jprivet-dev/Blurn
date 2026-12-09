@@ -228,8 +228,10 @@ function blurWords(list) {
     ? (masks[state.order]?.() ?? blurMask(items, state.seed, state.level, state.order, state.lines)).map((blurred) => blurred !== state.invert)
     : list.map(() => false);
   const mask = shown.map((blurred, i) => {
-    const column = columnBlur.get(list[i].closest('td')?.dataset.column);
-    return (column ? column === 'blur' : blurred || !!list[i].closest('.blurred-block')) && !list[i].classList.contains('found');
+    const cell = list[i].closest('td');
+    const column = cell?.closest('table').tHead?.rows[0]?.cells[cell.cellIndex];
+    const forced = column?.classList.contains('blurred-column') || list[i].closest('.blurred-block');
+    return (blurred || !!forced) && !list[i].classList.contains('found');
   });
   list.forEach((word, i) => {
     word.classList.toggle('blurred', mask[i]);
@@ -302,12 +304,6 @@ const SORT_ICONS = { none: 'arrow-down-up', asc: 'sort-alpha-down', desc: 'sort-
 const NEXT_DIRECTION = { none: 'asc', asc: 'desc', desc: 'none' };
 const icon = (name, size = 16) =>
   `<svg width="${size}" height="${size}" fill="currentColor" class="bi" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#${name}"/></svg>`;
-const columnBlur = new Map();
-const COLUMN_BLUR_STATES = [
-  { value: undefined, icon: 'circle', label: 'en clair' },
-  { value: 'blur', icon: 'circle-fill', label: 'tous les mots floutés' },
-];
-
 function addBlockBlurButton(block) {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'block-blur' });
   const show = () => {
@@ -328,22 +324,20 @@ function addBlockBlurButton(block) {
   else block.prepend(button);
 }
 
-function addColumnBlurButton(group, key, name) {
+function addColumnBlurButton(group, th, name) {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm d-flex justify-content-center align-items-center py-1' });
   const show = () => {
-    const current = COLUMN_BLUR_STATES.find((blurState) => blurState.value === columnBlur.get(key));
-    const label = `Floutage de la colonne ${name} : ${current.label}`;
-    button.innerHTML = icon(current.icon, 12);
+    const blurred = th.classList.contains('blurred-column');
+    const label = `Floutage de la colonne ${name} : ${blurred ? 'tous les mots floutés' : 'en clair'}`;
+    button.innerHTML = icon(blurred ? 'circle-fill' : 'circle', 12);
     button.title = label;
     button.setAttribute('aria-label', label);
-    button.classList.toggle('btn-outline-secondary', !current.value);
-    button.classList.toggle('btn-primary', !!current.value);
+    button.setAttribute('aria-pressed', blurred);
+    button.classList.toggle('btn-outline-secondary', !blurred);
+    button.classList.toggle('btn-primary', blurred);
   };
   button.addEventListener('click', () => {
-    const index = COLUMN_BLUR_STATES.findIndex((blurState) => blurState.value === columnBlur.get(key));
-    const next = COLUMN_BLUR_STATES[(index + 1) % COLUMN_BLUR_STATES.length].value;
-    if (next) columnBlur.set(key, next);
-    else columnBlur.delete(key);
+    th.classList.toggle('blurred-column');
     show();
     applyBlur();
   });
@@ -352,7 +346,7 @@ function addColumnBlurButton(group, key, name) {
   return show;
 }
 
-function makeSortable(table, wrapper, tableIndex) {
+function makeSortable(table, wrapper) {
   const body = table.tBodies[0];
   const headers = [...(table.tHead?.rows[0]?.cells ?? [])];
   if (!body || !headers.length) return;
@@ -391,7 +385,7 @@ function makeSortable(table, wrapper, tableIndex) {
     sortButtons.push(button);
     const group = Object.assign(document.createElement('div'), { className: 'btn-group btn-group-sm w-100 mt-1' });
     group.append(button);
-    showColumnBlurs.push(addColumnBlurButton(group, `${tableIndex}:${column}`, name));
+    showColumnBlurs.push(addColumnBlurButton(group, th, name));
     th.append(group);
     button.addEventListener('click', () => {
       const direction = sorted.column === column ? NEXT_DIRECTION[sorted.direction] : 'asc';
@@ -422,7 +416,7 @@ function makeSortable(table, wrapper, tableIndex) {
   resetButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
     show(original);
-    headers.forEach((th, column) => columnBlur.delete(`${tableIndex}:${column}`));
+    for (const th of headers) th.classList.remove('blurred-column');
     for (const showColumnBlur of showColumnBlurs) showColumnBlur();
     applyBlur();
   });
@@ -441,18 +435,16 @@ function render() {
   if (!state.blurCode) for (const pre of output.querySelectorAll('pre')) pre.classList.add('no-blur');
   if (marksText !== currentText()) {
     marks.clear();
-    columnBlur.clear();
     marksText = currentText();
   }
-  output.querySelectorAll('table').forEach((table, tableIndex) => {
+  for (const table of output.querySelectorAll('table')) {
     table.classList.add('table', 'table-striped');
     table.tBodies[0]?.classList.add('table-group-divider');
-    for (const row of table.tBodies[0]?.rows ?? []) for (const cell of row.cells) cell.dataset.column = `${tableIndex}:${cell.cellIndex}`;
     const wrapper = Object.assign(document.createElement('div'), { className: 'table-responsive' });
     table.replaceWith(wrapper);
     wrapper.append(table);
-    makeSortable(table, wrapper, tableIndex);
-  });
+    makeSortable(table, wrapper);
+  }
   wrapWords(output, state.lines, state.blurHeadings);
   if (state.lines) wrapLines(output);
   const reference = sourceReference();

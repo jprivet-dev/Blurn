@@ -16,7 +16,7 @@ The blurring of the rest of the text is being reworked step by step.
 - **Table of contents**: as soon as the text has two headings, a side panel lists them, always readable, to jump to
   any part of it.
 - **Tables**: blur a whole column with the button of its header, sort rows by any column or shuffle them as many times
-  as needed, and reset the whole table; column blur is kept through option changes until the text changes.
+  as needed, and reset the whole table; like blocks, every column is back in clear when the text is displayed again.
 - **Code**: syntax coloring of code blocks with a language (PHP, HTML, JavaScript, CSS, SQL, ...), with the GitHub
   light or dark theme.
 - **Full-page editor**: the text fills the page and grows with it, with the main buttons in a bar at the bottom, as
