@@ -54,7 +54,7 @@
 }
 
 #output .word.missed {
-  color: var(--bs-warning-text-emphasis);
+  color: var(--bs-orange);
 }
 
 .btn-orange {
@@ -102,12 +102,12 @@
   --bs-btn-active-color: var(--bs-body-color);
   --bs-btn-active-bg: var(--bs-btn-bg);
   --bs-btn-active-border-color: transparent;
-  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-color: var(--bs-body-color);
   --bs-btn-disabled-bg: transparent;
   --bs-btn-disabled-border-color: transparent;
   --bs-btn-disabled-opacity: 1;
   margin: 0 calc(-1 * var(--bs-border-width)) calc(-1 * var(--bs-border-width)) 0;
-  background-image: linear-gradient(var(--bs-success), var(--bs-success));
+  background-image: linear-gradient(var(--bs-success-border-subtle), var(--bs-success-border-subtle));
   background-repeat: no-repeat;
   background-clip: padding-box;
   background-position: left bottom;
@@ -116,21 +116,15 @@
 }
 
 #output .word-list .partial {
-  --bs-btn-color: #fff;
-  --bs-btn-bg: #0f5132;
-  --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: #0f5132;
-  --bs-btn-active-color: #fff;
-  --bs-btn-active-bg: #0f5132;
+  --bs-btn-bg: var(--bs-success-bg-subtle);
+  --bs-btn-hover-bg: var(--bs-success-bg-subtle);
+  --bs-btn-active-bg: var(--bs-success-bg-subtle);
 }
 
 #output .word-list .wrong {
-  --bs-btn-color: #fff;
-  --bs-btn-bg: var(--bs-danger);
-  --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: var(--bs-danger);
-  --bs-btn-active-color: #fff;
-  --bs-btn-active-bg: var(--bs-danger);
+  --bs-btn-bg: var(--bs-danger-border-subtle);
+  --bs-btn-hover-bg: var(--bs-danger-border-subtle);
+  --bs-btn-active-bg: var(--bs-danger-border-subtle);
   background-image: none;
 }
 
