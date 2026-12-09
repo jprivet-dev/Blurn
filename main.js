@@ -120,6 +120,8 @@ function wrapLines(root) {
 }
 
 let words = [];
+let blurButtons = [];
+const clearBlur = document.getElementById('clear-blur');
 
 function applyBlur() {
   for (const word of words) {
@@ -127,7 +129,17 @@ function applyBlur() {
     const column = cell?.closest('table').tHead?.rows[0]?.cells[cell.cellIndex];
     word.classList.toggle('blurred', Boolean(column?.classList.contains('blurred-column') || word.closest('.blurred-block')));
   }
+  const blurred = Boolean(output.querySelector('.blurred-block, .blurred-column'));
+  clearBlur.disabled = !blurred;
+  clearBlur.classList.toggle('btn-primary', blurred);
+  clearBlur.classList.toggle('btn-outline-primary', !blurred);
 }
+
+clearBlur.addEventListener('click', () => {
+  for (const element of output.querySelectorAll('.blurred-block, .blurred-column')) element.classList.remove('blurred-block', 'blurred-column');
+  for (const show of blurButtons) show();
+  applyBlur();
+});
 
 const collator = new Intl.Collator('fr', { numeric: true });
 const SORT_ICONS = { none: 'arrow-down-up', asc: 'sort-alpha-down', desc: 'sort-alpha-up' };
@@ -151,6 +163,7 @@ function addBlockBlurButton(block) {
     applyBlur();
   });
   show();
+  blurButtons.push(show);
   if (block.tagName === 'PRE') block.before(button);
   else block.prepend(button);
 }
@@ -173,6 +186,7 @@ function addColumnBlurButton(group, th, name) {
     applyBlur();
   });
   show();
+  blurButtons.push(show);
   group.append(button);
   return show;
 }
@@ -261,6 +275,7 @@ function makeSortable(table, wrapper) {
 function render() {
   output.innerHTML = DOMPurify.sanitize(marked.parse(currentText(), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
   for (const code of output.querySelectorAll('pre code[class*="language-"]')) hljs.highlightElement(code);
+  blurButtons = [];
   for (const table of output.querySelectorAll('table')) {
     table.classList.add('table', 'table-striped');
     table.tBodies[0]?.classList.add('table-group-divider');
