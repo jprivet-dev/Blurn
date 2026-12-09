@@ -24,7 +24,7 @@ recite them.
 - **Tables**: blur a whole column with the button of its header, sort rows by any column or shuffle them as many times
   as needed, and reset the whole table; like blocks, every column is back in clear when the text is displayed again.
 - **Code**: syntax coloring of code blocks with a language (PHP, HTML, JavaScript, CSS, SQL, ...), with the GitHub
-  light or dark theme.
+  light or dark theme; their comments stay readable and have no tags, unless an option blurs them too.
 - **Full-page editor**: the text fills the page and grows with it, with the main buttons in a bar at the bottom, as
   in study mode.
 - **Import and export**: load a `.txt` or `.md` file, export the current text as `.md`, copy it to the clipboard or

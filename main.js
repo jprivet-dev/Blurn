@@ -34,10 +34,11 @@ const validators = {
   theme: (v) => v === null || v === 'light' || v === 'dark',
   lines: (v) => typeof v === 'boolean',
   alphabetical: (v) => typeof v === 'boolean',
+  blurComments: (v) => typeof v === 'boolean',
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
 };
 
-const DEFAULTS = { source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: false, textSize: 100 };
+const DEFAULTS = { source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: false, blurComments: false, textSize: 100 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
 
 function load() {
@@ -251,7 +252,7 @@ function addWordTags(block, blockWords) {
 
 function addBlockBlurButton(block) {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'block-blur' });
-  const blockWords = [...block.querySelectorAll('.word')];
+  const blockWords = words.filter((word) => block.contains(word));
   let tags;
   const show = () => {
     const blurred = block.classList.contains('blurred-block');
@@ -403,7 +404,7 @@ function render() {
     footer.append(...reference);
     output.append(footer);
   }
-  words = [...output.querySelectorAll('.word')];
+  words = [...output.querySelectorAll('.word')].filter((word) => state.blurComments || !word.closest('.hljs-comment'));
   const blocks = new Set(words.map((word) => word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)));
   for (const block of blocks) {
     if (block && block !== output && !block.closest('table')) addBlockBlurButton(block);
@@ -485,6 +486,13 @@ source.addEventListener('change', () => {
 
 lines.addEventListener('change', () => {
   state.lines = lines.checked;
+  save();
+  render();
+});
+
+const blurComments = document.getElementById('blur-comments');
+blurComments.addEventListener('change', () => {
+  state.blurComments = blurComments.checked;
   save();
   render();
 });
@@ -649,6 +657,7 @@ document.getElementById('reset-options').addEventListener('click', () => {
   save();
   lines.checked = state.lines;
   alphabetical.checked = state.alphabetical;
+  blurComments.checked = state.blurComments;
   showTextSize();
   render();
 });
@@ -657,6 +666,7 @@ source.value = state.source;
 showSource();
 lines.checked = state.lines;
 alphabetical.checked = state.alphabetical;
+blurComments.checked = state.blurComments;
 showTextSize();
 showTheme();
 showMode();
