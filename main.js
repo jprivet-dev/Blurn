@@ -558,6 +558,7 @@ const autoNext = document.getElementById('auto-next');
 autoNext.addEventListener('change', () => {
   state.autoNext = autoNext.checked;
   save();
+  wordTags.restart();
 });
 
 const blurComments = document.getElementById('blur-comments');
@@ -571,7 +572,7 @@ const alphabetical = document.getElementById('alphabetical');
 alphabetical.addEventListener('change', () => {
   state.alphabetical = alphabetical.checked;
   save();
-  for (const list of output.querySelectorAll('.word-list')) sortTags(list);
+  wordTags.restart();
 });
 
 const tagLimit = document.getElementById('tag-limit');
@@ -580,7 +581,7 @@ for (let limit = TAG_LIMIT_MIN; limit <= TAG_LIMIT_MAX; limit++) tagLimit.append
 tagLimit.addEventListener('change', () => {
   state.tagLimit = Number(tagLimit.value);
   save();
-  render();
+  wordTags.restart();
 });
 
 const IMPORT_MAX_SIZE = 1024 * 1024;
