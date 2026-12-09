@@ -32,8 +32,8 @@ recite them.
   goes behind the panel or off screen.
 - **Blur rule**: in the options, blur all the words of each blurred block or table cell, or only some of them: a
   number of first words, a number of last words, one word out of N from word K, adding up; leave a number of first
-  and last words out of these rules, and invert it all to blur what was clear and the other way round; the tags
-  follow the words actually blurred.
+  and last words out of these rules, invert it all to blur what was clear and the other way round, and blur only the
+  words from N to M letters and the numbers from N to M digits; the tags follow the words actually blurred.
 - **Keep line breaks**: keep the line breaks of the text, handy for poems; with your own text, a notice in study mode
   asks whether to keep them, to turn them off or keep them in one click.
 - **Table of contents**: as soon as the text has two headings, a side panel lists them, always readable, to jump to

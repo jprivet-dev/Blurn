@@ -41,6 +41,12 @@ export function masked(count, { blurAll, blurStart, blurEnd, blurFirst, blurLast
   });
 }
 
+export function fitsLength(text, { blurMinLetters, blurMaxLetters, blurMinDigits, blurMaxDigits }) {
+  const length = [...text].length;
+  const [min, max] = /^\p{N}/u.test(text) ? [blurMinDigits, blurMaxDigits] : [blurMinLetters, blurMaxLetters];
+  return length >= min && (!max || length <= max);
+}
+
 export function shuffle(items, seed) {
   const result = [...items];
   const random = mulberry32(seed);

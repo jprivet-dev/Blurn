@@ -1,6 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { masked, pages, shuffle } from './blur.js';
+import { fitsLength, masked, pages, shuffle } from './blur.js';
+
+test('fitsLength keeps the words from N to M letters and the numbers from N to M digits, without upper limit when M is 0', () => {
+  const texts = ['à', 'le', 'chat', 'élève', 'paisiblement', '7', '42', '1789'];
+  const all = { blurMinLetters: 1, blurMaxLetters: 0, blurMinDigits: 1, blurMaxDigits: 0 };
+  const fits = (changes) => texts.filter((text) => fitsLength(text, { ...all, ...changes }));
+  assert.deepEqual(fits({}), texts);
+  assert.deepEqual(fits({ blurMinLetters: 3 }), ['chat', 'élève', 'paisiblement', '7', '42', '1789']);
+  assert.deepEqual(fits({ blurMinLetters: 2, blurMaxLetters: 5 }), ['le', 'chat', 'élève', '7', '42', '1789']);
+  assert.deepEqual(fits({ blurMinDigits: 2, blurMaxDigits: 3 }), ['à', 'le', 'chat', 'élève', 'paisiblement', '42']);
+  assert.deepEqual(fits({ blurMinLetters: 6, blurMaxLetters: 5, blurMinDigits: 5 }), []);
+});
 
 test('masked picks the blurred words of a block between its margins, rules adding up, or the others when inverted', () => {
   const rule = { blurAll: false, blurStart: 1, blurEnd: 1, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false };

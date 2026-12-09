@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { masked, pages, randomSeed, shuffle } from './blur.js';
+import { fitsLength, masked, pages, randomSeed, shuffle } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -54,11 +54,15 @@ const validators = {
   blurEvery: isRuleNumber(0),
   blurFrom: isRuleNumber(1),
   blurInvert: (v) => typeof v === 'boolean',
+  blurMinLetters: isRuleNumber(1),
+  blurMaxLetters: isRuleNumber(0),
+  blurMinDigits: isRuleNumber(1),
+  blurMaxDigits: isRuleNumber(0),
 };
 
 const DEFAULTS = {
   source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, blurComments: false, textSize: 100, tagLimit: 0, autoNext: false,
-  blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false,
+  blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false, blurMinLetters: 1, blurMaxLetters: 0, blurMinDigits: 1, blurMaxDigits: 0,
 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
 
@@ -159,7 +163,7 @@ function blurredWords() {
   const blocks = Map.groupBy(zoned, (word) => word.closest('td') ?? blockOf.get(word));
   const hidden = new Set([...blocks.values()].flatMap((block) => {
     const flags = masked(block.length, state);
-    return block.filter((_, index) => flags[index]);
+    return block.filter((word, index) => flags[index] && fitsLength(word.textContent, state));
   }));
   return zoned.filter((word) => hidden.has(word));
 }
@@ -714,29 +718,42 @@ const blurNumbers = {
   blurEvery: document.getElementById('blur-every'),
   blurFrom: document.getElementById('blur-from'),
 };
+const blurLetters = {
+  blurMinLetters: document.getElementById('blur-min-letters'),
+  blurMaxLetters: document.getElementById('blur-max-letters'),
+  blurMinDigits: document.getElementById('blur-min-digits'),
+  blurMaxDigits: document.getElementById('blur-max-digits'),
+};
+const blurSelects = { ...blurNumbers, ...blurLetters };
 const blurInvert = document.getElementById('blur-invert');
 const blurAll = document.getElementById('blur-all');
 const blurPreview = document.getElementById('blur-preview');
-const PREVIEW_WORDS = 'Le vieux chat gris dort paisiblement sur le grand canapé du salon'.split(' ');
-for (const [key, select] of Object.entries(blurNumbers)) {
-  for (let value = key === 'blurFrom' ? 1 : 0; value <= BLUR_RULE_MAX; value++) select.append(new Option(value, value));
+const PREVIEW_SEGMENTS = [...segmenter.segment(
+  'Le vieux chat gris dort 14 heures par jour sur le canapé du salon : depuis 2019, il ne chasse plus ! Et la souris ? Elle grignote ses 3 miettes… « Tranquille », dit-elle.',
+)];
+const PREVIEW_COUNT = PREVIEW_SEGMENTS.filter(({ isWordLike }) => isWordLike).length;
+for (const [key, select] of Object.entries(blurSelects)) {
+  for (let value = validators[key](0) ? 0 : 1; value <= BLUR_RULE_MAX; value++) {
+    select.append(new Option((key === 'blurMaxLetters' || key === 'blurMaxDigits') && !value ? 'Sans limite' : value, value));
+  }
 }
 
 function showBlurRule() {
-  for (const [key, input] of Object.entries(blurNumbers)) input.value = state[key];
+  for (const [key, input] of Object.entries(blurSelects)) input.value = state[key];
   blurInvert.checked = state.blurInvert;
   blurAll.checked = state.blurAll;
   for (const input of [...Object.values(blurNumbers), blurInvert]) input.disabled = state.blurAll;
   blurNumbers.blurFrom.disabled ||= !state.blurEvery;
-  const flags = masked(PREVIEW_WORDS.length, state);
-  blurPreview.replaceChildren(...PREVIEW_WORDS.flatMap((word, index) => [
-    Object.assign(document.createElement('span'), { className: flags[index] ? 'blurred' : '', textContent: word }), ' ',
-  ]));
+  const flags = masked(PREVIEW_COUNT, state);
+  let index = 0;
+  blurPreview.replaceChildren(...PREVIEW_SEGMENTS.map(({ segment, isWordLike }) => (isWordLike
+    ? Object.assign(document.createElement('span'), { className: flags[index++] && fitsLength(segment, state) ? 'blurred' : '', textContent: segment })
+    : segment)));
 }
 
-for (const input of [...Object.values(blurNumbers), blurInvert, blurAll]) {
+for (const input of [...Object.values(blurSelects), blurInvert, blurAll]) {
   input.addEventListener('change', () => {
-    for (const [key, field] of Object.entries(blurNumbers)) if (validators[key](Number(field.value))) state[key] = Number(field.value);
+    for (const [key, field] of Object.entries(blurSelects)) if (validators[key](Number(field.value))) state[key] = Number(field.value);
     state.blurInvert = blurInvert.checked;
     state.blurAll = blurAll.checked;
     save();
