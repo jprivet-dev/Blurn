@@ -72,9 +72,10 @@
 .tags-panel {
   position: fixed;
   right: 0;
-  bottom: calc(var(--bar-height, 0px) + var(--tags-offset, 0px));
+  bottom: calc(var(--bar-height, 0px) + var(--tags-offset, 0px) - var(--bs-border-width));
   left: 0;
   z-index: 1030;
+  border-block: var(--bs-border-width) solid var(--bs-border-color);
 }
 
 .tags-panel:has(> .word-tags[hidden]) {
@@ -82,7 +83,6 @@
 }
 
 .tags-panel.floating {
-  border-block: var(--bs-border-width) solid var(--bs-border-color);
   box-shadow: var(--bs-box-shadow);
 }
 

@@ -30,6 +30,7 @@ const TAG_LIMIT_MIN = 2;
 const TAG_LIMIT_MAX = 30;
 const TAGS_SNAP = 48;
 const TAGS_STEP = 40;
+const TAGS_GAP = 8;
 
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
@@ -343,6 +344,17 @@ function dropTags() {
   save();
 }
 
+function placeTagsUnderBlur() {
+  const blurred = [
+    ...output.querySelectorAll('.blurred-block'),
+    ...[...output.querySelectorAll('.blurred-column')].map((th) => th.closest('.table-responsive')),
+  ];
+  const bottom = Math.max(...blurred.map((element) => element.getBoundingClientRect().bottom));
+  const barTop = innerHeight - studyBar.offsetHeight;
+  setTagsOffset(bottom > 0 && bottom < barTop ? barTop - bottom - tagsPanel.offsetHeight - TAGS_GAP : 0);
+  dropTags();
+}
+
 tagsHandle.addEventListener('pointerdown', (event) => {
   tagsHandle.setPointerCapture(event.pointerId);
   const startY = event.clientY;
@@ -390,6 +402,7 @@ function addBlockBlurButton(block) {
     show();
     wordTags.refresh();
     applyBlur();
+    placeTagsUnderBlur();
   });
   show();
   blurButtons.push(show);
@@ -460,7 +473,10 @@ function makeSortable(table, wrapper) {
     sortButtons.push(button);
     const group = Object.assign(document.createElement('div'), { className: 'btn-group btn-group-sm w-100 mt-1' });
     group.append(button);
-    showColumnBlurs.push(addColumnBlurButton(group, th, name, wordTags.refresh));
+    showColumnBlurs.push(addColumnBlurButton(group, th, name, () => {
+      wordTags.refresh();
+      placeTagsUnderBlur();
+    }));
     th.append(group);
     button.addEventListener('click', () => {
       const direction = sorted.column === column ? NEXT_DIRECTION[sorted.direction] : 'asc';
