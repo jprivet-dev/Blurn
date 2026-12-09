@@ -118,7 +118,7 @@
         </div>
         <div class="container-fluid bar-inner">
           <div id="controls" class="d-flex flex-wrap align-items-center gap-2">
-            <div id="level-options">
+            <div id="level-options" class="general-blur">
               <div class="d-flex">
                 <input type="checkbox" class="btn-check" id="reveal-above" autocomplete="off">
                 <label class="btn btn-sm btn-outline-primary btn-round" for="reveal-above" title="Afficher en clair les mots au-dessus de la ligne de repère">
@@ -141,11 +141,11 @@
                 </button>
               </div>
             </div>
-            <span class="text-primary fw-semibold small" data-show-for="level"><span class="d-none d-lg-inline">Mots floutés : </span><span class="level-value"></span>%</span>
-            <button id="clear-marks" type="button" class="btn btn-sm btn-outline-primary btn-round ms-auto" aria-label="Effacer les marques" title="Effacer les marques" disabled>
+            <span class="text-primary fw-semibold small general-blur" data-show-for="level"><span class="d-none d-lg-inline">Mots floutés : </span><span class="level-value"></span>%</span>
+            <button id="clear-marks" type="button" class="btn btn-sm btn-outline-primary btn-round ms-auto general-blur" aria-label="Effacer les marques" title="Effacer les marques" disabled>
               <svg width="16" height="16" fill="currentColor" class="bi bi-eraser" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#eraser"/></svg>
             </button>
-            <button id="toc-button" type="button" class="btn btn-sm btn-outline-primary btn-round" data-bs-toggle="offcanvas" data-bs-target="#toc" aria-controls="toc" aria-label="Sommaire" title="Sommaire" disabled>
+            <button id="toc-button" type="button" class="btn btn-sm btn-outline-primary btn-round ms-auto" data-bs-toggle="offcanvas" data-bs-target="#toc" aria-controls="toc" aria-label="Sommaire" title="Sommaire" disabled>
               <svg width="16" height="16" fill="currentColor" class="bi bi-list-nested" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#list-nested"/></svg>
             </button>
             <button type="button" class="btn btn-sm btn-outline-primary btn-round" data-bs-toggle="modal" data-bs-target="#options" aria-label="Options" title="Options">
@@ -155,15 +155,15 @@
               <button id="back" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Retour à la saisie" title="Retour à la saisie">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-left" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-left"/></svg>
               </button>
-              <button id="invert-badge" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-pressed="false" aria-label="Inverser le floutage" title="Inverser le floutage">i</button>
-              <button type="button" class="btn btn-sm btn-outline-primary btn-round" data-step="-1" data-show-for="level" aria-label="Flouter moins de mots" title="Flouter moins de mots">
+              <button id="invert-badge" type="button" class="btn btn-sm btn-outline-primary btn-round general-blur" aria-pressed="false" aria-label="Inverser le floutage" title="Inverser le floutage">i</button>
+              <button type="button" class="btn btn-sm btn-outline-primary btn-round general-blur" data-step="-1" data-show-for="level" aria-label="Flouter moins de mots" title="Flouter moins de mots">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-dash-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#dash-lg"/></svg>
               </button>
-              <input type="range" class="form-range" min="0" max="100" step="2" data-key="level" data-show-for="level" aria-label="Pourcentage de mots floutés">
-              <button type="button" class="btn btn-sm btn-outline-primary btn-round" data-step="1" data-show-for="level" aria-label="Flouter plus de mots" title="Flouter plus de mots">
+              <input type="range" class="form-range general-blur" min="0" max="100" step="2" data-key="level" data-show-for="level" aria-label="Pourcentage de mots floutés">
+              <button type="button" class="btn btn-sm btn-outline-primary btn-round general-blur" data-step="1" data-show-for="level" aria-label="Flouter plus de mots" title="Flouter plus de mots">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-plus-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#plus-lg"/></svg>
               </button>
-              <div class="flex-grow-1" data-show-for="alternate" hidden>
+              <div class="flex-grow-1 general-blur" data-show-for="alternate" hidden>
                 <div class="d-flex justify-content-center align-items-center gap-2 text-primary fw-semibold small text-nowrap">
                   <span><span class="d-none d-sm-inline">Flouter </span>1 mot sur</span>
                   <select class="form-select form-select-sm w-auto" data-key="alternateEvery" aria-label="Flouter 1 mot sur">
@@ -173,7 +173,7 @@
                   <select class="form-select form-select-sm w-auto" data-key="alternateStart" aria-label="Premier mot flouté"></select>
                 </div>
               </div>
-              <div class="flex-grow-1" data-show-for="first" hidden>
+              <div class="flex-grow-1 general-blur" data-show-for="first" hidden>
                 <div class="d-flex justify-content-center align-items-center gap-2 text-primary fw-semibold small text-nowrap">
                   <select class="form-select form-select-sm w-auto" data-key="firstCount" aria-label="Nombre de mots floutés">
                     <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
@@ -184,7 +184,7 @@
                   </select>
                 </div>
               </div>
-              <div class="flex-grow-1" data-show-for="last" hidden>
+              <div class="flex-grow-1 general-blur" data-show-for="last" hidden>
                 <div class="d-flex justify-content-center align-items-center gap-2 text-primary fw-semibold small text-nowrap">
                   <select class="form-select form-select-sm w-auto" data-key="lastCount" aria-label="Nombre de mots floutés">
                     <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
@@ -199,7 +199,7 @@
               <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Imprimer" title="Imprimer">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-printer" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#printer"/></svg>
               </button>
-              <button id="peek" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-pressed="false" aria-label="Voir le texte en clair" title="Voir le texte en clair">
+              <button id="peek" type="button" class="btn btn-sm btn-outline-primary btn-round general-blur" aria-pressed="false" aria-label="Voir le texte en clair" title="Voir le texte en clair">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-eye" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#eye"/></svg>
               </button>
             </div>
@@ -223,7 +223,7 @@
               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
             <div class="modal-body vstack gap-3">
-              <div class="d-flex flex-wrap justify-content-between gap-2">
+              <div class="d-flex flex-wrap justify-content-between gap-2 general-blur">
                 <div id="mask" class="btn-group btn-group-sm" role="group" aria-label="Masquage des mots">
                   <input type="radio" class="btn-check" name="mask" id="mask-blur" value="blur" autocomplete="off">
                   <label class="btn btn-outline-primary" for="mask-blur">Flou</label>
@@ -273,8 +273,8 @@
                   </label>
                 </div>
               </div>
-              <div id="blur-order-label" class="border rounded text-center small text-body-secondary py-1 px-2" aria-hidden="true"></div>
-              <div id="preview" class="border rounded small p-2" aria-hidden="true">
+              <div id="blur-order-label" class="general-blur border rounded text-center small text-body-secondary py-1 px-2" aria-hidden="true"></div>
+              <div id="preview" class="general-blur border rounded small p-2" aria-hidden="true">
                 <h3 class="fs-6 mb-2">Titre de l'exemple</h3>
                 <p class="mb-2">Ceci est un premier paragraphe avec un retour à la ligne forcé,<br>suivi d'une seconde ligne dans le même paragraphe.</p>
                 <p class="mb-2">Voici un deuxième paragraphe, lui aussi coupé en deux,<br>pour voir comment chaque bloc est flouté.</p>
@@ -286,7 +286,7 @@
                   </tbody>
                 </table>
               </div>
-              <div id="mode-settings" class="d-flex align-items-center gap-2">
+              <div id="mode-settings" class="d-flex align-items-center gap-2 general-blur">
                 <button type="button" class="btn btn-sm btn-outline-primary btn-round" data-step="-1" data-show-for="level" aria-label="Flouter moins de mots" title="Flouter moins de mots">
                   <svg width="16" height="16" fill="currentColor" class="bi bi-dash-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#dash-lg"/></svg>
                 </button>
@@ -329,7 +329,7 @@
                   </div>
                 </div>
               </div>
-              <div class="d-flex align-items-center gap-2">
+              <div class="d-flex align-items-center gap-2 general-blur">
                 <label for="letters" class="text-nowrap">Lettres masquées</label>
                 <input id="letters" type="range" class="form-range" min="10" max="100" step="10">
                 <span class="text-nowrap"><span id="letters-value"></span>%</span>
@@ -339,15 +339,15 @@
                   <input id="lines" class="form-check-input" type="checkbox" role="switch">
                   <label for="lines" class="form-check-label">Garder les retours à la ligne et appliquer le pourcentage à chaque ligne (une ligne = un bloc)</label>
                 </div>
-                <div class="form-check form-switch mb-0">
+                <div class="form-check form-switch mb-0 general-blur">
                   <input id="blur-headings" class="form-check-input" type="checkbox" role="switch">
                   <label for="blur-headings" class="form-check-label">Flouter les titres</label>
                 </div>
-                <div class="form-check form-switch mb-0">
+                <div class="form-check form-switch mb-0 general-blur">
                   <input id="blur-code" class="form-check-input" type="checkbox" role="switch">
                   <label for="blur-code" class="form-check-label">Flouter les blocs de code</label>
                 </div>
-                <div class="form-check form-switch mb-0">
+                <div class="form-check form-switch mb-0 general-blur">
                   <input id="invert" class="form-check-input" type="checkbox" role="switch">
                   <label for="invert" class="form-check-label">Inverser le floutage : montrer les mots masqués, masquer les autres</label>
                 </div>

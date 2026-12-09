@@ -5,6 +5,7 @@ import { alternateMask, blurMask, blurOrders, rangeMask, randomSeed, shuffle } f
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
+const GENERAL_BLUR = false;
 
 const source = document.getElementById('source');
 const text = document.getElementById('text');
@@ -199,7 +200,7 @@ function showRepeats() {
     for (const word of copy.querySelectorAll('.word')) revealZone?.unobserve(word);
     copy.remove();
   }
-  if (!state.revealAbove) return;
+  if (!GENERAL_BLUR || !state.revealAbove) return;
   for (const unit of repeatUnits) {
     let anchor = unit;
     for (let i = 1; i < state.blockCount; i++) {
@@ -223,8 +224,9 @@ function blurWords(list) {
     first: () => rangeMask(items, state.firstCount, state.firstStart, false),
     last: () => rangeMask(items, state.lastCount, state.lastStart, true),
   };
-  const shown = (masks[state.order]?.() ?? blurMask(items, state.seed, state.level, state.order, state.lines))
-    .map((blurred) => blurred !== state.invert);
+  const shown = GENERAL_BLUR
+    ? (masks[state.order]?.() ?? blurMask(items, state.seed, state.level, state.order, state.lines)).map((blurred) => blurred !== state.invert)
+    : list.map(() => false);
   const mask = shown.map((blurred, i) => {
     const column = columnBlur.get(list[i].closest('td')?.dataset.column);
     return (column ? column === 'blur' : blurred) && !list[i].classList.contains('found');
@@ -237,7 +239,7 @@ function blurWords(list) {
       return;
     }
     const letters = [...word.textContent];
-    const hidden = Math.max(1, Math.round((letters.length * state.letters) / 100));
+    const hidden = Math.max(1, Math.round((letters.length * (GENERAL_BLUR ? state.letters : 100)) / 100));
     const masked = Object.assign(document.createElement('span'), { className: 'masked', textContent: letters.slice(-hidden).join('') });
     word.replaceChildren(letters.slice(0, -hidden).join(''), masked);
     word.title = word.textContent;
@@ -267,10 +269,11 @@ function watchRevealZone() {
   revealZone = null;
   revealQueue = [];
   stopRevealQueue();
-  output.classList.toggle('reveal-above', state.revealAbove);
-  repeatsSelect.disabled = !state.revealAbove;
+  const active = GENERAL_BLUR && state.revealAbove;
+  output.classList.toggle('reveal-above', active);
+  repeatsSelect.disabled = !active;
   showRepeats();
-  if (!state.revealAbove) {
+  if (!active) {
     for (const word of words) word.classList.remove('revealed');
     return;
   }
@@ -528,7 +531,7 @@ function hideWordActions() {
 
 output.addEventListener('click', (event) => {
   const word = event.target.closest('.word');
-  if (!word || word.closest('.repeat')) return;
+  if (!GENERAL_BLUR || !word || word.closest('.repeat')) return;
   hideWordActions();
   markedWord = word;
   word.classList.add('checking');
@@ -732,7 +735,7 @@ blurOrder.addEventListener('change', (event) => {
 
 const maskChoice = document.getElementById('mask');
 const showMask = () => {
-  for (const element of [output, preview]) element.classList.toggle('mask-underline', state.mask === 'underline');
+  for (const element of [output, preview]) element.classList.toggle('mask-underline', GENERAL_BLUR && state.mask === 'underline');
 };
 
 maskChoice.addEventListener('change', (event) => {
