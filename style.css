@@ -95,13 +95,13 @@
   --bs-btn-padding-y: 0.3em;
   --bs-btn-border-radius: var(--bs-border-radius-pill);
   --bs-btn-color: var(--bs-body-color);
-  --bs-btn-bg: transparent;
+  --bs-btn-bg: var(--tag-bg, var(--bs-secondary-bg));
   --bs-btn-border-color: transparent;
   --bs-btn-hover-color: var(--bs-body-color);
-  --bs-btn-hover-bg: transparent;
+  --bs-btn-hover-bg: var(--bs-btn-bg);
   --bs-btn-hover-border-color: transparent;
   --bs-btn-active-color: var(--bs-body-color);
-  --bs-btn-active-bg: transparent;
+  --bs-btn-active-bg: var(--bs-btn-bg);
   --bs-btn-active-border-color: transparent;
   --bs-btn-disabled-color: var(--bs-body-color);
   --bs-btn-disabled-bg: transparent;
@@ -113,6 +113,10 @@
   background-position: left bottom;
   background-size: calc(var(--progress, 0) * 100%) 100%;
   transition: background-size 0.25s ease-out, background-color 0.15s, color 0.15s;
+}
+
+[data-bs-theme="dark"] #output .word-list {
+  --tag-bg: color-mix(in srgb, var(--bs-body-bg) 70%, #000);
 }
 
 #output .word-list .partial {
