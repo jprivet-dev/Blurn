@@ -156,6 +156,8 @@ function roundButton(iconName, label) {
 
 function addWordTags(block, blockWords) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags' });
+  if (/^H\d$/.test(block.tagName)) tags.classList.add(block.tagName.toLowerCase());
+  if (block.tagName === 'PRE') tags.classList.add('small');
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots du bloc, à cliquer dans l\'ordre');

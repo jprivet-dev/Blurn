@@ -67,6 +67,9 @@
 }
 
 #output .word-list .btn {
+  --bs-btn-font-size: 1em;
+  --bs-btn-padding-x: 0.75em;
+  --bs-btn-padding-y: 0.5em;
   --bs-btn-border-radius: 0;
   --bs-btn-color: var(--bs-body-color);
   --bs-btn-border-color: var(--bs-border-color);
