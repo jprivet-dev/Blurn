@@ -262,6 +262,19 @@ function addWordTags(target, getWords, name) {
   return tags;
 }
 
+function wrapScope(elements, tags) {
+  const scope = Object.assign(document.createElement('div'), { className: 'tags-scope' });
+  elements[0].before(scope);
+  scope.append(...elements, tags);
+  return scope;
+}
+
+function removeTags(tags) {
+  const scope = tags.parentElement.classList.contains('tags-scope') ? tags.parentElement : null;
+  tags.remove();
+  scope?.replaceWith(...scope.childNodes);
+}
+
 function addBlockBlurButton(block) {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'block-blur' });
   const blockWords = words.filter((word) => block.contains(word));
@@ -277,10 +290,10 @@ function addBlockBlurButton(block) {
       tags = addWordTags(block, () => blockWords, 'le bloc');
       if (block.classList.contains('line')) (block.nextSibling?.nodeName === 'BR' ? block.nextSibling : block).after(tags);
       else if (block.tagName === 'LI') block.append(tags);
-      else block.after(tags);
+      else wrapScope(block.tagName === 'PRE' ? [button, block] : [block], tags);
     }
     if (!blurred && tags) {
-      tags.remove();
+      removeTags(tags);
       tags = null;
       block.classList.remove('peek-block');
       for (const word of blockWords) word.classList.remove('found', 'missed');
@@ -334,14 +347,14 @@ function makeSortable(table, wrapper) {
   const columnWords = () => [...body.querySelectorAll('.word')]
     .filter((word) => headers[word.closest('td, th')?.cellIndex]?.classList.contains('blurred-column'));
   const showTableTags = () => {
-    tableTags?.remove();
+    if (tableTags) removeTags(tableTags);
     tableTags = null;
     const blurredWords = columnWords();
     for (const word of body.querySelectorAll('.found, .missed')) if (!blurredWords.includes(word)) word.classList.remove('found', 'missed');
     table.classList.remove('peek-block');
     if (!blurredWords.length) return;
     tableTags = addWordTags(table, columnWords, 'le tableau');
-    wrapper.after(tableTags);
+    wrapScope([wrapper.previousElementSibling, wrapper], tableTags);
   };
   blurButtons.push(showTableTags);
 
@@ -446,6 +459,9 @@ function render() {
   showToc();
   showLinesNotice();
 }
+
+new ResizeObserver(([{ target }]) => document.documentElement.style.setProperty('--bar-height', `${target.offsetHeight}px`))
+  .observe(studySection.querySelector('.fixed-bottom'));
 
 const linesNotice = document.getElementById('lines-notice');
 let linesKeptText;
