@@ -15,7 +15,25 @@
 }
 
 #output {
+  position: relative;
+  padding-right: 1.5rem;
   padding-bottom: 8rem;
+}
+
+#output .block-blur {
+  position: absolute;
+  right: 0;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.25em;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bs-tertiary-color);
+}
+
+#output .block-blur[aria-pressed="true"] {
+  background: var(--bs-primary);
 }
 
 #output > * {

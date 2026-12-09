@@ -229,7 +229,7 @@ function blurWords(list) {
     : list.map(() => false);
   const mask = shown.map((blurred, i) => {
     const column = columnBlur.get(list[i].closest('td')?.dataset.column);
-    return (column ? column === 'blur' : blurred) && !list[i].classList.contains('found');
+    return (column ? column === 'blur' : blurred || !!list[i].closest('.blurred-block')) && !list[i].classList.contains('found');
   });
   list.forEach((word, i) => {
     word.classList.toggle('blurred', mask[i]);
@@ -308,6 +308,25 @@ const COLUMN_BLUR_STATES = [
   { value: 'blur', icon: 'circle-fill', label: 'tous les mots floutés' },
   { value: 'clear', icon: 'circle', label: 'aucun mot flouté' },
 ];
+
+function addBlockBlurButton(block) {
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'block-blur' });
+  const show = () => {
+    const blurred = block.classList.contains('blurred-block');
+    const label = blurred ? 'Afficher le bloc en clair' : 'Flouter le bloc';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-pressed', blurred);
+  };
+  button.addEventListener('click', () => {
+    block.classList.toggle('blurred-block');
+    show();
+    applyBlur();
+  });
+  show();
+  if (block.tagName === 'PRE') block.before(button);
+  else block.prepend(button);
+}
 
 function addColumnBlurButton(group, key, name) {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm d-flex justify-content-center align-items-center py-1' });
@@ -448,6 +467,7 @@ function render() {
   words = allWords.filter((word) => !word.classList.contains('fixed'));
   repeatUnits = [...new Set(words.map((word) => word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)))]
     .filter((unit) => unit && unit !== output);
+  for (const unit of repeatUnits) if (!unit.closest('table')) addBlockBlurButton(unit);
   showMarks();
   applyBlur();
   watchRevealZone();
