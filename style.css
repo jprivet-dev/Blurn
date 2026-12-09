@@ -63,9 +63,31 @@
   background: var(--bs-tertiary-bg);
 }
 
+#output .word-tags .btn {
+  --bs-btn-bg: var(--bs-body-bg);
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-border-color: transparent;
+}
+
+#output .word-tags .right {
+  --tag-color: var(--bs-success);
+}
+
 #output .word-tags .wrong {
-  --bs-btn-color: var(--bs-danger);
-  --bs-btn-border-color: var(--bs-danger);
+  --tag-color: var(--bs-danger);
+}
+
+#output .word-tags :is(.right, .wrong) {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--tag-color);
+  --bs-btn-border-color: var(--tag-color);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--tag-color);
+  --bs-btn-hover-border-color: var(--tag-color);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--tag-color);
+  --bs-btn-active-border-color: var(--tag-color);
 }
 
 #output pre code.hljs {

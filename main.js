@@ -152,21 +152,22 @@ function addWordTags(block, blockWords) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags' });
   tags.setAttribute('role', 'group');
   tags.setAttribute('aria-label', 'Mots du bloc, à cliquer dans l\'ordre');
-  for (const word of [...blockWords].sort((a, b) => collator.compare(a.textContent, b.textContent))) {
-    tags.append(Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: word.textContent }));
+  for (const text of [...new Set(blockWords.map((word) => word.textContent))].sort(collator.compare)) {
+    tags.append(Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: text }));
   }
   tags.addEventListener('click', (event) => {
     const tag = event.target.closest('button');
     if (!tag) return;
     const next = blockWords.find((word) => !word.classList.contains('found'));
-    if (tag.textContent !== next.textContent) {
-      tag.classList.add('wrong');
-      tag.animate({ translate: ['0', '-0.25rem', '0.25rem', '0'] }, 300).finished.then(() => tag.classList.remove('wrong'));
-      return;
-    }
+    const right = tag.textContent === next?.textContent;
+    const state = right ? 'right' : 'wrong';
+    tag.classList.remove('right', 'wrong');
+    tag.classList.add(state);
+    const moves = right ? { scale: [1, 1.1, 1] } : { translate: ['0', '-0.25rem', '0.25rem', '0'] };
+    tag.animate(moves, 400).finished.then(() => tag.classList.remove(state));
+    if (!right) return;
     next.classList.add('found');
-    tag.disabled = true;
-    tag.classList.replace('btn-outline-secondary', 'btn-success');
+    tag.disabled = !blockWords.some((word) => !word.classList.contains('found') && word.textContent === tag.textContent);
     applyBlur();
   });
   if (block.classList.contains('line')) (block.nextSibling?.nodeName === 'BR' ? block.nextSibling : block).after(tags);
