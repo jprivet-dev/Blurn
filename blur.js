@@ -28,6 +28,30 @@ export function pages(texts, limit) {
   return result;
 }
 
+export function canInvert({ blurAll, blurMinLetters, blurMaxLetters, blurMinDigits, blurMaxDigits }) {
+  return !blurAll || blurMinLetters > 1 || blurMaxLetters > 0 || blurMinDigits > 1 || blurMaxDigits > 0;
+}
+
+export function masked(texts, rule) {
+  const { blurAll, blurStart, blurEnd, blurFirst, blurLast, blurEvery, blurFrom, blurInvert } = rule;
+  const inner = Math.max(0, texts.length - blurStart - blurEnd);
+  const invert = blurInvert && canInvert(rule);
+  return texts.map((text, index) => {
+    const rank = index - blurStart;
+    const hit = blurAll || (rank >= 0 && rank < inner && (
+      rank < blurFirst
+      || rank >= inner - blurLast
+      || (blurEvery > 0 && rank + 1 >= blurFrom && (rank + 1 - blurFrom) % blurEvery === 0)));
+    return (hit && fitsLength(text, rule)) !== invert;
+  });
+}
+
+export function fitsLength(text, { blurMinLetters, blurMaxLetters, blurMinDigits, blurMaxDigits }) {
+  const length = [...text].length;
+  const [min, max] = /^\p{N}/u.test(text) ? [blurMinDigits, blurMaxDigits] : [blurMinLetters, blurMaxLetters];
+  return length >= min && (!max || length <= max);
+}
+
 export function shuffle(items, seed) {
   const result = [...items];
   const random = mulberry32(seed);
