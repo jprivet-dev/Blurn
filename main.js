@@ -38,7 +38,7 @@ const validators = {
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
 };
 
-const DEFAULTS = { source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: false, blurComments: false, textSize: 100 };
+const DEFAULTS = { source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, blurComments: false, textSize: 100 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
 
 function load() {
