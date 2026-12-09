@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shuffle } from './blur.js';
+import { pages, shuffle } from './blur.js';
+
+test('pages cut the words into runs of a given number of distinct words, repeats counting once', () => {
+  assert.deepEqual(pages(['a', 'b', 'a', 'c', 'b', 'd', 'e'], 2), [[0, 3], [3, 5], [5, 7]]);
+  assert.deepEqual(pages(['a', 'b'], 12), [[0, 2]]);
+  assert.deepEqual(pages([], 12), []);
+});
 
 const seed = 42;
 

@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { randomSeed, shuffle } from './blur.js';
+import { pages, randomSeed, shuffle } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -26,6 +26,8 @@ const BLOCK_SELECTOR = [
 const TEXT_SIZE_MIN = 80;
 const TEXT_SIZE_MAX = 200;
 const TEXT_SIZE_STEP = 10;
+const TAG_LIMIT_MIN = 2;
+const TAG_LIMIT_MAX = 30;
 
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
@@ -36,9 +38,10 @@ const validators = {
   alphabetical: (v) => typeof v === 'boolean',
   blurComments: (v) => typeof v === 'boolean',
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
+  tagLimit: (v) => Number.isInteger(v) && v >= TAG_LIMIT_MIN && v <= TAG_LIMIT_MAX,
 };
 
-const DEFAULTS = { source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, blurComments: false, textSize: 100 };
+const DEFAULTS = { source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, blurComments: false, textSize: 100, tagLimit: 12 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
 
 function load() {
@@ -183,18 +186,32 @@ function addWordTags(target, getWords, name) {
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
-  for (const text of new Set(getWords().map((word) => word.textContent))) {
-    list.append(Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: text }));
-  }
+  const currentPage = () => {
+    const all = getWords();
+    const next = all.findIndex((word) => !isFound(word));
+    const ranges = pages(all.map((word) => word.textContent), state.tagLimit);
+    const [start, end] = (next === -1 ? ranges.at(-1) : ranges.find(([, last]) => next < last)) ?? [0, 0];
+    return all.slice(start, end);
+  };
+  let page = [];
   const showProgress = (tag) => {
-    const same = getWords().filter((word) => word.textContent === tag.textContent);
+    const same = page.filter((word) => word.textContent === tag.textContent);
     const found = same.filter(isFound).length;
     tag.style.setProperty('--progress', found / same.length);
     tag.disabled = found === same.length;
     tag.classList.toggle('partial', found > 0 && !tag.disabled);
   };
-  for (const tag of list.children) showProgress(tag);
-  sortTags(list);
+  const showTags = () => {
+    const current = currentPage();
+    if (current[0] !== page[0] || current.length !== page.length) {
+      page = current;
+      list.replaceChildren(...[...new Set(page.map((word) => word.textContent))].map((text) =>
+        Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: text })));
+      sortTags(list);
+    }
+    for (const tag of list.children) showProgress(tag);
+  };
+  showTags();
   const undoButton = roundButton('arrow-return-left', 'Reflouter le mot précédent');
   const peekButton = roundButton('eye', `Voir ${name} en clair`);
   const resetButton = roundButton('arrow-counterclockwise', `Recommencer ${name}`);
@@ -217,7 +234,7 @@ function addWordTags(target, getWords, name) {
     if (!last) return;
     last.classList.remove('found');
     mistaken = true;
-    showProgress([...list.children].find((tag) => tag.textContent === last.textContent));
+    showTags();
     showReset();
     applyBlur();
   });
@@ -228,10 +245,10 @@ function addWordTags(target, getWords, name) {
   });
   resetButton.addEventListener('click', () => {
     for (const word of getWords()) word.classList.remove('found', 'missed');
-    for (const tag of list.children) showProgress(tag);
+    page = [];
+    showTags();
     flawless = true;
     mistaken = false;
-    sortTags(list);
     setPeek(false);
     showReset();
     applyBlur();
@@ -250,7 +267,7 @@ function addWordTags(target, getWords, name) {
       return;
     }
     next.classList.add('found');
-    showProgress(tag);
+    showTags();
     showReset();
     applyBlur();
     if (flawless && getWords().every(isFound)) celebrate(tags);
@@ -554,6 +571,14 @@ alphabetical.addEventListener('change', () => {
   for (const list of output.querySelectorAll('.word-list')) sortTags(list);
 });
 
+const tagLimit = document.getElementById('tag-limit');
+for (let limit = TAG_LIMIT_MIN; limit <= TAG_LIMIT_MAX; limit++) tagLimit.append(new Option(limit, limit));
+tagLimit.addEventListener('change', () => {
+  state.tagLimit = Number(tagLimit.value);
+  save();
+  render();
+});
+
 const IMPORT_MAX_SIZE = 1024 * 1024;
 const importFile = document.getElementById('import-file');
 document.getElementById('import').addEventListener('click', () => importFile.click());
@@ -708,6 +733,7 @@ document.getElementById('reset-options').addEventListener('click', () => {
   lines.checked = state.lines;
   alphabetical.checked = state.alphabetical;
   blurComments.checked = state.blurComments;
+  tagLimit.value = state.tagLimit;
   showTextSize();
   render();
 });
@@ -717,6 +743,7 @@ showSource();
 lines.checked = state.lines;
 alphabetical.checked = state.alphabetical;
 blurComments.checked = state.blurComments;
+tagLimit.value = state.tagLimit;
 showTextSize();
 showTheme();
 showMode();
