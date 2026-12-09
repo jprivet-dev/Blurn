@@ -270,6 +270,7 @@ function addWordTags(target, getWords) {
   };
   let flawless = true;
   let mistaken = false;
+  let complete = false;
   const showReset = () => {
     undoButton.disabled = !getWords().some(isFound);
     resetButton.disabled = !mistaken && !getWords().some(isFound);
@@ -281,6 +282,7 @@ function addWordTags(target, getWords) {
     if (!last) return;
     last.classList.remove('found');
     mistaken = true;
+    complete = false;
     showTags();
     showReset();
     applyBlur();
@@ -296,11 +298,13 @@ function addWordTags(target, getWords) {
     page = [];
     flawless = true;
     mistaken = false;
+    complete = false;
     setPeek(false);
     refresh();
     applyBlur();
   };
   const refresh = () => {
+    if (complete && !getWords().every(isFound)) return restart();
     const current = new Set(getWords());
     for (const word of output.querySelectorAll('.found, .missed')) if (!current.has(word)) word.classList.remove('found', 'missed');
     tags.hidden = !getWords().length;
@@ -341,7 +345,8 @@ function addWordTags(target, getWords) {
     showReset();
     applyBlur();
     if (!target.classList.contains('peek-block')) keepInView(next, getWords().filter((word) => !isFound(word)).slice(0, TAGS_AHEAD));
-    if (flawless && getWords().every(isFound)) celebrate(tags);
+    complete = getWords().every(isFound);
+    if (flawless && complete) celebrate(tags);
   });
   const actions = Object.assign(document.createElement('div'), { className: 'd-flex gap-2' });
   resetButton.classList.add('me-auto');
