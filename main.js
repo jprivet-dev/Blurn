@@ -33,10 +33,11 @@ const validators = {
   mode: (v) => v === 'edit' || v === 'study',
   theme: (v) => v === null || v === 'light' || v === 'dark',
   lines: (v) => typeof v === 'boolean',
+  alphabetical: (v) => typeof v === 'boolean',
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
 };
 
-const DEFAULTS = { source: 'custom', text: '', mode: 'edit', theme: null, lines: false, textSize: 100 };
+const DEFAULTS = { source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: false, textSize: 100 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
 
 function load() {
@@ -163,6 +164,15 @@ function celebrate(element) {
   }
 }
 
+const isNumber = (text) => /^\p{N}/u.test(text);
+
+function sortTags(list) {
+  const tags = [...list.children];
+  list.append(...(state.alphabetical
+    ? tags.sort((a, b) => isNumber(a.textContent) - isNumber(b.textContent) || collator.compare(a.textContent, b.textContent))
+    : shuffle(tags, randomSeed())));
+}
+
 function addWordTags(block, blockWords) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags' });
   if (/^H\d$/.test(block.tagName)) tags.classList.add(block.tagName.toLowerCase());
@@ -170,11 +180,10 @@ function addWordTags(block, blockWords) {
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots du bloc, à cliquer dans l\'ordre');
-  const isNumber = (text) => /^\p{N}/u.test(text);
-  const texts = [...new Set(blockWords.map((word) => word.textContent))];
-  for (const text of texts.sort((a, b) => isNumber(a) - isNumber(b) || collator.compare(a, b))) {
+  for (const text of new Set(blockWords.map((word) => word.textContent))) {
     list.append(Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: text }));
   }
+  sortTags(list);
   const peekButton = roundButton('eye', 'Voir le bloc en clair');
   const resetButton = roundButton('arrow-counterclockwise', 'Recommencer le bloc');
   const setPeek = (active) => {
@@ -203,6 +212,7 @@ function addWordTags(block, blockWords) {
     }
     flawless = true;
     mistaken = false;
+    sortTags(list);
     setPeek(false);
     showReset();
     applyBlur();
@@ -478,6 +488,13 @@ lines.addEventListener('change', () => {
   render();
 });
 
+const alphabetical = document.getElementById('alphabetical');
+alphabetical.addEventListener('change', () => {
+  state.alphabetical = alphabetical.checked;
+  save();
+  for (const list of output.querySelectorAll('.word-list')) sortTags(list);
+});
+
 const IMPORT_MAX_SIZE = 1024 * 1024;
 const importFile = document.getElementById('import-file');
 document.getElementById('import').addEventListener('click', () => importFile.click());
@@ -630,6 +647,7 @@ document.getElementById('reset-options').addEventListener('click', () => {
   if (examples[state.source]) state.lines = examples[state.source].lines;
   save();
   lines.checked = state.lines;
+  alphabetical.checked = state.alphabetical;
   showTextSize();
   render();
 });
@@ -637,6 +655,7 @@ document.getElementById('reset-options').addEventListener('click', () => {
 source.value = state.source;
 showSource();
 lines.checked = state.lines;
+alphabetical.checked = state.alphabetical;
 showTextSize();
 showTheme();
 showMode();
