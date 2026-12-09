@@ -304,9 +304,8 @@ const icon = (name, size = 16) =>
   `<svg width="${size}" height="${size}" fill="currentColor" class="bi" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#${name}"/></svg>`;
 const columnBlur = new Map();
 const COLUMN_BLUR_STATES = [
-  { value: undefined, icon: 'circle-half', label: 'selon les réglages' },
+  { value: undefined, icon: 'circle', label: 'en clair' },
   { value: 'blur', icon: 'circle-fill', label: 'tous les mots floutés' },
-  { value: 'clear', icon: 'circle', label: 'aucun mot flouté' },
 ];
 
 function addBlockBlurButton(block) {
@@ -314,6 +313,7 @@ function addBlockBlurButton(block) {
   const show = () => {
     const blurred = block.classList.contains('blurred-block');
     const label = blurred ? 'Afficher le bloc en clair' : 'Flouter le bloc';
+    button.innerHTML = icon(blurred ? 'circle-fill' : 'circle', 12);
     button.title = label;
     button.setAttribute('aria-label', label);
     button.setAttribute('aria-pressed', blurred);

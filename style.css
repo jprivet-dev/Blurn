@@ -23,17 +23,24 @@
 #output .block-blur {
   position: absolute;
   right: 0;
-  width: 1rem;
-  height: 1rem;
-  margin-top: 0.25em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: var(--bs-tertiary-color);
+  background: none;
+  color: var(--bs-tertiary-color);
 }
 
 #output .block-blur[aria-pressed="true"] {
-  background: var(--bs-primary);
+  color: var(--bs-primary);
+}
+
+#output .block-blur:hover {
+  border-radius: 50%;
+  background: var(--bs-secondary-bg);
 }
 
 #output > * {
