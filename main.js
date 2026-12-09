@@ -194,6 +194,7 @@ function addWordTags(target, getWords, name) {
   };
   for (const tag of list.children) showProgress(tag);
   sortTags(list);
+  const undoButton = roundButton('arrow-return-left', 'Reflouter le mot précédent');
   const peekButton = roundButton('eye', `Voir ${name} en clair`);
   const resetButton = roundButton('arrow-counterclockwise', `Recommencer ${name}`);
   const setPeek = (active) => {
@@ -205,10 +206,20 @@ function addWordTags(target, getWords, name) {
   let flawless = !getWords().some(isFound);
   let mistaken = false;
   const showReset = () => {
+    undoButton.disabled = !getWords().some(isFound);
     resetButton.disabled = !mistaken && !getWords().some(isFound);
-    resetButton.classList.toggle('btn-danger', mistaken);
+    resetButton.classList.toggle('btn-orange', mistaken);
     resetButton.classList.toggle('btn-outline-primary', !mistaken);
   };
+  undoButton.addEventListener('click', () => {
+    const last = getWords().filter(isFound).at(-1);
+    if (!last) return;
+    last.classList.remove('found');
+    mistaken = true;
+    showProgress([...list.children].find((tag) => tag.textContent === last.textContent));
+    showReset();
+    applyBlur();
+  });
   peekButton.addEventListener('click', () => {
     flawless = false;
     setPeek(!target.classList.contains('peek-block'));
@@ -244,7 +255,7 @@ function addWordTags(target, getWords, name) {
     if (flawless && getWords().every(isFound)) celebrate(tags);
   });
   const actions = Object.assign(document.createElement('div'), { className: 'd-flex justify-content-end gap-2' });
-  actions.append(peekButton, resetButton);
+  actions.append(undoButton, peekButton, resetButton);
   tags.append(list, actions);
   setPeek(false);
   showReset();

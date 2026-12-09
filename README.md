@@ -14,10 +14,10 @@ recite them.
   button in the bottom bar shows the whole page in clear at once.
 - **Rebuild a block**: a blurred block shows its words below it as tags, each word once, shuffled or in alphabetical
   order with numbers last, as chosen in the options; click them in the order of the text to reveal the words one by
-  one, in red if a wrong tag was clicked before it: the tag flashes red when wrong, and its green
-  background fills up with the share of its occurrences found, until it is fully green once all are found; below the
-  tags, one button shows the block in clear and another, red after a mistake, starts it again; confetti celebrate a
-  block rebuilt without any mistake nor peek.
+  one, in yellow if a wrong tag was clicked before it: the tag flashes red when wrong, and its green background
+  fills up with the share of its occurrences found, until it is fully green once all are found; below the tags, one
+  button blurs the previous word again, one shows the block in clear and another, orange after a mistake or a
+  step back, starts it again; confetti celebrate a block rebuilt without any mistake nor peek.
 - **Keep line breaks**: keep the line breaks of the text, handy for poems; with your own text, a notice in study mode
   asks whether to keep them, to turn them off or keep them in one click.
 - **Table of contents**: as soon as the text has two headings, a side panel lists them, always readable, to jump to

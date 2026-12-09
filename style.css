@@ -1,10 +1,5 @@
 :root {
   --blurn-red: #e63946;
-  --blurn-missed: #c82333;
-}
-
-[data-bs-theme="dark"] {
-  --blurn-missed: #e8505e;
 }
 
 .brand {
@@ -59,16 +54,19 @@
 }
 
 #output .word.missed {
-  color: var(--blurn-missed);
+  color: var(--bs-warning-text-emphasis);
 }
 
-#output .word-tags .btn-danger {
-  --bs-btn-bg: var(--blurn-missed);
-  --bs-btn-border-color: var(--blurn-missed);
-  --bs-btn-hover-bg: var(--blurn-missed);
-  --bs-btn-hover-border-color: var(--blurn-missed);
-  --bs-btn-active-bg: var(--blurn-missed);
-  --bs-btn-active-border-color: var(--blurn-missed);
+.btn-orange {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--bs-orange);
+  --bs-btn-border-color: var(--bs-orange);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--bs-orange);
+  --bs-btn-hover-border-color: var(--bs-orange);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--bs-orange);
+  --bs-btn-active-border-color: var(--bs-orange);
 }
 
 #output .word-tags {
