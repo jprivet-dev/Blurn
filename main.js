@@ -816,26 +816,27 @@ function setTextSize(size) {
 textSmaller.addEventListener('click', () => setTextSize(state.textSize - TEXT_SIZE_STEP));
 textLarger.addEventListener('click', () => setTextSize(state.textSize + TEXT_SIZE_STEP));
 textReset.addEventListener('click', () => setTextSize(100));
-const scrollTop = document.getElementById('scroll-top');
-const scrollBottom = document.getElementById('scroll-bottom');
+const scrollTops = document.querySelectorAll('.scroll-top');
+const scrollBottoms = document.querySelectorAll('.scroll-bottom');
 let lastScrollY = scrollY;
 let scrollIdle;
+
+function showScrollJumps(top, bottom) {
+  for (const button of scrollTops) button.classList.toggle('visible', top);
+  for (const button of scrollBottoms) button.classList.toggle('visible', bottom);
+}
 
 addEventListener('scroll', () => {
   const down = scrollY > lastScrollY;
   lastScrollY = scrollY;
   const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 1;
-  scrollTop.classList.toggle('visible', !down && scrollY > 0);
-  scrollBottom.classList.toggle('visible', down && !atBottom);
+  showScrollJumps(!down && scrollY > 0, down && !atBottom);
   clearTimeout(scrollIdle);
-  scrollIdle = setTimeout(() => {
-    scrollTop.classList.remove('visible');
-    scrollBottom.classList.remove('visible');
-  }, 2000);
+  scrollIdle = setTimeout(() => showScrollJumps(false, false), 2000);
 });
 
-scrollTop.addEventListener('click', () => scrollTo({ top: 0 }));
-scrollBottom.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
+for (const button of scrollTops) button.addEventListener('click', () => scrollTo({ top: 0 }));
+for (const button of scrollBottoms) button.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
 
 document.getElementById('learn').addEventListener('click', () => {
   history.pushState({ study: true }, '');
