@@ -309,7 +309,7 @@ function addWordTags(target, getWords) {
     if (!target.classList.contains('peek-block')) keepInView(getWords().find((word) => !isFound(word)));
     if (flawless && getWords().every(isFound)) celebrate(tags);
   });
-  const actions = Object.assign(document.createElement('div'), { className: 'btn-group ms-auto' });
+  const actions = Object.assign(document.createElement('div'), { className: 'd-flex gap-2 ms-auto' });
   actions.append(undoButton, peekButton, resetButton);
   tags.append(list, actions);
   setPeek(false);
