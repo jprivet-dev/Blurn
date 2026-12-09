@@ -28,6 +28,8 @@ const TEXT_SIZE_MAX = 200;
 const TEXT_SIZE_STEP = 10;
 const TAG_LIMIT_MIN = 2;
 const TAG_LIMIT_MAX = 30;
+const TAGS_SNAP = 48;
+const TAGS_STEP = 40;
 
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
@@ -38,11 +40,12 @@ const validators = {
   alphabetical: (v) => typeof v === 'boolean',
   blurComments: (v) => typeof v === 'boolean',
   autoNext: (v) => typeof v === 'boolean',
+  tagsOffset: (v) => Number.isInteger(v) && v >= 0,
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
   tagLimit: (v) => v === 0 || (Number.isInteger(v) && v >= TAG_LIMIT_MIN && v <= TAG_LIMIT_MAX),
 };
 
-const DEFAULTS = { source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, blurComments: false, textSize: 100, tagLimit: 0, autoNext: false };
+const DEFAULTS = { source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, blurComments: false, textSize: 100, tagLimit: 0, autoNext: false, tagsOffset: 0 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
 
 function load() {
@@ -191,8 +194,12 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function keepInView(word) {
   if (!word) return;
   const { top, bottom } = word.getBoundingClientRect();
-  if (top >= 0 && bottom <= innerHeight - studySection.querySelector('.fixed-bottom').offsetHeight) return;
-  scrollBy({ top: top - innerHeight / 2, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+  const barTop = innerHeight - studyBar.offsetHeight;
+  const panel = tagsPanel.getBoundingClientRect();
+  const free = panel.height ? [[0, panel.top], [panel.bottom, barTop]] : [[0, barTop]];
+  if (free.some(([start, end]) => top >= start && bottom <= end)) return;
+  const [start, end] = free.reduce((a, b) => (b[1] - b[0] > a[1] - a[0] ? b : a));
+  scrollBy({ top: top - (start + end) / 2, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 }
 
 function addWordTags(target, getWords) {
@@ -317,7 +324,56 @@ function addWordTags(target, getWords) {
 }
 
 const wordTags = addWordTags(output, blurredWords);
-studySection.querySelector('.bar-inner').before(wordTags.tags);
+const studyBar = studySection.querySelector('.fixed-bottom');
+const tagsPanel = Object.assign(document.createElement('div'), { className: 'tags-panel bg-body' });
+const tagsHandle = Object.assign(document.createElement('button'), { type: 'button', className: 'tags-handle', title: 'Déplacer les tags (double-clic : en bas)', innerHTML: icon('grip-horizontal') });
+tagsHandle.setAttribute('aria-label', 'Déplacer les tags : flèches haut et bas, Fin pour les remettre en bas');
+tagsPanel.append(tagsHandle, wordTags.tags);
+studyBar.before(tagsPanel);
+
+function setTagsOffset(offset) {
+  const max = Math.max(0, innerHeight - studyBar.offsetHeight - tagsPanel.offsetHeight);
+  state.tagsOffset = Math.round(Math.min(max, Math.max(0, offset)));
+  tagsPanel.style.setProperty('--tags-offset', `${state.tagsOffset}px`);
+  tagsPanel.classList.toggle('floating', state.tagsOffset > 0);
+}
+
+function dropTags() {
+  if (state.tagsOffset < TAGS_SNAP) setTagsOffset(0);
+  save();
+}
+
+tagsHandle.addEventListener('pointerdown', (event) => {
+  tagsHandle.setPointerCapture(event.pointerId);
+  const startY = event.clientY;
+  const start = state.tagsOffset;
+  const move = ({ clientY }) => setTagsOffset(start + startY - clientY);
+  tagsHandle.addEventListener('pointermove', move);
+  tagsHandle.addEventListener('lostpointercapture', () => {
+    tagsHandle.removeEventListener('pointermove', move);
+    dropTags();
+  }, { once: true });
+});
+tagsHandle.addEventListener('dblclick', () => {
+  setTagsOffset(0);
+  save();
+});
+tagsHandle.addEventListener('keydown', (event) => {
+  const offsets = { ArrowUp: state.tagsOffset + TAGS_STEP, ArrowDown: state.tagsOffset - TAGS_STEP, End: 0, Home: Infinity };
+  if (!(event.key in offsets)) return;
+  event.preventDefault();
+  setTagsOffset(offsets[event.key]);
+  dropTags();
+});
+
+const panelSizes = new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--bar-height', `${studyBar.offsetHeight}px`);
+  document.documentElement.style.setProperty('--tags-height', `${tagsPanel.offsetHeight}px`);
+  setTagsOffset(state.tagsOffset);
+});
+panelSizes.observe(studyBar);
+panelSizes.observe(tagsPanel);
+addEventListener('resize', () => setTagsOffset(state.tagsOffset));
 
 function addBlockBlurButton(block) {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'block-blur' });
@@ -740,6 +796,7 @@ document.getElementById('reset-options').addEventListener('click', () => {
   blurComments.checked = state.blurComments;
   autoNext.checked = state.autoNext;
   tagLimit.value = state.tagLimit;
+  setTagsOffset(0);
   showTextSize();
   render();
 });

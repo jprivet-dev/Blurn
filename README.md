@@ -12,8 +12,9 @@ recite them.
 - **Blocks**: blur a whole heading, paragraph, list item, quote or code block with the button on its right, or each
   line of a poem when line breaks are kept; every block is back in clear when the text is displayed again, and one
   button in the bottom bar shows the whole page in clear at once.
-- **Rebuild the blurred text**: blur the blocks and table columns you want, and one tag zone above the bottom bar
-  gathers all their words, in the order of the page, each word once, shuffled or in alphabetical order with numbers
+- **Rebuild the blurred text**: blur the blocks and table columns you want, and one tag panel above the bottom bar
+  gathers all their words (drag its handle to move it anywhere up and down the screen, it snaps back above the bar
+  when dropped near it), in the order of the page, each word once, shuffled or in alphabetical order with numbers
   last, as chosen in the options; blurring or unblurring something updates it on the fly. All the tags are shown at
   once, or, if set in the options, in batches of the next 2 to 30 distinct words: once all its words are found, a
   « Suivant » button after the last tag shows the next batch, or the next batch comes by itself if set in the
@@ -22,7 +23,7 @@ recite them.
   occurrences found in the batch, until it is fully green once all are found. Next to or below the tags, one button
   blurs the previous word again, one shows all the blurred text in clear, and one starts it all again, orange after
   a mistake or a step back; confetti celebrate a text rebuilt without any mistake nor peek, and the page scrolls by
-  itself when the next word to find goes behind the bottom bar or off screen.
+  itself when the next word to find goes behind the tag panel, the bottom bar or off screen.
 - **Keep line breaks**: keep the line breaks of the text, handy for poems; with your own text, a notice in study mode
   asks whether to keep them, to turn them off or keep them in one click.
 - **Table of contents**: as soon as the text has two headings, a side panel lists them, always readable, to jump to

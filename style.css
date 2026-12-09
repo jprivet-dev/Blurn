@@ -17,7 +17,7 @@
 #output {
   position: relative;
   padding-right: 1.5rem;
-  padding-bottom: 8rem;
+  padding-bottom: calc(var(--tags-height, 0px) + 8rem);
 }
 
 #output .block-blur {
@@ -67,6 +67,40 @@
   --bs-btn-active-color: #fff;
   --bs-btn-active-bg: var(--bs-orange);
   --bs-btn-active-border-color: var(--bs-orange);
+}
+
+.tags-panel {
+  position: fixed;
+  right: 0;
+  bottom: calc(var(--bar-height, 0px) + var(--tags-offset, 0px));
+  left: 0;
+  z-index: 1030;
+}
+
+.tags-panel:has(> .word-tags[hidden]) {
+  display: none;
+}
+
+.tags-panel.floating {
+  border-block: var(--bs-border-width) solid var(--bs-border-color);
+  box-shadow: var(--bs-box-shadow);
+}
+
+.tags-handle {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bs-secondary-color);
+  line-height: 1;
+  cursor: grab;
+  touch-action: none;
+}
+
+.tags-handle:active {
+  cursor: grabbing;
 }
 
 .word-tags {
@@ -249,6 +283,7 @@ main,
 
 @media print {
   .fixed-bottom,
+  .tags-panel,
   #toc,
   .scroll-jump,
   #output button {
