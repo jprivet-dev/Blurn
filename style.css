@@ -64,10 +64,14 @@
 }
 
 #output .word-tags .btn {
-  --bs-btn-bg: var(--bs-body-bg);
+  --bs-btn-color: var(--bs-body-color);
   --bs-btn-border-color: transparent;
   --bs-btn-hover-border-color: transparent;
   --bs-btn-active-border-color: transparent;
+  --bs-btn-disabled-color: var(--bs-tertiary-color);
+  --bs-btn-disabled-bg: transparent;
+  --bs-btn-disabled-border-color: transparent;
+  --bs-btn-disabled-opacity: 1;
 }
 
 #output .word-tags .right {
@@ -88,6 +92,9 @@
   --bs-btn-active-color: #fff;
   --bs-btn-active-bg: var(--tag-color);
   --bs-btn-active-border-color: var(--tag-color);
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: var(--tag-color);
+  --bs-btn-disabled-border-color: var(--tag-color);
 }
 
 #output pre code.hljs {
