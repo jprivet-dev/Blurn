@@ -214,7 +214,7 @@ function keepInView(word, upcoming = []) {
   const bar = studyBar.getBoundingClientRect();
   const floating = studyBar.classList.contains('floating');
   const rects = [word, ...upcoming].map((element) => element.getBoundingClientRect());
-  if (floating && rects[upcoming.length ? 1 : 0].bottom > bar.top
+  if (floating && rects[0].bottom > bar.top
     && placeTags(Math.max(...rects.map((rect) => rect.bottom)) + scrollY + TAGS_GAP)) return;
   const { top, bottom } = word.getBoundingClientRect();
   const limit = floating ? innerHeight : bar.top;
@@ -297,7 +297,7 @@ function addWordTags(target, getWords) {
     showTags(words);
     showStatus(words);
     applyBlur(words);
-    if (!target.classList.contains('peek-block')) keepInView(last, pending(words).slice(0, TAGS_AHEAD));
+    if (!target.classList.contains('peek-block')) keepInView(last, pending(words).slice(1, TAGS_AHEAD + 1));
   });
   peekButton.addEventListener('click', () => {
     const active = !target.classList.contains('peek-block');
@@ -367,7 +367,8 @@ function addWordTags(target, getWords) {
     complete = words.every(isFound);
     showStatus(words);
     applyBlur(words);
-    if (!target.classList.contains('peek-block')) keepInView(next, pending(words).slice(0, TAGS_AHEAD));
+    const ahead = pending(words);
+    if (!target.classList.contains('peek-block')) keepInView(ahead[0], ahead.slice(1, TAGS_AHEAD + 1));
     if (flawless() && complete) celebrate(tags);
   });
   for (const button of [clearBlur, resetButton, undoButton, peekButton]) button.classList.add('tag-action');
