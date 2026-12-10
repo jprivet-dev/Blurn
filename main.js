@@ -1049,20 +1049,20 @@ addEventListener('popstate', () => {
 });
 if (state.mode === 'study' && !history.state?.study) history.pushState({ study: true }, '');
 
-const libraryItem = (key, label, { work, author } = {}) => {
+const CATEGORY_COLORS = { Poésie: 'info', Théâtre: 'warning', Révisions: 'success' };
+const libraryItem = (key, label, { work, author } = {}, category) => {
+  const color = CATEGORY_COLORS[category] ?? 'secondary';
   const item = Object.assign(document.createElement('button'), { type: 'button', className: 'card card-body w-100 mb-2 text-start' });
   item.append(Object.assign(document.createElement('div'), { className: 'fw-semibold', textContent: label }));
   for (const line of [work, author].filter(Boolean)) item.append(Object.assign(document.createElement('div'), { className: 'small text-body-secondary', textContent: line }));
+  if (category) item.append(Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis align-self-end`, textContent: category }));
   item.dataset.source = key;
   item.addEventListener('click', () => selectSource(key));
   return item;
 };
 libraryList.append(libraryItem('custom', 'Mon texte'));
-for (const [category, entries] of Map.groupBy(Object.entries(examples), ([, example]) => example.category)) {
-  libraryList.append(
-    Object.assign(document.createElement('h3'), { className: 'h6 text-body-secondary mt-4', textContent: category }),
-    ...entries.map(([key, example]) => libraryItem(key, example.label, example.source)),
-  );
+for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry]) => entry.category).values()].flat()) {
+  libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
 document.getElementById('reset-options').addEventListener('click', () => {

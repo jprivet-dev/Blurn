@@ -1,7 +1,7 @@
 export const examples = {
   jeVisJeMeurs: {
     label: 'Je vis, je meurs (version modernisée)',
-    category: 'Poésie et théâtre',
+    category: 'Poésie',
     lines: true,
     source: { title: 'Je vis, je meurs', author: 'Louise Labé', work: 'Les Muses françaises, t. I', edition: 'version modernisée, Louis-Michaud, 1908', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Les_Muses_fran%C3%A7aises/Louise_Labb%C3%A9' },
     text: `# Je vis, je meurs
@@ -27,7 +27,7 @@ Il me remet en mon premier malheur.
   },
   lEmpreinte: {
     label: 'L’Empreinte',
-    category: 'Poésie et théâtre',
+    category: 'Poésie',
     lines: true,
     source: { title: 'L’Empreinte', author: 'Anna de Noailles', work: 'Le Cœur innombrable', edition: 'Calmann Lévy, 1901', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Le_C%C5%93ur_innombrable/L%E2%80%99Empreinte' },
     text: `# L’Empreinte
@@ -60,7 +60,7 @@ Je laisserai la forme unique de mon cœur.
   },
   tiradeDuNez: {
     label: 'La tirade du nez',
-    category: 'Poésie et théâtre',
+    category: 'Théâtre',
     lines: true,
     source: { title: 'Cyrano de Bergerac', author: 'Edmond Rostand', work: 'acte I, scène IV', edition: 'E. Fasquelle, 1926', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Cyrano_de_Bergerac_(Rostand)/Acte_I#Sc%C3%A8ne_IV' },
     text: `# La tirade du nez
@@ -123,7 +123,7 @@ Mais je ne permets pas qu’un autre me les serve.
   },
   bateauIvre: {
     label: 'Le Bateau ivre',
-    category: 'Poésie et théâtre',
+    category: 'Poésie',
     lines: true,
     source: { title: 'Le Bateau ivre', author: 'Arthur Rimbaud', work: 'Poésies complètes', edition: 'L. Vanier, 1895', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Po%C3%A9sies_(Rimbaud)/%C3%A9d._Vanier,_1895/Le_Bateau_ivre' },
     text: `# Le Bateau ivre
@@ -256,7 +256,7 @@ Ni nager sous les yeux horribles des pontons\u00a0!
   },
   leMot: {
     label: 'Le mot',
-    category: 'Poésie et théâtre',
+    category: 'Poésie',
     lines: true,
     source: { title: 'Jeunes gens, prenez garde aux choses que vous dites', author: 'Victor Hugo', work: 'Toute la lyre', edition: 'Ollendorf, 1935', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Toute_la_lyre/III/XXI' },
     text: `# Le mot
@@ -296,7 +296,7 @@ Et c’est fait. Vous avez un ennemi mortel.
   },
   rosesDeSaadi: {
     label: 'Les Roses de Saadi',
-    category: 'Poésie et théâtre',
+    category: 'Poésie',
     lines: true,
     source: { title: 'Les Roses de Saadi', author: 'Marceline Desbordes-Valmore', work: 'Poésies inédites', edition: 'Jules Fick, 1860', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Po%C3%A9sies_in%C3%A9dites_(Marceline_Desbordes-Valmore)/Les_Roses_de_Saadi' },
     text: `# Les Roses de Saadi
@@ -316,7 +316,7 @@ Respires-en sur moi l’odorant souvenir.
   },
   elements: {
     label: 'Éléments chimiques',
-    category: 'Tableaux',
+    category: 'Révisions',
     lines: false,
     source: { title: 'Liste des éléments chimiques', site: 'Wikipédia', url: 'https://fr.wikipedia.org/wiki/Liste_des_%C3%A9l%C3%A9ments_chimiques' },
     text: `# Éléments chimiques
@@ -454,7 +454,7 @@ Respires-en sur moi l’odorant souvenir.
   },
   irregularVerbs: {
     label: 'Verbes irréguliers anglais (3ᵉ)',
-    category: 'Tableaux',
+    category: 'Révisions',
     lines: false,
     text: `# Verbes irréguliers anglais (3ᵉ)
 
@@ -551,7 +551,7 @@ Respires-en sur moi l’odorant souvenir.
   },
   multiplicationTables: {
     label: 'Tables de multiplication',
-    category: 'Tableaux',
+    category: 'Révisions',
     lines: false,
     text: `# Tables de multiplication
 
