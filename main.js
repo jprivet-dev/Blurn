@@ -526,7 +526,6 @@ function addBlockBlurButton(block) {
   const show = () => {
     const blurred = block.classList.contains('blurred-block');
     const label = blurred ? 'Afficher le bloc en clair' : 'Flouter le bloc';
-    button.innerHTML = icon(blurred ? 'circle-fill' : 'circle', 12);
     button.title = label;
     button.setAttribute('aria-label', label);
     button.setAttribute('aria-pressed', blurred);
