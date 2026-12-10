@@ -11,6 +11,7 @@ const STORAGE_KEY = 'blurn';
 const sourceLabel = document.getElementById('source-label');
 const library = document.getElementById('library');
 const libraryList = document.getElementById('library-list');
+const preview = document.getElementById('preview-pane');
 const text = document.getElementById('text');
 const sourceRef = document.getElementById('source-ref');
 const importRow = document.getElementById('import-row');
@@ -111,6 +112,7 @@ function showSource() {
   clearButton.disabled = !state.text;
   sourceRef.replaceChildren(...sourceReference());
   sourceLabel.textContent = sourceName();
+  if (preview.classList.contains('active')) renderMarkdown(preview);
   for (const item of libraryList.querySelectorAll('[data-source]')) {
     const active = item.dataset.source === state.source;
     item.classList.toggle('border-primary', active);
@@ -707,21 +709,25 @@ function makeSortable(table, wrapper) {
   show(original);
 }
 
-function render() {
-  output.innerHTML = DOMPurify.sanitize(marked.parse(currentText(), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
-  for (const code of output.querySelectorAll('pre code[class*="language-"]')) hljs.highlightElement(code);
-  blurButtons = [];
-  blockEntries = [];
-  entryOf = new Map();
-  lastEntry = null;
-  for (const table of output.querySelectorAll('table')) {
+function renderMarkdown(target) {
+  target.innerHTML = DOMPurify.sanitize(marked.parse(currentText(), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
+  for (const code of target.querySelectorAll('pre code[class*="language-"]')) hljs.highlightElement(code);
+  for (const table of target.querySelectorAll('table')) {
     table.classList.add('table', 'table-striped');
     table.tBodies[0]?.classList.add('table-group-divider');
     const wrapper = Object.assign(document.createElement('div'), { className: 'table-responsive' });
     table.replaceWith(wrapper);
     wrapper.append(table);
-    makeSortable(table, wrapper);
   }
+}
+
+function render() {
+  renderMarkdown(output);
+  blurButtons = [];
+  blockEntries = [];
+  entryOf = new Map();
+  lastEntry = null;
+  for (const table of output.querySelectorAll('table')) makeSortable(table, table.parentElement);
   wrapWords(output);
   if (state.lines) wrapLines(output);
   const reference = sourceReference();
@@ -940,6 +946,8 @@ copyButton.addEventListener('click', async () => {
 
 addEventListener('resize', () => state.mode === 'edit' && fitText());
 
+document.getElementById('preview-tab').addEventListener('show.bs.tab', () => renderMarkdown(preview));
+document.getElementById('markdown-tab').addEventListener('shown.bs.tab', fitText);
 text.addEventListener('input', () => {
   fitText();
   state.text = text.value;

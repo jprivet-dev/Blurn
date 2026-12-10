@@ -65,7 +65,20 @@
         </div>
         <nav id="library-list" class="offcanvas-body" aria-labelledby="library-title"></nav>
       </div>
-      <textarea id="text" class="form-control font-monospace" aria-label="Texte à apprendre"></textarea>
+      <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button id="preview-tab" class="nav-link active" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#preview-pane" aria-controls="preview-pane" aria-selected="true">Aperçu</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button id="markdown-tab" class="nav-link" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#markdown-pane" aria-controls="markdown-pane" aria-selected="false">Markdown</button>
+        </li>
+      </ul>
+      <div class="tab-content pt-3">
+        <div id="preview-pane" class="tab-pane show active" role="tabpanel" aria-labelledby="preview-tab" tabindex="0"></div>
+        <div id="markdown-pane" class="tab-pane" role="tabpanel" aria-labelledby="markdown-tab" tabindex="0">
+          <textarea id="text" class="form-control font-monospace" aria-label="Texte à apprendre"></textarea>
+        </div>
+      </div>
       <div id="source-ref" class="form-text"></div>
       <div class="form-text">Le texte s'écrit au format <a href="https://fr.wikipedia.org/wiki/Markdown" target="_blank" rel="noopener">Markdown</a>.</div>
       <div class="fixed-bottom bg-body bar-separator py-2 py-sm-3">
