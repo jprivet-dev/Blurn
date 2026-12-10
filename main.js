@@ -367,10 +367,12 @@ const moveButton = (iconName, label) => {
   button.setAttribute('aria-label', label);
   return button;
 };
-const tagsUp = moveButton('caret-up-fill', 'Placer la barre sous le premier bloc flouté');
-const tagsDown = moveButton('caret-down-fill', 'Coller la barre en bas');
+const tagsPrevious = moveButton('chevron-up', 'Placer la barre sous le bloc flouté précédent');
+const tagsNext = moveButton('chevron-down', 'Placer la barre sous le bloc flouté suivant');
+const tagsDown = moveButton('chevron-bar-down', 'Coller la barre en bas');
+tagsDown.classList.add('tags-dock');
 const tagsBar = Object.assign(document.createElement('div'), { className: 'tags-bar' });
-tagsBar.append(tagsUp, tagsHandle, tagsDown);
+tagsBar.append(tagsPrevious, tagsNext, tagsHandle, tagsDown);
 studyBar.prepend(tagsBar);
 document.getElementById('back').after(...wordTags.left);
 document.getElementById('print').before(...wordTags.right);
@@ -389,7 +391,19 @@ function showTagsPanel() {
   const floating = tagsTop !== null && tagsTop - scrollY <= max + 1;
   studyBar.classList.toggle('floating', floating);
   tagsDown.disabled = !floating;
+  tagsPrevious.disabled = previousStop() === undefined;
+  tagsNext.disabled = nextStop() === undefined;
 }
+
+function blurStops() {
+  return [...output.querySelectorAll('.blurred-block, .table-responsive:has(.blurred-column)')]
+    .map((zone) => zone.getBoundingClientRect().bottom + scrollY + TAGS_GAP)
+    .sort((a, b) => a - b);
+}
+
+const barPageTop = () => studyBar.getBoundingClientRect().top + scrollY;
+const previousStop = () => blurStops().findLast((stop) => stop < barPageTop() - 1);
+const nextStop = () => blurStops().find((stop) => stop > barPageTop() + 1);
 
 function moveTags(screenTop) {
   tagsTop = Math.min(maxTagsTop(), Math.max(0, screenTop)) + scrollY;
@@ -403,12 +417,6 @@ function dockTags() {
 
 function dropTags() {
   if (tagsTop !== null && maxTagsTop() - (tagsTop - scrollY) < TAGS_SNAP) dockTags();
-}
-
-function placeTagsUnderBlur() {
-  const first = output.querySelector('.blurred-block, .table-responsive:has(.blurred-column)');
-  if (!first) return dockTags();
-  placeTags(first.getBoundingClientRect().bottom + scrollY + TAGS_GAP);
 }
 
 function placeTags(pageTop) {
@@ -433,7 +441,8 @@ tagsHandle.addEventListener('pointerdown', (event) => {
   }, { once: true });
 });
 tagsHandle.addEventListener('dblclick', dockTags);
-tagsUp.addEventListener('click', placeTagsUnderBlur);
+tagsPrevious.addEventListener('click', () => placeTags(previousStop()));
+tagsNext.addEventListener('click', () => placeTags(nextStop()));
 tagsDown.addEventListener('click', dockTags);
 tagsHandle.addEventListener('keydown', (event) => {
   const top = studyBar.getBoundingClientRect().top;

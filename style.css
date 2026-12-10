@@ -107,6 +107,10 @@
   flex: 0 0 3rem;
 }
 
+.tags-move.tags-dock {
+  flex-basis: calc(6rem + 1px);
+}
+
 :is(.tags-handle, .tags-move):hover:not(:disabled) {
   background: color-mix(in srgb, var(--bs-body-bg) 75%, #000);
   color: var(--bs-body-color);
