@@ -101,15 +101,19 @@
 }
 
 .tags-bar {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   gap: 1px;
+  padding-bottom: calc(0.125rem + 1px);
   margin-bottom: 0.5rem;
   animation: tags-bar-in 0.3s ease-out;
 }
 
 .tags-bar .tags-progress {
-  flex-basis: 100%;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
   --bs-progress-height: 0.125rem;
   --bs-progress-bar-bg: var(--bs-success);
 }
