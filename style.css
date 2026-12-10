@@ -330,6 +330,12 @@ main,
   padding-bottom: 5rem;
 }
 
+#edit .nav-tabs {
+  --bs-nav-link-padding-x: 0.75rem;
+  --bs-nav-link-padding-y: 0.25rem;
+  --bs-nav-link-font-size: 0.875rem;
+}
+
 #text {
   overflow: hidden;
   resize: none;

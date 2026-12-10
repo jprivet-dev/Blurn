@@ -112,7 +112,7 @@ function showSource() {
   clearButton.disabled = !state.text;
   sourceRef.replaceChildren(...sourceReference());
   sourceLabel.textContent = sourceName();
-  if (preview.classList.contains('active')) renderMarkdown(preview);
+  if (preview.classList.contains('active')) showPreview();
   for (const item of libraryList.querySelectorAll('[data-source]')) {
     const active = item.dataset.source === state.source;
     item.classList.toggle('border-primary', active);
@@ -721,6 +721,14 @@ function renderMarkdown(target) {
   }
 }
 
+function showPreview() {
+  if (currentText().trim()) return renderMarkdown(preview);
+  preview.replaceChildren(Object.assign(document.createElement('p'), {
+    className: 'text-body-secondary',
+    textContent: 'Aucun texte pour l\'instant. L\'écrire dans l\'onglet Markdown, importer un fichier ou choisir un texte de la bibliothèque.',
+  }));
+}
+
 function render() {
   renderMarkdown(output);
   blurButtons = [];
@@ -946,7 +954,7 @@ copyButton.addEventListener('click', async () => {
 
 addEventListener('resize', () => state.mode === 'edit' && fitText());
 
-document.getElementById('preview-tab').addEventListener('show.bs.tab', () => renderMarkdown(preview));
+document.getElementById('preview-tab').addEventListener('show.bs.tab', showPreview);
 document.getElementById('markdown-tab').addEventListener('shown.bs.tab', fitText);
 text.addEventListener('input', () => {
   fitText();
