@@ -732,11 +732,14 @@ function makeSortable(table, wrapper) {
     for (const showColumnBlur of showColumnBlurs) showColumnBlur();
     reblur();
   });
-  const group = Object.assign(document.createElement('div'), { className: 'input-group input-group-sm w-auto'});
-  group.setAttribute('role', 'group');
-  group.append(shuffleButton, fromSelect, toSelect, resetButton);
-  const bar = Object.assign(document.createElement('div'), { className: 'd-flex justify-content-end mb-2' });
-  bar.append(group);
+  const inputGroup = (...items) => {
+    const group = Object.assign(document.createElement('div'), { className: 'input-group input-group-sm w-auto' });
+    group.setAttribute('role', 'group');
+    group.append(...items);
+    return group;
+  };
+  const bar = Object.assign(document.createElement('div'), { className: 'd-flex justify-content-end gap-2 mb-2' });
+  bar.append(inputGroup(fromSelect, toSelect), inputGroup(shuffleButton, resetButton));
   wrapper.before(bar);
   setRange(1, original.length);
   blurButtons.push(() => setRange(1, original.length));

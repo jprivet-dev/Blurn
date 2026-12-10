@@ -280,6 +280,7 @@
 
 .input-group-sm > .form-select {
   padding-right: 2.25rem;
+  border-radius: 50rem;
 }
 
 #options .modal-body {
