@@ -251,7 +251,7 @@ function addWordTags(target, getWords) {
   const resetButton = roundButton('arrow-counterclockwise', 'Tout recommencer');
   const clearBlur = roundButton('x-lg', 'Tout afficher en clair');
   const focusButton = roundButton('crosshair', 'Centrer le mot à trouver');
-  const skipButton = roundButton('arrow-return-right', 'Passer au bloc suivant');
+  const skipButton = roundButton('arrow-return-right', 'Passer au mot suivant');
   const stepGroup = Object.assign(document.createElement('div'), { className: 'btn-group tag-action' });
   stepGroup.append(undoButton, skipButton);
   const setPeek = (active) => {
@@ -362,7 +362,7 @@ function addWordTags(target, getWords) {
     const words = getWords();
     const next = words.find((word) => !isFound(word));
     if (!next) return;
-    for (const word of words) if (blockOf.get(word) === blockOf.get(next)) word.classList.add('found');
+    next.classList.add('found');
     peeks++;
     complete = words.every(isFound);
     showTags(words);
