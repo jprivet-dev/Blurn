@@ -717,6 +717,14 @@ function makeSortable(table, wrapper) {
     setRange(Math.min(fromSelect.value, toSelect.value), toSelect.value);
     reblur();
   });
+  const numberButton = tableButton('hash', 'Numéroter les lignes', 'btn-outline-secondary rounded-start-pill');
+  numberButton.setAttribute('aria-pressed', false);
+  numberButton.addEventListener('click', () => {
+    const numbered = table.classList.toggle('numbered');
+    numberButton.classList.toggle('btn-outline-secondary', !numbered);
+    numberButton.classList.toggle('btn-primary', numbered);
+    numberButton.setAttribute('aria-pressed', numbered);
+  });
   const shuffleButton = tableButton('shuffle', 'Mélanger le tableau', 'rounded-start-pill');
   shuffleButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
@@ -739,7 +747,7 @@ function makeSortable(table, wrapper) {
     return group;
   };
   const bar = Object.assign(document.createElement('div'), { className: 'd-flex justify-content-end gap-2 mb-2' });
-  bar.append(inputGroup(fromSelect, toSelect), inputGroup(shuffleButton, resetButton));
+  bar.append(inputGroup(numberButton, fromSelect, toSelect), inputGroup(shuffleButton, resetButton));
   wrapper.before(bar);
   setRange(1, original.length);
   blurButtons.push(() => setRange(1, original.length));
