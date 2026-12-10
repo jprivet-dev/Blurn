@@ -185,6 +185,7 @@
   padding: 0.3em 0;
   border: var(--bs-border-width) solid transparent;
   line-height: 1.5;
+  vertical-align: middle;
 }
 
 .word-result .bi {
