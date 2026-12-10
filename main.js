@@ -423,7 +423,7 @@ function maxTagsTop() {
 
 function showTagsPanel() {
   const max = maxTagsTop();
-  studyBar.style.top = tagsTop === null ? '' : `${Math.min(max, tagsTop - scrollY)}px`;
+  studyBar.style.top = tagsTop === null ? '' : `${Math.max(0, Math.min(max, tagsTop - scrollY))}px`;
   studyBar.style.bottom = tagsTop === null ? '' : 'auto';
   const floating = tagsTop !== null && tagsTop - scrollY <= max + 1;
   studyBar.classList.toggle('floating', floating);
