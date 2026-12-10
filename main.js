@@ -250,6 +250,7 @@ function addWordTags(target, getWords) {
   const peekButton = roundButton('eye', 'Voir le texte flouté en clair');
   const resetButton = roundButton('arrow-counterclockwise', 'Tout recommencer');
   const clearBlur = roundButton('x-lg', 'Tout afficher en clair');
+  const focusButton = roundButton('crosshair', 'Centrer le mot à trouver');
   const setPeek = (active) => {
     target.classList.toggle('peek-block', active);
     peekButton.setAttribute('aria-pressed', active);
@@ -280,6 +281,7 @@ function addWordTags(target, getWords) {
   const showStatus = (words) => {
     const started = words.some(isFound);
     undoButton.disabled = !started;
+    focusButton.disabled = words.every(isFound);
     resetButton.disabled = flawless() && !started;
     resetButton.classList.toggle('btn-orange', !flawless());
     resetButton.classList.toggle('btn-outline-primary', flawless());
@@ -352,6 +354,9 @@ function addWordTags(target, getWords) {
     }
   };
   resetButton.addEventListener('click', restart);
+  focusButton.addEventListener('click', () => {
+    getWords().find((word) => !isFound(word))?.scrollIntoView({ block: 'center', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+  });
   clearBlur.addEventListener('click', () => {
     for (const element of output.querySelectorAll('.blurred-block, .blurred-column')) element.classList.remove('blurred-block', 'blurred-column');
     for (const show of blurButtons) show();
@@ -382,11 +387,11 @@ function addWordTags(target, getWords) {
     if (!target.classList.contains('peek-block')) keepInView(ahead[0], ahead.slice(1, TAGS_AHEAD + 1));
     if (flawless() && complete) celebrate(tags);
   });
-  for (const button of [clearBlur, resetButton, undoButton, peekButton]) button.classList.add('tag-action');
+  for (const button of [clearBlur, resetButton, focusButton, undoButton, peekButton]) button.classList.add('tag-action');
   tags.append(list);
   autoAnimate(list, { duration: TAG_SWAP });
   setPeek(false);
-  return { tags, progress, refresh, restart, left: [clearBlur, resetButton], right: [undoButton, peekButton] };
+  return { tags, progress, refresh, restart, left: [clearBlur, resetButton, focusButton], right: [undoButton, peekButton] };
 }
 
 const wordTags = addWordTags(output, blurredWords);

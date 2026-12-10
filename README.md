@@ -25,8 +25,8 @@ recite them.
   orange if a wrong tag was clicked before it: the tag flashes red when wrong, and when right it turns green and fades
   away while the next word of the text fades in and the other tags slide, in its place when shuffled or in its
   alphabetical place. The tags are centered; below them, the back and table of contents buttons give way to a cross
-  that shows the whole page in clear and one button that starts it all again, orange after a mistake, a peek or a
-  step back, and on the right one button blurs the previous word again and one shows all the blurred text in clear,
+  that shows the whole page in clear, one button that starts it all again, orange after a mistake, a peek or a step
+  back, and a crosshair that scrolls the word to find to the middle of the screen, and on the right one button blurs the previous word again and one shows all the blurred text in clear,
   next to the print and options buttons; once the text is rebuilt, the tags give way to « Parfait ! » with confetti,
   or to the number of mistakes, peeks and steps back, and the word just revealed always stays in sight: once the next word to find
   goes below the top of a floating bar, the bar moves below it and the two words after it, so the sentence to rebuild stays
