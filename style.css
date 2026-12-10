@@ -66,11 +66,25 @@
 }
 
 #output .word.missed {
-  color: var(--bs-orange);
+  color: var(--bs-danger);
 }
 
 #output .word.current {
-  color: var(--bs-warning);
+  border-radius: 0.2em;
+  animation: word-current 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes word-current {
+  to {
+    background-color: rgba(var(--bs-warning-rgb), 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #output .word.current {
+    background-color: rgba(var(--bs-warning-rgb), 0.5);
+    animation: none;
+  }
 }
 .btn-orange {
   --bs-btn-color: #fff;
