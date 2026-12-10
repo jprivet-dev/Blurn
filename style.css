@@ -218,7 +218,7 @@
 .word-list {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   grid-auto-rows: 1fr;
   gap: 0.25rem;
   font-size: 1.15em;
@@ -262,8 +262,16 @@
   transition: background-color 0.15s, color 0.15s;
 }
 
-.word-list .btn:disabled {
+.word-list .btn:disabled:not(.right) {
   visibility: hidden;
+}
+
+.word-list .right {
+  --bs-btn-disabled-color: var(--bs-body-color);
+  --bs-btn-disabled-bg: var(--bs-success-border-subtle);
+  --bs-btn-disabled-border-color: transparent;
+  --bs-btn-disabled-opacity: 1;
+  transition: none;
 }
 
 [data-bs-theme="dark"] {
