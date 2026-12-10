@@ -17,7 +17,7 @@
 #output {
   position: relative;
   padding-right: 1.5rem;
-  padding-bottom: calc(var(--tags-height, 0px) + 8rem);
+  padding-bottom: calc(var(--bar-height, 0px) + 4rem);
 }
 
 #output .block-blur {
@@ -78,17 +78,14 @@
   box-shadow: 0 -0.5em 1.5em rgba(0, 0, 0, 0.1), 0 -0.125em 0.5em rgba(0, 0, 0, 0.15);
 }
 
-.tags-panel {
-  position: fixed;
-  right: 0;
-  left: 0;
-  z-index: 1030;
-  border: 0;
+.fixed-bottom.floating {
   box-shadow: 0 -0.5em 1.5em rgba(0, 0, 0, 0.1), 0 -0.125em 0.5em rgba(0, 0, 0, 0.15),
     0 0.5em 1.5em rgba(0, 0, 0, 0.1), 0 0.125em 0.5em rgba(0, 0, 0, 0.15);
 }
 
-.tags-panel:has(> .word-tags[hidden]) {
+.fixed-bottom.floating .scroll-jump,
+.fixed-bottom:has(.word-tags:not([hidden])) :is(#back, #toc-button),
+.fixed-bottom:not(:has(.word-tags:not([hidden]))) :is(.tag-action, .tags-handle, .tags-dock) {
   display: none;
 }
 
@@ -109,11 +106,11 @@
   touch-action: none;
 }
 
-.tags-panel .tags-handle {
+.tags-handle {
   cursor: grab;
 }
 
-.tags-panel .tags-handle:active {
+.tags-handle:active {
   cursor: grabbing;
 }
 
@@ -294,7 +291,6 @@ main,
 
 @media print {
   .fixed-bottom,
-  .tags-panel,
   #toc,
   .scroll-jump,
   #output button {

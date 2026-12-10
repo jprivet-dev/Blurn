@@ -12,25 +12,26 @@ recite them.
 - **Blocks**: blur a whole heading, paragraph, list item, quote or code block with the button on its right, or each
   line of a poem when line breaks are kept; drag along these buttons, with the mouse or a finger, to blur or unblur
   several blocks at once, or shift-click a second button to do it for all the blocks in between; every block is back in clear when the text is displayed again, and a
-  cross in the tag panel shows the whole page in clear at once.
-- **Rebuild the blurred text**: blur the blocks and table columns you want, and one tag panel above the bottom bar
-  gathers all their words (it scrolls with the text and sticks above the bar when it would go below it; drag its
-  handle to move it up or down, it snaps back above the bar when dropped near it; a triangle at its bottom sticks it
-  above the bar, or, once there, moves it below the first blurred block; when it is moved out of sight, the page
-  scrolls to bring it back just above the bar), in the order of the page, each word once, shuffled or in
+  cross in the bottom bar shows the whole page in clear at once.
+- **Rebuild the blurred text**: blur the blocks and table columns you want, and the bottom bar gathers all their words
+  as tags (while learning, the bar scrolls with the text and sticks to the bottom when it would go below it; drag its
+  handle to move it up or down, it snaps back to the bottom when dropped near it; a triangle at its bottom sticks it
+  to the bottom, or, once there, moves it below the first blurred block; when it is moved out of sight, the page
+  scrolls to bring it back at the bottom), in the order of the page, each word once, shuffled or in
   alphabetical order with numbers last, as chosen in the options; blurring or unblurring something updates it on the
   fly. All the tags are shown at
   once, or, if set in the options, in batches of the next 2 to 30 distinct words: once all its words are found, a
   « Suivant » button after the last tag shows the next batch, or the next batch comes by itself if set in the
   options. Click the tags in the order of the text to reveal the words one by one, in orange if a wrong tag was
   clicked before it: the tag flashes red when wrong, and its green background fills up with the share of its
-  occurrences found in the batch, until it is fully green once all are found. The tags are centered; below them, a
-  cross on the left shows the whole page in clear, next to it one button starts it all again, orange after a mistake
-  or a step back, and on the right one button blurs the previous word again and one shows all the blurred text in
-  clear; confetti celebrate a text rebuilt without any mistake nor peek, and the word just revealed
-  always stays in sight: once the next word to find goes below the top of a floating tag panel, the panel moves
-  below it and the two words after it, so the sentence to rebuild stays readable, and when the panel sticks above the bottom bar, the page scrolls the word to the middle of the screen once it
-  goes behind the panel or off screen.
+  occurrences found in the batch, until it is fully green once all are found. The tags are centered; below them, the
+  back and table of contents buttons give way to a cross that shows the whole page in clear and one button that starts
+  it all again, orange after a mistake or a step back, and on the right one button blurs the previous word again and
+  one shows all the blurred text in clear, next to the print and options buttons; confetti celebrate a text rebuilt
+  without any mistake nor peek, and the word just revealed always stays in sight: once the next word to find goes
+  below the top of a floating bar, the bar moves below it and the two words after it, so the sentence to rebuild stays
+  readable, and when the bar sticks to the bottom, the page scrolls the word to the middle of the screen once it goes
+  behind the bar or off screen.
 - **Blur rule**: in the options, blur all the words of each blurred block or table cell, or only some of them: a
   number of first words, a number of last words, one word out of N from word K, adding up; leave a number of first
   and last words out of these rules, invert it all to blur what was clear and the other way round, and blur only the

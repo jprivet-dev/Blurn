@@ -212,20 +212,19 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 function keepInView(word, upcoming = []) {
   if (!word) return;
-  const panel = tagsPanel.getBoundingClientRect();
+  const bar = studyBar.getBoundingClientRect();
+  const floating = studyBar.classList.contains('floating');
   const rects = [word, ...upcoming].map((element) => element.getBoundingClientRect());
-  if (tagsPanel.classList.contains('floating') && rects[upcoming.length ? 1 : 0].bottom > panel.top
+  if (floating && rects[upcoming.length ? 1 : 0].bottom > bar.top
     && placeTags(Math.max(...rects.map((rect) => rect.bottom)) + scrollY + TAGS_GAP)) return;
   const { top, bottom } = word.getBoundingClientRect();
-  const limit = tagsPanel.offsetHeight && !tagsPanel.classList.contains('floating')
-    ? tagsPanel.getBoundingClientRect().top
-    : innerHeight - studyBar.offsetHeight;
+  const limit = floating ? innerHeight : bar.top;
   if (top >= 0 && bottom <= limit) return;
   scrollBy({ top: top - limit / 2, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 }
 
 function addWordTags(target, getWords) {
-  const tags = Object.assign(document.createElement('div'), { className: 'word-tags container-fluid bar-inner', hidden: true });
+  const tags = Object.assign(document.createElement('div'), { className: 'word-tags mb-2', hidden: true });
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
@@ -315,6 +314,7 @@ function addWordTags(target, getWords) {
       flawless = true;
       mistaken = false;
       setPeek(false);
+      dockTags();
     }
     showTags();
     showReset();
@@ -351,37 +351,37 @@ function addWordTags(target, getWords) {
     complete = getWords().every(isFound);
     if (flawless && complete) celebrate(tags);
   });
-  const actions = Object.assign(document.createElement('div'), { className: 'd-flex gap-2' });
-  resetButton.classList.add('me-auto');
-  actions.append(clearBlur, resetButton, undoButton, peekButton);
-  tags.append(list, actions);
+  for (const button of [clearBlur, resetButton, undoButton, peekButton]) button.classList.add('tag-action');
+  tags.append(list);
   setPeek(false);
-  return { tags, refresh, restart };
+  return { tags, refresh, restart, left: [clearBlur, resetButton], right: [undoButton, peekButton] };
 }
 
 const wordTags = addWordTags(output, blurredWords);
 const studyBar = studySection.querySelector('.fixed-bottom');
-const tagsPanel = Object.assign(document.createElement('div'), { className: 'tags-panel bg-body bar-separator' });
-const tagsHandle = Object.assign(document.createElement('button'), { type: 'button', className: 'tags-handle', title: 'Déplacer les tags (double-clic : en bas)', innerHTML: icon('grip-horizontal') });
-tagsHandle.setAttribute('aria-label', 'Déplacer les tags : flèches haut et bas, Fin pour les remettre en bas');
+const controls = document.getElementById('controls');
+const tagsHandle = Object.assign(document.createElement('button'), { type: 'button', className: 'tags-handle', title: 'Déplacer la barre (double-clic : en bas)', innerHTML: icon('grip-horizontal') });
+tagsHandle.setAttribute('aria-label', 'Déplacer la barre : flèches haut et bas, Fin pour la remettre en bas');
 const tagsDock = Object.assign(document.createElement('button'), { type: 'button', className: 'tags-dock' });
-tagsPanel.append(tagsHandle, wordTags.tags, tagsDock);
-studyBar.before(tagsPanel);
+document.getElementById('back').after(...wordTags.left);
+document.getElementById('print').before(...wordTags.right);
+controls.before(tagsHandle, wordTags.tags);
+controls.after(tagsDock);
 
 let tagsTop = null;
 
 function maxTagsTop() {
-  return innerHeight - studyBar.offsetHeight - tagsPanel.offsetHeight + parseFloat(getComputedStyle(tagsPanel).borderBottomWidth);
+  return innerHeight - studyBar.offsetHeight;
 }
 
 function showTagsPanel() {
   const max = maxTagsTop();
-  const top = tagsTop === null ? max : Math.min(max, tagsTop - scrollY);
-  tagsPanel.style.top = `${top}px`;
+  studyBar.style.top = tagsTop === null ? '' : `${Math.min(max, tagsTop - scrollY)}px`;
+  studyBar.style.bottom = tagsTop === null ? '' : 'auto';
   const floating = tagsTop !== null && tagsTop - scrollY <= max + 1;
-  if (tagsPanel.classList.contains('floating') === floating && tagsDock.innerHTML) return;
-  tagsPanel.classList.toggle('floating', floating);
-  const label = floating ? 'Coller les tags au menu du bas' : 'Placer les tags sous le premier bloc flouté';
+  if (studyBar.classList.contains('floating') === floating && tagsDock.innerHTML) return;
+  studyBar.classList.toggle('floating', floating);
+  const label = floating ? 'Coller la barre en bas' : 'Placer la barre sous le premier bloc flouté';
   tagsDock.innerHTML = icon(floating ? 'caret-down-fill' : 'caret-up-fill');
   tagsDock.title = label;
   tagsDock.setAttribute('aria-label', label);
@@ -420,7 +420,7 @@ function placeTags(pageTop) {
 tagsHandle.addEventListener('pointerdown', (event) => {
   tagsHandle.setPointerCapture(event.pointerId);
   const startY = event.clientY;
-  const start = tagsPanel.getBoundingClientRect().top;
+  const start = studyBar.getBoundingClientRect().top;
   const move = ({ clientY }) => moveTags(start + clientY - startY);
   tagsHandle.addEventListener('pointermove', move);
   tagsHandle.addEventListener('lostpointercapture', () => {
@@ -429,9 +429,9 @@ tagsHandle.addEventListener('pointerdown', (event) => {
   }, { once: true });
 });
 tagsHandle.addEventListener('dblclick', dockTags);
-tagsDock.addEventListener('click', () => (tagsPanel.classList.contains('floating') ? dockTags() : placeTagsUnderBlur()));
+tagsDock.addEventListener('click', () => (studyBar.classList.contains('floating') ? dockTags() : placeTagsUnderBlur()));
 tagsHandle.addEventListener('keydown', (event) => {
-  const top = tagsPanel.getBoundingClientRect().top;
+  const top = studyBar.getBoundingClientRect().top;
   const moves = { ArrowUp: top - TAGS_STEP, ArrowDown: top + TAGS_STEP, Home: 0 };
   if (event.key === 'End') {
     event.preventDefault();
@@ -444,10 +444,9 @@ tagsHandle.addEventListener('keydown', (event) => {
 });
 
 new ResizeObserver(() => {
-  document.documentElement.style.setProperty('--tags-height', `${tagsPanel.offsetHeight}px`);
+  document.documentElement.style.setProperty('--bar-height', `${studyBar.offsetHeight}px`);
   showTagsPanel();
-}).observe(tagsPanel);
-new ResizeObserver(showTagsPanel).observe(studyBar);
+}).observe(studyBar);
 addEventListener('resize', showTagsPanel);
 addEventListener('scroll', showTagsPanel, { passive: true });
 
