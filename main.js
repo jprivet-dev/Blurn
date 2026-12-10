@@ -218,9 +218,9 @@ function celebrate(element) {
 const isFound = (word) => word.classList.contains('found');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-const tagButton = () => Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-secondary', disabled: true });
-const fadeTag = (tag, opacity) => reducedMotion.matches
-  || tag.animate({ opacity }, { duration: TAG_FADE, easing: 'ease-in-out', fill: 'both' });
+const tagButton = () => Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-secondary', disabled: true });
+const fadeTag = (tag, opacity) =>
+  tag.animate({ opacity: reducedMotion.matches ? [1, 1] : opacity }, { duration: TAG_FADE, easing: 'ease-in-out', fill: 'both' });
 const setTag = (tag, text) => {
   for (const animation of tag.getAnimations()) animation.cancel();
   tag.textContent = text;
@@ -248,16 +248,14 @@ function addWordTags(target, getWords) {
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
   const cells = Array.from({ length: TAG_COUNT }, tagButton);
   list.append(...cells);
-  const fading = new Map();
+  const fading = (cell) => cell.classList.contains('right');
   const clearCell = (cell) => {
-    clearTimeout(fading.get(cell));
-    fading.delete(cell);
     cell.classList.remove('right');
     setTag(cell, '');
   };
   const take = (items) => items.splice(Math.floor(Math.random() * items.length), 1)[0];
-  const free = () => cells.filter((cell) => !cell.textContent && !fading.has(cell));
-  const occupied = () => cells.filter((cell) => cell.textContent && !fading.has(cell)).length;
+  const free = () => cells.filter((cell) => !cell.textContent && !fading(cell));
+  const occupied = () => cells.filter((cell) => cell.textContent && !fading(cell)).length;
   const pending = (words) => words.filter((word) => !isFound(word));
   const showTags = (words, avoid) => {
     const left = pending(words);
@@ -267,7 +265,7 @@ function addWordTags(target, getWords) {
     const decoys = [];
     for (const cell of cells) {
       const text = cell.textContent;
-      if (!text || fading.has(cell)) continue;
+      if (!text || fading(cell)) continue;
       const index = wanted.indexOf(text);
       if (index !== -1) wanted.splice(index, 1);
       else if (found.has(text) && !shown.has(text)) decoys.push(cell);
@@ -275,13 +273,13 @@ function addWordTags(target, getWords) {
       shown.add(text);
     }
     for (const text of wanted) {
-      if (!free().length) clearCell(decoys.length ? take(decoys) : fading.keys().next().value);
+      if (!free().length) clearCell(decoys.length ? take(decoys) : cells.find(fading));
       setTag(take(free()), text);
       shown.add(text);
     }
     while (occupied() > TAG_SHOWN && decoys.length) clearCell(take(decoys));
-    const extra = shuffle([...found].filter((text) => !shown.has(text)), randomSeed());
-    while (occupied() < TAG_SHOWN && extra.length && free().length) setTag(take(free()), extra.pop());
+    const extra = [...found].filter((text) => !shown.has(text));
+    while (occupied() < TAG_SHOWN && extra.length && free().length) setTag(take(free()), take(extra));
     for (const cell of cells) cell.hidden = !left.length;
   };
   const undoButton = roundButton('arrow-return-left', 'Reflouter le mot précédent');
@@ -424,8 +422,7 @@ function addWordTags(target, getWords) {
     next.classList.add('found');
     tag.disabled = true;
     tag.classList.add('right');
-    fadeTag(tag, [1, 0]);
-    fading.set(tag, setTimeout(() => clearCell(tag), TAG_FADE));
+    fadeTag(tag, [1, 0]).finished.then(() => clearCell(tag), () => {});
     showTags(words, tag.textContent);
     complete = words.every(isFound);
     showStatus(words);

@@ -233,7 +233,6 @@
   padding: 0.3em 0;
   border: var(--bs-border-width) solid transparent;
   line-height: 1.5;
-  vertical-align: middle;
 }
 
 .word-result .bi {
@@ -259,7 +258,7 @@
   --bs-btn-active-bg: var(--bs-btn-bg);
   --bs-btn-active-border-color: transparent;
   overflow-wrap: anywhere;
-  transition: background-color 0.15s, color 0.15s;
+  transition: background-color 0.15s;
 }
 
 .word-list .btn:disabled:not(.right) {
