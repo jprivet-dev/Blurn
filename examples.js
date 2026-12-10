@@ -1,6 +1,6 @@
 export const examples = {
   jeVisJeMeurs: {
-    label: 'Je vis, je meurs — Louise Labé (version modernisée)',
+    label: 'Je vis, je meurs (version modernisée)',
     category: 'Poésie et théâtre',
     lines: true,
     source: { title: 'Je vis, je meurs', author: 'Louise Labé', work: 'Les Muses françaises, t. I', edition: 'version modernisée, Louis-Michaud, 1908', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Les_Muses_fran%C3%A7aises/Louise_Labb%C3%A9' },
@@ -26,7 +26,7 @@ Il me remet en mon premier malheur.
 `,
   },
   lEmpreinte: {
-    label: 'L’Empreinte — Anna de Noailles',
+    label: 'L’Empreinte',
     category: 'Poésie et théâtre',
     lines: true,
     source: { title: 'L’Empreinte', author: 'Anna de Noailles', work: 'Le Cœur innombrable', edition: 'Calmann Lévy, 1901', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Le_C%C5%93ur_innombrable/L%E2%80%99Empreinte' },
@@ -59,7 +59,7 @@ Je laisserai la forme unique de mon cœur.
 `,
   },
   tiradeDuNez: {
-    label: 'La tirade du nez — Edmond Rostand',
+    label: 'La tirade du nez',
     category: 'Poésie et théâtre',
     lines: true,
     source: { title: 'Cyrano de Bergerac', author: 'Edmond Rostand', work: 'acte I, scène IV', edition: 'E. Fasquelle, 1926', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Cyrano_de_Bergerac_(Rostand)/Acte_I#Sc%C3%A8ne_IV' },
@@ -122,7 +122,7 @@ Mais je ne permets pas qu’un autre me les serve.
 `,
   },
   bateauIvre: {
-    label: 'Le Bateau ivre — Arthur Rimbaud',
+    label: 'Le Bateau ivre',
     category: 'Poésie et théâtre',
     lines: true,
     source: { title: 'Le Bateau ivre', author: 'Arthur Rimbaud', work: 'Poésies complètes', edition: 'L. Vanier, 1895', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Po%C3%A9sies_(Rimbaud)/%C3%A9d._Vanier,_1895/Le_Bateau_ivre' },
@@ -255,7 +255,7 @@ Ni nager sous les yeux horribles des pontons\u00a0!
 `,
   },
   leMot: {
-    label: 'Le mot — Victor Hugo',
+    label: 'Le mot',
     category: 'Poésie et théâtre',
     lines: true,
     source: { title: 'Jeunes gens, prenez garde aux choses que vous dites', author: 'Victor Hugo', work: 'Toute la lyre', edition: 'Ollendorf, 1935', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Toute_la_lyre/III/XXI' },
@@ -295,7 +295,7 @@ Et c’est fait. Vous avez un ennemi mortel.
 `,
   },
   rosesDeSaadi: {
-    label: 'Les Roses de Saadi — Marceline Desbordes-Valmore',
+    label: 'Les Roses de Saadi',
     category: 'Poésie et théâtre',
     lines: true,
     source: { title: 'Les Roses de Saadi', author: 'Marceline Desbordes-Valmore', work: 'Poésies inédites', edition: 'Jules Fick, 1860', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Po%C3%A9sies_in%C3%A9dites_(Marceline_Desbordes-Valmore)/Les_Roses_de_Saadi' },

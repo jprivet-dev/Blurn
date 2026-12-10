@@ -269,7 +269,8 @@
   --bs-btn-border-radius: 50rem;
 }
 
-.form-select {
+.form-select,
+.input-group > .form-control {
   border-radius: 50rem;
 }
 

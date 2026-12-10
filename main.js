@@ -8,7 +8,9 @@ import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
 
-const source = document.getElementById('source');
+const sourceLabel = document.getElementById('source-label');
+const library = document.getElementById('library');
+const libraryList = document.getElementById('library-list');
 const text = document.getElementById('text');
 const sourceRef = document.getElementById('source-ref');
 const importRow = document.getElementById('import-row');
@@ -108,6 +110,16 @@ function showSource() {
   clearButton.hidden = state.source !== 'custom';
   clearButton.disabled = !state.text;
   sourceRef.replaceChildren(...sourceReference());
+  sourceLabel.textContent = sourceName();
+  for (const item of libraryList.querySelectorAll('[data-source]')) {
+    const active = item.dataset.source === state.source;
+    item.classList.toggle('border-primary', active);
+    item.toggleAttribute('aria-current', active);
+  }
+}
+
+function sourceName() {
+  return examples[state.source]?.label ?? 'Mon texte';
 }
 
 function sourceReference() {
@@ -791,13 +803,14 @@ function setMode(mode) {
 
 const lines = document.getElementById('lines');
 
-source.addEventListener('change', () => {
-  state.source = source.value;
+function selectSource(key) {
+  state.source = key;
   if (examples[state.source]) state.lines = examples[state.source].lines;
   lines.checked = state.lines;
   save();
   showSource();
-});
+  bootstrap.Offcanvas.getInstance(library)?.hide();
+}
 
 lines.addEventListener('change', () => {
   state.lines = lines.checked;
@@ -900,7 +913,7 @@ importFile.addEventListener('change', async () => {
 
 document.getElementById('export').addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([currentText()], { type: 'text/markdown' }));
-  Object.assign(document.createElement('a'), { href: url, download: `${source.selectedOptions[0].text}.md` }).click();
+  Object.assign(document.createElement('a'), { href: url, download: `${sourceName()}.md` }).click();
   setTimeout(() => URL.revokeObjectURL(url));
 });
 
@@ -1020,11 +1033,20 @@ addEventListener('popstate', () => {
 });
 if (state.mode === 'study' && !history.state?.study) history.pushState({ study: true }, '');
 
-const groups = Map.groupBy(Object.entries(examples), ([, example]) => example.category);
-for (const [category, entries] of groups) {
-  const group = Object.assign(document.createElement('optgroup'), { label: category });
-  for (const [key, example] of entries) group.append(new Option(example.label, key));
-  source.append(group);
+const libraryItem = (key, label, { work, author } = {}) => {
+  const item = Object.assign(document.createElement('button'), { type: 'button', className: 'card card-body w-100 mb-2 text-start' });
+  item.append(Object.assign(document.createElement('div'), { className: 'fw-semibold', textContent: label }));
+  for (const line of [work, author].filter(Boolean)) item.append(Object.assign(document.createElement('div'), { className: 'small text-body-secondary', textContent: line }));
+  item.dataset.source = key;
+  item.addEventListener('click', () => selectSource(key));
+  return item;
+};
+libraryList.append(libraryItem('custom', 'Mon texte'));
+for (const [category, entries] of Map.groupBy(Object.entries(examples), ([, example]) => example.category)) {
+  libraryList.append(
+    Object.assign(document.createElement('h3'), { className: 'h6 text-body-secondary mt-4', textContent: category }),
+    ...entries.map(([key, example]) => libraryItem(key, example.label, example.source)),
+  );
 }
 
 document.getElementById('reset-options').addEventListener('click', () => {
@@ -1043,7 +1065,6 @@ document.getElementById('reset-options').addEventListener('click', () => {
   else wordTags.restart();
 });
 
-source.value = state.source;
 showSource();
 lines.checked = state.lines;
 alphabetical.checked = state.alphabetical;
