@@ -29,8 +29,8 @@ const BLOCK_SELECTOR = [
 const TEXT_SIZE_MIN = 80;
 const TEXT_SIZE_MAX = 200;
 const TEXT_SIZE_STEP = 10;
-const TAG_COUNT = 8;
-const TAG_SHOWN = 7;
+const TAG_COUNTS = [6, 8, 10, 12];
+const TAG_FREE_MAX = 3;
 const TAG_FADE = 400;
 const TAGS_SNAP = 48;
 const TAGS_STEP = 40;
@@ -47,6 +47,8 @@ const validators = {
   lines: (v) => typeof v === 'boolean',
   excludeComments: (v) => typeof v === 'boolean',
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
+  tagCount: (v) => TAG_COUNTS.includes(v),
+  tagFree: (v) => Number.isInteger(v) && v >= 1 && v <= TAG_FREE_MAX,
   blurAll: (v) => typeof v === 'boolean',
   blurStart: isRuleNumber(0),
   blurEnd: isRuleNumber(0),
@@ -62,7 +64,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', mode: 'edit', theme: null, lines: false, excludeComments: true, textSize: 100,
+  source: 'custom', text: '', mode: 'edit', theme: null, lines: false, excludeComments: true, textSize: 100, tagCount: 6, tagFree: 1,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false, blurMinLetters: 1, blurMaxLetters: 0, blurMinDigits: 1, blurMaxDigits: 0,
 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
@@ -246,8 +248,8 @@ function addWordTags(target, getWords) {
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
-  const cells = Array.from({ length: TAG_COUNT }, tagButton);
-  list.append(...cells);
+  let cells = [];
+  const tagShown = () => state.tagCount - Math.min(state.tagFree, state.tagCount - 2);
   const fading = (cell) => cell.classList.contains('right');
   const clearCell = (cell) => {
     cell.classList.remove('right');
@@ -259,7 +261,7 @@ function addWordTags(target, getWords) {
   const pending = (words) => words.filter((word) => !isFound(word));
   const showTags = (words, avoid) => {
     const left = pending(words);
-    const wanted = left.slice(0, TAG_SHOWN).map((word) => word.textContent);
+    const wanted = left.slice(0, tagShown()).map((word) => word.textContent);
     const found = new Set(words.filter(isFound).map((word) => word.textContent));
     const shown = new Set([avoid]);
     const decoys = [];
@@ -277,9 +279,9 @@ function addWordTags(target, getWords) {
       setTag(take(free()), text);
       shown.add(text);
     }
-    while ((occupied() > TAG_SHOWN || (!left.length && !free().length && !cells.some(fading))) && decoys.length) clearCell(take(decoys));
+    while ((occupied() > tagShown() || (!left.length && !free().length && !cells.some(fading))) && decoys.length) clearCell(take(decoys));
     const extra = left.length ? [...found].filter((text) => !shown.has(text)) : [];
-    while (occupied() < TAG_SHOWN && extra.length && free().length) setTag(take(free()), take(extra));
+    while (occupied() < tagShown() && extra.length && free().length) setTag(take(free()), take(extra));
     for (const cell of cells) cell.inert = !left.length;
   };
   const undoButton = roundButton('arrow-return-left', 'Reflouter le mot précédent');
@@ -369,7 +371,10 @@ function addWordTags(target, getWords) {
   const restart = () => {
     const words = getWords();
     for (const word of words) word.classList.remove('found', 'missed');
-    for (const cell of cells) clearCell(cell);
+    hideResult();
+    cells = Array.from({ length: state.tagCount }, tagButton);
+    list.replaceChildren(...cells);
+    list.style.setProperty('--tag-columns', state.tagCount / 2);
     clearScore();
     complete = false;
     refresh();
@@ -892,6 +897,27 @@ lines.addEventListener('change', () => {
   render();
 });
 
+const tagCount = document.getElementById('tag-count');
+const tagFree = document.getElementById('tag-free');
+tagCount.append(...TAG_COUNTS.map((count) => new Option(`${count} cases`, count)));
+
+function showTagGrid() {
+  tagCount.value = state.tagCount;
+  const max = Math.min(TAG_FREE_MAX, state.tagCount - 2);
+  tagFree.replaceChildren(...Array.from({ length: max }, (_, index) => new Option(index + 1)));
+  tagFree.value = Math.min(state.tagFree, max);
+}
+
+for (const select of [tagCount, tagFree]) {
+  select.addEventListener('change', () => {
+    state.tagCount = Number(tagCount.value);
+    state.tagFree = Number(tagFree.value);
+    showTagGrid();
+    save();
+    wordTags.restart();
+  });
+}
+
 const excludeComments = document.getElementById('exclude-comments');
 excludeComments.addEventListener('change', () => {
   state.excludeComments = excludeComments.checked;
@@ -1117,6 +1143,7 @@ document.getElementById('reset-options').addEventListener('click', () => {
   save();
   lines.checked = state.lines;
   excludeComments.checked = state.excludeComments;
+  showTagGrid();
   showBlurRule();
   showTextSize();
   if (state.lines !== oldLines || state.excludeComments !== oldComments) render();
@@ -1126,6 +1153,7 @@ document.getElementById('reset-options').addEventListener('click', () => {
 showSource();
 lines.checked = state.lines;
 excludeComments.checked = state.excludeComments;
+showTagGrid();
 showBlurRule();
 showTextSize();
 showTheme();
