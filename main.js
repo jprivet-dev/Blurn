@@ -308,12 +308,14 @@ function addWordTags(target, getWords) {
     applyBlur(words);
   });
   const restart = () => {
-    for (const word of getWords()) word.classList.remove('found', 'missed');
+    const words = getWords();
+    for (const word of words) word.classList.remove('found', 'missed');
     list.replaceChildren();
     clearScore();
     complete = false;
     refresh();
-    applyBlur();
+    applyBlur(words);
+    keepInView(words[0], words.slice(1, TAGS_AHEAD + 1));
   };
   const refresh = () => {
     const words = getWords();
