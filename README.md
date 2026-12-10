@@ -17,8 +17,9 @@ recite them.
   as tags (while learning, the bar scrolls with the text and sticks to the bottom when it would go below it; drag the
   handle in the middle of its top edge to move it up or down, it snaps back to the bottom when dropped near it; on
   that edge, two buttons on the left move it below the previous or next blurred block, and one on the right sticks it
-  to the bottom; when it is moved out of sight, the page scrolls to bring it back at the bottom), one tag per word
-  still to find, repeated words included, shuffled or in alphabetical order with numbers last, as chosen in the
+  to the bottom; below them, a thin bar fills up as the words are found, green while flawless and orange after a
+  mistake, a peek or a step back; when it is moved out of sight, the page scrolls to bring it back at the bottom), one
+  tag per word still to find, repeated words included, shuffled or in alphabetical order with numbers last, as chosen in the
   options; blurring or unblurring something updates it on the fly. All the words are shown at once, or, if set in the
   options, only the next 2 to 30 of them. Click the tags in the order of the text to reveal the words one by one, in
   orange if a wrong tag was clicked before it: the tag flashes red when wrong, and when right it turns green and fades

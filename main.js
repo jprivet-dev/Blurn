@@ -264,6 +264,13 @@ function addWordTags(target, getWords) {
   const count = (value, iconName, one, many) => `${icon(iconName)} ${value}<span class="visually-hidden"> ${value > 1 ? many : one}</span>`;
   const result = Object.assign(document.createElement('span'), { className: 'word-result' });
   result.setAttribute('role', 'status');
+  const progress = Object.assign(document.createElement('div'), { className: 'progress tags-progress' });
+  const progressBar = Object.assign(document.createElement('div'), { className: 'progress-bar' });
+  progress.setAttribute('role', 'progressbar');
+  progress.setAttribute('aria-label', 'Avancement');
+  progress.setAttribute('aria-valuemin', 0);
+  progress.setAttribute('aria-valuemax', 100);
+  progress.append(progressBar);
   const clearScore = () => {
     mistakes = 0;
     peeks = 0;
@@ -276,6 +283,10 @@ function addWordTags(target, getWords) {
     resetButton.disabled = flawless() && !started;
     resetButton.classList.toggle('btn-orange', !flawless());
     resetButton.classList.toggle('btn-outline-primary', flawless());
+    const percent = words.length ? Math.round(words.filter(isFound).length / words.length * 100) : 0;
+    progressBar.style.width = `${percent}%`;
+    progress.setAttribute('aria-valuenow', percent);
+    progress.classList.toggle('failed', !flawless());
     if (!complete) return result.remove();
     const counts = [
       count(mistakes, 'x-lg', 'erreur', 'erreurs'),
@@ -375,7 +386,7 @@ function addWordTags(target, getWords) {
   tags.append(list);
   autoAnimate(list, { duration: TAG_SWAP });
   setPeek(false);
-  return { tags, refresh, restart, left: [clearBlur, resetButton], right: [undoButton, peekButton] };
+  return { tags, progress, refresh, restart, left: [clearBlur, resetButton], right: [undoButton, peekButton] };
 }
 
 const wordTags = addWordTags(output, blurredWords);
@@ -393,7 +404,7 @@ const tagsNext = moveButton('chevron-down', 'Placer la barre sous le bloc flout√
 const tagsDown = moveButton('chevron-bar-down', 'Coller la barre en bas');
 tagsDown.classList.add('tags-dock');
 const tagsBar = Object.assign(document.createElement('div'), { className: 'tags-bar' });
-tagsBar.append(tagsPrevious, tagsNext, tagsHandle, tagsDown);
+tagsBar.append(tagsPrevious, tagsNext, tagsHandle, tagsDown, wordTags.progress);
 studyBar.prepend(tagsBar);
 document.getElementById('back').after(...wordTags.left);
 document.getElementById('print').before(...wordTags.right);

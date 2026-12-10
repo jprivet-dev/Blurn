@@ -102,9 +102,20 @@
 
 .tags-bar {
   display: flex;
+  flex-wrap: wrap;
   gap: 1px;
   margin-bottom: 0.5rem;
   animation: tags-bar-in 0.3s ease-out;
+}
+
+.tags-bar .tags-progress {
+  flex-basis: 100%;
+  --bs-progress-height: 0.125rem;
+  --bs-progress-bar-bg: var(--bs-success);
+}
+
+.tags-bar .tags-progress.failed {
+  --bs-progress-bar-bg: var(--bs-orange);
 }
 
 @keyframes tags-bar-in {
