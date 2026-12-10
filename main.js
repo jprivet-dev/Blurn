@@ -2,7 +2,6 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import autoAnimate from './vendor/auto-animate.mjs';
 import { canInvert, masked, randomSeed, shuffle } from './blur.js';
 import { examples } from './examples.js';
 
@@ -30,13 +29,14 @@ const BLOCK_SELECTOR = [
 const TEXT_SIZE_MIN = 80;
 const TEXT_SIZE_MAX = 200;
 const TEXT_SIZE_STEP = 10;
-const TAG_LIMIT_MIN = 2;
-const TAG_LIMIT_MAX = 30;
+const TAG_COUNTS = [6, 8, 10, 12];
+const TAG_FREE_MAX = 3;
+const TAG_FONT_MIN = 0.6;
+const TAG_FADE = 400;
 const TAGS_SNAP = 48;
 const TAGS_STEP = 40;
 const TAGS_GAP = 8;
 const TAGS_AHEAD = 3;
-const TAG_SWAP = 300;
 const BLUR_RULE_MAX = 10;
 const isRuleNumber = (min) => (v) => Number.isInteger(v) && v >= min && v <= BLUR_RULE_MAX;
 
@@ -46,10 +46,10 @@ const validators = {
   mode: (v) => v === 'edit' || v === 'study',
   theme: (v) => v === null || v === 'light' || v === 'dark',
   lines: (v) => typeof v === 'boolean',
-  alphabetical: (v) => typeof v === 'boolean',
   excludeComments: (v) => typeof v === 'boolean',
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
-  tagLimit: (v) => v === 0 || (Number.isInteger(v) && v >= TAG_LIMIT_MIN && v <= TAG_LIMIT_MAX),
+  tagCount: (v) => TAG_COUNTS.includes(v),
+  tagFree: (v) => Number.isInteger(v) && v >= 1 && v <= TAG_FREE_MAX,
   blurAll: (v) => typeof v === 'boolean',
   blurStart: isRuleNumber(0),
   blurEnd: isRuleNumber(0),
@@ -65,7 +65,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, excludeComments: true, textSize: 100, tagLimit: 6,
+  source: 'custom', text: '', mode: 'edit', theme: null, lines: false, excludeComments: true, textSize: 100, tagCount: 6, tagFree: 1,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false, blurMinLetters: 1, blurMaxLetters: 0, blurMinDigits: 1, blurMaxDigits: 0,
 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
@@ -137,7 +137,7 @@ function sourceReference() {
 function wrapWords(root) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
-  while (walker.nextNode()) if (!walker.currentNode.parentElement.closest('button')) nodes.push(walker.currentNode);
+  while (walker.nextNode()) if (!walker.currentNode.parentElement.closest('button, select')) nodes.push(walker.currentNode);
   for (const node of nodes) {
     const fragment = document.createDocumentFragment();
     for (const { segment, isWordLike } of segmenter.segment(node.data)) {
@@ -172,8 +172,11 @@ let lastEntry = null;
 
 function inBlur(word) {
   const cell = word.closest('td');
-  const column = cell?.closest('table').tHead?.rows[0]?.cells[cell.cellIndex];
-  return Boolean(column?.classList.contains('blurred-column') || word.closest('.blurred-block'));
+  const table = cell?.closest('table');
+  const column = table?.tHead?.rows[0]?.cells[cell.cellIndex];
+  const row = cell?.parentElement.sectionRowIndex + 1;
+  const inRange = row >= Number(table?.dataset.blurFrom) && row <= Number(table?.dataset.blurTo);
+  return Boolean((column?.classList.contains('blurred-column') && inRange) || word.closest('.blurred-block'));
 }
 
 function blurredWords() {
@@ -215,13 +218,28 @@ function celebrate(element) {
   }
 }
 
-const isNumber = (text) => /^\p{N}/u.test(text);
-
-const byText = (a, b) => isNumber(a) - isNumber(b) || collator.compare(a, b);
-const tagButton = (text) => Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: text });
-
 const isFound = (word) => word.classList.contains('found');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+const tagButton = () => Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-secondary', disabled: true });
+const fadeTag = (tag, opacity) =>
+  tag.animate({ opacity: reducedMotion.matches ? [1, 1] : opacity }, { duration: TAG_FADE, easing: 'ease-in-out', fill: 'both' });
+const fitTag = (tag) => {
+  tag.style.fontSize = '';
+  tag.classList.remove('wrap');
+  const { clientWidth, scrollWidth } = tag;
+  if (!clientWidth || scrollWidth <= clientWidth) return;
+  const ratio = clientWidth / scrollWidth * 0.98;
+  tag.style.fontSize = `${Math.max(ratio, TAG_FONT_MIN)}em`;
+  tag.classList.toggle('wrap', ratio < TAG_FONT_MIN);
+};
+const setTag = (tag, text) => {
+  for (const animation of tag.getAnimations()) animation.cancel();
+  tag.textContent = text;
+  tag.disabled = !text;
+  fitTag(tag);
+  if (text) fadeTag(tag, [0, 1]);
+};
 
 function keepInView(word, upcoming = []) {
   if (!word) return;
@@ -241,24 +259,42 @@ function addWordTags(target, getWords) {
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
-  let swapEnd;
+  let cells = [];
+  new ResizeObserver(() => cells.forEach(fitTag)).observe(list);
+  const tagShown = () => state.tagCount - Math.min(state.tagFree, state.tagCount - 2);
+  const fading = (cell) => cell.classList.contains('right');
+  const clearCell = (cell) => {
+    cell.classList.remove('right');
+    setTag(cell, '');
+  };
+  const take = (items) => items.splice(Math.floor(Math.random() * items.length), 1)[0];
+  const free = () => cells.filter((cell) => !cell.textContent && !fading(cell));
+  const occupied = () => cells.filter((cell) => cell.textContent && !fading(cell)).length;
   const pending = (words) => words.filter((word) => !isFound(word));
-  const showTags = (words, place) => {
-    list.classList.add('swapping');
-    clearTimeout(swapEnd);
-    swapEnd = setTimeout(() => list.classList.remove('swapping'), TAG_SWAP * 1.5);
-    const wanted = pending(words).slice(0, state.tagLimit || Infinity).map((word) => word.textContent);
-    for (const tag of [...list.querySelectorAll(':scope > button:not(:disabled)')]) {
-      const index = wanted.indexOf(tag.textContent);
-      if (index === -1) tag.remove();
-      else wanted.splice(index, 1);
+  const showTags = (words, avoid) => {
+    const left = pending(words);
+    const wanted = left.slice(0, tagShown()).map((word) => word.textContent);
+    const found = new Set(words.filter(isFound).map((word) => word.textContent));
+    const shown = new Set([avoid]);
+    const decoys = [];
+    for (const cell of cells) {
+      const text = cell.textContent;
+      if (!text || fading(cell)) continue;
+      const index = wanted.indexOf(text);
+      if (index !== -1) wanted.splice(index, 1);
+      else if (found.has(text) && !shown.has(text)) decoys.push(cell);
+      else clearCell(cell);
+      shown.add(text);
     }
     for (const text of wanted) {
-      const tag = tagButton(text);
-      if (state.alphabetical) list.insertBefore(tag, [...list.children].find((other) => byText(other.textContent, text) > 0) ?? null);
-      else if (place?.isConnected) place.after(tag);
-      else list.insertBefore(tag, list.children[Math.floor(Math.random() * (list.children.length + 1))] ?? null);
+      if (!free().length) clearCell(decoys.length ? take(decoys) : cells.find(fading));
+      setTag(take(free()), text);
+      shown.add(text);
     }
+    while ((occupied() > tagShown() || (!left.length && !free().length && !cells.some(fading))) && decoys.length) clearCell(take(decoys));
+    const extra = left.length ? [...found].filter((text) => !shown.has(text)) : [];
+    while (occupied() < tagShown() && extra.length && free().length) setTag(take(free()), take(extra));
+    for (const cell of cells) cell.inert = !left.length;
   };
   const undoButton = roundButton('arrow-return-left', 'Reflouter le mot précédent');
   const peekButton = roundButton('eye', 'Voir le texte flouté en clair');
@@ -279,9 +315,21 @@ function addWordTags(target, getWords) {
   let undos = 0;
   let complete = false;
   const flawless = () => !mistakes && !peeks && !undos;
-  const count = (value, iconName, one, many) => `${icon(iconName)} ${value}<span class="visually-hidden"> ${value > 1 ? many : one}</span>`;
   const result = Object.assign(document.createElement('span'), { className: 'word-result' });
   result.setAttribute('role', 'status');
+  let resultCell = null;
+  const hideResult = () => {
+    result.remove();
+    if (resultCell) resultCell.hidden = false;
+    resultCell = null;
+  };
+  const placeResult = () => {
+    if (result.isConnected) return;
+    resultCell = free()[0] ?? cells.find(fading);
+    resultCell.before(result);
+    resultCell.hidden = true;
+    fadeTag(result, [0, 1]);
+  };
   const progress = Object.assign(document.createElement('div'), { className: 'progress tags-progress' });
   const progressBar = Object.assign(document.createElement('div'), { className: 'progress-bar' });
   progress.setAttribute('role', 'progressbar');
@@ -307,16 +355,10 @@ function addWordTags(target, getWords) {
     progressBar.style.width = `${percent}%`;
     progress.setAttribute('aria-valuenow', percent);
     progress.classList.toggle('failed', !flawless());
-    if (!complete) return result.remove();
-    const counts = [
-      count(mistakes, 'x-lg', 'erreur', 'erreurs'),
-      count(peeks, 'eye', 'coup d\'œil', 'coups d\'œil'),
-      count(undos, 'arrow-return-left', 'retour en arrière', 'retours en arrière'),
-    ].join(' · ');
-    result.classList.toggle('text-success', flawless());
+    if (!complete) return hideResult();
     result.classList.toggle('failed', !flawless());
-    result.innerHTML = flawless() ? `${icon('check-circle-fill')} Parfait !` : `${icon('exclamation-circle-fill')} Presque ! ${counts}`;
-    list.append(result);
+    result.innerHTML = `<span>${flawless() ? `${icon('check-circle-fill')} Parfait !` : `${icon('exclamation-circle-fill')} Presque !`}</span>`;
+    placeResult();
   };
   undoButton.addEventListener('click', () => {
     const words = getWords();
@@ -341,7 +383,10 @@ function addWordTags(target, getWords) {
   const restart = () => {
     const words = getWords();
     for (const word of words) word.classList.remove('found', 'missed');
-    list.replaceChildren();
+    hideResult();
+    cells = Array.from({ length: state.tagCount }, tagButton);
+    list.replaceChildren(...cells);
+    list.style.setProperty('--tag-columns', state.tagCount / 2);
     clearScore();
     complete = false;
     refresh();
@@ -353,8 +398,6 @@ function addWordTags(target, getWords) {
     if (complete && !words.every(isFound)) return restart();
     const current = new Set(words);
     for (const word of output.querySelectorAll('.found, .missed')) if (!current.has(word)) word.classList.remove('found', 'missed');
-    const appearing = tags.hidden && words.length > 0;
-    const barBefore = studyBar.offsetHeight;
     tags.hidden = !words.length;
     if (tags.hidden) {
       clearScore();
@@ -362,14 +405,6 @@ function addWordTags(target, getWords) {
     }
     showTags(words);
     showStatus(words);
-    if (appearing && !reducedMotion.matches) {
-      const { height, marginBottom } = getComputedStyle(tags);
-      const startMargin = barBefore - studyBar.offsetHeight + tags.offsetHeight + parseFloat(marginBottom);
-      tags.animate([
-        { height: '0px', marginBottom: `${startMargin}px`, opacity: 0, overflow: 'hidden' },
-        { height, marginBottom, opacity: 1, overflow: 'hidden' },
-      ], { duration: TAG_SWAP, easing: 'ease-in-out' });
-    }
   };
   resetButton.addEventListener('click', restart);
   skipButton.addEventListener('click', () => {
@@ -409,8 +444,9 @@ function addWordTags(target, getWords) {
     }
     next.classList.add('found');
     tag.disabled = true;
-    showTags(words, tag);
-    tag.remove();
+    tag.classList.add('right');
+    fadeTag(tag, [1, 0]).finished.then(() => clearCell(tag), () => {});
+    showTags(words, tag.textContent);
     complete = words.every(isFound);
     showStatus(words);
     applyBlur(words);
@@ -420,7 +456,6 @@ function addWordTags(target, getWords) {
   });
   for (const button of [clearBlur, resetButton, focusButton, undoButton, peekButton]) button.classList.add('tag-action');
   tags.append(list);
-  autoAnimate(list, { duration: TAG_SWAP });
   setPeek(false);
   return { tags, progress, refresh, restart, left: [clearBlur, resetButton, focusButton], right: [stepGroup, peekButton] };
 }
@@ -603,7 +638,7 @@ function addBlockBlurButton(block) {
 }
 
 function addColumnBlurButton(group, th, name, onToggle) {
-  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm d-flex justify-content-center align-items-center py-1' });
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'column-action w-50 rounded-end-pill' });
   const show = () => {
     const blurred = th.classList.contains('blurred-column');
     const label = `Floutage de la colonne ${name} : ${blurred ? 'tous les mots floutés' : 'en clair'}`;
@@ -611,8 +646,7 @@ function addColumnBlurButton(group, th, name, onToggle) {
     button.title = label;
     button.setAttribute('aria-label', label);
     button.setAttribute('aria-pressed', blurred);
-    button.classList.toggle('btn-outline-secondary', !blurred);
-    button.classList.toggle('btn-primary', blurred);
+    button.classList.toggle('text-bg-primary', blurred);
   };
   button.addEventListener('click', () => {
     th.classList.toggle('blurred-column');
@@ -646,8 +680,7 @@ function makeSortable(table, wrapper) {
       const direction = sorted.column === column ? sorted.direction : 'none';
       const button = sortButtons[column];
       button.querySelector('use').setAttribute('href', `vendor/bootstrap-icons.svg#${SORT_ICONS[direction]}`);
-      button.classList.toggle('btn-outline-secondary', direction === 'none');
-      button.classList.toggle('btn-primary', direction !== 'none');
+      button.classList.toggle('text-bg-primary', direction !== 'none');
       if (direction === 'none') th.removeAttribute('aria-sort');
       else th.setAttribute('aria-sort', direction === 'asc' ? 'ascending' : 'descending');
     });
@@ -658,13 +691,13 @@ function makeSortable(table, wrapper) {
     const label = `Trier par ${name}`;
     const button = Object.assign(document.createElement('button'), {
       type: 'button',
-      className: 'btn btn-sm d-flex justify-content-center align-items-center flex-grow-1 py-1',
+      className: 'column-action w-50 rounded-start-pill',
       title: label,
     });
     button.setAttribute('aria-label', label);
     button.insertAdjacentHTML('beforeend', icon(SORT_ICONS.none, 12));
     sortButtons.push(button);
-    const group = Object.assign(document.createElement('div'), { className: 'btn-group btn-group-sm w-100 mt-1' });
+    const group = Object.assign(document.createElement('div'), { className: 'column-actions d-flex w-100 mt-1' });
     group.append(button);
     showColumnBlurs.push(addColumnBlurButton(group, th, name, wordTags.refresh));
     th.append(group);
@@ -673,39 +706,83 @@ function makeSortable(table, wrapper) {
       sorted = { column, direction };
       const cell = (row) => row.cells[column]?.textContent.trim() ?? '';
       const sign = direction === 'asc' ? 1 : -1;
-      show(direction === 'none' ? original : [...original].sort((a, b) => sign * collator.compare(cell(a), cell(b))));
+      show(direction === 'none' ? original : withinRange((rows) => rows.sort((a, b) => sign * collator.compare(cell(a), cell(b)))));
+      reblur();
     });
   });
 
+  const withinRange = (reorder) => {
+    const [from, to] = [fromSelect.value - 1, Number(toSelect.value)];
+    return [...original.slice(0, from), ...reorder(original.slice(from, to)), ...original.slice(to)];
+  };
+  const reblur = () => {
+    wordTags.refresh();
+    applyBlur();
+  };
   const tableButton = (iconName, label, className = '') => {
     const button = Object.assign(document.createElement('button'), {
       type: 'button',
-      className: `btn btn-sm d-flex align-items-center gap-2 py-1 lh-1 ${className}`,
-      innerHTML: icon(iconName, 12),
+      className: `btn d-flex align-items-center ${className}`,
+      title: label,
+      innerHTML: icon(iconName),
     });
-    button.append(label);
+    button.setAttribute('aria-label', label);
     return button;
   };
-  const shuffleButton = tableButton('shuffle', 'Mélanger le tableau');
+  const rowSelect = (label) => {
+    const select = Object.assign(document.createElement('select'), { className: 'form-select w-auto flex-grow-0', title: label });
+    select.setAttribute('aria-label', label);
+    select.append(...original.map((_, index) => new Option(index + 1)));
+    return select;
+  };
+  const fromSelect = rowSelect('Première ligne floutée');
+  const toSelect = rowSelect('Dernière ligne floutée');
+  const setRange = (from, to) => {
+    table.dataset.blurFrom = fromSelect.value = from;
+    table.dataset.blurTo = toSelect.value = to;
+  };
+  fromSelect.addEventListener('change', () => {
+    setRange(fromSelect.value, Math.max(fromSelect.value, toSelect.value));
+    reblur();
+  });
+  toSelect.addEventListener('change', () => {
+    setRange(Math.min(fromSelect.value, toSelect.value), toSelect.value);
+    reblur();
+  });
+  const numberButton = tableButton('hash', 'Numéroter les lignes', 'btn-outline-secondary rounded-start-pill');
+  numberButton.setAttribute('aria-pressed', false);
+  numberButton.addEventListener('click', () => {
+    const numbered = table.classList.toggle('numbered');
+    numberButton.classList.toggle('btn-outline-secondary', !numbered);
+    numberButton.classList.toggle('btn-primary', numbered);
+    numberButton.setAttribute('aria-pressed', numbered);
+  });
+  const shuffleButton = tableButton('shuffle', 'Mélanger le tableau', 'rounded-start-pill');
   shuffleButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
-    show(shuffle(original, randomSeed()), true);
+    show(withinRange((rows) => shuffle(rows, randomSeed())), true);
+    reblur();
   });
-  const resetButton = tableButton('arrow-counterclockwise', 'Réinitialiser', 'btn-outline-secondary');
+  const resetButton = tableButton('arrow-counterclockwise', 'Réinitialiser', 'btn-outline-secondary rounded-end-pill');
   resetButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
     show(original);
+    setRange(1, original.length);
     for (const th of headers) th.classList.remove('blurred-column');
     for (const showColumnBlur of showColumnBlurs) showColumnBlur();
-    wordTags.refresh();
-    applyBlur();
+    reblur();
   });
-  const group = Object.assign(document.createElement('div'), { className: 'btn-group btn-group-sm' });
-  group.setAttribute('role', 'group');
-  group.append(shuffleButton, resetButton);
-  const bar = Object.assign(document.createElement('div'), { className: 'd-flex justify-content-end mb-2' });
-  bar.append(group);
+  const inputGroup = (...items) => {
+    const group = Object.assign(document.createElement('div'), { className: 'input-group input-group-sm w-auto' });
+    group.setAttribute('role', 'group');
+    group.append(...items);
+    return group;
+  };
+  const bar = Object.assign(document.createElement('div'), { className: 'd-flex justify-content-end gap-2 mb-2' });
+  bar.append(inputGroup(numberButton, fromSelect, toSelect), inputGroup(shuffleButton, resetButton));
   wrapper.before(bar);
+  setRange(1, original.length);
+  blurButtons.push(() => setRange(1, original.length));
   show(original);
 }
 
@@ -832,27 +909,32 @@ lines.addEventListener('change', () => {
   render();
 });
 
+const tagCount = document.getElementById('tag-count');
+const tagFree = document.getElementById('tag-free');
+tagCount.append(...TAG_COUNTS.map((count) => new Option(`${count} cases`, count)));
+
+function showTagGrid() {
+  tagCount.value = state.tagCount;
+  const max = Math.min(TAG_FREE_MAX, state.tagCount - 2);
+  tagFree.replaceChildren(...Array.from({ length: max }, (_, index) => new Option(index + 1)));
+  tagFree.value = Math.min(state.tagFree, max);
+}
+
+for (const select of [tagCount, tagFree]) {
+  select.addEventListener('change', () => {
+    state.tagCount = Number(tagCount.value);
+    state.tagFree = Number(tagFree.value);
+    showTagGrid();
+    save();
+    wordTags.restart();
+  });
+}
+
 const excludeComments = document.getElementById('exclude-comments');
 excludeComments.addEventListener('change', () => {
   state.excludeComments = excludeComments.checked;
   save();
   render();
-});
-
-const alphabetical = document.getElementById('alphabetical');
-alphabetical.addEventListener('change', () => {
-  state.alphabetical = alphabetical.checked;
-  save();
-  wordTags.restart();
-});
-
-const tagLimit = document.getElementById('tag-limit');
-tagLimit.append(new Option('Sans limite', 0));
-for (let limit = TAG_LIMIT_MIN; limit <= TAG_LIMIT_MAX; limit++) tagLimit.append(new Option(limit, limit));
-tagLimit.addEventListener('change', () => {
-  state.tagLimit = Number(tagLimit.value);
-  save();
-  wordTags.restart();
 });
 
 const blurNumbers = {
@@ -1072,9 +1154,8 @@ document.getElementById('reset-options').addEventListener('click', () => {
   if (examples[state.source]) state.lines = examples[state.source].lines;
   save();
   lines.checked = state.lines;
-  alphabetical.checked = state.alphabetical;
   excludeComments.checked = state.excludeComments;
-  tagLimit.value = state.tagLimit;
+  showTagGrid();
   showBlurRule();
   showTextSize();
   if (state.lines !== oldLines || state.excludeComments !== oldComments) render();
@@ -1083,9 +1164,8 @@ document.getElementById('reset-options').addEventListener('click', () => {
 
 showSource();
 lines.checked = state.lines;
-alphabetical.checked = state.alphabetical;
 excludeComments.checked = state.excludeComments;
-tagLimit.value = state.tagLimit;
+showTagGrid();
 showBlurRule();
 showTextSize();
 showTheme();

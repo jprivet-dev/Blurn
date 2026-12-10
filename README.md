@@ -34,7 +34,6 @@ No build step and no package to install: the libraries are vendored in `vendor/`
 - [marked](https://marked.js.org/) to render Markdown
 - [DOMPurify](https://github.com/cure53/DOMPurify) to sanitize the rendered HTML
 - [highlight.js](https://highlightjs.org/) to color code blocks
-- [AutoAnimate](https://auto-animate.formkit.com/) to animate the tags as they come and go
 - [canvas-confetti](https://github.com/catdad/canvas-confetti) to celebrate a block rebuilt without mistake
 
 ## License
