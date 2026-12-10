@@ -31,6 +31,7 @@ const TEXT_SIZE_MAX = 200;
 const TEXT_SIZE_STEP = 10;
 const TAG_COUNTS = [6, 8, 10, 12];
 const TAG_FREE_MAX = 3;
+const TAG_FONT_MIN = 0.6;
 const TAG_FADE = 400;
 const TAGS_SNAP = 48;
 const TAGS_STEP = 40;
@@ -223,10 +224,20 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const tagButton = () => Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-secondary', disabled: true });
 const fadeTag = (tag, opacity) =>
   tag.animate({ opacity: reducedMotion.matches ? [1, 1] : opacity }, { duration: TAG_FADE, easing: 'ease-in-out', fill: 'both' });
+const fitTag = (tag) => {
+  tag.style.fontSize = '';
+  tag.classList.remove('wrap');
+  const { clientWidth, scrollWidth } = tag;
+  if (!clientWidth || scrollWidth <= clientWidth) return;
+  const ratio = clientWidth / scrollWidth * 0.98;
+  tag.style.fontSize = `${Math.max(ratio, TAG_FONT_MIN)}em`;
+  tag.classList.toggle('wrap', ratio < TAG_FONT_MIN);
+};
 const setTag = (tag, text) => {
   for (const animation of tag.getAnimations()) animation.cancel();
   tag.textContent = text;
   tag.disabled = !text;
+  fitTag(tag);
   if (text) fadeTag(tag, [0, 1]);
 };
 
@@ -249,6 +260,7 @@ function addWordTags(target, getWords) {
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
   let cells = [];
+  new ResizeObserver(() => cells.forEach(fitTag)).observe(list);
   const tagShown = () => state.tagCount - Math.min(state.tagFree, state.tagCount - 2);
   const fading = (cell) => cell.classList.contains('right');
   const clearCell = (cell) => {
