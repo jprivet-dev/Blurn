@@ -718,7 +718,8 @@ function makeSortable(table, wrapper) {
   const shuffleButton = tableButton('shuffle', 'Mélanger le tableau', 'rounded-start-pill');
   shuffleButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
-    show(shuffle(original, randomSeed()), true);
+    const [from, to] = [fromSelect.value - 1, Number(toSelect.value)];
+    show([...original.slice(0, from), ...shuffle(original.slice(from, to), randomSeed()), ...original.slice(to)], true);
     reblur();
   });
   const resetButton = tableButton('arrow-counterclockwise', 'Réinitialiser', 'btn-outline-secondary rounded-end-pill');
