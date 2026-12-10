@@ -251,6 +251,9 @@ function addWordTags(target, getWords) {
   const resetButton = roundButton('arrow-counterclockwise', 'Tout recommencer');
   const clearBlur = roundButton('x-lg', 'Tout afficher en clair');
   const focusButton = roundButton('crosshair', 'Centrer le mot à trouver');
+  const skipButton = roundButton('arrow-return-right', 'Passer au bloc suivant');
+  const stepGroup = Object.assign(document.createElement('div'), { className: 'btn-group tag-action' });
+  stepGroup.append(undoButton, skipButton);
   const setPeek = (active) => {
     target.classList.toggle('peek-block', active);
     peekButton.setAttribute('aria-pressed', active);
@@ -282,6 +285,7 @@ function addWordTags(target, getWords) {
     const started = words.some(isFound);
     undoButton.disabled = !started;
     focusButton.disabled = words.every(isFound);
+    skipButton.disabled = focusButton.disabled;
     resetButton.disabled = flawless() && !started;
     resetButton.classList.toggle('btn-orange', !flawless());
     resetButton.classList.toggle('btn-outline-primary', flawless());
@@ -354,6 +358,19 @@ function addWordTags(target, getWords) {
     }
   };
   resetButton.addEventListener('click', restart);
+  skipButton.addEventListener('click', () => {
+    const words = getWords();
+    const next = words.find((word) => !isFound(word));
+    if (!next) return;
+    for (const word of words) if (blockOf.get(word) === blockOf.get(next)) word.classList.add('found');
+    peeks++;
+    complete = words.every(isFound);
+    showTags(words);
+    showStatus(words);
+    applyBlur(words);
+    const ahead = pending(words);
+    if (!target.classList.contains('peek-block')) keepInView(ahead[0], ahead.slice(1, TAGS_AHEAD + 1));
+  });
   focusButton.addEventListener('click', () => {
     getWords().find((word) => !isFound(word))?.scrollIntoView({ block: 'center', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
   });
@@ -391,7 +408,7 @@ function addWordTags(target, getWords) {
   tags.append(list);
   autoAnimate(list, { duration: TAG_SWAP });
   setPeek(false);
-  return { tags, progress, refresh, restart, left: [clearBlur, resetButton, focusButton], right: [undoButton, peekButton] };
+  return { tags, progress, refresh, restart, left: [clearBlur, resetButton, focusButton], right: [stepGroup, peekButton] };
 }
 
 const wordTags = addWordTags(output, blurredWords);
