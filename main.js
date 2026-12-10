@@ -676,11 +676,15 @@ function makeSortable(table, wrapper) {
       sorted = { column, direction };
       const cell = (row) => row.cells[column]?.textContent.trim() ?? '';
       const sign = direction === 'asc' ? 1 : -1;
-      show(direction === 'none' ? original : [...original].sort((a, b) => sign * collator.compare(cell(a), cell(b))));
+      show(direction === 'none' ? original : withinRange((rows) => rows.sort((a, b) => sign * collator.compare(cell(a), cell(b)))));
       reblur();
     });
   });
 
+  const withinRange = (reorder) => {
+    const [from, to] = [fromSelect.value - 1, Number(toSelect.value)];
+    return [...original.slice(0, from), ...reorder(original.slice(from, to)), ...original.slice(to)];
+  };
   const reblur = () => {
     wordTags.refresh();
     applyBlur();
@@ -718,8 +722,7 @@ function makeSortable(table, wrapper) {
   const shuffleButton = tableButton('shuffle', 'Mélanger le tableau', 'rounded-start-pill');
   shuffleButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
-    const [from, to] = [fromSelect.value - 1, Number(toSelect.value)];
-    show([...original.slice(0, from), ...shuffle(original.slice(from, to), randomSeed()), ...original.slice(to)], true);
+    show(withinRange((rows) => shuffle(rows, randomSeed())), true);
     reblur();
   });
   const resetButton = tableButton('arrow-counterclockwise', 'Réinitialiser', 'btn-outline-secondary rounded-end-pill');
