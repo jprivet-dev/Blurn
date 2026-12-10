@@ -277,10 +277,10 @@ function addWordTags(target, getWords) {
       setTag(take(free()), text);
       shown.add(text);
     }
-    while (occupied() > TAG_SHOWN && decoys.length) clearCell(take(decoys));
-    const extra = [...found].filter((text) => !shown.has(text));
+    while ((occupied() > TAG_SHOWN || (!left.length && !free().length && !cells.some(fading))) && decoys.length) clearCell(take(decoys));
+    const extra = left.length ? [...found].filter((text) => !shown.has(text)) : [];
     while (occupied() < TAG_SHOWN && extra.length && free().length) setTag(take(free()), take(extra));
-    for (const cell of cells) cell.hidden = !left.length;
+    for (const cell of cells) cell.inert = !left.length;
   };
   const undoButton = roundButton('arrow-return-left', 'Reflouter le mot précédent');
   const peekButton = roundButton('eye', 'Voir le texte flouté en clair');
@@ -301,9 +301,21 @@ function addWordTags(target, getWords) {
   let undos = 0;
   let complete = false;
   const flawless = () => !mistakes && !peeks && !undos;
-  const count = (value, iconName, one, many) => `${icon(iconName)} ${value}<span class="visually-hidden"> ${value > 1 ? many : one}</span>`;
   const result = Object.assign(document.createElement('span'), { className: 'word-result' });
   result.setAttribute('role', 'status');
+  let resultCell = null;
+  const hideResult = () => {
+    result.remove();
+    if (resultCell) resultCell.hidden = false;
+    resultCell = null;
+  };
+  const placeResult = () => {
+    if (result.isConnected) return;
+    resultCell = free()[0] ?? cells.find(fading);
+    resultCell.before(result);
+    resultCell.hidden = true;
+    fadeTag(result, [0, 1]);
+  };
   const progress = Object.assign(document.createElement('div'), { className: 'progress tags-progress' });
   const progressBar = Object.assign(document.createElement('div'), { className: 'progress-bar' });
   progress.setAttribute('role', 'progressbar');
@@ -329,16 +341,10 @@ function addWordTags(target, getWords) {
     progressBar.style.width = `${percent}%`;
     progress.setAttribute('aria-valuenow', percent);
     progress.classList.toggle('failed', !flawless());
-    if (!complete) return result.remove();
-    const counts = [
-      count(mistakes, 'x-lg', 'erreur', 'erreurs'),
-      count(peeks, 'eye', 'coup d\'œil', 'coups d\'œil'),
-      count(undos, 'arrow-return-left', 'retour en arrière', 'retours en arrière'),
-    ].join(' · ');
-    result.classList.toggle('text-success', flawless());
+    if (!complete) return hideResult();
     result.classList.toggle('failed', !flawless());
-    result.innerHTML = flawless() ? `${icon('check-circle-fill')} Parfait !` : `${icon('exclamation-circle-fill')} Presque ! ${counts}`;
-    list.append(result);
+    result.innerHTML = `<span>${flawless() ? `${icon('check-circle-fill')} Parfait !` : `${icon('exclamation-circle-fill')} Presque !`}</span>`;
+    placeResult();
   };
   undoButton.addEventListener('click', () => {
     const words = getWords();
