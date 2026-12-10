@@ -173,9 +173,12 @@ function blurredWords() {
 }
 
 function applyBlur() {
-  const hidden = new Set(blurredWords());
+  const blurred = blurredWords();
+  const hidden = new Set(blurred);
+  const current = blurred.find((word) => !isFound(word));
   for (const word of words) {
-    word.classList.toggle('blurred', hidden.has(word) && !word.closest('.peek-block') && !word.classList.contains('found'));
+    word.classList.toggle('blurred', hidden.has(word) && !word.closest('.peek-block') && !isFound(word));
+    word.classList.toggle('current', word === current);
   }
 }
 

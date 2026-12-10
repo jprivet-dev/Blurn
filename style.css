@@ -59,6 +59,9 @@
   color: var(--bs-orange);
 }
 
+#output .word.current {
+  color: var(--bs-warning);
+}
 .btn-orange {
   --bs-btn-color: #fff;
   --bs-btn-bg: var(--bs-orange);
