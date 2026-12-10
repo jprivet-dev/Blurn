@@ -113,7 +113,8 @@
             <button id="toc-button" type="button" class="btn btn-sm btn-outline-primary btn-round" data-bs-toggle="offcanvas" data-bs-target="#toc" aria-controls="toc" aria-label="Sommaire" title="Sommaire" disabled>
               <svg width="16" height="16" fill="currentColor" class="bi bi-list-nested" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#list-nested"/></svg>
             </button>
-            <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round ms-auto" aria-label="Imprimer" title="Imprimer">
+            <span class="flex-grow-1"></span>
+            <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Imprimer" title="Imprimer">
               <svg width="16" height="16" fill="currentColor" class="bi bi-printer" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#printer"/></svg>
             </button>
             <button type="button" class="btn btn-sm btn-outline-primary btn-round" data-bs-toggle="modal" data-bs-target="#options" aria-label="Options" title="Options">
@@ -143,10 +144,6 @@
               <div class="d-flex align-items-center gap-2">
                 <select id="tag-limit" class="form-select form-select-sm w-auto"></select>
                 <label for="tag-limit">Nombre de tags affichés à la fois</label>
-              </div>
-              <div class="form-check form-switch mb-0">
-                <input id="auto-next" class="form-check-input" type="checkbox" role="switch">
-                <label for="auto-next" class="form-check-label">Passer au lot de tags suivant automatiquement</label>
               </div>
               <div class="form-check form-switch mb-0">
                 <input id="alphabetical" class="form-check-input" type="checkbox" role="switch">

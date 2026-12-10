@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canInvert, fitsLength, masked, pages, shuffle } from './blur.js';
+import { canInvert, fitsLength, masked, shuffle } from './blur.js';
 
 test('canInvert needs some words left in clear: no blur all, or a length filter', () => {
   const rule = { blurAll: true, blurMinLetters: 1, blurMaxLetters: 0, blurMinDigits: 1, blurMaxDigits: 0 };
@@ -48,13 +48,6 @@ test('masked picks the blurred words of a block between its margins, rules addin
   assert.equal(filtered({ blurMaxDigits: 1, blurInvert: true }), '00010');
   assert.equal(filtered({ blurFirst: 1, blurMinLetters: 4 }), '01111');
   assert.equal(masked(texts, { ...rule, blurFirst: 2, blurMinLetters: 3, blurInvert: true }).map(Number).join(''), '10011');
-});
-
-test('pages cut the words into runs of a given number of distinct words, repeats counting once', () => {
-  assert.deepEqual(pages(['a', 'b', 'a', 'c', 'b', 'd', 'e'], 2), [[0, 3], [3, 5], [5, 7]]);
-  assert.deepEqual(pages(['a', 'b'], 12), [[0, 2]]);
-  assert.deepEqual(pages([], 12), []);
-  assert.deepEqual(pages(['a', 'b', 'c'], Infinity), [[0, 3]]);
 });
 
 const seed = 42;
