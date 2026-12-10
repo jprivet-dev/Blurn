@@ -62,7 +62,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, excludeComments: true, textSize: 100, tagLimit: 10,
+  source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, excludeComments: true, textSize: 100, tagLimit: 6,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false, blurMinLetters: 4, blurMaxLetters: 0, blurMinDigits: 1, blurMaxDigits: 0,
 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
