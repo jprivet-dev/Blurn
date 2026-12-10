@@ -14,9 +14,10 @@ recite them.
   several blocks at once, or shift-click a second button to do it for all the blocks in between; every block is back in clear when the text is displayed again, and a
   cross in the bottom bar shows the whole page in clear at once.
 - **Rebuild the blurred text**: blur the blocks and table columns you want, and the bottom bar gathers all their words
-  as tags (while learning, the bar scrolls with the text and sticks to the bottom when it would go below it; drag its
-  handle to move it up or down, it snaps back to the bottom when dropped near it; a triangle at its bottom sticks it
-  to the bottom, or, once there, moves it below the first blurred block; when it is moved out of sight, the page
+  as tags (while learning, the bar scrolls with the text and sticks to the bottom when it would go below it; drag the
+  handle in the middle of its top edge to move it up or down, it snaps back to the bottom when dropped near it; on
+  that edge, a triangle on the left moves it below the first blurred block, and one on the right sticks it to the
+  bottom; when it is moved out of sight, the page
   scrolls to bring it back at the bottom), in the order of the page, each word once, shuffled or in
   alphabetical order with numbers last, as chosen in the options; blurring or unblurring something updates it on the
   fly. All the tags are shown at

@@ -85,20 +85,51 @@
 
 .fixed-bottom.floating .scroll-jump,
 .fixed-bottom:has(.word-tags:not([hidden])) :is(#back, #toc-button),
-.fixed-bottom:not(:has(.word-tags:not([hidden]))) :is(.tag-action, .tags-handle, .tags-dock) {
+.fixed-bottom:not(:has(.word-tags:not([hidden]))) :is(.tag-action, .tags-bar) {
   display: none;
 }
 
+.fixed-bottom:has(.word-tags:not([hidden])) {
+  padding-top: 0 !important;
+}
+
+.fixed-bottom:has(.word-tags:not([hidden])) #lines-notice {
+  margin-top: 0;
+}
+
+.tags-bar {
+  display: flex;
+  gap: 1px;
+  margin-bottom: 0.5rem;
+}
+
+.tags-move {
+  flex: 0 0 3rem;
+}
+
+:is(.tags-handle, .tags-move):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--bs-body-bg) 75%, #000);
+  color: var(--bs-body-color);
+}
+
+.tags-move:disabled {
+  opacity: 0.3;
+}
+
+.tags-handle {
+  flex: 1;
+  min-width: 60%;
+}
+
 .tags-handle,
-.tags-dock {
+.tags-move {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 1.5rem;
+  height: 1.25rem;
   padding: 0;
   border: 0;
-  background: none;
+  background: color-mix(in srgb, var(--bs-body-bg) 85%, #000);
   color: var(--bs-secondary-color);
 }
 

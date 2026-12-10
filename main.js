@@ -362,11 +362,19 @@ const studyBar = studySection.querySelector('.fixed-bottom');
 const controls = document.getElementById('controls');
 const tagsHandle = Object.assign(document.createElement('button'), { type: 'button', className: 'tags-handle', title: 'Déplacer la barre (double-clic : en bas)', innerHTML: icon('grip-horizontal') });
 tagsHandle.setAttribute('aria-label', 'Déplacer la barre : flèches haut et bas, Fin pour la remettre en bas');
-const tagsDock = Object.assign(document.createElement('button'), { type: 'button', className: 'tags-dock' });
+const moveButton = (iconName, label) => {
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'tags-move', title: label, innerHTML: icon(iconName) });
+  button.setAttribute('aria-label', label);
+  return button;
+};
+const tagsUp = moveButton('caret-up-fill', 'Placer la barre sous le premier bloc flouté');
+const tagsDown = moveButton('caret-down-fill', 'Coller la barre en bas');
+const tagsBar = Object.assign(document.createElement('div'), { className: 'tags-bar' });
+tagsBar.append(tagsUp, tagsHandle, tagsDown);
+studyBar.prepend(tagsBar);
 document.getElementById('back').after(...wordTags.left);
 document.getElementById('print').before(...wordTags.right);
-controls.before(tagsHandle, wordTags.tags);
-controls.after(tagsDock);
+controls.before(wordTags.tags);
 
 let tagsTop = null;
 
@@ -379,12 +387,8 @@ function showTagsPanel() {
   studyBar.style.top = tagsTop === null ? '' : `${Math.min(max, tagsTop - scrollY)}px`;
   studyBar.style.bottom = tagsTop === null ? '' : 'auto';
   const floating = tagsTop !== null && tagsTop - scrollY <= max + 1;
-  if (studyBar.classList.contains('floating') === floating && tagsDock.innerHTML) return;
   studyBar.classList.toggle('floating', floating);
-  const label = floating ? 'Coller la barre en bas' : 'Placer la barre sous le premier bloc flouté';
-  tagsDock.innerHTML = icon(floating ? 'caret-down-fill' : 'caret-up-fill');
-  tagsDock.title = label;
-  tagsDock.setAttribute('aria-label', label);
+  tagsDown.disabled = !floating;
 }
 
 function moveTags(screenTop) {
@@ -429,7 +433,8 @@ tagsHandle.addEventListener('pointerdown', (event) => {
   }, { once: true });
 });
 tagsHandle.addEventListener('dblclick', dockTags);
-tagsDock.addEventListener('click', () => (studyBar.classList.contains('floating') ? dockTags() : placeTagsUnderBlur()));
+tagsUp.addEventListener('click', placeTagsUnderBlur);
+tagsDown.addEventListener('click', dockTags);
 tagsHandle.addEventListener('keydown', (event) => {
   const top = studyBar.getBoundingClientRect().top;
   const moves = { ArrowUp: top - TAGS_STEP, ArrowDown: top + TAGS_STEP, Home: 0 };
