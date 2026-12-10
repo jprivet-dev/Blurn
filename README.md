@@ -17,18 +17,18 @@ recite them.
   as tags (while learning, the bar scrolls with the text and sticks to the bottom when it would go below it; drag the
   handle in the middle of its top edge to move it up or down, it snaps back to the bottom when dropped near it; on
   that edge, two buttons on the left move it below the previous or next blurred block, and one on the right sticks it
-  to the bottom; when it is moved out of sight, the page
-  scrolls to bring it back at the bottom), one tag per word still to find, repeated words included, shuffled or in
-  alphabetical order with numbers last, as chosen in the options; blurring or unblurring something updates it on the
-  fly. All the words are shown at once, or, if set in the options, only the next 2 to 30 of them. Click the tags in
-  the order of the text to reveal the words one by one, in orange if a wrong tag was clicked before it: the tag
-  flashes red when wrong, and when right it turns green and fades away while the next word of the text fades in and the other tags slide, in its
-  place when shuffled or in its alphabetical place. The tags are centered; below them, the
-  back and table of contents buttons give way to a cross that shows the whole page in clear and one button that starts
-  it all again, orange after a mistake, a peek or a step back, and on the right one button blurs the previous word again and
-  one shows all the blurred text in clear, next to the print and options buttons; once the text is rebuilt, the tags give
-  way to « Parfait ! » with confetti, or to the number of mistakes and peeks, and the word just revealed always stays in sight: once the next word to find goes
-  below the top of a floating bar, the bar moves below it and the two words after it, so the sentence to rebuild stays
+  to the bottom; when it is moved out of sight, the page scrolls to bring it back at the bottom), one tag per word
+  still to find, repeated words included, shuffled or in alphabetical order with numbers last, as chosen in the
+  options; blurring or unblurring something updates it on the fly. All the words are shown at once, or, if set in the
+  options, only the next 2 to 30 of them. Click the tags in the order of the text to reveal the words one by one, in
+  orange if a wrong tag was clicked before it: the tag flashes red when wrong, and when right it turns green and fades
+  away while the next word of the text fades in and the other tags slide, in its place when shuffled or in its
+  alphabetical place. The tags are centered; below them, the back and table of contents buttons give way to a cross
+  that shows the whole page in clear and one button that starts it all again, orange after a mistake, a peek or a
+  step back, and on the right one button blurs the previous word again and one shows all the blurred text in clear,
+  next to the print and options buttons; once the text is rebuilt, the tags give way to « Parfait ! » with confetti,
+  or to the number of mistakes and peeks, and the word just revealed always stays in sight: once the next word to find
+  goes below the top of a floating bar, the bar moves below it and the two words after it, so the sentence to rebuild stays
   readable, and when the bar sticks to the bottom, the page scrolls the word to the middle of the screen once it goes
   behind the bar or off screen.
 - **Blur rule**: in the options, blur all the words of each blurred block or table cell, or only some of them: a

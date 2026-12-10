@@ -172,8 +172,7 @@ function blurredWords() {
   return zoned.filter((word) => hidden.has(word));
 }
 
-function applyBlur() {
-  const blurred = blurredWords();
+function applyBlur(blurred = blurredWords()) {
   const hidden = new Set(blurred);
   const current = blurred.find((word) => !isFound(word));
   for (const word of words) {
@@ -229,11 +228,12 @@ function addWordTags(target, getWords) {
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
   let swapEnd;
-  const showTags = (place) => {
+  const pending = (words) => words.filter((word) => !isFound(word));
+  const showTags = (words, place) => {
     list.classList.add('swapping');
     clearTimeout(swapEnd);
     swapEnd = setTimeout(() => list.classList.remove('swapping'), TAG_SWAP * 1.5);
-    const wanted = getWords().filter((word) => !isFound(word)).slice(0, state.tagLimit || Infinity).map((word) => word.textContent);
+    const wanted = pending(words).slice(0, state.tagLimit || Infinity).map((word) => word.textContent);
     for (const tag of [...list.querySelectorAll(':scope > button:not(:disabled)')]) {
       const index = wanted.indexOf(tag.textContent);
       if (index === -1) tag.remove();
@@ -262,29 +262,37 @@ function addWordTags(target, getWords) {
   let complete = false;
   const result = Object.assign(document.createElement('span'), { className: 'word-result' });
   result.setAttribute('role', 'status');
-  const showReset = () => {
-    undoButton.disabled = !getWords().some(isFound);
-    resetButton.disabled = !mistaken && !getWords().some(isFound);
+  const clearScore = () => {
+    mistakes = 0;
+    peeks = 0;
+    mistaken = false;
+    setPeek(false);
+  };
+  const showStatus = (words) => {
+    const started = words.some(isFound);
+    undoButton.disabled = !started;
+    resetButton.disabled = !mistaken && !started;
     resetButton.classList.toggle('btn-orange', mistaken);
     resetButton.classList.toggle('btn-outline-primary', !mistaken);
-    if (complete) list.append(result);
-    else result.remove();
+    if (!complete) return result.remove();
     const perfect = !mistakes && !peeks;
     const counts = `${mistakes} erreur${mistakes > 1 ? 's' : ''} et ${peeks} coup${peeks > 1 ? 's' : ''} d'œil`;
     result.classList.toggle('text-success', perfect);
     result.classList.toggle('failed', !perfect);
     result.innerHTML = perfect ? `${icon('check-circle-fill')} Parfait !` : `${icon('exclamation-circle-fill')} Presque ! ${counts}`;
+    list.append(result);
   };
   undoButton.addEventListener('click', () => {
-    const last = getWords().filter(isFound).at(-1);
+    const words = getWords();
+    const last = words.filter(isFound).at(-1);
     if (!last) return;
     last.classList.remove('found');
     mistaken = true;
     complete = false;
-    showTags();
-    showReset();
-    applyBlur();
-    if (!target.classList.contains('peek-block')) keepInView(last, getWords().filter((word) => !isFound(word)).slice(0, TAGS_AHEAD));
+    showTags(words);
+    showStatus(words);
+    applyBlur(words);
+    if (!target.classList.contains('peek-block')) keepInView(last, pending(words).slice(0, TAGS_AHEAD));
   });
   peekButton.addEventListener('click', () => {
     const active = !target.classList.contains('peek-block');
@@ -293,36 +301,32 @@ function addWordTags(target, getWords) {
       mistaken = true;
     }
     setPeek(active);
-    showReset();
-    applyBlur();
+    const words = getWords();
+    showStatus(words);
+    applyBlur(words);
   });
   const restart = () => {
     for (const word of getWords()) word.classList.remove('found', 'missed');
     list.replaceChildren();
-    mistakes = 0;
-    peeks = 0;
-    mistaken = false;
+    clearScore();
     complete = false;
-    setPeek(false);
     refresh();
     applyBlur();
   };
   const refresh = () => {
-    if (complete && !getWords().every(isFound)) return restart();
-    const current = new Set(getWords());
+    const words = getWords();
+    if (complete && !words.every(isFound)) return restart();
+    const current = new Set(words);
     for (const word of output.querySelectorAll('.found, .missed')) if (!current.has(word)) word.classList.remove('found', 'missed');
-    const appearing = tags.hidden && getWords().length > 0;
+    const appearing = tags.hidden && words.length > 0;
     const barBefore = studyBar.offsetHeight;
-    tags.hidden = !getWords().length;
+    tags.hidden = !words.length;
     if (tags.hidden) {
-      mistakes = 0;
-      peeks = 0;
-      mistaken = false;
-      setPeek(false);
+      clearScore();
       dockTags();
     }
-    showTags();
-    showReset();
+    showTags(words);
+    showStatus(words);
     if (appearing && !reducedMotion.matches) {
       const { height, marginBottom } = getComputedStyle(tags);
       const startMargin = barBefore - studyBar.offsetHeight + tags.offsetHeight + parseFloat(marginBottom);
@@ -342,24 +346,25 @@ function addWordTags(target, getWords) {
   list.addEventListener('click', (event) => {
     const tag = event.target.closest('button');
     if (!tag) return;
-    const next = getWords().find((word) => !isFound(word));
+    const words = getWords();
+    const next = words.find((word) => !isFound(word));
     if (tag.textContent !== next?.textContent) {
       mistakes++;
       mistaken = true;
       next?.classList.add('missed');
-      showReset();
+      showStatus(words);
       tag.classList.add('wrong');
       setTimeout(() => tag.classList.remove('wrong'), 200);
       return;
     }
     next.classList.add('found');
     tag.disabled = true;
-    showTags(tag);
+    showTags(words, tag);
     tag.remove();
-    complete = getWords().every(isFound);
-    showReset();
-    applyBlur();
-    if (!target.classList.contains('peek-block')) keepInView(next, getWords().filter((word) => !isFound(word)).slice(0, TAGS_AHEAD));
+    complete = words.every(isFound);
+    showStatus(words);
+    applyBlur(words);
+    if (!target.classList.contains('peek-block')) keepInView(next, pending(words).slice(0, TAGS_AHEAD));
     if (!mistakes && !peeks && complete) celebrate(tags);
   });
   for (const button of [clearBlur, resetButton, undoButton, peekButton]) button.classList.add('tag-action');
@@ -403,6 +408,7 @@ function showTagsPanel() {
   const floating = tagsTop !== null && tagsTop - scrollY <= max + 1;
   studyBar.classList.toggle('floating', floating);
   tagsDown.disabled = !floating;
+  if (wordTags.tags.hidden) return;
   tagsPrevious.disabled = previousStop() === undefined;
   tagsNext.disabled = nextStop() === undefined;
 }
