@@ -130,7 +130,6 @@
   gap: 1px;
   padding-bottom: calc(0.125rem + 1px);
   margin-bottom: 0.5rem;
-  animation: tags-bar-in 0.3s ease-out;
 }
 
 .tags-bar .tags-progress {
@@ -144,19 +143,6 @@
 
 .tags-bar .tags-progress.failed {
   --bs-progress-bar-bg: var(--bs-orange);
-}
-
-@keyframes tags-bar-in {
-  from {
-    transform: translateY(-100%);
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tags-bar {
-    animation: none;
-  }
 }
 
 .tags-move {
