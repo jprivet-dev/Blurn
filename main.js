@@ -8,7 +8,10 @@ import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
 
-const source = document.getElementById('source');
+const sourceLabel = document.getElementById('source-label');
+const library = document.getElementById('library');
+const libraryList = document.getElementById('library-list');
+const preview = document.getElementById('preview-pane');
 const text = document.getElementById('text');
 const sourceRef = document.getElementById('source-ref');
 const importRow = document.getElementById('import-row');
@@ -62,8 +65,8 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, excludeComments: true, textSize: 100, tagLimit: 10,
-  blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false, blurMinLetters: 4, blurMaxLetters: 0, blurMinDigits: 1, blurMaxDigits: 0,
+  source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, excludeComments: true, textSize: 100, tagLimit: 6,
+  blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false, blurMinLetters: 1, blurMaxLetters: 0, blurMinDigits: 1, blurMaxDigits: 0,
 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
 
@@ -108,6 +111,17 @@ function showSource() {
   clearButton.hidden = state.source !== 'custom';
   clearButton.disabled = !state.text;
   sourceRef.replaceChildren(...sourceReference());
+  sourceLabel.textContent = sourceName();
+  if (preview.classList.contains('active')) showPreview();
+  for (const item of libraryList.querySelectorAll('[data-source]')) {
+    const active = item.dataset.source === state.source;
+    item.classList.toggle('border-primary', active);
+    item.toggleAttribute('aria-current', active);
+  }
+}
+
+function sourceName() {
+  return examples[state.source]?.label ?? 'Mon texte';
 }
 
 function sourceReference() {
@@ -250,6 +264,10 @@ function addWordTags(target, getWords) {
   const peekButton = roundButton('eye', 'Voir le texte flouté en clair');
   const resetButton = roundButton('arrow-counterclockwise', 'Tout recommencer');
   const clearBlur = roundButton('x-lg', 'Tout afficher en clair');
+  const focusButton = roundButton('crosshair', 'Centrer le mot à trouver');
+  const skipButton = roundButton('arrow-return-right', 'Passer au mot suivant');
+  const stepGroup = Object.assign(document.createElement('div'), { className: 'btn-group tag-action' });
+  stepGroup.append(undoButton, skipButton);
   const setPeek = (active) => {
     target.classList.toggle('peek-block', active);
     peekButton.setAttribute('aria-pressed', active);
@@ -264,6 +282,13 @@ function addWordTags(target, getWords) {
   const count = (value, iconName, one, many) => `${icon(iconName)} ${value}<span class="visually-hidden"> ${value > 1 ? many : one}</span>`;
   const result = Object.assign(document.createElement('span'), { className: 'word-result' });
   result.setAttribute('role', 'status');
+  const progress = Object.assign(document.createElement('div'), { className: 'progress tags-progress' });
+  const progressBar = Object.assign(document.createElement('div'), { className: 'progress-bar' });
+  progress.setAttribute('role', 'progressbar');
+  progress.setAttribute('aria-label', 'Avancement');
+  progress.setAttribute('aria-valuemin', 0);
+  progress.setAttribute('aria-valuemax', 100);
+  progress.append(progressBar);
   const clearScore = () => {
     mistakes = 0;
     peeks = 0;
@@ -273,9 +298,15 @@ function addWordTags(target, getWords) {
   const showStatus = (words) => {
     const started = words.some(isFound);
     undoButton.disabled = !started;
+    focusButton.disabled = words.every(isFound);
+    skipButton.disabled = focusButton.disabled;
     resetButton.disabled = flawless() && !started;
     resetButton.classList.toggle('btn-orange', !flawless());
     resetButton.classList.toggle('btn-outline-primary', flawless());
+    const percent = words.length ? Math.round(words.filter(isFound).length / words.length * 100) : 0;
+    progressBar.style.width = `${percent}%`;
+    progress.setAttribute('aria-valuenow', percent);
+    progress.classList.toggle('failed', !flawless());
     if (!complete) return result.remove();
     const counts = [
       count(mistakes, 'x-lg', 'erreur', 'erreurs'),
@@ -341,6 +372,22 @@ function addWordTags(target, getWords) {
     }
   };
   resetButton.addEventListener('click', restart);
+  skipButton.addEventListener('click', () => {
+    const words = getWords();
+    const next = words.find((word) => !isFound(word));
+    if (!next) return;
+    next.classList.add('found');
+    peeks++;
+    complete = words.every(isFound);
+    showTags(words);
+    showStatus(words);
+    applyBlur(words);
+    const ahead = pending(words);
+    if (!target.classList.contains('peek-block')) keepInView(ahead[0], ahead.slice(1, TAGS_AHEAD + 1));
+  });
+  focusButton.addEventListener('click', () => {
+    getWords().find((word) => !isFound(word))?.scrollIntoView({ block: 'center', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+  });
   clearBlur.addEventListener('click', () => {
     for (const element of output.querySelectorAll('.blurred-block, .blurred-column')) element.classList.remove('blurred-block', 'blurred-column');
     for (const show of blurButtons) show();
@@ -371,11 +418,11 @@ function addWordTags(target, getWords) {
     if (!target.classList.contains('peek-block')) keepInView(ahead[0], ahead.slice(1, TAGS_AHEAD + 1));
     if (flawless() && complete) celebrate(tags);
   });
-  for (const button of [clearBlur, resetButton, undoButton, peekButton]) button.classList.add('tag-action');
+  for (const button of [clearBlur, resetButton, focusButton, undoButton, peekButton]) button.classList.add('tag-action');
   tags.append(list);
   autoAnimate(list, { duration: TAG_SWAP });
   setPeek(false);
-  return { tags, refresh, restart, left: [clearBlur, resetButton], right: [undoButton, peekButton] };
+  return { tags, progress, refresh, restart, left: [clearBlur, resetButton, focusButton], right: [stepGroup, peekButton] };
 }
 
 const wordTags = addWordTags(output, blurredWords);
@@ -393,7 +440,7 @@ const tagsNext = moveButton('chevron-down', 'Placer la barre sous le bloc flout�
 const tagsDown = moveButton('chevron-bar-down', 'Coller la barre en bas');
 tagsDown.classList.add('tags-dock');
 const tagsBar = Object.assign(document.createElement('div'), { className: 'tags-bar' });
-tagsBar.append(tagsPrevious, tagsNext, tagsHandle, tagsDown);
+tagsBar.append(tagsPrevious, tagsNext, tagsHandle, tagsDown, wordTags.progress);
 studyBar.prepend(tagsBar);
 document.getElementById('back').after(...wordTags.left);
 document.getElementById('print').before(...wordTags.right);
@@ -407,7 +454,7 @@ function maxTagsTop() {
 
 function showTagsPanel() {
   const max = maxTagsTop();
-  studyBar.style.top = tagsTop === null ? '' : `${Math.min(max, tagsTop - scrollY)}px`;
+  studyBar.style.top = tagsTop === null ? '' : `${Math.max(0, Math.min(max, tagsTop - scrollY))}px`;
   studyBar.style.bottom = tagsTop === null ? '' : 'auto';
   const floating = tagsTop !== null && tagsTop - scrollY <= max + 1;
   studyBar.classList.toggle('floating', floating);
@@ -510,7 +557,6 @@ function addBlockBlurButton(block) {
   const show = () => {
     const blurred = block.classList.contains('blurred-block');
     const label = blurred ? 'Afficher le bloc en clair' : 'Flouter le bloc';
-    button.innerHTML = icon(blurred ? 'circle-fill' : 'circle', 12);
     button.title = label;
     button.setAttribute('aria-label', label);
     button.setAttribute('aria-pressed', blurred);
@@ -663,21 +709,33 @@ function makeSortable(table, wrapper) {
   show(original);
 }
 
-function render() {
-  output.innerHTML = DOMPurify.sanitize(marked.parse(currentText(), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
-  for (const code of output.querySelectorAll('pre code[class*="language-"]')) hljs.highlightElement(code);
-  blurButtons = [];
-  blockEntries = [];
-  entryOf = new Map();
-  lastEntry = null;
-  for (const table of output.querySelectorAll('table')) {
+function renderMarkdown(target) {
+  target.innerHTML = DOMPurify.sanitize(marked.parse(currentText(), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
+  for (const code of target.querySelectorAll('pre code[class*="language-"]')) hljs.highlightElement(code);
+  for (const table of target.querySelectorAll('table')) {
     table.classList.add('table', 'table-striped');
     table.tBodies[0]?.classList.add('table-group-divider');
     const wrapper = Object.assign(document.createElement('div'), { className: 'table-responsive' });
     table.replaceWith(wrapper);
     wrapper.append(table);
-    makeSortable(table, wrapper);
   }
+}
+
+function showPreview() {
+  if (currentText().trim()) return renderMarkdown(preview);
+  preview.replaceChildren(Object.assign(document.createElement('p'), {
+    className: 'text-body-secondary',
+    textContent: 'Aucun texte pour l\'instant. L\'écrire dans l\'onglet Markdown, importer un fichier ou choisir un texte de la bibliothèque.',
+  }));
+}
+
+function render() {
+  renderMarkdown(output);
+  blurButtons = [];
+  blockEntries = [];
+  entryOf = new Map();
+  lastEntry = null;
+  for (const table of output.querySelectorAll('table')) makeSortable(table, table.parentElement);
   wrapWords(output);
   if (state.lines) wrapLines(output);
   const reference = sourceReference();
@@ -759,13 +817,14 @@ function setMode(mode) {
 
 const lines = document.getElementById('lines');
 
-source.addEventListener('change', () => {
-  state.source = source.value;
+function selectSource(key) {
+  state.source = key;
   if (examples[state.source]) state.lines = examples[state.source].lines;
   lines.checked = state.lines;
   save();
   showSource();
-});
+  bootstrap.Offcanvas.getInstance(library)?.hide();
+}
 
 lines.addEventListener('change', () => {
   state.lines = lines.checked;
@@ -868,7 +927,7 @@ importFile.addEventListener('change', async () => {
 
 document.getElementById('export').addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([currentText()], { type: 'text/markdown' }));
-  Object.assign(document.createElement('a'), { href: url, download: `${source.selectedOptions[0].text}.md` }).click();
+  Object.assign(document.createElement('a'), { href: url, download: `${sourceName()}.md` }).click();
   setTimeout(() => URL.revokeObjectURL(url));
 });
 
@@ -895,6 +954,8 @@ copyButton.addEventListener('click', async () => {
 
 addEventListener('resize', () => state.mode === 'edit' && fitText());
 
+document.getElementById('preview-tab').addEventListener('show.bs.tab', showPreview);
+document.getElementById('markdown-tab').addEventListener('shown.bs.tab', fitText);
 text.addEventListener('input', () => {
   fitText();
   state.text = text.value;
@@ -988,11 +1049,20 @@ addEventListener('popstate', () => {
 });
 if (state.mode === 'study' && !history.state?.study) history.pushState({ study: true }, '');
 
-const groups = Map.groupBy(Object.entries(examples), ([, example]) => example.category);
-for (const [category, entries] of groups) {
-  const group = Object.assign(document.createElement('optgroup'), { label: category });
-  for (const [key, example] of entries) group.append(new Option(example.label, key));
-  source.append(group);
+const CATEGORY_COLORS = { Poésie: 'info', Théâtre: 'warning', Révisions: 'success' };
+const libraryItem = (key, label, { work, author } = {}, category) => {
+  const color = CATEGORY_COLORS[category] ?? 'secondary';
+  const item = Object.assign(document.createElement('button'), { type: 'button', className: 'card card-body w-100 mb-2 text-start' });
+  item.append(Object.assign(document.createElement('div'), { className: 'fw-semibold', textContent: label }));
+  for (const line of [work, author].filter(Boolean)) item.append(Object.assign(document.createElement('div'), { className: 'small text-body-secondary', textContent: line }));
+  if (category) item.append(Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis align-self-end`, textContent: category }));
+  item.dataset.source = key;
+  item.addEventListener('click', () => selectSource(key));
+  return item;
+};
+libraryList.append(libraryItem('custom', 'Mon texte'));
+for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry]) => entry.category).values()].flat()) {
+  libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
 document.getElementById('reset-options').addEventListener('click', () => {
@@ -1011,7 +1081,6 @@ document.getElementById('reset-options').addEventListener('click', () => {
   else wordTags.restart();
 });
 
-source.value = state.source;
 showSource();
 lines.checked = state.lines;
 alphabetical.checked = state.alphabetical;
