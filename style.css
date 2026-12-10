@@ -283,6 +283,10 @@
   border-radius: 50rem;
 }
 
+.input-group-sm > .form-select:not(:focus) {
+  border-color: var(--bs-secondary);
+}
+
 table.numbered tr::before {
   display: table-cell;
   width: 1%;
