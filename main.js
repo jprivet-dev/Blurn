@@ -553,7 +553,7 @@ function entryAt(x, y) {
 }
 
 function addBlockBlurButton(block) {
-  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'block-blur' });
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'block-blur me-1' });
   const show = () => {
     const blurred = block.classList.contains('blurred-block');
     const label = blurred ? 'Afficher le bloc en clair' : 'Flouter le bloc';

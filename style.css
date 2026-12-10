@@ -16,7 +16,6 @@
 
 #output {
   position: relative;
-  padding-right: 0.75rem;
   padding-bottom: calc(var(--bar-height, 0px) + 4rem);
 }
 
