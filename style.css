@@ -121,7 +121,7 @@
 }
 
 .tags-move {
-  flex: 0 0 3rem;
+  flex: 0 1 3rem;
 }
 
 .tags-move.tags-dock {
