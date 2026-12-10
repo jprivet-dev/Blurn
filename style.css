@@ -273,6 +273,10 @@
   border-radius: 50rem;
 }
 
+.input-group-sm > .form-select {
+  padding-right: 2.25rem;
+}
+
 #options .modal-body {
   font-size: 0.875em;
 }

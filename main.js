@@ -137,7 +137,7 @@ function sourceReference() {
 function wrapWords(root) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
-  while (walker.nextNode()) if (!walker.currentNode.parentElement.closest('button')) nodes.push(walker.currentNode);
+  while (walker.nextNode()) if (!walker.currentNode.parentElement.closest('button, select')) nodes.push(walker.currentNode);
   for (const node of nodes) {
     const fragment = document.createDocumentFragment();
     for (const { segment, isWordLike } of segmenter.segment(node.data)) {
@@ -172,8 +172,11 @@ let lastEntry = null;
 
 function inBlur(word) {
   const cell = word.closest('td');
-  const column = cell?.closest('table').tHead?.rows[0]?.cells[cell.cellIndex];
-  return Boolean(column?.classList.contains('blurred-column') || word.closest('.blurred-block'));
+  const table = cell?.closest('table');
+  const column = table?.tHead?.rows[0]?.cells[cell.cellIndex];
+  const row = cell?.parentElement.sectionRowIndex + 1;
+  const inRange = row >= Number(table?.dataset.blurFrom) && row <= Number(table?.dataset.blurTo);
+  return Boolean((column?.classList.contains('blurred-column') && inRange) || word.closest('.blurred-block'));
 }
 
 function blurredWords() {
@@ -674,38 +677,67 @@ function makeSortable(table, wrapper) {
       const cell = (row) => row.cells[column]?.textContent.trim() ?? '';
       const sign = direction === 'asc' ? 1 : -1;
       show(direction === 'none' ? original : [...original].sort((a, b) => sign * collator.compare(cell(a), cell(b))));
+      reblur();
     });
   });
 
+  const reblur = () => {
+    wordTags.refresh();
+    applyBlur();
+  };
   const tableButton = (iconName, label, className = '') => {
     const button = Object.assign(document.createElement('button'), {
       type: 'button',
-      className: `btn btn-sm d-flex align-items-center gap-2 py-1 lh-1 ${className}`,
-      innerHTML: icon(iconName, 12),
+      className: `btn d-flex align-items-center ${className}`,
+      title: label,
+      innerHTML: icon(iconName),
     });
-    button.append(label);
+    button.setAttribute('aria-label', label);
     return button;
   };
-  const shuffleButton = tableButton('shuffle', 'Mélanger le tableau');
+  const rowSelect = (label) => {
+    const select = Object.assign(document.createElement('select'), { className: 'form-select w-auto flex-grow-0', title: label });
+    select.setAttribute('aria-label', label);
+    select.append(...original.map((_, index) => new Option(index + 1)));
+    return select;
+  };
+  const fromSelect = rowSelect('Première ligne floutée');
+  const toSelect = rowSelect('Dernière ligne floutée');
+  const setRange = (from, to) => {
+    table.dataset.blurFrom = fromSelect.value = from;
+    table.dataset.blurTo = toSelect.value = to;
+  };
+  fromSelect.addEventListener('change', () => {
+    setRange(fromSelect.value, Math.max(fromSelect.value, toSelect.value));
+    reblur();
+  });
+  toSelect.addEventListener('change', () => {
+    setRange(Math.min(fromSelect.value, toSelect.value), toSelect.value);
+    reblur();
+  });
+  const shuffleButton = tableButton('shuffle', 'Mélanger le tableau', 'rounded-start-pill');
   shuffleButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
     show(shuffle(original, randomSeed()), true);
+    reblur();
   });
-  const resetButton = tableButton('arrow-counterclockwise', 'Réinitialiser', 'btn-outline-secondary');
+  const resetButton = tableButton('arrow-counterclockwise', 'Réinitialiser', 'btn-outline-secondary rounded-end-pill');
   resetButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
     show(original);
+    setRange(1, original.length);
     for (const th of headers) th.classList.remove('blurred-column');
     for (const showColumnBlur of showColumnBlurs) showColumnBlur();
-    wordTags.refresh();
-    applyBlur();
+    reblur();
   });
-  const group = Object.assign(document.createElement('div'), { className: 'btn-group btn-group-sm' });
+  const group = Object.assign(document.createElement('div'), { className: 'input-group input-group-sm w-auto'});
   group.setAttribute('role', 'group');
-  group.append(shuffleButton, resetButton);
+  group.append(shuffleButton, fromSelect, toSelect, resetButton);
   const bar = Object.assign(document.createElement('div'), { className: 'd-flex justify-content-end mb-2' });
   bar.append(group);
   wrapper.before(bar);
+  setRange(1, original.length);
+  blurButtons.push(() => setRange(1, original.length));
   show(original);
 }
 
