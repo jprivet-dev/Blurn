@@ -33,7 +33,7 @@ const TAGS_SNAP = 48;
 const TAGS_STEP = 40;
 const TAGS_GAP = 8;
 const TAGS_AHEAD = 3;
-const TAG_SWAP = 400;
+const TAG_SWAP = 300;
 const BLUR_RULE_MAX = 10;
 const isRuleNumber = (min) => (v) => Number.isInteger(v) && v >= min && v <= BLUR_RULE_MAX;
 

@@ -104,7 +104,7 @@
   display: flex;
   gap: 1px;
   margin-bottom: 0.5rem;
-  animation: tags-bar-in 0.4s ease-out;
+  animation: tags-bar-in 0.3s ease-out;
 }
 
 @keyframes tags-bar-in {
