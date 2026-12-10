@@ -606,7 +606,7 @@ function addBlockBlurButton(block) {
 }
 
 function addColumnBlurButton(group, th, name, onToggle) {
-  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm d-flex justify-content-center align-items-center py-1' });
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'column-action w-50 rounded-end-pill' });
   const show = () => {
     const blurred = th.classList.contains('blurred-column');
     const label = `Floutage de la colonne ${name} : ${blurred ? 'tous les mots floutés' : 'en clair'}`;
@@ -614,8 +614,7 @@ function addColumnBlurButton(group, th, name, onToggle) {
     button.title = label;
     button.setAttribute('aria-label', label);
     button.setAttribute('aria-pressed', blurred);
-    button.classList.toggle('btn-outline-secondary', !blurred);
-    button.classList.toggle('btn-primary', blurred);
+    button.classList.toggle('text-bg-primary', blurred);
   };
   button.addEventListener('click', () => {
     th.classList.toggle('blurred-column');
@@ -649,8 +648,7 @@ function makeSortable(table, wrapper) {
       const direction = sorted.column === column ? sorted.direction : 'none';
       const button = sortButtons[column];
       button.querySelector('use').setAttribute('href', `vendor/bootstrap-icons.svg#${SORT_ICONS[direction]}`);
-      button.classList.toggle('btn-outline-secondary', direction === 'none');
-      button.classList.toggle('btn-primary', direction !== 'none');
+      button.classList.toggle('text-bg-primary', direction !== 'none');
       if (direction === 'none') th.removeAttribute('aria-sort');
       else th.setAttribute('aria-sort', direction === 'asc' ? 'ascending' : 'descending');
     });
@@ -661,13 +659,13 @@ function makeSortable(table, wrapper) {
     const label = `Trier par ${name}`;
     const button = Object.assign(document.createElement('button'), {
       type: 'button',
-      className: 'btn btn-sm d-flex justify-content-center align-items-center flex-grow-1 py-1',
+      className: 'column-action w-50 rounded-start-pill',
       title: label,
     });
     button.setAttribute('aria-label', label);
     button.insertAdjacentHTML('beforeend', icon(SORT_ICONS.none, 12));
     sortButtons.push(button);
-    const group = Object.assign(document.createElement('div'), { className: 'btn-group btn-group-sm w-100 mt-1' });
+    const group = Object.assign(document.createElement('div'), { className: 'column-actions d-flex w-100 mt-1' });
     group.append(button);
     showColumnBlurs.push(addColumnBlurButton(group, th, name, wordTags.refresh));
     th.append(group);

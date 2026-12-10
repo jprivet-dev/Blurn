@@ -153,7 +153,11 @@
   flex-basis: calc(6rem + 1px);
 }
 
-:is(.tags-handle, .tags-move):hover:not(:disabled) {
+.column-actions {
+  gap: 1px;
+}
+
+:is(.tags-handle, .tags-move, .column-action):hover:not(:disabled) {
   background: color-mix(in srgb, var(--tag-bg, var(--bs-secondary-bg)) 85%, #000);
   color: var(--bs-body-color);
 }
@@ -168,7 +172,8 @@
 }
 
 .tags-handle,
-.tags-move {
+.tags-move,
+.column-action {
   display: flex;
   align-items: center;
   justify-content: center;
