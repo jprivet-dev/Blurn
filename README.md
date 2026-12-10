@@ -22,7 +22,7 @@ recite them.
   alphabetical order with numbers last, as chosen in the options; blurring or unblurring something updates it on the
   fly. All the words are shown at once, or, if set in the options, only the next 2 to 30 of them. Click the tags in
   the order of the text to reveal the words one by one, in orange if a wrong tag was clicked before it: the tag
-  flashes red when wrong, and when right it turns green and shrinks away while the next word of the text grows, in its
+  flashes red when wrong, and when right it turns green and fades away while the next word of the text fades in and the other tags slide, in its
   place when shuffled or in its alphabetical place. The tags are centered; below them, the
   back and table of contents buttons give way to a cross that shows the whole page in clear and one button that starts
   it all again, orange after a mistake or a step back, and on the right one button blurs the previous word again and
@@ -85,6 +85,7 @@ No build step and no package to install: the libraries are vendored in `vendor/`
 - [marked](https://marked.js.org/) to render Markdown
 - [DOMPurify](https://github.com/cure53/DOMPurify) to sanitize the rendered HTML
 - [highlight.js](https://highlightjs.org/) to color code blocks
+- [AutoAnimate](https://auto-animate.formkit.com/) to animate the tags as they come and go
 - [canvas-confetti](https://github.com/catdad/canvas-confetti) to celebrate a block rebuilt without mistake
 
 ## License

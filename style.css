@@ -149,19 +149,15 @@
   cursor: grabbing;
 }
 
-.word-tags {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
 .word-list {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.25rem;
+  position: relative;
+  text-align: center;
   max-height: 33vh;
   overflow-y: auto;
+}
+
+.word-list.swapping {
+  overflow: hidden;
 }
 
 .word-list .btn {
@@ -182,8 +178,7 @@
   --bs-btn-disabled-bg: var(--bs-success-border-subtle);
   --bs-btn-disabled-border-color: transparent;
   --bs-btn-disabled-opacity: 1;
-  overflow: hidden;
-  white-space: nowrap;
+  margin: 0.125rem;
   transition: background-color 0.15s, color 0.15s;
 }
 

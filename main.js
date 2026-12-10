@@ -2,6 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
+import autoAnimate from './vendor/auto-animate.mjs';
 import { canInvert, masked, randomSeed, shuffle } from './blur.js';
 import { examples } from './examples.js';
 
@@ -32,7 +33,7 @@ const TAGS_SNAP = 48;
 const TAGS_STEP = 40;
 const TAGS_GAP = 8;
 const TAGS_AHEAD = 3;
-const TAG_SWAP = 600;
+const TAG_SWAP = 400;
 const BLUR_RULE_MAX = 10;
 const isRuleNumber = (min) => (v) => Number.isInteger(v) && v >= min && v <= BLUR_RULE_MAX;
 
@@ -200,14 +201,6 @@ function celebrate(element) {
 
 const isNumber = (text) => /^\p{N}/u.test(text);
 
-function tagGrow(tag) {
-  const { paddingLeft, paddingRight } = getComputedStyle(tag);
-  return [
-    { width: '0px', paddingLeft: '0px', paddingRight: '0px', marginRight: `-${getComputedStyle(tag.parentElement).columnGap}`, transform: 'scale(0)', opacity: 0 },
-    { width: `${tag.offsetWidth}px`, paddingLeft, paddingRight, marginRight: '0px', transform: 'scale(1)', opacity: 1 },
-  ];
-}
-
 const byText = (a, b) => isNumber(a) - isNumber(b) || collator.compare(a, b);
 const tagButton = (text) => Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: text });
 
@@ -232,7 +225,11 @@ function addWordTags(target, getWords) {
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
+  let swapEnd;
   const showTags = (place) => {
+    list.classList.add('swapping');
+    clearTimeout(swapEnd);
+    swapEnd = setTimeout(() => list.classList.remove('swapping'), TAG_SWAP * 1.5);
     const wanted = getWords().filter((word) => !isFound(word)).slice(0, state.tagLimit || Infinity).map((word) => word.textContent);
     for (const tag of [...list.children].filter((other) => !other.disabled)) {
       const index = wanted.indexOf(tag.textContent);
@@ -244,7 +241,6 @@ function addWordTags(target, getWords) {
       if (state.alphabetical) list.insertBefore(tag, [...list.children].find((other) => byText(other.textContent, text) > 0) ?? null);
       else if (place?.isConnected) place.after(tag);
       else list.insertBefore(tag, list.children[Math.floor(Math.random() * (list.children.length + 1))] ?? null);
-      tag.animate(tagGrow(tag), { duration: reducedMotion.matches ? 0 : TAG_SWAP, easing: 'ease-in-out' });
     }
   };
   const undoButton = roundButton('arrow-return-left', 'Reflouter le mot précédent');
@@ -328,9 +324,8 @@ function addWordTags(target, getWords) {
     }
     next.classList.add('found');
     tag.disabled = true;
-    tag.animate(tagGrow(tag).reverse(), { duration: reducedMotion.matches ? 0 : TAG_SWAP, easing: 'ease-in-out', fill: 'forwards' }).finished
-      .then(() => tag.remove(), () => {});
     showTags(tag);
+    tag.remove();
     showReset();
     applyBlur();
     if (!target.classList.contains('peek-block')) keepInView(next, getWords().filter((word) => !isFound(word)).slice(0, TAGS_AHEAD));
@@ -339,6 +334,7 @@ function addWordTags(target, getWords) {
   });
   for (const button of [clearBlur, resetButton, undoButton, peekButton]) button.classList.add('tag-action');
   tags.append(list);
+  autoAnimate(list, { duration: TAG_SWAP });
   setPeek(false);
   return { tags, refresh, restart, left: [clearBlur, resetButton], right: [undoButton, peekButton] };
 }
