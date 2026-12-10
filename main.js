@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, masked, pages, randomSeed, shuffle } from './blur.js';
+import { canInvert, masked, randomSeed, shuffle } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -32,6 +32,7 @@ const TAGS_SNAP = 48;
 const TAGS_STEP = 40;
 const TAGS_GAP = 8;
 const TAGS_AHEAD = 3;
+const TAG_SWAP = 600;
 const BLUR_RULE_MAX = 10;
 const isRuleNumber = (min) => (v) => Number.isInteger(v) && v >= min && v <= BLUR_RULE_MAX;
 
@@ -43,7 +44,6 @@ const validators = {
   lines: (v) => typeof v === 'boolean',
   alphabetical: (v) => typeof v === 'boolean',
   excludeComments: (v) => typeof v === 'boolean',
-  autoNext: (v) => typeof v === 'boolean',
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
   tagLimit: (v) => v === 0 || (Number.isInteger(v) && v >= TAG_LIMIT_MIN && v <= TAG_LIMIT_MAX),
   blurAll: (v) => typeof v === 'boolean',
@@ -61,7 +61,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, excludeComments: true, textSize: 100, tagLimit: 10, autoNext: true,
+  source: 'custom', text: '', mode: 'edit', theme: null, lines: false, alphabetical: true, excludeComments: true, textSize: 100, tagLimit: 10,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false, blurMinLetters: 4, blurMaxLetters: 0, blurMinDigits: 1, blurMaxDigits: 0,
 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
@@ -200,12 +200,16 @@ function celebrate(element) {
 
 const isNumber = (text) => /^\p{N}/u.test(text);
 
-function sortTags(list) {
-  const tags = [...list.querySelectorAll(':scope > :not(.next-batch)')];
-  list.prepend(...(state.alphabetical
-    ? tags.sort((a, b) => isNumber(a.textContent) - isNumber(b.textContent) || collator.compare(a.textContent, b.textContent))
-    : shuffle(tags, randomSeed())));
+function tagGrow(tag) {
+  const { paddingLeft, paddingRight } = getComputedStyle(tag);
+  return [
+    { width: '0px', paddingLeft: '0px', paddingRight: '0px', marginRight: `-${getComputedStyle(tag.parentElement).columnGap}`, transform: 'scale(0)', opacity: 0 },
+    { width: `${tag.offsetWidth}px`, paddingLeft, paddingRight, marginRight: '0px', transform: 'scale(1)', opacity: 1 },
+  ];
 }
+
+const byText = (a, b) => isNumber(a) - isNumber(b) || collator.compare(a, b);
+const tagButton = (text) => Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: text });
 
 const isFound = (word) => word.classList.contains('found');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -228,37 +232,20 @@ function addWordTags(target, getWords) {
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
-  const currentPage = () => {
-    const all = getWords();
-    const next = all.findIndex((word) => !isFound(word));
-    const ranges = pages(all.map((word) => word.textContent), state.tagLimit || Infinity);
-    const [start, end] = (next === -1 ? ranges.at(-1) : ranges.find(([, last]) => next < last)) ?? [0, 0];
-    return all.slice(start, end);
-  };
-  let page = [];
-  const showProgress = (tag) => {
-    const same = page.filter((word) => word.textContent === tag.textContent);
-    const found = same.filter(isFound).length;
-    tag.style.setProperty('--progress', found / same.length);
-    tag.disabled = found === same.length;
-    tag.classList.toggle('partial', found > 0 && !tag.disabled);
-  };
-  const nextButton = Object.assign(document.createElement('button'), {
-    type: 'button',
-    className: 'btn btn-sm btn-outline-secondary next-batch',
-    innerHTML: `Suivant ${icon('chevron-right')}`,
-  });
-  const showTags = (advance = false) => {
-    const current = currentPage();
-    const waiting = !advance && !state.autoNext && page.length > 0 && page.every(isFound) && current[0] !== page[0];
-    if (!waiting && (current[0] !== page[0] || current.length !== page.length)) {
-      page = current;
-      list.replaceChildren(...[...new Set(page.map((word) => word.textContent))].map((text) =>
-        Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: text })), nextButton);
-      sortTags(list);
+  const showTags = (place) => {
+    const wanted = getWords().filter((word) => !isFound(word)).slice(0, state.tagLimit || Infinity).map((word) => word.textContent);
+    for (const tag of [...list.children].filter((other) => !other.disabled)) {
+      const index = wanted.indexOf(tag.textContent);
+      if (index === -1) tag.remove();
+      else wanted.splice(index, 1);
     }
-    for (const tag of list.children) if (tag !== nextButton) showProgress(tag);
-    nextButton.hidden = !waiting;
+    for (const text of wanted) {
+      const tag = tagButton(text);
+      if (state.alphabetical) list.insertBefore(tag, [...list.children].find((other) => byText(other.textContent, text) > 0) ?? null);
+      else if (place?.isConnected) place.after(tag);
+      else list.insertBefore(tag, list.children[Math.floor(Math.random() * (list.children.length + 1))] ?? null);
+      tag.animate(tagGrow(tag), { duration: reducedMotion.matches ? 0 : TAG_SWAP, easing: 'ease-in-out' });
+    }
   };
   const undoButton = roundButton('arrow-return-left', 'Reflouter le mot précédent');
   const peekButton = roundButton('eye', 'Voir le texte flouté en clair');
@@ -297,7 +284,7 @@ function addWordTags(target, getWords) {
   });
   const restart = () => {
     for (const word of getWords()) word.classList.remove('found', 'missed');
-    page = [];
+    list.replaceChildren();
     flawless = true;
     mistaken = false;
     complete = false;
@@ -329,10 +316,6 @@ function addWordTags(target, getWords) {
   list.addEventListener('click', (event) => {
     const tag = event.target.closest('button');
     if (!tag) return;
-    if (tag === nextButton) {
-      showTags(true);
-      return;
-    }
     const next = getWords().find((word) => !isFound(word));
     if (tag.textContent !== next?.textContent) {
       flawless = false;
@@ -344,7 +327,10 @@ function addWordTags(target, getWords) {
       return;
     }
     next.classList.add('found');
-    showTags();
+    tag.disabled = true;
+    tag.animate(tagGrow(tag).reverse(), { duration: reducedMotion.matches ? 0 : TAG_SWAP, easing: 'ease-in-out', fill: 'forwards' }).finished
+      .then(() => tag.remove(), () => {});
+    showTags(tag);
     showReset();
     applyBlur();
     if (!target.classList.contains('peek-block')) keepInView(next, getWords().filter((word) => !isFound(word)).slice(0, TAGS_AHEAD));
@@ -751,13 +737,6 @@ lines.addEventListener('change', () => {
   render();
 });
 
-const autoNext = document.getElementById('auto-next');
-autoNext.addEventListener('change', () => {
-  state.autoNext = autoNext.checked;
-  save();
-  wordTags.restart();
-});
-
 const excludeComments = document.getElementById('exclude-comments');
 excludeComments.addEventListener('change', () => {
   state.excludeComments = excludeComments.checked;
@@ -989,7 +968,6 @@ document.getElementById('reset-options').addEventListener('click', () => {
   lines.checked = state.lines;
   alphabetical.checked = state.alphabetical;
   excludeComments.checked = state.excludeComments;
-  autoNext.checked = state.autoNext;
   tagLimit.value = state.tagLimit;
   showBlurRule();
   showTextSize();
@@ -1002,7 +980,6 @@ showSource();
 lines.checked = state.lines;
 alphabetical.checked = state.alphabetical;
 excludeComments.checked = state.excludeComments;
-autoNext.checked = state.autoNext;
 tagLimit.value = state.tagLimit;
 showBlurRule();
 showTextSize();

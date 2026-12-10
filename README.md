@@ -18,14 +18,12 @@ recite them.
   handle in the middle of its top edge to move it up or down, it snaps back to the bottom when dropped near it; on
   that edge, two buttons on the left move it below the previous or next blurred block, and one on the right sticks it
   to the bottom; when it is moved out of sight, the page
-  scrolls to bring it back at the bottom), in the order of the page, each word once, shuffled or in
+  scrolls to bring it back at the bottom), one tag per word still to find, repeated words included, shuffled or in
   alphabetical order with numbers last, as chosen in the options; blurring or unblurring something updates it on the
-  fly. All the tags are shown at
-  once, or, if set in the options, in batches of the next 2 to 30 distinct words: once all its words are found, a
-  « Suivant » button after the last tag shows the next batch, or the next batch comes by itself if set in the
-  options. Click the tags in the order of the text to reveal the words one by one, in orange if a wrong tag was
-  clicked before it: the tag flashes red when wrong, and its green background fills up with the share of its
-  occurrences found in the batch, until it is fully green once all are found. The tags are centered; below them, the
+  fly. All the words are shown at once, or, if set in the options, only the next 2 to 30 of them. Click the tags in
+  the order of the text to reveal the words one by one, in orange if a wrong tag was clicked before it: the tag
+  flashes red when wrong, and when right it turns green and shrinks away while the next word of the text grows, in its
+  place when shuffled or in its alphabetical place. The tags are centered; below them, the
   back and table of contents buttons give way to a cross that shows the whole page in clear and one button that starts
   it all again, orange after a mistake or a step back, and on the right one button blurs the previous word again and
   one shows all the blurred text in clear, next to the print and options buttons; confetti celebrate a text rebuilt

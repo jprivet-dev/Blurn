@@ -12,22 +12,6 @@ export function randomSeed() {
   return Math.floor(Math.random() * 2 ** 32);
 }
 
-export function pages(texts, limit) {
-  const result = [];
-  let start = 0;
-  let seen = new Set();
-  texts.forEach((text, index) => {
-    if (!seen.has(text) && seen.size === limit) {
-      result.push([start, index]);
-      start = index;
-      seen = new Set();
-    }
-    seen.add(text);
-  });
-  if (texts.length) result.push([start, texts.length]);
-  return result;
-}
-
 export function canInvert({ blurAll, blurMinLetters, blurMaxLetters, blurMinDigits, blurMaxDigits }) {
   return !blurAll || blurMinLetters > 1 || blurMaxLetters > 0 || blurMinDigits > 1 || blurMaxDigits > 0;
 }

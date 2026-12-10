@@ -179,38 +179,22 @@
   --bs-btn-active-bg: var(--bs-btn-bg);
   --bs-btn-active-border-color: transparent;
   --bs-btn-disabled-color: var(--bs-body-color);
-  --bs-btn-disabled-bg: transparent;
+  --bs-btn-disabled-bg: var(--bs-success-border-subtle);
   --bs-btn-disabled-border-color: transparent;
   --bs-btn-disabled-opacity: 1;
-  background-image: linear-gradient(var(--bs-success-border-subtle), var(--bs-success-border-subtle));
-  background-repeat: no-repeat;
-  background-clip: padding-box;
-  background-position: left bottom;
-  background-size: calc(var(--progress, 0) * 100%) 100%;
-  transition: background-size 0.25s ease-out, background-color 0.15s, color 0.15s;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s;
 }
 
 [data-bs-theme="dark"] .word-list {
   --tag-bg: color-mix(in srgb, var(--bs-body-bg) 70%, #000);
 }
 
-.word-list .next-batch {
-  --bs-btn-bg: var(--bs-primary-bg-subtle);
-  --bs-btn-hover-bg: var(--bs-primary-bg-subtle);
-  --bs-btn-active-bg: var(--bs-primary-bg-subtle);
-}
-
-.word-list .partial {
-  --bs-btn-bg: var(--bs-success-bg-subtle);
-  --bs-btn-hover-bg: var(--bs-success-bg-subtle);
-  --bs-btn-active-bg: var(--bs-success-bg-subtle);
-}
-
 .word-list .wrong {
   --bs-btn-bg: var(--bs-danger-border-subtle);
   --bs-btn-hover-bg: var(--bs-danger-border-subtle);
   --bs-btn-active-bg: var(--bs-danger-border-subtle);
-  background-image: none;
 }
 
 #output pre code.hljs {
