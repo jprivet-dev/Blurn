@@ -27,7 +27,7 @@ recite them.
   that shows the whole page in clear and one button that starts it all again, orange after a mistake, a peek or a
   step back, and on the right one button blurs the previous word again and one shows all the blurred text in clear,
   next to the print and options buttons; once the text is rebuilt, the tags give way to « Parfait ! » with confetti,
-  or to the number of mistakes and peeks, and the word just revealed always stays in sight: once the next word to find
+  or to the number of mistakes, peeks and steps back, and the word just revealed always stays in sight: once the next word to find
   goes below the top of a floating bar, the bar moves below it and the two words after it, so the sentence to rebuild stays
   readable, and when the bar sticks to the bottom, the page scrolls the word to the middle of the screen once it goes
   behind the bar or off screen.

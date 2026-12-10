@@ -258,28 +258,33 @@ function addWordTags(target, getWords) {
   };
   let mistakes = 0;
   let peeks = 0;
-  let mistaken = false;
+  let undos = 0;
   let complete = false;
+  const flawless = () => !mistakes && !peeks && !undos;
+  const count = (value, iconName, one, many) => `${icon(iconName)} ${value}<span class="visually-hidden"> ${value > 1 ? many : one}</span>`;
   const result = Object.assign(document.createElement('span'), { className: 'word-result' });
   result.setAttribute('role', 'status');
   const clearScore = () => {
     mistakes = 0;
     peeks = 0;
-    mistaken = false;
+    undos = 0;
     setPeek(false);
   };
   const showStatus = (words) => {
     const started = words.some(isFound);
     undoButton.disabled = !started;
-    resetButton.disabled = !mistaken && !started;
-    resetButton.classList.toggle('btn-orange', mistaken);
-    resetButton.classList.toggle('btn-outline-primary', !mistaken);
+    resetButton.disabled = flawless() && !started;
+    resetButton.classList.toggle('btn-orange', !flawless());
+    resetButton.classList.toggle('btn-outline-primary', flawless());
     if (!complete) return result.remove();
-    const perfect = !mistakes && !peeks;
-    const counts = `${mistakes} erreur${mistakes > 1 ? 's' : ''} et ${peeks} coup${peeks > 1 ? 's' : ''} d'œil`;
-    result.classList.toggle('text-success', perfect);
-    result.classList.toggle('failed', !perfect);
-    result.innerHTML = perfect ? `${icon('check-circle-fill')} Parfait !` : `${icon('exclamation-circle-fill')} Presque ! ${counts}`;
+    const counts = [
+      count(mistakes, 'x-lg', 'erreur', 'erreurs'),
+      count(peeks, 'eye', 'coup d\'œil', 'coups d\'œil'),
+      count(undos, 'arrow-return-left', 'retour en arrière', 'retours en arrière'),
+    ].join(' · ');
+    result.classList.toggle('text-success', flawless());
+    result.classList.toggle('failed', !flawless());
+    result.innerHTML = flawless() ? `${icon('check-circle-fill')} Parfait !` : `${icon('exclamation-circle-fill')} Presque ! ${counts}`;
     list.append(result);
   };
   undoButton.addEventListener('click', () => {
@@ -287,7 +292,7 @@ function addWordTags(target, getWords) {
     const last = words.filter(isFound).at(-1);
     if (!last) return;
     last.classList.remove('found');
-    mistaken = true;
+    undos++;
     complete = false;
     showTags(words);
     showStatus(words);
@@ -296,10 +301,7 @@ function addWordTags(target, getWords) {
   });
   peekButton.addEventListener('click', () => {
     const active = !target.classList.contains('peek-block');
-    if (active && !complete) {
-      peeks++;
-      mistaken = true;
-    }
+    if (active && !complete) peeks++;
     setPeek(active);
     const words = getWords();
     showStatus(words);
@@ -350,7 +352,6 @@ function addWordTags(target, getWords) {
     const next = words.find((word) => !isFound(word));
     if (tag.textContent !== next?.textContent) {
       mistakes++;
-      mistaken = true;
       next?.classList.add('missed');
       showStatus(words);
       tag.classList.add('wrong');
@@ -365,7 +366,7 @@ function addWordTags(target, getWords) {
     showStatus(words);
     applyBlur(words);
     if (!target.classList.contains('peek-block')) keepInView(next, pending(words).slice(0, TAGS_AHEAD));
-    if (!mistakes && !peeks && complete) celebrate(tags);
+    if (flawless() && complete) celebrate(tags);
   });
   for (const button of [clearBlur, resetButton, undoButton, peekButton]) button.classList.add('tag-action');
   tags.append(list);
