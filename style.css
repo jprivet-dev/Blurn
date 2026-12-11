@@ -23,7 +23,7 @@ html {
   padding-bottom: calc(var(--bar-height, 0px) + 4rem);
 }
 
-body:has(#study:not([hidden]) #output.word-game) #game-band {
+body:has(#study:not([hidden])) #game-band {
   height: 100vh;
 }
 
@@ -446,6 +446,10 @@ table.numbered tbody tr::before {
 .scroll-jump.visible {
   opacity: 1;
   visibility: visible;
+}
+
+.scroll-jump.scroll-top {
+  bottom: calc(100% + 3.5rem);
 }
 
 main,

@@ -19,6 +19,7 @@ const copyButton = document.getElementById('copy');
 const output = document.getElementById('output');
 const editSection = document.getElementById('edit');
 const studySection = document.getElementById('study');
+const gameBand = document.getElementById('game-band');
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
 const BLOCK_SELECTOR = [
   'p', 'li', 'tr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
@@ -399,7 +400,6 @@ function addWordTags(target, getWords) {
   };
   const showStatus = (words) => {
     const anyFound = words.some(isFound);
-    if (!words.length) target.classList.remove('word-game');
     target.classList.toggle('playing', started);
     if (!started) words.length ? placeGo() : hideGo();
     undoButton.disabled = !started || !anyFound;
@@ -516,9 +516,6 @@ function addWordTags(target, getWords) {
     const words = getWords();
     showTags(words);
     showStatus(words);
-    const top = target.getBoundingClientRect().top;
-    target.classList.add('word-game');
-    scrollBy({ top: target.getBoundingClientRect().top - top, behavior: 'instant' });
     applyBlur(words);
     alignZone(pending(words)[0], words);
   });
@@ -830,7 +827,6 @@ function render() {
   for (const block of new Set(blockOf.values())) {
     if (block && block !== output && !block.closest('table')) addBlockBlurButton(block);
   }
-  output.classList.remove('word-game');
   wordTags.prepare();
   wordTags.restart();
   showToc();
@@ -886,9 +882,10 @@ function showMode() {
   editSection.hidden = state.mode !== 'edit';
   studySection.hidden = state.mode !== 'study';
   studySection.parentElement.classList.toggle('pe-0', state.mode === 'study');
-  scrollTo({ top: 0, behavior: 'instant' });
   if (state.mode === 'study') render();
   else fitText();
+  scrollTo({ top: gameBand.offsetHeight, behavior: 'instant' });
+  showScrollJumps(bandVisible(), false);
 }
 
 function setMode(mode) {
@@ -1124,8 +1121,9 @@ textLarger.addEventListener('click', () => setTextSize(state.textSize + TEXT_SIZ
 textReset.addEventListener('click', () => setTextSize(100));
 const scrollTops = document.querySelectorAll('.scroll-top');
 const scrollBottoms = document.querySelectorAll('.scroll-bottom');
-let lastScrollY = scrollY;
 let scrollIdle;
+
+const bandVisible = () => scrollY < gameBand.offsetHeight - 1;
 
 function showScrollJumps(top, bottom) {
   for (const button of scrollTops) button.classList.toggle('visible', top);
@@ -1133,15 +1131,13 @@ function showScrollJumps(top, bottom) {
 }
 
 addEventListener('scroll', () => {
-  const down = scrollY > lastScrollY;
-  lastScrollY = scrollY;
   const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 1;
-  showScrollJumps(!down && scrollY > 0, down && !atBottom);
+  showScrollJumps(Math.abs(scrollY - gameBand.offsetHeight) > 1, !atBottom);
   clearTimeout(scrollIdle);
-  scrollIdle = setTimeout(() => showScrollJumps(false, false), 2000);
+  scrollIdle = setTimeout(() => showScrollJumps(bandVisible(), false), 2000);
 });
 
-for (const button of scrollTops) button.addEventListener('click', () => scrollTo({ top: 0 }));
+for (const button of scrollTops) button.addEventListener('click', () => scrollTo({ top: gameBand.offsetHeight }));
 for (const button of scrollBottoms) button.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
 
 for (const id of ['learn', 'learn-shortcut']) {
