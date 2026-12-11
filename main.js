@@ -305,6 +305,7 @@ function addWordTags(target, getWords) {
   const pending = (words) => words.filter((word) => !isFound(word));
   let started = false;
   const showTags = (words, avoid) => {
+    for (const cell of cells) cell.classList.remove('wrong');
     const left = pending(words);
     const wanted = left.slice(0, tagShown()).map((word) => word.textContent);
     const found = new Set(words.filter(isFound).map((word) => word.textContent));
@@ -492,7 +493,6 @@ function addWordTags(target, getWords) {
       next?.classList.add('missed');
       showStatus(words);
       tag.classList.add('wrong');
-      setTimeout(() => tag.classList.remove('wrong'), 200);
       return;
     }
     next.classList.add('found');
