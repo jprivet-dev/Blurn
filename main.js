@@ -12,7 +12,7 @@ const library = document.getElementById('library');
 const libraryList = document.getElementById('library-list');
 const text = document.getElementById('text');
 const sourceRef = document.getElementById('source-ref');
-const importRow = document.getElementById('import-row');
+const customBar = document.getElementById('custom-bar');
 const clearButton = document.getElementById('clear');
 const copyButton = document.getElementById('copy');
 const output = document.getElementById('output');
@@ -43,6 +43,7 @@ const isRuleNumber = (min) => (v) => Number.isInteger(v) && v >= min && v <= BLU
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
   text: (v) => typeof v === 'string',
+  fileName: (v) => typeof v === 'string',
   mode: (v) => v === 'edit' || v === 'study',
   theme: (v) => v === null || v === 'light' || v === 'dark',
   font: (v) => v === 'roboto' || v === 'comic' || v === 'default',
@@ -68,10 +69,10 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, tagCount: 8, tagFree: 1, scrollBlocks: 1, scrollRows: 3,
+  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, tagCount: 8, tagFree: 1, scrollBlocks: 1, scrollRows: 3,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false, blurMinLetters: 1, blurMaxLetters: 0, blurMinDigits: 1, blurMaxDigits: 0,
 };
-const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme', 'font'];
+const KEPT_ON_RESET = ['source', 'text', 'fileName', 'mode', 'theme', 'font'];
 
 function load() {
   let saved;
@@ -110,11 +111,11 @@ function showSource() {
   text.value = currentText();
   fitText();
   text.readOnly = state.source !== 'custom';
-  importRow.hidden = state.source !== 'custom';
+  customBar.hidden = state.source !== 'custom';
   clearButton.hidden = state.source !== 'custom';
   clearButton.disabled = !state.text;
   sourceRef.replaceChildren(...sourceReference());
-  sourceLabel.textContent = sourceName();
+  sourceLabel.textContent = state.fileName || 'Aucun fichier importé';
   if (!studySection.hidden) render();
   for (const item of libraryList.querySelectorAll('[data-source]')) {
     const active = item.dataset.source === state.source;
@@ -124,7 +125,7 @@ function showSource() {
 }
 
 function sourceName() {
-  return examples[state.source]?.label ?? 'Mon texte';
+  return examples[state.source]?.label ?? (state.fileName || 'Mon texte');
 }
 
 function sourceReference() {
@@ -1027,19 +1028,21 @@ importFile.addEventListener('change', async () => {
   }
   if (state.text.trim() && !confirm('Remplacer « Mon texte » par le contenu du fichier ?')) return;
   state.text = await file.text();
+  state.fileName = file.name;
   save();
   showSource();
 });
 
 document.getElementById('export').addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([currentText()], { type: 'text/markdown' }));
-  Object.assign(document.createElement('a'), { href: url, download: `${sourceName()}.md` }).click();
+  Object.assign(document.createElement('a'), { href: url, download: `${sourceName().replace(/\.(txt|md)$/i, '')}.md` }).click();
   setTimeout(() => URL.revokeObjectURL(url));
 });
 
 clearButton.addEventListener('click', () => {
   if (!confirm('Vider « Mon texte » ? Le texte sera perdu.')) return;
   state.text = '';
+  state.fileName = '';
   save();
   showSource();
 });
