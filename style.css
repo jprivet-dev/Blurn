@@ -27,6 +27,18 @@ html {
   padding-top: calc(100vh - var(--bar-height, 0px));
 }
 
+#output.word-game::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: calc(100vh - var(--bar-height, 0px) - 1rem);
+  border-radius: var(--bs-border-radius-lg) var(--bs-border-radius-lg) 0 0;
+  background: linear-gradient(var(--bs-tertiary-bg) 60%, transparent);
+  pointer-events: none;
+}
+
 #output .block-blur {
   position: absolute;
   right: 0;
