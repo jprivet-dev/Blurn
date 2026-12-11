@@ -1234,10 +1234,12 @@ addEventListener('scroll', () => {
 for (const button of scrollTops) button.addEventListener('click', () => scrollTo({ top: 0 }));
 for (const button of scrollBottoms) button.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
 
-document.getElementById('learn').addEventListener('click', () => {
-  history.pushState({ study: true }, '');
-  setMode('study');
-});
+for (const id of ['learn', 'learn-shortcut']) {
+  document.getElementById(id).addEventListener('click', () => {
+    history.pushState({ study: true }, '');
+    setMode('study');
+  });
+}
 document.getElementById('back').addEventListener('click', () => history.back());
 addEventListener('popstate', () => {
   bootstrap.Modal.getInstance('#options')?.hide();
