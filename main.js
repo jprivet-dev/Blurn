@@ -270,12 +270,12 @@ const zoneOf = (word) => {
   return block && block !== output ? block : word;
 };
 
-function alignZone(word) {
+function alignZone(word, words) {
   if (!word) return;
   const own = zoneOf(word);
   const groupOf = (zone) => (zone.matches('tr') ? zone.parentElement : output);
   let chunk = [];
-  for (const zone of new Set(blurredWords().map(zoneOf))) {
+  for (const zone of new Set(words.map(zoneOf))) {
     const step = groupOf(zone) === output ? state.scrollBlocks : state.scrollRows;
     if (chunk.length && (chunk.length >= step || groupOf(chunk[0]) !== groupOf(zone))) {
       if (chunk.includes(own)) break;
@@ -283,7 +283,7 @@ function alignZone(word) {
     }
     chunk.push(zone);
   }
-  (chunk.includes(own) ? chunk.at(-1) : own).scrollIntoView({ block: 'end', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+  (chunk.includes(own) ? chunk.at(-1) : own).scrollIntoView({ block: 'end' });
 }
 
 function addWordTags(target, getWords) {
@@ -303,6 +303,7 @@ function addWordTags(target, getWords) {
   const free = () => cells.filter((cell) => !cell.textContent && !fading(cell));
   const occupied = () => cells.filter((cell) => cell.textContent && !fading(cell)).length;
   const pending = (words) => words.filter((word) => !isFound(word));
+  const follow = (word, words) => target.classList.contains('peek-block') || alignZone(word, words);
   let started = false;
   let homeY = 0;
   const showTags = (words, avoid) => {
@@ -335,7 +336,7 @@ function addWordTags(target, getWords) {
   const peekButton = roundButton('eye', 'Voir le texte flouté en clair');
   const resetButton = roundButton('arrow-counterclockwise', 'Tout recommencer');
   const clearBlur = roundButton('x-lg', 'Tout afficher en clair');
-  const focusButton = roundButton('crosshair', 'Réaligner sur le mot à trouver');
+  const alignButton = roundButton('crosshair', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('arrow-return-right', 'Passer au mot suivant');
   const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go', textContent: 'Go !' });
   const stepGroup = Object.assign(document.createElement('div'), { className: 'btn-group tag-action' });
@@ -401,13 +402,13 @@ function addWordTags(target, getWords) {
     const anyFound = words.some(isFound);
     if (!words.length && target.classList.contains('word-game')) {
       target.classList.remove('word-game');
-      scrollTo({ top: homeY, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+      scrollTo({ top: homeY });
     }
     target.classList.toggle('playing', started);
     if (!started) words.length ? placeGo() : hideGo();
     undoButton.disabled = !started || !anyFound;
-    focusButton.disabled = !started || words.every(isFound);
-    skipButton.disabled = focusButton.disabled;
+    alignButton.disabled = !started || words.every(isFound);
+    skipButton.disabled = alignButton.disabled;
     peekButton.disabled = !started;
     list.classList.toggle('locked', !started || words.every(isFound));
     resetButton.disabled = flawless() && !anyFound;
@@ -433,7 +434,7 @@ function addWordTags(target, getWords) {
     showTags(words);
     showStatus(words);
     applyBlur(words);
-    if (!target.classList.contains('peek-block')) alignZone(last);
+    follow(last, words);
   });
   peekButton.addEventListener('click', () => {
     const active = !target.classList.contains('peek-block');
@@ -454,7 +455,7 @@ function addWordTags(target, getWords) {
     complete = false;
     refresh();
     applyBlur(words);
-    if (started) alignZone(words[0]);
+    if (started) alignZone(words[0], words);
   };
   const refresh = () => {
     const words = getWords();
@@ -477,9 +478,12 @@ function addWordTags(target, getWords) {
     showTags(words);
     showStatus(words);
     applyBlur(words);
-    if (!target.classList.contains('peek-block')) alignZone(pending(words)[0]);
+    follow(pending(words)[0], words);
   });
-  focusButton.addEventListener('click', () => alignZone(pending(getWords())[0]));
+  alignButton.addEventListener('click', () => {
+    const words = getWords();
+    alignZone(pending(words)[0], words);
+  });
   clearBlur.addEventListener('click', () => {
     for (const element of output.querySelectorAll('.blurred-block, .blurred-column')) element.classList.remove('blurred-block', 'blurred-column');
     for (const th of output.querySelectorAll('.hidden-column')) setColumnHidden(th, false);
@@ -507,7 +511,7 @@ function addWordTags(target, getWords) {
     complete = words.every(isFound);
     showStatus(words);
     applyBlur(words);
-    if (!target.classList.contains('peek-block')) alignZone(pending(words)[0]);
+    follow(pending(words)[0], words);
     if (flawless() && complete) celebrate(tags);
   });
   goButton.addEventListener('click', () => {
@@ -516,22 +520,20 @@ function addWordTags(target, getWords) {
     const words = getWords();
     showTags(words);
     showStatus(words);
-    const next = pending(words)[0];
-    const anchor = next ? zoneOf(next) : target;
-    const top = anchor.getBoundingClientRect().top;
+    const top = target.getBoundingClientRect().top;
     if (!target.classList.contains('word-game')) homeY = scrollY;
     target.classList.add('word-game');
-    scrollBy({ top: anchor.getBoundingClientRect().top - top, behavior: 'instant' });
+    scrollBy({ top: target.getBoundingClientRect().top - top, behavior: 'instant' });
     applyBlur(words);
-    alignZone(next);
+    alignZone(pending(words)[0], words);
   });
   const prepare = () => {
     started = false;
   };
-  for (const button of [clearBlur, resetButton, focusButton, undoButton, peekButton]) button.classList.add('tag-action');
+  for (const button of [clearBlur, resetButton, alignButton, undoButton, peekButton]) button.classList.add('tag-action');
   tags.append(list);
   setPeek(false);
-  return { tags, progress, refresh, restart, prepare, left: [clearBlur, resetButton, focusButton], right: [stepGroup, peekButton] };
+  return { tags, progress, refresh, restart, prepare, left: [clearBlur, resetButton, alignButton], right: [stepGroup, peekButton] };
 }
 
 const wordTags = addWordTags(output, blurredWords);
