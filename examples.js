@@ -54,7 +54,8 @@ export const examples = {
 };
 
 await Promise.all(Object.entries(examples).map(async ([key, example]) => {
-  const response = await fetch(new URL(`examples/${key}.md`, import.meta.url));
-  if (!response.ok) throw new Error(`examples/${key}.md: ${response.status}`);
+  const file = `examples/${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}.md`;
+  const response = await fetch(new URL(file, import.meta.url));
+  if (!response.ok) throw new Error(`${file}: ${response.status}`);
   example.text = await response.text();
 }));
