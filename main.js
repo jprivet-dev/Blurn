@@ -377,7 +377,6 @@ function addWordTags(target, getWords) {
     progressBar.style.width = `${percent}%`;
     progress.setAttribute('aria-valuenow', percent);
     progress.classList.toggle('failed', !flawless());
-    output.classList.toggle('failed', !flawless());
     if (!complete) return hideResult();
     result.classList.toggle('failed', !flawless());
     result.innerHTML = `<span>${flawless() ? `${icon('check-circle-fill')} Parfait !` : `${icon('exclamation-circle-fill')} Presque !`}</span>`;
