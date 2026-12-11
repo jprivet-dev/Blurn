@@ -71,7 +71,12 @@
 }
 
 html {
+  scroll-padding-top: var(--header-height, 0px);
   scroll-padding-bottom: calc(var(--bar-height, 0px) + 0.5rem);
+}
+
+body {
+  padding-top: var(--header-height, 0px);
 }
 
 #output {
@@ -176,6 +181,13 @@ body:has(#study:not([hidden])) #game-band {
   backdrop-filter: blur(8px);
   border-top: var(--bs-border-width) solid rgba(0, 0, 0, 0.15);
   box-shadow: 0 -0.5em 1.5em rgba(0, 0, 0, 0.05), 0 -0.125em 0.5em rgba(0, 0, 0, 0.075);
+}
+
+#top-bar {
+  --bs-bg-opacity: 0.85;
+  backdrop-filter: blur(8px);
+  border-bottom: var(--bs-border-width) solid rgba(0, 0, 0, 0.15);
+  box-shadow: 0 0.5em 1.5em rgba(0, 0, 0, 0.05), 0 0.125em 0.5em rgba(0, 0, 0, 0.075);
 }
 
 .fixed-bottom:has(.word-tags:not([hidden])) :is(#back, #toc-button),
@@ -608,6 +620,7 @@ main,
 
 @media print {
   .fixed-bottom,
+  #top-bar,
   #game-band,
   #toc,
   .scroll-jump,
@@ -616,6 +629,7 @@ main,
     display: none !important;
   }
 
+  body,
   main.container-fluid {
     max-width: none;
     padding: 0;

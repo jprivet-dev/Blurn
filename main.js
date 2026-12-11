@@ -549,6 +549,11 @@ new ResizeObserver(() => {
   document.documentElement.style.setProperty('--bar-height', `${studyBar.offsetHeight}px`);
 }).observe(studyBar);
 
+const topBar = document.getElementById('top-bar');
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--header-height', `${topBar.offsetHeight}px`);
+}).observe(topBar);
+
 function setBlockBlur(entry, blurred) {
   if (entry.block.classList.contains('blurred-block') === blurred) return;
   entry.block.classList.toggle('blurred-block', blurred);
