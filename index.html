@@ -50,16 +50,16 @@
   </header>
   <div id="game-band" class="bg-dark-subtle"></div>
   <main class="container-fluid pt-2 pb-4">
-    <div class="d-flex gap-2 mb-3" role="group" aria-label="Affichage du texte">
-      <input id="view-study" class="btn-check" type="radio" name="view" value="study" autocomplete="off">
-      <label for="view-study" class="btn btn-sm btn-outline-primary w-100 d-flex align-items-center justify-content-center gap-2">
-        <svg width="16" height="16" fill="currentColor" class="bi bi-eye" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#eye"/></svg>
-        Rendu
-      </label>
+    <div class="d-flex justify-content-center gap-2 mb-3" role="group" aria-label="Affichage du texte">
       <input id="view-edit" class="btn-check" type="radio" name="view" value="edit" autocomplete="off">
-      <label for="view-edit" class="btn btn-sm btn-outline-primary w-100 d-flex align-items-center justify-content-center gap-2">
+      <label for="view-edit" class="btn btn-sm btn-outline-primary btn-round" title="Markdown">
         <svg width="16" height="16" fill="currentColor" class="bi bi-markdown" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#markdown"/></svg>
-        Brut
+        <span class="visually-hidden">Markdown</span>
+      </label>
+      <input id="view-study" class="btn-check" type="radio" name="view" value="study" autocomplete="off">
+      <label for="view-study" class="btn btn-sm btn-outline-primary btn-round" title="Rendu">
+        <svg width="16" height="16" fill="currentColor" class="bi bi-eye" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#eye"/></svg>
+        <span class="visually-hidden">Rendu</span>
       </label>
     </div>
     <div class="offcanvas offcanvas-start" tabindex="-1" id="library" aria-labelledby="library-title">
