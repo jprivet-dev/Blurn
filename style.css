@@ -14,9 +14,17 @@
   filter: blur(0.15em);
 }
 
+html {
+  scroll-padding-bottom: calc(var(--bar-height, 0px) + 0.5rem);
+}
+
 #output {
   position: relative;
   padding-bottom: calc(var(--bar-height, 0px) + 4rem);
+}
+
+#output.word-game {
+  padding-top: calc(100vh - var(--bar-height, 0px));
 }
 
 #output .block-blur {
@@ -114,73 +122,38 @@
   box-shadow: 0 -0.5em 1.5em rgba(0, 0, 0, 0.05), 0 -0.125em 0.5em rgba(0, 0, 0, 0.075);
 }
 
-.fixed-bottom.floating {
-  box-shadow: 0 -0.5em 1.5em rgba(0, 0, 0, 0.05), 0 -0.125em 0.5em rgba(0, 0, 0, 0.075),
-    0 0.5em 1.5em rgba(0, 0, 0, 0.05), 0 0.125em 0.5em rgba(0, 0, 0, 0.075);
-}
-
-.fixed-bottom.floating .scroll-jump,
 .fixed-bottom:has(.word-tags:not([hidden])) :is(#back, #toc-button),
-.fixed-bottom:not(:has(.word-tags:not([hidden]))) :is(.tag-action, .tags-bar) {
+.fixed-bottom:not(:has(.word-tags:not([hidden]))) :is(.tag-action, .tags-progress) {
   display: none;
 }
 
-.fixed-bottom:has(.word-tags:not([hidden])) {
-  padding-bottom: 0 !important;
-}
-
-.tags-bar {
-  position: relative;
-  display: flex;
-  gap: 1px;
-  --tags-progress-height: 0.1875rem;
-  padding-top: calc(var(--tags-progress-height) + 1px);
-  margin-top: 0.5rem;
-}
-
-.tags-bar .tags-progress {
+.fixed-bottom > .tags-progress {
   position: absolute;
   top: 0;
   right: 0;
   left: 0;
-  --bs-progress-height: var(--tags-progress-height);
+  --bs-progress-height: 0.1875rem;
   --bs-progress-bar-bg: var(--bs-success);
   --bs-progress-bar-transition: width 0.25s ease-out;
 }
 
-.tags-bar .tags-progress.failed {
+.fixed-bottom > .tags-progress.failed {
   --bs-progress-bar-bg: var(--bs-orange);
-}
-
-.tags-move {
-  flex: 0 1 3rem;
-}
-
-.tags-move.tags-dock {
-  flex-basis: calc(6rem + 1px);
 }
 
 .column-actions {
   gap: 1px;
 }
 
-:is(.tags-handle, .tags-move, .column-action):hover:not(:disabled) {
+.column-action:hover:not(:disabled) {
   background: color-mix(in srgb, var(--tag-bg, var(--bs-secondary-bg)) 85%, #000);
   color: var(--bs-body-color);
 }
 
-.tags-move:disabled,
 .column-action:disabled {
   opacity: 0.3;
 }
 
-.tags-handle {
-  flex: 1;
-  min-width: 60%;
-}
-
-.tags-handle,
-.tags-move,
 .column-action {
   display: flex;
   align-items: center;
@@ -191,23 +164,6 @@
   background: var(--tag-bg, var(--bs-secondary-bg));
   color: var(--bs-secondary-color);
   transition: background-color 0.15s, color 0.15s, opacity 0.15s;
-}
-
-.tags-handle,
-.tags-move {
-  height: 1.75rem;
-}
-
-.tags-handle {
-  touch-action: none;
-}
-
-.tags-handle {
-  cursor: grab;
-}
-
-.tags-handle:active {
-  cursor: grabbing;
 }
 
 .word-tags {

@@ -34,11 +34,6 @@ const TAG_FREE_MAX = 3;
 const TAG_FONT_MIN = 0.6;
 const TAG_FADE = 400;
 const TAG_ZOOM = 0.6;
-const TAGS_SLIDE = 250;
-const TAGS_SNAP = 48;
-const TAGS_STEP = 40;
-const TAGS_GAP = 8;
-const TAGS_AHEAD = 3;
 const BLUR_RULE_MAX = 10;
 const isRuleNumber = (min) => (v) => Number.isInteger(v) && v >= min && v <= BLUR_RULE_MAX;
 
@@ -267,23 +262,13 @@ const setTag = (tag, text) => {
   if (text) fadeTag(tag, [0, 1]);
 };
 
-const below = (bottom) => bottom + scrollY + TAGS_GAP;
 const zoneOf = (word) => {
   const block = blockOf.get(word);
   return block && block !== output ? block : word;
 };
 
-function keepInView(word, upcoming = [], force = false) {
-  if (!word) return;
-  const zone = zoneOf([word, ...upcoming].at(-1));
-  const passed = word.getBoundingClientRect().bottom > studyBar.getBoundingClientRect().top;
-  if ((force || (studyBar.classList.contains('floating') && passed))
-    && slideTags(() => placeTags(below(zone.getBoundingClientRect().bottom)))) return;
-  const floating = studyBar.classList.contains('floating');
-  const { top, bottom } = word.getBoundingClientRect();
-  const limit = floating ? innerHeight : studyBar.getBoundingClientRect().top;
-  if (top >= 0 && bottom <= limit) return;
-  scrollBy({ top: top - limit / 2, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+function alignZone(word) {
+  if (word) zoneOf(word).scrollIntoView({ block: 'end', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 }
 
 function addWordTags(target, getWords) {
@@ -334,7 +319,7 @@ function addWordTags(target, getWords) {
   const peekButton = roundButton('eye', 'Voir le texte flouté en clair');
   const resetButton = roundButton('arrow-counterclockwise', 'Tout recommencer');
   const clearBlur = roundButton('x-lg', 'Tout afficher en clair');
-  const focusButton = roundButton('crosshair', 'Centrer le mot à trouver');
+  const focusButton = roundButton('crosshair', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('arrow-return-right', 'Passer au mot suivant');
   const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go', textContent: 'Go !' });
   const stepGroup = Object.assign(document.createElement('div'), { className: 'btn-group tag-action' });
@@ -352,7 +337,7 @@ function addWordTags(target, getWords) {
   const flawless = () => !mistakes && !peeks && !undos;
   const result = Object.assign(document.createElement('span'), { className: 'word-result' });
   const retryButton = Object.assign(document.createElement('button'), { type: 'button', className: 'word-retry', innerHTML: `${icon('arrow-counterclockwise')} Relancer !` });
-  retryButton.addEventListener('click', () => restart(true));
+  retryButton.addEventListener('click', () => restart());
   result.setAttribute('role', 'status');
   let resultCell = null;
   const hideResult = () => {
@@ -398,6 +383,7 @@ function addWordTags(target, getWords) {
   };
   const showStatus = (words) => {
     const anyFound = words.some(isFound);
+    if (!words.length) target.classList.remove('word-game');
     if (!started) words.length ? placeGo() : hideGo();
     undoButton.disabled = !started || !anyFound;
     focusButton.disabled = !started || words.every(isFound);
@@ -427,7 +413,7 @@ function addWordTags(target, getWords) {
     showTags(words);
     showStatus(words);
     applyBlur(words);
-    if (!target.classList.contains('peek-block')) keepInView(last, pending(words).slice(1, TAGS_AHEAD + 1));
+    if (!target.classList.contains('peek-block')) alignZone(last);
   });
   peekButton.addEventListener('click', () => {
     const active = !target.classList.contains('peek-block');
@@ -437,7 +423,7 @@ function addWordTags(target, getWords) {
     showStatus(words);
     applyBlur(words);
   });
-  const restart = (force = false) => {
+  const restart = () => {
     const words = getWords();
     for (const word of words) word.classList.remove('found', 'missed');
     hideResult();
@@ -448,7 +434,7 @@ function addWordTags(target, getWords) {
     complete = false;
     refresh();
     applyBlur(words);
-    keepInView(words[0], words.slice(1, TAGS_AHEAD + 1), force);
+    if (started) alignZone(words[0]);
   };
   const refresh = () => {
     const words = getWords();
@@ -456,14 +442,11 @@ function addWordTags(target, getWords) {
     const current = new Set(words);
     for (const word of output.querySelectorAll('.found, .missed')) if (!current.has(word)) word.classList.remove('found', 'missed');
     tags.hidden = !words.length;
-    if (tags.hidden) {
-      clearScore();
-      dockTags();
-    }
+    if (tags.hidden) clearScore();
     showTags(words);
     showStatus(words);
   };
-  resetButton.addEventListener('click', () => restart(true));
+  resetButton.addEventListener('click', restart);
   skipButton.addEventListener('click', () => {
     const words = getWords();
     const next = words.find((word) => !isFound(word));
@@ -474,12 +457,9 @@ function addWordTags(target, getWords) {
     showTags(words);
     showStatus(words);
     applyBlur(words);
-    const ahead = pending(words);
-    if (!target.classList.contains('peek-block')) keepInView(ahead[0], ahead.slice(1, TAGS_AHEAD + 1));
+    if (!target.classList.contains('peek-block')) alignZone(pending(words)[0]);
   });
-  focusButton.addEventListener('click', () => {
-    getWords().find((word) => !isFound(word))?.scrollIntoView({ block: 'center', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
-  });
+  focusButton.addEventListener('click', () => alignZone(pending(getWords())[0]));
   clearBlur.addEventListener('click', () => {
     for (const element of output.querySelectorAll('.blurred-block, .blurred-column')) element.classList.remove('blurred-block', 'blurred-column');
     for (const th of output.querySelectorAll('.hidden-column')) setColumnHidden(th, false);
@@ -507,8 +487,7 @@ function addWordTags(target, getWords) {
     complete = words.every(isFound);
     showStatus(words);
     applyBlur(words);
-    const ahead = pending(words);
-    if (!target.classList.contains('peek-block')) keepInView(ahead[0], ahead.slice(1, TAGS_AHEAD + 1));
+    if (!target.classList.contains('peek-block')) alignZone(pending(words)[0]);
     if (flawless() && complete) celebrate(tags);
   });
   goButton.addEventListener('click', () => {
@@ -517,8 +496,8 @@ function addWordTags(target, getWords) {
     const words = getWords();
     showTags(words);
     showStatus(words);
-    const ahead = pending(words);
-    keepInView(ahead[0], ahead.slice(1, TAGS_AHEAD + 1), true);
+    target.classList.add('word-game');
+    alignZone(pending(words)[0]);
   });
   const prepare = () => {
     started = false;
@@ -532,125 +511,14 @@ function addWordTags(target, getWords) {
 const wordTags = addWordTags(output, blurredWords);
 const studyBar = studySection.querySelector('.fixed-bottom');
 const controls = document.getElementById('controls');
-const tagsHandle = Object.assign(document.createElement('button'), { type: 'button', className: 'tags-handle', title: 'Déplacer la barre (double-clic : en bas)', innerHTML: icon('grip-horizontal') });
-tagsHandle.setAttribute('aria-label', 'Déplacer la barre : flèches haut et bas, Fin pour la remettre en bas');
-const moveButton = (iconName, label) => {
-  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'tags-move', title: label, innerHTML: icon(iconName) });
-  button.setAttribute('aria-label', label);
-  return button;
-};
-const tagsPrevious = moveButton('chevron-up', 'Placer la barre sous le bloc flouté précédent');
-const tagsNext = moveButton('chevron-down', 'Placer la barre sous le bloc flouté suivant');
-const tagsDown = moveButton('chevron-bar-down', 'Coller la barre en bas');
-tagsDown.classList.add('tags-dock');
-const tagsBar = Object.assign(document.createElement('div'), { className: 'tags-bar' });
-tagsBar.append(tagsPrevious, tagsNext, tagsHandle, tagsDown, wordTags.progress);
-studyBar.append(tagsBar);
+studyBar.prepend(wordTags.progress);
 document.getElementById('back').after(...wordTags.left);
 document.getElementById('print').before(...wordTags.right);
 controls.before(wordTags.tags);
 
-let tagsTop = null;
-
-function maxTagsTop() {
-  return innerHeight - studyBar.offsetHeight;
-}
-
-function showTagsPanel() {
-  const max = maxTagsTop();
-  studyBar.style.top = tagsTop === null ? '' : `${Math.max(0, Math.min(max, tagsTop - scrollY))}px`;
-  studyBar.style.bottom = tagsTop === null ? '' : 'auto';
-  const floating = tagsTop !== null && tagsTop - scrollY <= max + 1;
-  studyBar.classList.toggle('floating', floating);
-  tagsDown.disabled = !floating;
-  if (wordTags.tags.hidden) return;
-  tagsPrevious.disabled = previousStop() === undefined;
-  tagsNext.disabled = nextStop() === undefined;
-}
-
-function blurStops() {
-  const zones = new Set(blurredWords().map(zoneOf));
-  return [...new Set([...zones].map((zone) => below(zone.getBoundingClientRect().bottom)))].sort((a, b) => a - b);
-}
-
-const barPageTop = () => studyBar.getBoundingClientRect().top + scrollY;
-const aheadStop = () => {
-  const ahead = blurredWords().filter((word) => !isFound(word)).slice(0, TAGS_AHEAD + 1);
-  return ahead.length ? below(zoneOf(ahead.at(-1)).getBoundingClientRect().bottom) : undefined;
-};
-const previousStop = () => (studyBar.classList.contains('floating')
-  ? blurStops().findLast((stop) => stop < barPageTop() - 1)
-  : aheadStop());
-const nextStop = () => blurStops().find((stop) => stop > barPageTop() + 1);
-
-function moveTags(screenTop) {
-  tagsTop = Math.min(maxTagsTop(), Math.max(0, screenTop)) + scrollY;
-  showTagsPanel();
-}
-
-function dockTags() {
-  tagsTop = null;
-  showTagsPanel();
-}
-
-function dropTags() {
-  if (tagsTop !== null && maxTagsTop() - (tagsTop - scrollY) < TAGS_SNAP) dockTags();
-}
-
-function placeTags(pageTop) {
-  tagsTop = pageTop;
-  showTagsPanel();
-  const max = maxTagsTop();
-  const screenTop = tagsTop - scrollY;
-  if (screenTop >= 0 && screenTop <= max) return false;
-  scrollTo({ top: tagsTop - max, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
-  return true;
-}
-
-tagsHandle.addEventListener('pointerdown', (event) => {
-  tagsHandle.setPointerCapture(event.pointerId);
-  const startY = event.clientY;
-  const start = studyBar.getBoundingClientRect().top;
-  const move = ({ clientY }) => moveTags(start + clientY - startY);
-  tagsHandle.addEventListener('pointermove', move);
-  tagsHandle.addEventListener('lostpointercapture', () => {
-    tagsHandle.removeEventListener('pointermove', move);
-    dropTags();
-  }, { once: true });
-});
-function slideTags(move) {
-  const from = studyBar.getBoundingClientRect().top;
-  const result = move();
-  const to = studyBar.getBoundingClientRect().top;
-  if (from !== to && !reducedMotion.matches) {
-    studyBar.animate({ top: [`${from}px`, `${to}px`], bottom: ['auto', 'auto'] }, { duration: TAGS_SLIDE, easing: 'ease-out' });
-  }
-  return result;
-}
-
-tagsHandle.addEventListener('dblclick', dockTags);
-tagsPrevious.addEventListener('click', () => slideTags(() => placeTags(previousStop())));
-tagsNext.addEventListener('click', () => slideTags(() => placeTags(nextStop())));
-tagsDown.addEventListener('click', () => slideTags(dockTags));
-tagsHandle.addEventListener('keydown', (event) => {
-  const top = studyBar.getBoundingClientRect().top;
-  const moves = { ArrowUp: top - TAGS_STEP, ArrowDown: top + TAGS_STEP, Home: 0 };
-  if (event.key === 'End') {
-    event.preventDefault();
-    dockTags();
-  }
-  if (!(event.key in moves)) return;
-  event.preventDefault();
-  moveTags(moves[event.key]);
-  dropTags();
-});
-
 new ResizeObserver(() => {
   document.documentElement.style.setProperty('--bar-height', `${studyBar.offsetHeight}px`);
-  showTagsPanel();
 }).observe(studyBar);
-addEventListener('resize', showTagsPanel);
-addEventListener('scroll', showTagsPanel, { passive: true });
 
 function setBlockBlur(entry, blurred) {
   if (entry.block.classList.contains('blurred-block') === blurred) return;
@@ -663,7 +531,6 @@ function blockBlurDone() {
   wordTags.prepare();
   wordTags.refresh();
   applyBlur();
-  dockTags();
 }
 
 function entryAt(x, y) {
@@ -940,6 +807,7 @@ function render() {
   for (const block of new Set(blockOf.values())) {
     if (block && block !== output && !block.closest('table')) addBlockBlurButton(block);
   }
+  output.classList.remove('word-game');
   wordTags.prepare();
   wordTags.restart();
   showToc();
