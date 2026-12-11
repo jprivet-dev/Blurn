@@ -19,6 +19,9 @@ const copyButton = document.getElementById('copy');
 const output = document.getElementById('output');
 const editSection = document.getElementById('edit');
 const studySection = document.getElementById('study');
+const gameBand = document.getElementById('game-band');
+const bandVisible = () => scrollY < gameBand.offsetHeight - 1;
+const scrollToText = (behavior) => scrollTo({ top: gameBand.offsetHeight, behavior });
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
 const BLOCK_SELECTOR = [
   'p', 'li', 'tr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
@@ -33,10 +36,8 @@ const TAG_COUNTS = [6, 8, 10, 12];
 const TAG_FREE_MAX = 3;
 const TAG_FONT_MIN = 0.6;
 const TAG_FADE = 400;
-const TAGS_SNAP = 48;
-const TAGS_STEP = 40;
-const TAGS_GAP = 8;
-const TAGS_AHEAD = 3;
+const TAG_ZOOM = 0.6;
+const SCROLL_STEP_MAX = 10;
 const BLUR_RULE_MAX = 10;
 const isRuleNumber = (min) => (v) => Number.isInteger(v) && v >= min && v <= BLUR_RULE_MAX;
 
@@ -50,6 +51,8 @@ const validators = {
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
   tagCount: (v) => TAG_COUNTS.includes(v),
   tagFree: (v) => Number.isInteger(v) && v >= 1 && v <= TAG_FREE_MAX,
+  scrollBlocks: (v) => Number.isInteger(v) && v >= 1 && v <= SCROLL_STEP_MAX,
+  scrollRows: (v) => Number.isInteger(v) && v >= 1 && v <= SCROLL_STEP_MAX,
   blurAll: (v) => typeof v === 'boolean',
   blurStart: isRuleNumber(0),
   blurEnd: isRuleNumber(0),
@@ -65,7 +68,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', mode: 'edit', theme: null, lines: false, excludeComments: true, textSize: 100, tagCount: 6, tagFree: 1,
+  source: 'custom', text: '', mode: 'edit', theme: null, lines: false, excludeComments: true, textSize: 100, tagCount: 8, tagFree: 1, scrollBlocks: 1, scrollRows: 3,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false, blurMinLetters: 1, blurMaxLetters: 0, blurMinDigits: 1, blurMaxDigits: 0,
 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
@@ -191,11 +194,33 @@ function blurredWords() {
 
 function applyBlur(blurred = blurredWords()) {
   const hidden = new Set(blurred);
-  const current = blurred.find((word) => !isFound(word));
+  const current = output.classList.contains('playing') && blurred.find((word) => !isFound(word));
   for (const word of words) {
     word.classList.toggle('blurred', hidden.has(word) && !word.closest('.peek-block') && !isFound(word));
     word.classList.toggle('current', word === current);
   }
+  placeUnderline();
+}
+
+function placeUnderline(instant = false) {
+  const line = output.querySelector(':scope > .word-underline')
+    ?? output.appendChild(Object.assign(document.createElement('div'), { className: 'word-underline' }));
+  const rect = output.querySelector('.word.current')?.getClientRects()[0];
+  const wasHidden = !line.classList.contains('shown');
+  if (!rect) return line.classList.remove('shown');
+  const box = output.getBoundingClientRect();
+  const x = rect.left - box.left;
+  const y = rect.bottom - box.top;
+  const jump = instant || wasHidden || Math.abs(y - Number(line.dataset.y)) > 1;
+  line.dataset.y = y;
+  if (jump) line.style.transition = 'none';
+  line.style.transform = `translate(${x}px, ${y}px)`;
+  line.style.width = `${rect.width}px`;
+  if (jump) {
+    line.offsetWidth;
+    line.style.transition = '';
+  }
+  line.classList.add('shown');
 }
 
 const collator = new Intl.Collator('fr', { numeric: true });
@@ -222,8 +247,10 @@ const isFound = (word) => word.classList.contains('found');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const tagButton = () => Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-secondary', disabled: true });
-const fadeTag = (tag, opacity) =>
-  tag.animate({ opacity: reducedMotion.matches ? [1, 1] : opacity }, { duration: TAG_FADE, easing: 'ease-in-out', fill: 'both' });
+const fadeTag = (tag, opacity) => {
+  const frames = reducedMotion.matches ? [1, 1] : opacity;
+  return tag.animate({ opacity: frames, scale: frames.map((value) => (value ? 1 : TAG_ZOOM)) }, { duration: TAG_FADE, easing: 'ease-in-out', fill: 'both' });
+};
 const fitTag = (tag) => {
   tag.style.fontSize = '';
   tag.classList.remove('wrap');
@@ -241,17 +268,25 @@ const setTag = (tag, text) => {
   if (text) fadeTag(tag, [0, 1]);
 };
 
-function keepInView(word, upcoming = []) {
+const zoneOf = (word) => {
+  const block = blockOf.get(word);
+  return block && block !== output ? block : word;
+};
+
+function alignZone(word, words) {
   if (!word) return;
-  const bar = studyBar.getBoundingClientRect();
-  const floating = studyBar.classList.contains('floating');
-  const rects = [word, ...upcoming].map((element) => element.getBoundingClientRect());
-  if (floating && rects[0].bottom > bar.top
-    && placeTags(Math.max(...rects.map((rect) => rect.bottom)) + scrollY + TAGS_GAP)) return;
-  const { top, bottom } = word.getBoundingClientRect();
-  const limit = floating ? innerHeight : bar.top;
-  if (top >= 0 && bottom <= limit) return;
-  scrollBy({ top: top - limit / 2, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+  const own = zoneOf(word);
+  const groupOf = (zone) => (zone.matches('tr') ? zone.parentElement : output);
+  let chunk = [];
+  for (const zone of new Set(words.map(zoneOf))) {
+    const step = groupOf(zone) === output ? state.scrollBlocks : state.scrollRows;
+    if (chunk.length && (chunk.length >= step || groupOf(chunk[0]) !== groupOf(zone))) {
+      if (chunk.includes(own)) break;
+      chunk = [];
+    }
+    chunk.push(zone);
+  }
+  (chunk.includes(own) ? chunk.at(-1) : own).scrollIntoView({ block: 'end' });
 }
 
 function addWordTags(target, getWords) {
@@ -271,7 +306,10 @@ function addWordTags(target, getWords) {
   const free = () => cells.filter((cell) => !cell.textContent && !fading(cell));
   const occupied = () => cells.filter((cell) => cell.textContent && !fading(cell)).length;
   const pending = (words) => words.filter((word) => !isFound(word));
+  const follow = (word, words) => target.classList.contains('peek-block') || alignZone(word, words);
+  let started = false;
   const showTags = (words, avoid) => {
+    for (const cell of cells) cell.classList.remove('wrong');
     const left = pending(words);
     const wanted = left.slice(0, tagShown()).map((word) => word.textContent);
     const found = new Set(words.filter(isFound).map((word) => word.textContent));
@@ -294,14 +332,15 @@ function addWordTags(target, getWords) {
     while ((occupied() > tagShown() || (!left.length && !free().length && !cells.some(fading))) && decoys.length) clearCell(take(decoys));
     const extra = left.length ? [...found].filter((text) => !shown.has(text)) : [];
     while (occupied() < tagShown() && extra.length && free().length) setTag(take(free()), take(extra));
-    for (const cell of cells) cell.inert = !left.length;
+    for (const cell of cells) cell.inert = !left.length || !started;
   };
   const undoButton = roundButton('arrow-return-left', 'Reflouter le mot précédent');
   const peekButton = roundButton('eye', 'Voir le texte flouté en clair');
   const resetButton = roundButton('arrow-counterclockwise', 'Tout recommencer');
   const clearBlur = roundButton('x-lg', 'Tout afficher en clair');
-  const focusButton = roundButton('crosshair', 'Centrer le mot à trouver');
+  const alignButton = roundButton('crosshair', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('arrow-return-right', 'Passer au mot suivant');
+  const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go', textContent: 'Go !' });
   const stepGroup = Object.assign(document.createElement('div'), { className: 'btn-group tag-action' });
   stepGroup.append(undoButton, skipButton);
   const setPeek = (active) => {
@@ -315,20 +354,39 @@ function addWordTags(target, getWords) {
   let undos = 0;
   let complete = false;
   const flawless = () => !mistakes && !peeks && !undos;
-  const result = Object.assign(document.createElement('span'), { className: 'word-result' });
+  const result = Object.assign(document.createElement('div'), { className: 'word-result', hidden: true });
+  const retryButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-retry', innerHTML: `${icon('arrow-counterclockwise')} Relancer` });
+  retryButton.addEventListener('click', () => restart());
   result.setAttribute('role', 'status');
-  let resultCell = null;
-  const hideResult = () => {
-    result.remove();
-    if (resultCell) resultCell.hidden = false;
-    resultCell = null;
+  const closeButton = roundButton('x-lg', 'Fermer');
+  closeButton.classList.add('word-result-close');
+  let resultClosed = false;
+  const hideResult = (closed = false) => {
+    result.hidden = true;
+    resultClosed = closed;
   };
+  closeButton.addEventListener('click', () => hideResult(true));
   const placeResult = () => {
-    if (result.isConnected) return;
-    resultCell = free()[0] ?? cells.find(fading);
-    resultCell.before(result);
-    resultCell.hidden = true;
-    fadeTag(result, [0, 1]);
+    if (resultClosed || !result.hidden) return;
+    result.hidden = false;
+    if (!reducedMotion.matches) result.animate({ opacity: [0, 1] }, { duration: TAG_FADE, easing: 'ease-out' });
+  };
+  let goCell = null;
+  const hideGo = () => {
+    for (const animation of goButton.getAnimations()) animation.cancel();
+    goButton.remove();
+    if (goCell) goCell.hidden = false;
+    goCell = null;
+  };
+  const placeGo = () => {
+    const wasShown = goButton.isConnected;
+    hideGo();
+    goCell = free()[0];
+    if (!goCell) return;
+    goCell.before(goButton);
+    goCell.hidden = true;
+    fitTag(goButton);
+    if (!wasShown) fadeTag(goButton, [0, 1]);
   };
   const progress = Object.assign(document.createElement('div'), { className: 'progress tags-progress' });
   const progressBar = Object.assign(document.createElement('div'), { className: 'progress-bar' });
@@ -344,20 +402,26 @@ function addWordTags(target, getWords) {
     setPeek(false);
   };
   const showStatus = (words) => {
-    const started = words.some(isFound);
-    undoButton.disabled = !started;
-    focusButton.disabled = words.every(isFound);
-    skipButton.disabled = focusButton.disabled;
-    resetButton.disabled = flawless() && !started;
-    resetButton.classList.toggle('btn-orange', !flawless());
-    resetButton.classList.toggle('btn-outline-primary', flawless());
+    const anyFound = words.some(isFound);
+    const perfect = flawless();
+    target.classList.toggle('playing', started);
+    if (!started) words.length ? placeGo() : hideGo();
+    undoButton.disabled = !started || !anyFound;
+    alignButton.disabled = !started || words.every(isFound);
+    skipButton.disabled = alignButton.disabled;
+    peekButton.disabled = !started;
+    list.classList.toggle('locked', !started || words.every(isFound));
+    resetButton.disabled = perfect && !anyFound;
+    resetButton.classList.toggle('btn-orange', !perfect);
+    resetButton.classList.toggle('btn-outline-primary', perfect);
     const percent = words.length ? Math.round(words.filter(isFound).length / words.length * 100) : 0;
     progressBar.style.width = `${percent}%`;
     progress.setAttribute('aria-valuenow', percent);
-    progress.classList.toggle('failed', !flawless());
-    if (!complete) return hideResult();
-    result.classList.toggle('failed', !flawless());
-    result.innerHTML = `<span>${flawless() ? `${icon('check-circle-fill')} Parfait !` : `${icon('exclamation-circle-fill')} Presque !`}</span>`;
+    progress.classList.toggle('failed', !perfect);
+    if (!complete || !started || !words.length) return hideResult();
+    result.classList.toggle('failed', !perfect);
+    result.innerHTML = perfect ? `<span>${icon('check-circle-fill')} Parfait !</span>` : '';
+    result.append(perfect ? closeButton : retryButton);
     placeResult();
   };
   undoButton.addEventListener('click', () => {
@@ -370,7 +434,7 @@ function addWordTags(target, getWords) {
     showTags(words);
     showStatus(words);
     applyBlur(words);
-    if (!target.classList.contains('peek-block')) keepInView(last, pending(words).slice(1, TAGS_AHEAD + 1));
+    follow(last, words);
   });
   peekButton.addEventListener('click', () => {
     const active = !target.classList.contains('peek-block');
@@ -391,7 +455,7 @@ function addWordTags(target, getWords) {
     complete = false;
     refresh();
     applyBlur(words);
-    keepInView(words[0], words.slice(1, TAGS_AHEAD + 1));
+    if (started) alignZone(words[0], words);
   };
   const refresh = () => {
     const words = getWords();
@@ -399,10 +463,8 @@ function addWordTags(target, getWords) {
     const current = new Set(words);
     for (const word of output.querySelectorAll('.found, .missed')) if (!current.has(word)) word.classList.remove('found', 'missed');
     tags.hidden = !words.length;
-    if (tags.hidden) {
-      clearScore();
-      dockTags();
-    }
+    if (tags.hidden) clearScore();
+    list.style.setProperty('--tag-chars', Math.max(0, ...words.map((word) => word.textContent.length)));
     showTags(words);
     showStatus(words);
   };
@@ -417,21 +479,23 @@ function addWordTags(target, getWords) {
     showTags(words);
     showStatus(words);
     applyBlur(words);
-    const ahead = pending(words);
-    if (!target.classList.contains('peek-block')) keepInView(ahead[0], ahead.slice(1, TAGS_AHEAD + 1));
+    follow(pending(words)[0], words);
   });
-  focusButton.addEventListener('click', () => {
-    getWords().find((word) => !isFound(word))?.scrollIntoView({ block: 'center', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+  alignButton.addEventListener('click', () => {
+    const words = getWords();
+    alignZone(pending(words)[0], words);
   });
   clearBlur.addEventListener('click', () => {
     for (const element of output.querySelectorAll('.blurred-block, .blurred-column')) element.classList.remove('blurred-block', 'blurred-column');
+    for (const th of output.querySelectorAll('.hidden-column')) setColumnHidden(th, false);
     for (const show of blurButtons) show();
     refresh();
     applyBlur();
+    if (bandVisible()) scrollToText();
   });
   list.addEventListener('click', (event) => {
     const tag = event.target.closest('button');
-    if (!tag) return;
+    if (!cells.includes(tag)) return;
     const words = getWords();
     const next = words.find((word) => !isFound(word));
     if (tag.textContent !== next?.textContent) {
@@ -439,7 +503,6 @@ function addWordTags(target, getWords) {
       next?.classList.add('missed');
       showStatus(words);
       tag.classList.add('wrong');
-      setTimeout(() => tag.classList.remove('wrong'), 200);
       return;
     }
     next.classList.add('found');
@@ -450,123 +513,40 @@ function addWordTags(target, getWords) {
     complete = words.every(isFound);
     showStatus(words);
     applyBlur(words);
-    const ahead = pending(words);
-    if (!target.classList.contains('peek-block')) keepInView(ahead[0], ahead.slice(1, TAGS_AHEAD + 1));
+    follow(pending(words)[0], words);
     if (flawless() && complete) celebrate(tags);
   });
-  for (const button of [clearBlur, resetButton, focusButton, undoButton, peekButton]) button.classList.add('tag-action');
+  goButton.addEventListener('click', () => {
+    started = true;
+    fadeTag(goButton, [1, 0]).finished.then(() => started && hideGo(), () => {});
+    const words = getWords();
+    showTags(words);
+    showStatus(words);
+    applyBlur(words);
+    alignZone(pending(words)[0], words);
+  });
+  const prepare = () => {
+    started = false;
+  };
+  for (const button of [clearBlur, resetButton, alignButton, undoButton, peekButton]) button.classList.add('tag-action');
   tags.append(list);
   setPeek(false);
-  return { tags, progress, refresh, restart, left: [clearBlur, resetButton, focusButton], right: [stepGroup, peekButton] };
+  return { tags, progress, result, refresh, restart, prepare, left: [clearBlur, resetButton, alignButton], right: [stepGroup, peekButton] };
 }
 
 const wordTags = addWordTags(output, blurredWords);
 const studyBar = studySection.querySelector('.fixed-bottom');
 const controls = document.getElementById('controls');
-const tagsHandle = Object.assign(document.createElement('button'), { type: 'button', className: 'tags-handle', title: 'Déplacer la barre (double-clic : en bas)', innerHTML: icon('grip-horizontal') });
-tagsHandle.setAttribute('aria-label', 'Déplacer la barre : flèches haut et bas, Fin pour la remettre en bas');
-const moveButton = (iconName, label) => {
-  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'tags-move', title: label, innerHTML: icon(iconName) });
-  button.setAttribute('aria-label', label);
-  return button;
-};
-const tagsPrevious = moveButton('chevron-up', 'Placer la barre sous le bloc flouté précédent');
-const tagsNext = moveButton('chevron-down', 'Placer la barre sous le bloc flouté suivant');
-const tagsDown = moveButton('chevron-bar-down', 'Coller la barre en bas');
-tagsDown.classList.add('tags-dock');
-const tagsBar = Object.assign(document.createElement('div'), { className: 'tags-bar' });
-tagsBar.append(tagsPrevious, tagsNext, tagsHandle, tagsDown, wordTags.progress);
-studyBar.prepend(tagsBar);
+const studyMenu = studyBar.querySelector('.bottom-menu');
+studyMenu.prepend(wordTags.progress);
+studyMenu.before(wordTags.result);
 document.getElementById('back').after(...wordTags.left);
 document.getElementById('print').before(...wordTags.right);
 controls.before(wordTags.tags);
 
-let tagsTop = null;
-
-function maxTagsTop() {
-  return innerHeight - studyBar.offsetHeight;
-}
-
-function showTagsPanel() {
-  const max = maxTagsTop();
-  studyBar.style.top = tagsTop === null ? '' : `${Math.max(0, Math.min(max, tagsTop - scrollY))}px`;
-  studyBar.style.bottom = tagsTop === null ? '' : 'auto';
-  const floating = tagsTop !== null && tagsTop - scrollY <= max + 1;
-  studyBar.classList.toggle('floating', floating);
-  tagsDown.disabled = !floating;
-  if (wordTags.tags.hidden) return;
-  tagsPrevious.disabled = previousStop() === undefined;
-  tagsNext.disabled = nextStop() === undefined;
-}
-
-function blurStops() {
-  return [...output.querySelectorAll('.blurred-block, .table-responsive:has(.blurred-column)')]
-    .map((zone) => zone.getBoundingClientRect().bottom + scrollY + TAGS_GAP)
-    .sort((a, b) => a - b);
-}
-
-const barPageTop = () => studyBar.getBoundingClientRect().top + scrollY;
-const previousStop = () => blurStops().findLast((stop) => stop < barPageTop() - 1);
-const nextStop = () => blurStops().find((stop) => stop > barPageTop() + 1);
-
-function moveTags(screenTop) {
-  tagsTop = Math.min(maxTagsTop(), Math.max(0, screenTop)) + scrollY;
-  showTagsPanel();
-}
-
-function dockTags() {
-  tagsTop = null;
-  showTagsPanel();
-}
-
-function dropTags() {
-  if (tagsTop !== null && maxTagsTop() - (tagsTop - scrollY) < TAGS_SNAP) dockTags();
-}
-
-function placeTags(pageTop) {
-  tagsTop = pageTop;
-  showTagsPanel();
-  const max = maxTagsTop();
-  const screenTop = tagsTop - scrollY;
-  if (screenTop >= 0 && screenTop <= max) return false;
-  scrollTo({ top: tagsTop - max, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
-  return true;
-}
-
-tagsHandle.addEventListener('pointerdown', (event) => {
-  tagsHandle.setPointerCapture(event.pointerId);
-  const startY = event.clientY;
-  const start = studyBar.getBoundingClientRect().top;
-  const move = ({ clientY }) => moveTags(start + clientY - startY);
-  tagsHandle.addEventListener('pointermove', move);
-  tagsHandle.addEventListener('lostpointercapture', () => {
-    tagsHandle.removeEventListener('pointermove', move);
-    dropTags();
-  }, { once: true });
-});
-tagsHandle.addEventListener('dblclick', dockTags);
-tagsPrevious.addEventListener('click', () => placeTags(previousStop()));
-tagsNext.addEventListener('click', () => placeTags(nextStop()));
-tagsDown.addEventListener('click', dockTags);
-tagsHandle.addEventListener('keydown', (event) => {
-  const top = studyBar.getBoundingClientRect().top;
-  const moves = { ArrowUp: top - TAGS_STEP, ArrowDown: top + TAGS_STEP, Home: 0 };
-  if (event.key === 'End') {
-    event.preventDefault();
-    dockTags();
-  }
-  if (!(event.key in moves)) return;
-  event.preventDefault();
-  moveTags(moves[event.key]);
-  dropTags();
-});
-
 new ResizeObserver(() => {
   document.documentElement.style.setProperty('--bar-height', `${studyBar.offsetHeight}px`);
-  showTagsPanel();
 }).observe(studyBar);
-addEventListener('resize', showTagsPanel);
-addEventListener('scroll', showTagsPanel, { passive: true });
 
 function setBlockBlur(entry, blurred) {
   if (entry.block.classList.contains('blurred-block') === blurred) return;
@@ -576,9 +556,9 @@ function setBlockBlur(entry, blurred) {
 }
 
 function blockBlurDone() {
+  wordTags.prepare();
   wordTags.refresh();
   applyBlur();
-  dockTags();
 }
 
 function entryAt(x, y) {
@@ -637,23 +617,25 @@ function addBlockBlurButton(block) {
   else block.prepend(button);
 }
 
-function addColumnBlurButton(group, th, name, onToggle) {
-  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'column-action w-50 rounded-end-pill' });
+function setColumnHidden(th, hidden) {
+  const isHidden = th.classList.toggle('hidden-column', hidden);
+  for (const row of th.closest('table').tBodies[0].rows) row.cells[th.cellIndex]?.classList.toggle('hidden-cell', isHidden);
+}
+
+function addColumnButton(group, onToggle, { icons, label, active, locked, toggle }) {
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'column-action flex-fill' });
   const show = () => {
-    const blurred = th.classList.contains('blurred-column');
-    const label = `Floutage de la colonne ${name} : ${blurred ? 'tous les mots floutés' : 'en clair'}`;
-    button.innerHTML = icon(blurred ? 'circle-fill' : 'circle', 12);
-    button.title = label;
-    button.setAttribute('aria-label', label);
-    button.setAttribute('aria-pressed', blurred);
-    button.classList.toggle('text-bg-primary', blurred);
+    const on = active();
+    button.innerHTML = icon(icons[Number(on)], 12);
+    button.title = label(on);
+    button.setAttribute('aria-label', button.title);
+    button.setAttribute('aria-pressed', on);
+    button.classList.toggle('text-bg-primary', on);
+    button.disabled = locked();
   };
   button.addEventListener('click', () => {
-    th.classList.toggle('blurred-column');
-    show();
+    toggle();
     onToggle();
-    applyBlur();
-    dockTags();
   });
   show();
   blurButtons.push(show);
@@ -667,7 +649,10 @@ function makeSortable(table, wrapper) {
   if (!body || !headers.length) return;
   const original = [...body.rows];
   const sortButtons = [];
-  const showColumnBlurs = [];
+  const showColumnButtons = [];
+  const showColumns = () => {
+    for (const showColumnButton of showColumnButtons) showColumnButton();
+  };
   let sorted = { column: -1, direction: 'none' };
   let shuffled = false;
 
@@ -691,7 +676,7 @@ function makeSortable(table, wrapper) {
     const label = `Trier par ${name}`;
     const button = Object.assign(document.createElement('button'), {
       type: 'button',
-      className: 'column-action w-50 rounded-start-pill',
+      className: 'column-action flex-fill rounded-start-pill',
       title: label,
     });
     button.setAttribute('aria-label', label);
@@ -699,7 +684,27 @@ function makeSortable(table, wrapper) {
     sortButtons.push(button);
     const group = Object.assign(document.createElement('div'), { className: 'column-actions d-flex w-100 mt-1' });
     group.append(button);
-    showColumnBlurs.push(addColumnBlurButton(group, th, name, wordTags.refresh));
+    const has = (className) => () => th.classList.contains(className);
+    showColumnButtons.push(
+      addColumnButton(group, showColumns, {
+        icons: ['circle', 'circle-fill'],
+        label: (on) => `Floutage de la colonne ${name} : ${on ? 'tous les mots floutés' : 'en clair'}`,
+        active: has('blurred-column'),
+        locked: has('hidden-column'),
+        toggle: () => {
+          th.classList.toggle('blurred-column');
+          blockBlurDone();
+        },
+      }),
+      addColumnButton(group, showColumns, {
+        icons: ['eye', 'eye-slash'],
+        label: (on) => `${on ? 'Afficher' : 'Masquer'} la colonne ${name}`,
+        active: has('hidden-column'),
+        locked: has('blurred-column'),
+        toggle: () => setColumnHidden(th),
+      }),
+    );
+    group.lastElementChild.classList.add('rounded-end-pill');
     th.append(group);
     button.addEventListener('click', () => {
       const direction = sorted.column === column ? NEXT_DIRECTION[sorted.direction] : 'asc';
@@ -768,8 +773,11 @@ function makeSortable(table, wrapper) {
     sorted = { column: -1, direction: 'none' };
     show(original);
     setRange(1, original.length);
-    for (const th of headers) th.classList.remove('blurred-column');
-    for (const showColumnBlur of showColumnBlurs) showColumnBlur();
+    for (const th of headers) {
+      th.classList.remove('blurred-column');
+      setColumnHidden(th, false);
+    }
+    showColumns();
     reblur();
   });
   const inputGroup = (...items) => {
@@ -827,6 +835,7 @@ function render() {
   for (const block of new Set(blockOf.values())) {
     if (block && block !== output && !block.closest('table')) addBlockBlurButton(block);
   }
+  wordTags.prepare();
   wordTags.restart();
   showToc();
   showLinesNotice();
@@ -881,9 +890,9 @@ function showMode() {
   editSection.hidden = state.mode !== 'edit';
   studySection.hidden = state.mode !== 'study';
   studySection.parentElement.classList.toggle('pe-0', state.mode === 'study');
-  scrollTo({ top: 0, behavior: 'instant' });
   if (state.mode === 'study') render();
   else fitText();
+  scrollToText('instant');
 }
 
 function setMode(mode) {
@@ -928,6 +937,22 @@ for (const select of [tagCount, tagFree]) {
     save();
     wordTags.restart();
   });
+}
+
+const scrollBlocks = document.getElementById('scroll-blocks');
+const scrollRows = document.getElementById('scroll-rows');
+for (const select of [scrollBlocks, scrollRows]) {
+  select.append(...Array.from({ length: SCROLL_STEP_MAX }, (_, index) => new Option(index + 1)));
+  select.addEventListener('change', () => {
+    state.scrollBlocks = Number(scrollBlocks.value);
+    state.scrollRows = Number(scrollRows.value);
+    save();
+  });
+}
+
+function showScrollSteps() {
+  scrollBlocks.value = state.scrollBlocks;
+  scrollRows.value = state.scrollRows;
 }
 
 const excludeComments = document.getElementById('exclude-comments');
@@ -1035,6 +1060,8 @@ copyButton.addEventListener('click', async () => {
 });
 
 addEventListener('resize', () => state.mode === 'edit' && fitText());
+addEventListener('resize', () => placeUnderline(true));
+output.addEventListener('scroll', () => placeUnderline(true), true);
 
 document.getElementById('preview-tab').addEventListener('show.bs.tab', showPreview);
 document.getElementById('markdown-tab').addEventListener('shown.bs.tab', fitText);
@@ -1084,6 +1111,7 @@ const textReset = document.getElementById('text-reset');
 
 function showTextSize() {
   output.style.setProperty('--text-zoom', state.textSize / 100);
+  placeUnderline(true);
   textSmaller.disabled = state.textSize <= TEXT_SIZE_MIN;
   textLarger.disabled = state.textSize >= TEXT_SIZE_MAX;
   textReset.disabled = state.textSize === 100;
@@ -1100,7 +1128,6 @@ textLarger.addEventListener('click', () => setTextSize(state.textSize + TEXT_SIZ
 textReset.addEventListener('click', () => setTextSize(100));
 const scrollTops = document.querySelectorAll('.scroll-top');
 const scrollBottoms = document.querySelectorAll('.scroll-bottom');
-let lastScrollY = scrollY;
 let scrollIdle;
 
 function showScrollJumps(top, bottom) {
@@ -1109,21 +1136,21 @@ function showScrollJumps(top, bottom) {
 }
 
 addEventListener('scroll', () => {
-  const down = scrollY > lastScrollY;
-  lastScrollY = scrollY;
   const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 1;
-  showScrollJumps(!down && scrollY > 0, down && !atBottom);
+  showScrollJumps(Math.abs(scrollY - gameBand.offsetHeight) > 1, !atBottom);
   clearTimeout(scrollIdle);
   scrollIdle = setTimeout(() => showScrollJumps(false, false), 2000);
 });
 
-for (const button of scrollTops) button.addEventListener('click', () => scrollTo({ top: 0 }));
+for (const button of scrollTops) button.addEventListener('click', () => scrollToText());
 for (const button of scrollBottoms) button.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
 
-document.getElementById('learn').addEventListener('click', () => {
-  history.pushState({ study: true }, '');
-  setMode('study');
-});
+for (const id of ['learn', 'learn-shortcut']) {
+  document.getElementById(id).addEventListener('click', () => {
+    history.pushState({ study: true }, '');
+    setMode('study');
+  });
+}
 document.getElementById('back').addEventListener('click', () => history.back());
 addEventListener('popstate', () => {
   bootstrap.Modal.getInstance('#options')?.hide();
@@ -1142,7 +1169,10 @@ const libraryItem = (key, label, { work, author } = {}, category) => {
   item.addEventListener('click', () => selectSource(key));
   return item;
 };
-libraryList.append(libraryItem('custom', 'Mon texte'));
+const customItem = libraryItem('custom', 'Mon texte');
+customItem.firstElementChild.insertAdjacentHTML('afterbegin', icon('pencil-square'));
+customItem.firstElementChild.classList.add('d-flex', 'align-items-center', 'gap-2');
+libraryList.append(customItem);
 for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry]) => entry.category).values()].flat()) {
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
@@ -1155,6 +1185,7 @@ document.getElementById('reset-options').addEventListener('click', () => {
   save();
   lines.checked = state.lines;
   excludeComments.checked = state.excludeComments;
+  showScrollSteps();
   showTagGrid();
   showBlurRule();
   showTextSize();
@@ -1165,6 +1196,7 @@ document.getElementById('reset-options').addEventListener('click', () => {
 showSource();
 lines.checked = state.lines;
 excludeComments.checked = state.excludeComments;
+showScrollSteps();
 showTagGrid();
 showBlurRule();
 showTextSize();
