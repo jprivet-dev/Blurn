@@ -1,7 +1,7 @@
 # Le Bateau ivre
 
 Comme je descendais des Fleuves impassibles,
-Je ne me sentis plus guidé par les haleurs ;
+Je ne me sentis plus guidé par les haleurs ;
 Des Peaux-Rouges criards les avaient pris pour cibles,
 Les ayant cloués nus aux poteaux de couleurs.
 
@@ -12,7 +12,7 @@ Les Fleuves m’ont laissé descendre où je voulais.
 
 Dans les clapotements furieux des marées,
 Moi, l’autre hiver, plus sourd que les cerveaux d’enfants,
-Je courus ! Et les Péninsules démarrées,
+Je courus! Et les Péninsules démarrées,
 N’ont pas subi tohu-bohus plus triomphants.
 
 La tempête a béni mes éveils maritimes.
@@ -43,7 +43,7 @@ Et j’ai vu quelquefois ce que l’homme a cru voir.
 J’ai vu le soleil bas taché d’horreurs mystiques
 Illuminant de longs figements violets,
 Pareils à des acteurs de drames très antiques,
-Les flots roulant au loin leurs frissons de volets ;
+Les flots roulant au loin leurs frissons de volets ;
 
 J’ai rêvé la nuit verte aux neiges éblouies,
 Baisers montant aux yeux des mers avec lenteur,
@@ -53,17 +53,17 @@ Et l’éveil jaune et bleu des phosphores chanteurs.
 J’ai suivi des mois pleins, pareille aux vacheries
 Hystériques, la houle à l’assaut des récifs,
 Sans songer que les pieds lumineux des Maries
-Pussent forcer le muffle aux Océans poussifs ;
+Pussent forcer le muffle aux Océans poussifs ;
 
-J’ai heurté, savez-vous ? d’incroyables Florides,
+J’ai heurté, savez-vous ? d’incroyables Florides,
 Mêlant aux fleurs des yeux de panthères, aux peaux
 D’hommes, des arcs-en-ciel tendus comme des brides,
-Sous l’horizon des mers, à de glauques troupeaux ;
+Sous l’horizon des mers, à de glauques troupeaux ;
 
 J’ai vu fermenter les marais énormes, nasses
 Où pourrit dans les joncs tout un Léviathan,
 Des écroulements d’eaux au milieu des bonaces,
-Et les lointains vers les gouffres cataractant !
+Et les lointains vers les gouffres cataractant!
 
 Glaciers, soleils d’argent, flots nacreux, cieux de braises.
 Échouages hideux au fond des golfes bruns
@@ -105,15 +105,15 @@ Le rut des Béhémots et les Maelstroms épais,
 Fileur éternel des immobilités bleues,
 Je regrette l’Europe aux anciens parapets.
 
-J’ai vu des archipels sidéraux ! Et des îles
-Dont les cieux délirants sont ouverts au vogueur :
+J’ai vu des archipels sidéraux! Et des îles
+Dont les cieux délirants sont ouverts au vogueur:
 — Est-ce en ces nuits sans fonds que tu dors et t’exiles,
-Million d’oiseaux d’or, ô future Vigueur ?
+Million d’oiseaux d’or, ô future Vigueur ?
 
-Mais, vrai, j’ai trop pleuré ! Les aubes sont navrantes,
+Mais, vrai, j’ai trop pleuré! Les aubes sont navrantes,
 Toute lune est atroce et tout soleil amer.
 L’âcre amour m’a gonflé de torpeurs enivrantes.
-Oh ! que ma quille éclate ! Oh ! que j’aille à la mer !
+Oh! que ma quille éclate! Oh! que j’aille à la mer!
 
 Si je désire une eau d’Europe, c’est la flache
 Noire et froide où, vers le crépuscule embaumé,
@@ -123,4 +123,4 @@ Un bateau frêle comme un papillon de mai.
 Je ne puis plus, baigné de vos langueurs, ô lames,
 Enlever leur sillage aux porteurs de cotons,
 Ni traverser l’orgueil des drapeaux et des flammes,
-Ni nager sous les yeux horribles des pontons !
+Ni nager sous les yeux horribles des pontons!
