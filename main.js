@@ -196,6 +196,28 @@ function applyBlur(blurred = blurredWords()) {
     word.classList.toggle('blurred', hidden.has(word) && !word.closest('.peek-block') && !isFound(word));
     word.classList.toggle('current', word === current);
   }
+  placeUnderline();
+}
+
+function placeUnderline(instant = false) {
+  const line = output.querySelector(':scope > .word-underline')
+    ?? output.appendChild(Object.assign(document.createElement('div'), { className: 'word-underline' }));
+  const rect = output.querySelector('.word.current')?.getClientRects()[0];
+  const wasHidden = !line.classList.contains('shown');
+  if (!rect) return line.classList.remove('shown');
+  const box = output.getBoundingClientRect();
+  const x = rect.left - box.left;
+  const y = rect.bottom - box.top;
+  const jump = instant || wasHidden || Math.abs(y - Number(line.dataset.y)) > 1;
+  line.dataset.y = y;
+  if (jump) line.style.transition = 'none';
+  line.style.transform = `translate(${x}px, ${y}px)`;
+  line.style.width = `${rect.width}px`;
+  if (jump) {
+    line.offsetWidth;
+    line.style.transition = '';
+  }
+  line.classList.add('shown');
 }
 
 const collator = new Intl.Collator('fr', { numeric: true });
@@ -355,6 +377,7 @@ function addWordTags(target, getWords) {
     progressBar.style.width = `${percent}%`;
     progress.setAttribute('aria-valuenow', percent);
     progress.classList.toggle('failed', !flawless());
+    output.classList.toggle('failed', !flawless());
     if (!complete) return hideResult();
     result.classList.toggle('failed', !flawless());
     result.innerHTML = `<span>${flawless() ? `${icon('check-circle-fill')} Parfait !` : `${icon('exclamation-circle-fill')} Presque !`}</span>`;
@@ -1066,6 +1089,8 @@ copyButton.addEventListener('click', async () => {
 });
 
 addEventListener('resize', () => state.mode === 'edit' && fitText());
+addEventListener('resize', () => placeUnderline(true));
+output.addEventListener('scroll', () => placeUnderline(true), true);
 
 document.getElementById('preview-tab').addEventListener('show.bs.tab', showPreview);
 document.getElementById('markdown-tab').addEventListener('shown.bs.tab', fitText);
@@ -1115,6 +1140,7 @@ const textReset = document.getElementById('text-reset');
 
 function showTextSize() {
   output.style.setProperty('--text-zoom', state.textSize / 100);
+  placeUnderline(true);
   textSmaller.disabled = state.textSize <= TEXT_SIZE_MIN;
   textLarger.disabled = state.textSize >= TEXT_SIZE_MAX;
   textReset.disabled = state.textSize === 100;
