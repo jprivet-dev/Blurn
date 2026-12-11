@@ -258,6 +258,33 @@
   background: var(--bs-orange);
 }
 
+.word-result:not(.failed) {
+  position: relative;
+  overflow: hidden;
+}
+
+.word-result:not(.failed)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%);
+  translate: -100%;
+  animation: result-shine 2.5s ease-in-out 0.4s infinite;
+}
+
+@keyframes result-shine {
+  60%,
+  100% {
+    translate: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word-result:not(.failed)::after {
+    animation: none;
+  }
+}
+
 .word-list .btn {
   --bs-btn-font-size: 1em;
   --bs-btn-font-weight: 600;
