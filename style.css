@@ -126,12 +126,7 @@
 }
 
 .fixed-bottom:has(.word-tags:not([hidden])) {
-  padding-top: 0.5rem !important;
   padding-bottom: 0 !important;
-}
-
-.fixed-bottom:has(.word-tags:not([hidden])) #lines-notice {
-  margin-top: -0.5rem;
 }
 
 .tags-bar {
