@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blurn</title>
+  <script>
+    {
+      let theme, font;
+      try {
+        ({ theme, font } = JSON.parse(localStorage.getItem('blurn')) ?? {});
+      } catch {}
+      if (theme !== 'light' && theme !== 'dark') theme = 'auto';
+      document.documentElement.dataset.font = font === 'default' || font === 'comic' ? font : 'roboto';
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.dataset.bsTheme = theme === 'auto'
+        ? matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        : theme;
+    }
+  </script>
+  <link rel="stylesheet" href="vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="vendor/github.min.css">
+  <link id="code-dark" rel="stylesheet" href="vendor/github-dark.min.css" disabled>
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/bootstrap.bundle.min.js" defer></script>
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <div id="game-band" class="bg-dark-subtle"></div>
+  <main class="container-fluid py-4">
+    <section id="edit">
+      <div class="d-flex justify-content-between align-items-start gap-3 mb-4">
+        <div>
+          <h1 class="brand d-flex align-items-center gap-2 mb-1"><span class="logo" aria-hidden="true"></span>Blurn</h1>
+          <p class="text-body-secondary mb-0">Floutez, récitez, retenez.</p>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="https://github.com/jprivet-dev/Blurn" class="btn btn-sm btn-outline-primary btn-round" target="_blank" rel="noopener" aria-label="Code source sur GitHub" title="Code source sur GitHub">
+            <svg width="16" height="16" fill="currentColor" class="bi bi-github" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#github"/></svg>
+          </a>
+          <button type="button" class="btn btn-sm btn-outline-primary btn-round theme-toggle" aria-label="Changer de thème" title="Changer de thème">
+            <svg width="16" height="16" fill="currentColor" class="bi bi-display" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#display"/></svg>
+            <svg width="16" height="16" fill="currentColor" class="bi bi-moon-stars" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#moon-stars"/></svg>
+            <svg width="16" height="16" fill="currentColor" class="bi bi-sun" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#sun"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="d-flex gap-2 mb-3">
+        <div class="input-group">
+          <button type="button" class="btn btn-primary d-flex align-items-center gap-2" data-bs-toggle="offcanvas" data-bs-target="#library" aria-controls="library">
+            <svg width="16" height="16" fill="currentColor" class="bi bi-book" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#book"/></svg>
+            Choisir
+          </button>
+          <button type="button" class="form-control text-start" data-bs-toggle="offcanvas" data-bs-target="#library" aria-controls="library">
+            <span id="source-label" class="d-block text-truncate"></span>
+          </button>
+        </div>
+        <div id="import-row">
+          <button id="import" type="button" class="btn btn-outline-primary d-flex align-items-center gap-2 h-100 text-nowrap" aria-label="Importer un fichier .txt ou .md" title="Importer un fichier .txt ou .md">
+            <svg width="16" height="16" fill="currentColor" class="bi bi-file-earmark-arrow-up" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#file-earmark-arrow-up"/></svg>
+            <span class="d-none d-sm-inline">Importer</span>
+          </button>
+          <input id="import-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
+        </div>
+        <button id="learn-shortcut" type="button" class="btn btn-primary d-flex align-items-center" aria-label="Apprendre" title="Apprendre">
+          <svg width="16" height="16" fill="currentColor" class="bi bi-mortarboard" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#mortarboard"/></svg>
+        </button>
+      </div>
+      <div class="offcanvas offcanvas-start" tabindex="-1" id="library" aria-labelledby="library-title">
+        <div class="offcanvas-header">
+          <h2 class="offcanvas-title h5" id="library-title">Bibliothèque</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
+        </div>
+        <nav id="library-list" class="offcanvas-body" aria-labelledby="library-title"></nav>
+      </div>
+      <div class="mb-3">
+        <div id="source-ref" class="form-text"></div>
+        <div class="form-text">Le texte s'écrit au format <a href="https://fr.wikipedia.org/wiki/Markdown" target="_blank" rel="noopener">Markdown</a>.</div>
+      </div>
+      <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button id="preview-tab" class="nav-link active" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#preview-pane" aria-controls="preview-pane" aria-selected="true">Aperçu</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button id="markdown-tab" class="nav-link" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#markdown-pane" aria-controls="markdown-pane" aria-selected="false">Markdown</button>
+        </li>
+      </ul>
+      <div class="tab-content pt-3">
+        <div id="preview-pane" class="tab-pane show active" role="tabpanel" aria-labelledby="preview-tab" tabindex="0"></div>
+        <div id="markdown-pane" class="tab-pane" role="tabpanel" aria-labelledby="markdown-tab" tabindex="0">
+          <textarea id="text" class="form-control font-monospace" aria-label="Texte à apprendre"></textarea>
+        </div>
+      </div>
+      <div class="fixed-bottom">
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-circle bg-body scroll-jump scroll-top" aria-label="Aller au début du texte" title="Aller au début du texte">
+          <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-up" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-up"/></svg>
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-circle bg-body scroll-jump scroll-bottom" aria-label="Aller à la fin du texte" title="Aller à la fin du texte">
+          <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-down" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-down"/></svg>
+        </button>
+        <div class="bottom-menu position-relative bg-body bar-separator py-2 py-sm-3">
+          <div class="container-fluid bar-inner d-flex align-items-center gap-2">
+            <button id="export" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Exporter en .md" title="Exporter en .md">
+              <svg width="16" height="16" fill="currentColor" class="bi bi-file-earmark-arrow-down" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#file-earmark-arrow-down"/></svg>
+              <span class="d-none d-sm-inline">Exporter</span>
+            </button>
+            <button id="copy" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Copier le texte" title="Copier le texte">
+              <svg width="16" height="16" fill="currentColor" class="bi" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#clipboard"/></svg>
+              <span class="d-none d-sm-inline">Copier</span>
+            </button>
+            <button id="clear" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Vider le texte" title="Vider le texte">
+              <svg width="16" height="16" fill="currentColor" class="bi bi-trash3" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#trash3"/></svg>
+              <span class="d-none d-sm-inline">Vider</span>
+            </button>
+            <button id="learn" type="button" class="btn btn-primary ms-auto">
+              <svg width="16" height="16" fill="currentColor" class="bi bi-mortarboard" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#mortarboard"/></svg>
+              Apprendre
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="study" hidden>
+      <article id="output" class="pe-3"></article>
+      <div class="fixed-bottom">
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-circle bg-body scroll-jump scroll-top" aria-label="Aller au début du texte" title="Aller au début du texte">
+          <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-up" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-up"/></svg>
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-circle bg-body scroll-jump scroll-bottom" aria-label="Aller à la fin du texte" title="Aller à la fin du texte">
+          <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-down" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-down"/></svg>
+        </button>
+        <div class="bottom-menu position-relative bg-body bar-separator py-2 py-sm-3">
+          <div id="lines-notice" class="small px-3 py-2" hidden>
+            <span>Garder les retours à la ligne&nbsp;?</span>
+            <button id="lines-off" type="button" class="btn btn-sm btn-danger btn-round" aria-label="Désactiver" title="Désactiver">
+              <svg width="16" height="16" fill="currentColor" class="bi bi-x-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#x-lg"/></svg>
+            </button>
+            <button id="lines-keep" type="button" class="btn btn-sm btn-success btn-round" aria-label="Conserver" title="Conserver">
+              <svg width="16" height="16" fill="currentColor" class="bi bi-check-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#check-lg"/></svg>
+            </button>
+          </div>
+          <div class="container-fluid bar-inner">
+            <div id="controls" class="d-flex align-items-center gap-2">
+              <button id="back" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Retour à la saisie" title="Retour à la saisie">
+                <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-left" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-left"/></svg>
+              </button>
+              <button id="toc-button" type="button" class="btn btn-sm btn-outline-primary btn-round" data-bs-toggle="offcanvas" data-bs-target="#toc" aria-controls="toc" aria-label="Sommaire" title="Sommaire" disabled>
+                <svg width="16" height="16" fill="currentColor" class="bi bi-list-nested" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#list-nested"/></svg>
+              </button>
+              <span class="flex-grow-1"></span>
+              <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Imprimer" title="Imprimer">
+                <svg width="16" height="16" fill="currentColor" class="bi bi-printer" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#printer"/></svg>
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-primary btn-round" data-bs-toggle="modal" data-bs-target="#options" aria-label="Options" title="Options">
+                <svg width="16" height="16" fill="currentColor" class="bi bi-gear" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#gear"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="offcanvas offcanvas-start" tabindex="-1" id="toc" aria-labelledby="toc-title">
+        <div class="offcanvas-header">
+          <h2 class="offcanvas-title h5" id="toc-title">Sommaire</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
+        </div>
+        <nav class="offcanvas-body" aria-labelledby="toc-title">
+          <ul id="toc-list" class="list-unstyled mb-0"></ul>
+        </nav>
+      </div>
+      <div class="modal fade" id="options" tabindex="-1" aria-labelledby="options-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h2 id="options-title" class="modal-title fs-5">Options</h2>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body vstack gap-2">
+              <div class="form-text mt-0">Tags :</div>
+              <div class="d-flex align-items-center gap-2">
+                <select id="tag-count" class="form-select form-select-sm w-auto"></select>
+                <label for="tag-count">Taille de la grille</label>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <select id="tag-free" class="form-select form-select-sm w-auto"></select>
+                <label for="tag-free">Nombre de places libres</label>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <select id="scroll-blocks" class="form-select form-select-sm w-auto"></select>
+                <label for="scroll-blocks">Blocs par défilement</label>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <select id="scroll-rows" class="form-select form-select-sm w-auto"></select>
+                <label for="scroll-rows">Lignes par défilement</label>
+              </div>
+              <hr class="my-2">
+              <div class="form-text mt-0">Floutage de chaque bloc ou cellule :</div>
+              <div class="form-check form-switch mb-0">
+                <input id="blur-all" class="form-check-input" type="checkbox" role="switch">
+                <label for="blur-all" class="form-check-label">Tout flouter</label>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input id="exclude-comments" class="form-check-input" type="checkbox" role="switch">
+                <label for="exclude-comments" class="form-check-label">Exclure les commentaires de code</label>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <select id="blur-first" class="form-select form-select-sm w-auto"></select>
+                <label for="blur-first">premiers mots floutés</label>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <select id="blur-last" class="form-select form-select-sm w-auto"></select>
+                <label for="blur-last">derniers mots floutés</label>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <label for="blur-every">1 mot sur</label>
+                <select id="blur-every" class="form-select form-select-sm w-auto"></select>
+                <label for="blur-from">à partir du mot</label>
+                <select id="blur-from" class="form-select form-select-sm w-auto"></select>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <select id="blur-start" class="form-select form-select-sm w-auto"></select>
+                <label for="blur-start">premiers mots laissés hors floutage</label>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <select id="blur-end" class="form-select form-select-sm w-auto"></select>
+                <label for="blur-end">derniers mots laissés hors floutage</label>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <label for="blur-min-letters">Mots de</label>
+                <select id="blur-min-letters" class="form-select form-select-sm w-auto"></select>
+                <label for="blur-max-letters">à</label>
+                <select id="blur-max-letters" class="form-select form-select-sm w-auto"></select>
+                <span>lettres</span>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <label for="blur-min-digits">Nombres de</label>
+                <select id="blur-min-digits" class="form-select form-select-sm w-auto"></select>
+                <label for="blur-max-digits">à</label>
+                <select id="blur-max-digits" class="form-select form-select-sm w-auto"></select>
+                <span>chiffres</span>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input id="blur-invert" class="form-check-input" type="checkbox" role="switch">
+                <label for="blur-invert" class="form-check-label">Inverser le floutage (le clair devient flou et inversement)</label>
+              </div>
+              <p id="blur-preview" class="border rounded px-2 py-1 mb-0" aria-hidden="true"></p>
+              <hr class="my-2">
+              <div class="form-check form-switch mb-0">
+                <input id="lines" class="form-check-input" type="checkbox" role="switch">
+                <label for="lines" class="form-check-label">Garder les retours à la ligne (une ligne = un bloc)</label>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <div id="text-size" class="btn-group btn-group-sm" role="group" aria-label="Taille du texte">
+                  <button id="text-smaller" type="button" class="btn btn-outline-primary btn-round" aria-label="Réduire le texte" title="Réduire le texte">
+                    <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-out" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-out"/></svg>
+                  </button>
+                  <button id="text-reset" type="button" class="btn btn-outline-primary btn-round" aria-label="Taille du texte par défaut" title="Taille du texte par défaut">
+                    <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
+                  </button>
+                  <button id="text-larger" type="button" class="btn btn-outline-primary btn-round" aria-label="Agrandir le texte" title="Agrandir le texte">
+                    <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-in" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-in"/></svg>
+                  </button>
+                </div>
+                <select id="font" class="form-select form-select-sm w-auto" aria-label="Police" title="Police">
+                  <option value="roboto">Roboto</option>
+                  <option value="comic">Comic</option>
+                  <option value="default">Par défaut</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-outline-primary btn-round theme-toggle ms-auto" aria-label="Changer de thème" title="Changer de thème">
+                  <svg width="16" height="16" fill="currentColor" class="bi bi-display" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#display"/></svg>
+                  <svg width="16" height="16" fill="currentColor" class="bi bi-moon-stars" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#moon-stars"/></svg>
+                  <svg width="16" height="16" fill="currentColor" class="bi bi-sun" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#sun"/></svg>
+                </button>
+              </div>
+              <button id="reset-options" type="button" class="btn btn-sm btn-outline-secondary w-100 mt-3">
+                <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
+                Restaurer les paramètres par défaut
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
