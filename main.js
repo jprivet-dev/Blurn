@@ -20,6 +20,7 @@ const output = document.getElementById('output');
 const editSection = document.getElementById('edit');
 const studySection = document.getElementById('study');
 const gameBand = document.getElementById('game-band');
+const bandVisible = () => scrollY < gameBand.offsetHeight - 1;
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
 const BLOCK_SELECTOR = [
   'p', 'li', 'tr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
@@ -400,6 +401,7 @@ function addWordTags(target, getWords) {
   };
   const showStatus = (words) => {
     const anyFound = words.some(isFound);
+    if (!words.length && bandVisible()) scrollTo({ top: gameBand.offsetHeight });
     target.classList.toggle('playing', started);
     if (!started) words.length ? placeGo() : hideGo();
     undoButton.disabled = !started || !anyFound;
@@ -1122,8 +1124,6 @@ textReset.addEventListener('click', () => setTextSize(100));
 const scrollTops = document.querySelectorAll('.scroll-top');
 const scrollBottoms = document.querySelectorAll('.scroll-bottom');
 let scrollIdle;
-
-const bandVisible = () => scrollY < gameBand.offsetHeight - 1;
 
 function showScrollJumps(top, bottom) {
   for (const button of scrollTops) button.classList.toggle('visible', top);
