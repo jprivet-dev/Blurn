@@ -140,7 +140,7 @@ html {
 
 .fixed-bottom > .tags-progress {
   position: absolute;
-  top: 0;
+  bottom: 0;
   right: 0;
   left: 0;
   --bs-progress-height: 0.1875rem;
