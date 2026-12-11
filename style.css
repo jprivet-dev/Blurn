@@ -254,7 +254,7 @@
   --bs-btn-font-size: 1em;
   --bs-btn-padding-x: 0.75em;
   --bs-btn-padding-y: 0.3em;
-  --bs-btn-border-radius: var(--bs-border-radius-pill);
+  --bs-btn-border-radius: var(--bs-border-radius);
   --bs-btn-color: var(--bs-body-color);
   --bs-btn-bg: var(--tag-bg, var(--bs-secondary-bg));
   --bs-btn-border-color: transparent;
