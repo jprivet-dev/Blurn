@@ -888,7 +888,6 @@ function showMode() {
   if (state.mode === 'study') render();
   else fitText();
   scrollToText('instant');
-  showScrollJumps(bandVisible(), false);
 }
 
 function setMode(mode) {
@@ -1135,7 +1134,7 @@ addEventListener('scroll', () => {
   const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 1;
   showScrollJumps(Math.abs(scrollY - gameBand.offsetHeight) > 1, !atBottom);
   clearTimeout(scrollIdle);
-  scrollIdle = setTimeout(() => showScrollJumps(bandVisible(), false), 2000);
+  scrollIdle = setTimeout(() => showScrollJumps(false, false), 2000);
 });
 
 for (const button of scrollTops) button.addEventListener('click', () => scrollToText());
