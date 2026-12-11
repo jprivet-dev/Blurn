@@ -34,6 +34,7 @@ const TAG_FREE_MAX = 3;
 const TAG_FONT_MIN = 0.6;
 const TAG_FADE = 400;
 const TAG_ZOOM = 0.6;
+const TAGS_SLIDE = 250;
 const TAGS_SNAP = 48;
 const TAGS_STEP = 40;
 const TAGS_GAP = 8;
@@ -571,10 +572,18 @@ tagsHandle.addEventListener('pointerdown', (event) => {
     dropTags();
   }, { once: true });
 });
+function slideTags(move) {
+  const from = studyBar.getBoundingClientRect().top;
+  move();
+  const to = studyBar.getBoundingClientRect().top;
+  if (from === to || reducedMotion.matches) return;
+  studyBar.animate({ top: [`${from}px`, `${to}px`], bottom: ['auto', 'auto'] }, { duration: TAGS_SLIDE, easing: 'ease-out' });
+}
+
 tagsHandle.addEventListener('dblclick', dockTags);
-tagsPrevious.addEventListener('click', () => placeTags(previousStop()));
-tagsNext.addEventListener('click', () => placeTags(nextStop()));
-tagsDown.addEventListener('click', dockTags);
+tagsPrevious.addEventListener('click', () => slideTags(() => placeTags(previousStop())));
+tagsNext.addEventListener('click', () => slideTags(() => placeTags(nextStop())));
+tagsDown.addEventListener('click', () => slideTags(dockTags));
 tagsHandle.addEventListener('keydown', (event) => {
   const top = studyBar.getBoundingClientRect().top;
   const moves = { ArrowUp: top - TAGS_STEP, ArrowDown: top + TAGS_STEP, Home: 0 };
