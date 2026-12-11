@@ -270,6 +270,14 @@
   transition: background-color 0.15s;
 }
 
+.word-list .word-go {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--bs-success);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: color-mix(in srgb, var(--bs-success) 85%, #000);
+  --bs-btn-active-color: #fff;
+}
+
 .word-list .wrap {
   white-space: normal;
   overflow-wrap: anywhere;

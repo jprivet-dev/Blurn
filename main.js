@@ -298,6 +298,7 @@ function addWordTags(target, getWords) {
   const free = () => cells.filter((cell) => !cell.textContent && !fading(cell));
   const occupied = () => cells.filter((cell) => cell.textContent && !fading(cell)).length;
   const pending = (words) => words.filter((word) => !isFound(word));
+  let started = false;
   const showTags = (words, avoid) => {
     const left = pending(words);
     const wanted = left.slice(0, tagShown()).map((word) => word.textContent);
@@ -321,7 +322,7 @@ function addWordTags(target, getWords) {
     while ((occupied() > tagShown() || (!left.length && !free().length && !cells.some(fading))) && decoys.length) clearCell(take(decoys));
     const extra = left.length ? [...found].filter((text) => !shown.has(text)) : [];
     while (occupied() < tagShown() && extra.length && free().length) setTag(take(free()), take(extra));
-    for (const cell of cells) cell.inert = !left.length;
+    for (const cell of cells) cell.inert = !left.length || !started;
   };
   const undoButton = roundButton('arrow-return-left', 'Reflouter le mot précédent');
   const peekButton = roundButton('eye', 'Voir le texte flouté en clair');
@@ -329,6 +330,7 @@ function addWordTags(target, getWords) {
   const clearBlur = roundButton('x-lg', 'Tout afficher en clair');
   const focusButton = roundButton('crosshair', 'Centrer le mot à trouver');
   const skipButton = roundButton('arrow-return-right', 'Passer au mot suivant');
+  const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go', textContent: 'Go !' });
   const stepGroup = Object.assign(document.createElement('div'), { className: 'btn-group tag-action' });
   stepGroup.append(undoButton, skipButton);
   const setPeek = (active) => {
@@ -357,6 +359,22 @@ function addWordTags(target, getWords) {
     resultCell.hidden = true;
     fadeTag(result, [0, 1]);
   };
+  let goCell = null;
+  const hideGo = () => {
+    for (const animation of goButton.getAnimations()) animation.cancel();
+    goButton.remove();
+    if (goCell) goCell.hidden = false;
+    goCell = null;
+  };
+  const placeGo = () => {
+    const wasShown = goButton.isConnected;
+    hideGo();
+    goCell = free()[0];
+    if (!goCell) return;
+    goCell.before(goButton);
+    goCell.hidden = true;
+    if (!wasShown) fadeTag(goButton, [0, 1]);
+  };
   const progress = Object.assign(document.createElement('div'), { className: 'progress tags-progress' });
   const progressBar = Object.assign(document.createElement('div'), { className: 'progress-bar' });
   progress.setAttribute('role', 'progressbar');
@@ -371,18 +389,21 @@ function addWordTags(target, getWords) {
     setPeek(false);
   };
   const showStatus = (words) => {
-    const started = words.some(isFound);
-    undoButton.disabled = !started;
-    focusButton.disabled = words.every(isFound);
+    const anyFound = words.some(isFound);
+    if (!started && words.length) placeGo();
+    else if (!started) hideGo();
+    undoButton.disabled = !started || !anyFound;
+    focusButton.disabled = !started || words.every(isFound);
     skipButton.disabled = focusButton.disabled;
-    resetButton.disabled = flawless() && !started;
+    peekButton.disabled = !started;
+    resetButton.disabled = flawless() && !anyFound;
     resetButton.classList.toggle('btn-orange', !flawless());
     resetButton.classList.toggle('btn-outline-primary', flawless());
     const percent = words.length ? Math.round(words.filter(isFound).length / words.length * 100) : 0;
     progressBar.style.width = `${percent}%`;
     progress.setAttribute('aria-valuenow', percent);
     progress.classList.toggle('failed', !flawless());
-    if (!complete) return hideResult();
+    if (!complete || !started) return hideResult();
     result.classList.toggle('failed', !flawless());
     result.innerHTML = `<span>${flawless() ? `${icon('check-circle-fill')} Parfait !` : `${icon('exclamation-circle-fill')} Presque !`}</span>`;
     placeResult();
@@ -459,7 +480,7 @@ function addWordTags(target, getWords) {
   });
   list.addEventListener('click', (event) => {
     const tag = event.target.closest('button');
-    if (!tag) return;
+    if (!tag || tag === goButton) return;
     const words = getWords();
     const next = words.find((word) => !isFound(word));
     if (tag.textContent !== next?.textContent) {
@@ -482,10 +503,22 @@ function addWordTags(target, getWords) {
     if (!target.classList.contains('peek-block')) keepInView(ahead[0], ahead.slice(1, TAGS_AHEAD + 1));
     if (flawless() && complete) celebrate(tags);
   });
+  goButton.addEventListener('click', () => {
+    started = true;
+    fadeTag(goButton, [1, 0]).finished.then(() => started && hideGo(), () => {});
+    const words = getWords();
+    showTags(words);
+    showStatus(words);
+    const zone = pending(words)[0]?.closest('.blurred-block, .table-responsive');
+    if (zone) slideTags(() => placeTags(zone.getBoundingClientRect().bottom + scrollY + TAGS_GAP));
+  });
+  const prepare = () => {
+    started = false;
+  };
   for (const button of [clearBlur, resetButton, focusButton, undoButton, peekButton]) button.classList.add('tag-action');
   tags.append(list);
   setPeek(false);
-  return { tags, progress, refresh, restart, left: [clearBlur, resetButton, focusButton], right: [stepGroup, peekButton] };
+  return { tags, progress, refresh, restart, prepare, left: [clearBlur, resetButton, focusButton], right: [stepGroup, peekButton] };
 }
 
 const wordTags = addWordTags(output, blurredWords);
@@ -614,6 +647,7 @@ function setBlockBlur(entry, blurred) {
 }
 
 function blockBlurDone() {
+  wordTags.prepare();
   wordTags.refresh();
   applyBlur();
   dockTags();
@@ -751,9 +785,7 @@ function makeSortable(table, wrapper) {
         locked: has('hidden-column'),
         toggle: () => {
           th.classList.toggle('blurred-column');
-          wordTags.refresh();
-          applyBlur();
-          dockTags();
+          blockBlurDone();
         },
       }),
       addColumnButton(group, showColumns, {
@@ -895,6 +927,7 @@ function render() {
   for (const block of new Set(blockOf.values())) {
     if (block && block !== output && !block.closest('table')) addBlockBlurButton(block);
   }
+  wordTags.prepare();
   wordTags.restart();
   showToc();
   showLinesNotice();
