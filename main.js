@@ -33,6 +33,7 @@ const TAG_COUNTS = [6, 8, 10, 12];
 const TAG_FREE_MAX = 3;
 const TAG_FONT_MIN = 0.6;
 const TAG_FADE = 400;
+const TAG_ZOOM = 0.6;
 const TAGS_SNAP = 48;
 const TAGS_STEP = 40;
 const TAGS_GAP = 8;
@@ -244,8 +245,11 @@ const isFound = (word) => word.classList.contains('found');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const tagButton = () => Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-secondary', disabled: true });
-const fadeTag = (tag, opacity) =>
-  tag.animate({ opacity: reducedMotion.matches ? [1, 1] : opacity }, { duration: TAG_FADE, easing: 'ease-in-out', fill: 'both' });
+const fadeTag = (tag, opacity) => {
+  const still = reducedMotion.matches;
+  const scale = opacity.map((value) => (value ? 1 : TAG_ZOOM));
+  return tag.animate({ opacity: still ? [1, 1] : opacity, scale: still ? [1, 1] : scale }, { duration: TAG_FADE, easing: 'ease-in-out', fill: 'both' });
+};
 const fitTag = (tag) => {
   tag.style.fontSize = '';
   tag.classList.remove('wrap');
