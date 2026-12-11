@@ -361,14 +361,11 @@ function addWordTags(target, getWords) {
   const closeButton = roundButton('x-lg', 'Fermer');
   closeButton.classList.add('word-result-close');
   let resultClosed = false;
-  closeButton.addEventListener('click', () => {
+  const hideResult = (closed = false) => {
     result.hidden = true;
-    resultClosed = true;
-  });
-  const hideResult = () => {
-    result.hidden = true;
-    resultClosed = false;
+    resultClosed = closed;
   };
+  closeButton.addEventListener('click', () => hideResult(true));
   const placeResult = () => {
     if (resultClosed || !result.hidden) return;
     result.hidden = false;
@@ -406,6 +403,7 @@ function addWordTags(target, getWords) {
   };
   const showStatus = (words) => {
     const anyFound = words.some(isFound);
+    const perfect = flawless();
     if (!words.length && bandVisible()) scrollToText();
     target.classList.toggle('playing', started);
     if (!started) words.length ? placeGo() : hideGo();
@@ -414,17 +412,17 @@ function addWordTags(target, getWords) {
     skipButton.disabled = alignButton.disabled;
     peekButton.disabled = !started;
     list.classList.toggle('locked', !started || words.every(isFound));
-    resetButton.disabled = flawless() && !anyFound;
-    resetButton.classList.toggle('btn-orange', !flawless());
-    resetButton.classList.toggle('btn-outline-primary', flawless());
+    resetButton.disabled = perfect && !anyFound;
+    resetButton.classList.toggle('btn-orange', !perfect);
+    resetButton.classList.toggle('btn-outline-primary', perfect);
     const percent = words.length ? Math.round(words.filter(isFound).length / words.length * 100) : 0;
     progressBar.style.width = `${percent}%`;
     progress.setAttribute('aria-valuenow', percent);
-    progress.classList.toggle('failed', !flawless());
+    progress.classList.toggle('failed', !perfect);
     if (!complete || !started || !words.length) return hideResult();
-    result.classList.toggle('failed', !flawless());
-    result.innerHTML = flawless() ? `<span>${icon('check-circle-fill')} Parfait !</span>` : '';
-    result.append(flawless() ? closeButton : retryButton);
+    result.classList.toggle('failed', !perfect);
+    result.innerHTML = perfect ? `<span>${icon('check-circle-fill')} Parfait !</span>` : '';
+    result.append(perfect ? closeButton : retryButton);
     placeResult();
   };
   undoButton.addEventListener('click', () => {
