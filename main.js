@@ -46,6 +46,7 @@ const validators = {
   text: (v) => typeof v === 'string',
   mode: (v) => v === 'edit' || v === 'study',
   theme: (v) => v === null || v === 'light' || v === 'dark',
+  font: (v) => v === 'roboto' || v === 'default',
   lines: (v) => typeof v === 'boolean',
   excludeComments: (v) => typeof v === 'boolean',
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
@@ -68,10 +69,10 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', mode: 'edit', theme: null, lines: false, excludeComments: true, textSize: 100, tagCount: 8, tagFree: 1, scrollBlocks: 1, scrollRows: 3,
+  source: 'custom', text: '', mode: 'edit', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, tagCount: 8, tagFree: 1, scrollBlocks: 1, scrollRows: 3,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false, blurMinLetters: 1, blurMaxLetters: 0, blurMinDigits: 1, blurMaxDigits: 0,
 };
-const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
+const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme', 'font'];
 
 function load() {
   let saved;
@@ -531,7 +532,7 @@ function addWordTags(target, getWords) {
   for (const button of [clearBlur, resetButton, alignButton, undoButton, peekButton]) button.classList.add('tag-action');
   tags.append(list);
   setPeek(false);
-  return { tags, progress, result, refresh, restart, prepare, left: [clearBlur, resetButton, alignButton], right: [stepGroup, peekButton] };
+  return { tags, progress, result, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [stepGroup, peekButton] };
 }
 
 const wordTags = addWordTags(output, blurredWords);
@@ -1105,6 +1106,25 @@ addEventListener('beforeprint', () => setColorTheme('light'));
 addEventListener('afterprint', showTheme);
 document.getElementById('print').addEventListener('click', () => print());
 
+const fontSelect = document.getElementById('font');
+const relayout = () => {
+  placeUnderline(true);
+  wordTags.fit();
+};
+
+function showFont() {
+  document.documentElement.dataset.font = state.font;
+  fontSelect.value = state.font;
+}
+
+fontSelect.addEventListener('change', () => {
+  state.font = fontSelect.value;
+  save();
+  showFont();
+  relayout();
+});
+document.fonts.addEventListener('loadingdone', relayout);
+
 const textSmaller = document.getElementById('text-smaller');
 const textLarger = document.getElementById('text-larger');
 const textReset = document.getElementById('text-reset');
@@ -1201,4 +1221,5 @@ showTagGrid();
 showBlurRule();
 showTextSize();
 showTheme();
+showFont();
 showMode();

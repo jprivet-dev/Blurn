@@ -16,6 +16,9 @@
 
 :root {
   --blurn-red: #e63946;
+}
+
+:root[data-font="roboto"] {
   --bs-body-font-family: Roboto, var(--bs-font-sans-serif);
 }
 
