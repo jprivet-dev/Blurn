@@ -188,7 +188,7 @@ function blurredWords() {
 
 function applyBlur(blurred = blurredWords()) {
   const hidden = new Set(blurred);
-  const current = blurred.find((word) => !isFound(word));
+  const current = output.classList.contains('playing') && blurred.find((word) => !isFound(word));
   for (const word of words) {
     word.classList.toggle('blurred', hidden.has(word) && !word.closest('.peek-block') && !isFound(word));
     word.classList.toggle('current', word === current);
@@ -384,6 +384,7 @@ function addWordTags(target, getWords) {
   const showStatus = (words) => {
     const anyFound = words.some(isFound);
     if (!words.length) target.classList.remove('word-game');
+    target.classList.toggle('playing', started);
     if (!started) words.length ? placeGo() : hideGo();
     undoButton.disabled = !started || !anyFound;
     focusButton.disabled = !started || words.every(isFound);
@@ -497,6 +498,7 @@ function addWordTags(target, getWords) {
     showTags(words);
     showStatus(words);
     target.classList.add('word-game');
+    applyBlur(words);
     alignZone(pending(words)[0]);
   });
   const prepare = () => {
