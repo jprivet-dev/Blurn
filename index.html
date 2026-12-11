@@ -193,7 +193,7 @@
                 <select id="scroll-rows" class="form-select form-select-sm w-auto"></select>
                 <label for="scroll-rows">Lignes par défilement</label>
               </div>
-              <hr class="my-0">
+              <hr class="my-2">
               <div class="form-text mt-0">Floutage de chaque bloc ou cellule :</div>
               <div class="form-check form-switch mb-0">
                 <input id="blur-all" class="form-check-input" type="checkbox" role="switch">
@@ -244,20 +244,12 @@
                 <label for="blur-invert" class="form-check-label">Inverser le floutage (le clair devient flou et inversement)</label>
               </div>
               <p id="blur-preview" class="border rounded px-2 py-1 mb-0" aria-hidden="true"></p>
-              <hr class="my-0">
+              <hr class="my-2">
               <div class="form-check form-switch mb-0">
                 <input id="lines" class="form-check-input" type="checkbox" role="switch">
                 <label for="lines" class="form-check-label">Garder les retours à la ligne (une ligne = un bloc)</label>
               </div>
               <div class="d-flex align-items-center gap-2">
-                <select id="font" class="form-select form-select-sm w-auto">
-                  <option value="roboto">Roboto</option>
-                  <option value="comic">Comic</option>
-                  <option value="default">Par défaut</option>
-                </select>
-                <label for="font">Police</label>
-              </div>
-              <div class="d-flex justify-content-between">
                 <div id="text-size" class="btn-group btn-group-sm" role="group" aria-label="Taille du texte">
                   <button id="text-smaller" type="button" class="btn btn-outline-primary btn-round" aria-label="Réduire le texte" title="Réduire le texte">
                     <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-out" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-out"/></svg>
@@ -269,13 +261,18 @@
                     <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-in" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-in"/></svg>
                   </button>
                 </div>
-                <button type="button" class="btn btn-sm btn-outline-primary btn-round theme-toggle" aria-label="Changer de thème" title="Changer de thème">
+                <select id="font" class="form-select form-select-sm w-auto" aria-label="Police" title="Police">
+                  <option value="roboto">Roboto</option>
+                  <option value="comic">Comic</option>
+                  <option value="default">Par défaut</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-outline-primary btn-round theme-toggle ms-auto" aria-label="Changer de thème" title="Changer de thème">
                   <svg width="16" height="16" fill="currentColor" class="bi bi-display" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#display"/></svg>
                   <svg width="16" height="16" fill="currentColor" class="bi bi-moon-stars" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#moon-stars"/></svg>
                   <svg width="16" height="16" fill="currentColor" class="bi bi-sun" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#sun"/></svg>
                 </button>
               </div>
-              <button id="reset-options" type="button" class="btn btn-sm btn-outline-secondary w-100">
+              <button id="reset-options" type="button" class="btn btn-sm btn-outline-secondary w-100 mt-3">
                 <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
                 Restaurer les paramètres par défaut
               </button>
