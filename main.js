@@ -1258,7 +1258,10 @@ const libraryItem = (key, label, { work, author } = {}, category) => {
   item.addEventListener('click', () => selectSource(key));
   return item;
 };
-libraryList.append(libraryItem('custom', 'Mon texte'));
+const customItem = libraryItem('custom', 'Mon texte');
+customItem.firstElementChild.insertAdjacentHTML('afterbegin', icon('pencil-square'));
+customItem.firstElementChild.classList.add('d-flex', 'align-items-center', 'gap-2');
+libraryList.append(customItem);
 for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry]) => entry.category).values()].flat()) {
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
