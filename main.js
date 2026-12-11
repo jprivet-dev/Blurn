@@ -401,6 +401,7 @@ function addWordTags(target, getWords) {
     focusButton.disabled = !started || words.every(isFound);
     skipButton.disabled = focusButton.disabled;
     peekButton.disabled = !started;
+    list.classList.toggle('waiting', !started);
     resetButton.disabled = flawless() && !anyFound;
     resetButton.classList.toggle('btn-orange', !flawless());
     resetButton.classList.toggle('btn-outline-primary', flawless());
