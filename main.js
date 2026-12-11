@@ -542,7 +542,7 @@ const studyMenu = studyBar.querySelector('.bottom-menu');
 studyMenu.prepend(wordTags.progress);
 studyMenu.before(wordTags.result);
 controls.prepend(...wordTags.left);
-document.getElementById('print').before(...wordTags.right);
+controls.append(...wordTags.right);
 controls.before(wordTags.tags);
 
 new ResizeObserver(() => {

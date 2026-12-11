@@ -109,6 +109,20 @@
     </section>
 
     <section id="study" hidden>
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <button id="toc-button" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" data-bs-toggle="offcanvas" data-bs-target="#toc" aria-controls="toc" aria-label="Sommaire" title="Sommaire" disabled>
+          <svg width="16" height="16" fill="currentColor" class="bi bi-list-nested" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#list-nested"/></svg>
+          <span class="d-none d-sm-inline">Sommaire</span>
+        </button>
+        <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled ms-auto" aria-label="Imprimer" title="Imprimer">
+          <svg width="16" height="16" fill="currentColor" class="bi bi-printer" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#printer"/></svg>
+          <span class="d-none d-sm-inline">Imprimer</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" data-bs-toggle="modal" data-bs-target="#options" aria-label="Options" title="Options">
+          <svg width="16" height="16" fill="currentColor" class="bi bi-gear" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#gear"/></svg>
+          <span class="d-none d-sm-inline">Options</span>
+        </button>
+      </div>
       <article id="output" class="pe-3"></article>
       <div class="fixed-bottom">
         <button type="button" class="btn btn-sm btn-outline-primary rounded-circle bg-body scroll-jump scroll-top" aria-label="Aller au début du texte" title="Aller au début du texte">
@@ -129,16 +143,7 @@
           </div>
           <div class="container-fluid bar-inner">
             <div id="controls" class="d-flex align-items-center gap-2">
-              <button id="toc-button" type="button" class="btn btn-sm btn-outline-primary btn-round" data-bs-toggle="offcanvas" data-bs-target="#toc" aria-controls="toc" aria-label="Sommaire" title="Sommaire" disabled>
-                <svg width="16" height="16" fill="currentColor" class="bi bi-list-nested" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#list-nested"/></svg>
-              </button>
               <span class="flex-grow-1"></span>
-              <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Imprimer" title="Imprimer">
-                <svg width="16" height="16" fill="currentColor" class="bi bi-printer" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#printer"/></svg>
-              </button>
-              <button type="button" class="btn btn-sm btn-outline-primary btn-round" data-bs-toggle="modal" data-bs-target="#options" aria-label="Options" title="Options">
-                <svg width="16" height="16" fill="currentColor" class="bi bi-gear" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#gear"/></svg>
-              </button>
             </div>
           </div>
         </div>
