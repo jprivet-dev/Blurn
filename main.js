@@ -305,7 +305,6 @@ function addWordTags(target, getWords) {
   const pending = (words) => words.filter((word) => !isFound(word));
   const follow = (word, words) => target.classList.contains('peek-block') || alignZone(word, words);
   let started = false;
-  let homeY = 0;
   const showTags = (words, avoid) => {
     for (const cell of cells) cell.classList.remove('wrong');
     const left = pending(words);
@@ -400,10 +399,7 @@ function addWordTags(target, getWords) {
   };
   const showStatus = (words) => {
     const anyFound = words.some(isFound);
-    if (!words.length && target.classList.contains('word-game')) {
-      target.classList.remove('word-game');
-      scrollTo({ top: homeY });
-    }
+    if (!words.length) target.classList.remove('word-game');
     target.classList.toggle('playing', started);
     if (!started) words.length ? placeGo() : hideGo();
     undoButton.disabled = !started || !anyFound;
@@ -521,7 +517,6 @@ function addWordTags(target, getWords) {
     showTags(words);
     showStatus(words);
     const top = target.getBoundingClientRect().top;
-    if (!target.classList.contains('word-game')) homeY = scrollY;
     target.classList.add('word-game');
     scrollBy({ top: target.getBoundingClientRect().top - top, behavior: 'instant' });
     applyBlur(words);

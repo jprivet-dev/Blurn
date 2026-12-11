@@ -23,20 +23,8 @@ html {
   padding-bottom: calc(var(--bar-height, 0px) + 4rem);
 }
 
-#game-band {
-  height: 0;
-  transition: height 0.4s ease-out;
-}
-
 body:has(#study:not([hidden]) #output.word-game) #game-band {
-  height: calc(100vh - var(--bar-height, 0px) - 1.5rem);
-  transition: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #game-band {
-    transition: none;
-  }
+  height: 100vh;
 }
 
 #output .block-blur {
