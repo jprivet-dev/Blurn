@@ -137,7 +137,7 @@
   position: relative;
   display: flex;
   gap: 1px;
-  padding-bottom: calc(0.125rem + 1px);
+  padding-bottom: 0.125rem;
   margin-bottom: 0.5rem;
 }
 
