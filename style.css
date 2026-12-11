@@ -151,6 +151,7 @@
   left: 0;
   --bs-progress-height: 0.125rem;
   --bs-progress-bar-bg: var(--bs-success);
+  --bs-progress-bar-transition: width 0.25s ease-out;
 }
 
 .tags-bar .tags-progress.failed {
