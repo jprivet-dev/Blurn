@@ -495,6 +495,10 @@ main,
   --bs-nav-link-font-size: 0.875rem;
 }
 
+#edit:not(:has(#markdown-pane.active)) :is(#clear, #copy) {
+  display: none;
+}
+
 #text {
   overflow: hidden;
   resize: none;
