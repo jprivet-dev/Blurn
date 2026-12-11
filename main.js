@@ -247,9 +247,8 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const tagButton = () => Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-secondary', disabled: true });
 const fadeTag = (tag, opacity) => {
-  const still = reducedMotion.matches;
-  const scale = opacity.map((value) => (value ? 1 : TAG_ZOOM));
-  return tag.animate({ opacity: still ? [1, 1] : opacity, scale: still ? [1, 1] : scale }, { duration: TAG_FADE, easing: 'ease-in-out', fill: 'both' });
+  const frames = reducedMotion.matches ? [1, 1] : opacity;
+  return tag.animate({ opacity: frames, scale: frames.map((value) => (value ? 1 : TAG_ZOOM)) }, { duration: TAG_FADE, easing: 'ease-in-out', fill: 'both' });
 };
 const fitTag = (tag) => {
   tag.style.fontSize = '';
@@ -268,13 +267,15 @@ const setTag = (tag, text) => {
   if (text) fadeTag(tag, [0, 1]);
 };
 
+const below = (bottom) => bottom + scrollY + TAGS_GAP;
+
 function keepInView(word, upcoming = []) {
   if (!word) return;
   const bar = studyBar.getBoundingClientRect();
   const floating = studyBar.classList.contains('floating');
   const rects = [word, ...upcoming].map((element) => element.getBoundingClientRect());
   if (floating && rects[0].bottom > bar.top
-    && slideTags(() => placeTags(Math.max(...rects.map((rect) => rect.bottom)) + scrollY + TAGS_GAP))) return;
+    && slideTags(() => placeTags(below(Math.max(...rects.map((rect) => rect.bottom)))))) return;
   const { top, bottom } = word.getBoundingClientRect();
   const limit = floating ? innerHeight : bar.top;
   if (top >= 0 && bottom <= limit) return;
@@ -390,8 +391,7 @@ function addWordTags(target, getWords) {
   };
   const showStatus = (words) => {
     const anyFound = words.some(isFound);
-    if (!started && words.length) placeGo();
-    else if (!started) hideGo();
+    if (!started) words.length ? placeGo() : hideGo();
     undoButton.disabled = !started || !anyFound;
     focusButton.disabled = !started || words.every(isFound);
     skipButton.disabled = focusButton.disabled;
@@ -510,7 +510,7 @@ function addWordTags(target, getWords) {
     showTags(words);
     showStatus(words);
     const zone = pending(words)[0]?.closest('.blurred-block, .table-responsive');
-    if (zone) slideTags(() => placeTags(zone.getBoundingClientRect().bottom + scrollY + TAGS_GAP));
+    if (zone) slideTags(() => placeTags(below(zone.getBoundingClientRect().bottom)));
   });
   const prepare = () => {
     started = false;
@@ -562,7 +562,7 @@ function showTagsPanel() {
 
 function blurStops() {
   return [...output.querySelectorAll('.blurred-block, .table-responsive:has(.blurred-column)')]
-    .map((zone) => zone.getBoundingClientRect().bottom + scrollY + TAGS_GAP)
+    .map((zone) => below(zone.getBoundingClientRect().bottom))
     .sort((a, b) => a - b);
 }
 
