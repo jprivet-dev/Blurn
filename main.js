@@ -497,9 +497,13 @@ function addWordTags(target, getWords) {
     const words = getWords();
     showTags(words);
     showStatus(words);
+    const next = pending(words)[0];
+    const anchor = next ? zoneOf(next) : target;
+    const top = anchor.getBoundingClientRect().top;
     target.classList.add('word-game');
+    scrollBy({ top: anchor.getBoundingClientRect().top - top, behavior: 'instant' });
     applyBlur(words);
-    alignZone(pending(words)[0]);
+    alignZone(next);
   });
   const prepare = () => {
     started = false;
