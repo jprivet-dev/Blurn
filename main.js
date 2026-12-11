@@ -46,7 +46,7 @@ const validators = {
   text: (v) => typeof v === 'string',
   mode: (v) => v === 'edit' || v === 'study',
   theme: (v) => v === null || v === 'light' || v === 'dark',
-  font: (v) => v === 'roboto' || v === 'default',
+  font: (v) => v === 'roboto' || v === 'comic' || v === 'default',
   lines: (v) => typeof v === 'boolean',
   excludeComments: (v) => typeof v === 'boolean',
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,

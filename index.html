@@ -11,7 +11,7 @@
         ({ theme, font } = JSON.parse(localStorage.getItem('blurn')) ?? {});
       } catch {}
       if (theme !== 'light' && theme !== 'dark') theme = 'auto';
-      document.documentElement.dataset.font = font === 'default' ? font : 'roboto';
+      document.documentElement.dataset.font = font === 'default' || font === 'comic' ? font : 'roboto';
       document.documentElement.dataset.theme = theme;
       document.documentElement.dataset.bsTheme = theme === 'auto'
         ? matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
@@ -252,6 +252,7 @@
               <div class="d-flex align-items-center gap-2">
                 <select id="font" class="form-select form-select-sm w-auto">
                   <option value="roboto">Roboto</option>
+                  <option value="comic">Comic</option>
                   <option value="default">Par défaut</option>
                 </select>
                 <label for="font">Police</label>
