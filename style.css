@@ -79,6 +79,10 @@ body {
   padding-top: var(--header-height, 0px);
 }
 
+#study {
+  margin-right: calc(var(--bs-gutter-x) * -0.5);
+}
+
 #output {
   position: relative;
   padding-bottom: calc(var(--bar-height, 0px) + 4rem);
@@ -625,7 +629,9 @@ main,
     padding: 0;
   }
 
+  #study,
   #output {
+    margin: 0;
     padding: 0;
   }
 }

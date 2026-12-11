@@ -883,16 +883,12 @@ toc.addEventListener('hidden.bs.offcanvas', () => {
   tocTarget = null;
 });
 
-const viewToggle = document.getElementById('view-toggle');
+const viewInputs = document.querySelectorAll('input[name="view"]');
 
 function showMode() {
-  const label = state.mode === 'study' ? 'Voir le Markdown' : 'Voir le rendu';
-  viewToggle.title = label;
-  viewToggle.setAttribute('aria-label', label);
-  viewToggle.querySelector('use').setAttribute('href', `vendor/bootstrap-icons.svg#${state.mode === 'study' ? 'markdown' : 'eye'}`);
+  for (const input of viewInputs) input.checked = input.value === state.mode;
   editSection.hidden = state.mode !== 'edit';
   studySection.hidden = state.mode !== 'study';
-  studySection.parentElement.classList.toggle('pe-0', state.mode === 'study');
   if (state.mode === 'study') render();
   else fitText();
   scrollToText('instant');
@@ -1165,7 +1161,7 @@ addEventListener('scroll', () => {
 for (const button of scrollTops) button.addEventListener('click', () => scrollToText());
 for (const button of scrollBottoms) button.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
 
-viewToggle.addEventListener('click', () => setMode(state.mode === 'study' ? 'edit' : 'study'));
+for (const input of viewInputs) input.addEventListener('change', () => setMode(input.value));
 
 const CATEGORY_COLORS = { Poésie: 'info', Théâtre: 'warning', Révisions: 'success' };
 const libraryItem = (key, label, { work, author } = {}, category) => {
