@@ -455,7 +455,8 @@ body:has(#study:not([hidden])) #game-band {
 }
 
 .form-select,
-.input-group > .form-control {
+.input-group > .form-control,
+.input-group > .btn {
   border-radius: 50rem;
 }
 
@@ -565,10 +566,6 @@ main,
 
 #controls {
   min-height: calc(1.5em + 0.75rem + 2 * var(--bs-border-width));
-}
-
-#edit {
-  padding-bottom: 5rem;
 }
 
 #text {
