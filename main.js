@@ -35,6 +35,7 @@ const TAG_FONT_MIN = 0.6;
 const TAG_FADE = 400;
 const TAG_ZOOM = 0.6;
 const GAME_SLIDE = 400;
+const SCROLL_STEP_MAX = 5;
 const BLUR_RULE_MAX = 10;
 const isRuleNumber = (min) => (v) => Number.isInteger(v) && v >= min && v <= BLUR_RULE_MAX;
 
@@ -48,6 +49,8 @@ const validators = {
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
   tagCount: (v) => TAG_COUNTS.includes(v),
   tagFree: (v) => Number.isInteger(v) && v >= 1 && v <= TAG_FREE_MAX,
+  scrollBlocks: (v) => Number.isInteger(v) && v >= 1 && v <= SCROLL_STEP_MAX,
+  scrollRows: (v) => Number.isInteger(v) && v >= 1 && v <= SCROLL_STEP_MAX,
   blurAll: (v) => typeof v === 'boolean',
   blurStart: isRuleNumber(0),
   blurEnd: isRuleNumber(0),
@@ -63,7 +66,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', mode: 'edit', theme: null, lines: false, excludeComments: true, textSize: 100, tagCount: 8, tagFree: 1,
+  source: 'custom', text: '', mode: 'edit', theme: null, lines: false, excludeComments: true, textSize: 100, tagCount: 8, tagFree: 1, scrollBlocks: 1, scrollRows: 3,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false, blurMinLetters: 1, blurMaxLetters: 0, blurMinDigits: 1, blurMaxDigits: 0,
 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme'];
@@ -269,7 +272,19 @@ const zoneOf = (word) => {
 };
 
 function alignZone(word) {
-  if (word) zoneOf(word).scrollIntoView({ block: 'end', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+  if (!word) return;
+  const own = zoneOf(word);
+  const groupOf = (zone) => (zone.matches('tr') ? zone.parentElement : output);
+  let chunk = [];
+  for (const zone of new Set(blurredWords().map(zoneOf))) {
+    const step = groupOf(zone) === output ? state.scrollBlocks : state.scrollRows;
+    if (chunk.length && (chunk.length >= step || groupOf(chunk[0]) !== groupOf(zone))) {
+      if (chunk.includes(own)) break;
+      chunk = [];
+    }
+    chunk.push(zone);
+  }
+  (chunk.includes(own) ? chunk.at(-1) : own).scrollIntoView({ block: 'end', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 }
 
 function addWordTags(target, getWords) {
@@ -928,6 +943,22 @@ for (const select of [tagCount, tagFree]) {
   });
 }
 
+const scrollBlocks = document.getElementById('scroll-blocks');
+const scrollRows = document.getElementById('scroll-rows');
+for (const select of [scrollBlocks, scrollRows]) {
+  select.append(...Array.from({ length: SCROLL_STEP_MAX }, (_, index) => new Option(index + 1)));
+  select.addEventListener('change', () => {
+    state.scrollBlocks = Number(scrollBlocks.value);
+    state.scrollRows = Number(scrollRows.value);
+    save();
+  });
+}
+
+function showScrollSteps() {
+  scrollBlocks.value = state.scrollBlocks;
+  scrollRows.value = state.scrollRows;
+}
+
 const excludeComments = document.getElementById('exclude-comments');
 excludeComments.addEventListener('change', () => {
   state.excludeComments = excludeComments.checked;
@@ -1161,6 +1192,7 @@ document.getElementById('reset-options').addEventListener('click', () => {
   save();
   lines.checked = state.lines;
   excludeComments.checked = state.excludeComments;
+  showScrollSteps();
   showTagGrid();
   showBlurRule();
   showTextSize();
@@ -1171,6 +1203,7 @@ document.getElementById('reset-options').addEventListener('click', () => {
 showSource();
 lines.checked = state.lines;
 excludeComments.checked = state.excludeComments;
+showScrollSteps();
 showTagGrid();
 showBlurRule();
 showTextSize();
