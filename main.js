@@ -404,7 +404,6 @@ function addWordTags(target, getWords) {
   const showStatus = (words) => {
     const anyFound = words.some(isFound);
     const perfect = flawless();
-    if (!words.length && bandVisible()) scrollToText();
     target.classList.toggle('playing', started);
     if (!started) words.length ? placeGo() : hideGo();
     undoButton.disabled = !started || !anyFound;
@@ -492,6 +491,7 @@ function addWordTags(target, getWords) {
     for (const show of blurButtons) show();
     refresh();
     applyBlur();
+    if (bandVisible()) scrollToText();
   });
   list.addEventListener('click', (event) => {
     const tag = event.target.closest('button');
