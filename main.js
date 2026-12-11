@@ -34,7 +34,6 @@ const TAG_FREE_MAX = 3;
 const TAG_FONT_MIN = 0.6;
 const TAG_FADE = 400;
 const TAG_ZOOM = 0.6;
-const GAME_SLIDE = 400;
 const SCROLL_STEP_MAX = 10;
 const BLUR_RULE_MAX = 10;
 const isRuleNumber = (min) => (v) => Number.isInteger(v) && v >= min && v <= BLUR_RULE_MAX;
@@ -305,6 +304,7 @@ function addWordTags(target, getWords) {
   const occupied = () => cells.filter((cell) => cell.textContent && !fading(cell)).length;
   const pending = (words) => words.filter((word) => !isFound(word));
   let started = false;
+  let homeY = 0;
   const showTags = (words, avoid) => {
     for (const cell of cells) cell.classList.remove('wrong');
     const left = pending(words);
@@ -397,18 +397,12 @@ function addWordTags(target, getWords) {
     undos = 0;
     setPeek(false);
   };
-  const closeGame = () => {
-    const anchor = target.firstElementChild;
-    if (!anchor || !target.classList.contains('word-game')) return;
-    const top = anchor.getBoundingClientRect().top;
-    target.classList.remove('word-game');
-    scrollBy({ top: anchor.getBoundingClientRect().top - top, behavior: 'instant' });
-    const shift = top - anchor.getBoundingClientRect().top;
-    if (shift && !reducedMotion.matches) target.animate({ transform: [`translateY(${shift}px)`, 'none'] }, { duration: GAME_SLIDE, easing: 'ease-out' });
-  };
   const showStatus = (words) => {
     const anyFound = words.some(isFound);
-    if (!words.length) closeGame();
+    if (!words.length && target.classList.contains('word-game')) {
+      target.classList.remove('word-game');
+      scrollTo({ top: homeY, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+    }
     target.classList.toggle('playing', started);
     if (!started) words.length ? placeGo() : hideGo();
     undoButton.disabled = !started || !anyFound;
@@ -525,6 +519,7 @@ function addWordTags(target, getWords) {
     const next = pending(words)[0];
     const anchor = next ? zoneOf(next) : target;
     const top = anchor.getBoundingClientRect().top;
+    if (!target.classList.contains('word-game')) homeY = scrollY;
     target.classList.add('word-game');
     scrollBy({ top: anchor.getBoundingClientRect().top - top, behavior: 'instant' });
     applyBlur(words);

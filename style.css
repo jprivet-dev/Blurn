@@ -23,19 +23,20 @@ html {
   padding-bottom: calc(var(--bar-height, 0px) + 4rem);
 }
 
-#output.word-game {
-  padding-top: calc(100vh - var(--bar-height, 0px));
+#game-band {
+  height: 0;
+  transition: height 0.4s ease-out;
 }
 
-#output.word-game::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: calc(100vh - var(--bar-height, 0px) - 1rem);
-  border-image: linear-gradient(var(--bs-dark-bg-subtle) 0 0) fill 0 / / 1.5rem 100vw 0;
-  pointer-events: none;
+body:has(#study:not([hidden]) #output.word-game) #game-band {
+  height: calc(100vh - var(--bar-height, 0px) - 1.5rem);
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #game-band {
+    transition: none;
+  }
 }
 
 #output .block-blur {
@@ -521,6 +522,7 @@ main,
 
 @media print {
   .fixed-bottom,
+  #game-band,
   #toc,
   .scroll-jump,
   .word-underline,
