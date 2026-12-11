@@ -34,6 +34,7 @@ const TAG_FREE_MAX = 3;
 const TAG_FONT_MIN = 0.6;
 const TAG_FADE = 400;
 const TAG_ZOOM = 0.6;
+const GAME_SLIDE = 400;
 const BLUR_RULE_MAX = 10;
 const isRuleNumber = (min) => (v) => Number.isInteger(v) && v >= min && v <= BLUR_RULE_MAX;
 
@@ -381,9 +382,18 @@ function addWordTags(target, getWords) {
     undos = 0;
     setPeek(false);
   };
+  const closeGame = () => {
+    const anchor = target.firstElementChild;
+    if (!anchor || !target.classList.contains('word-game')) return;
+    const top = anchor.getBoundingClientRect().top;
+    target.classList.remove('word-game');
+    scrollBy({ top: anchor.getBoundingClientRect().top - top, behavior: 'instant' });
+    const shift = top - anchor.getBoundingClientRect().top;
+    if (shift && !reducedMotion.matches) target.animate({ transform: [`translateY(${shift}px)`, 'none'] }, { duration: GAME_SLIDE, easing: 'ease-out' });
+  };
   const showStatus = (words) => {
     const anyFound = words.some(isFound);
-    if (!words.length) target.classList.remove('word-game');
+    if (!words.length) closeGame();
     target.classList.toggle('playing', started);
     if (!started) words.length ? placeGo() : hideGo();
     undoButton.disabled = !started || !anyFound;
