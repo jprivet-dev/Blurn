@@ -126,27 +126,24 @@
 }
 
 .fixed-bottom:has(.word-tags:not([hidden])) {
-  padding-top: 0 !important;
-}
-
-.fixed-bottom:has(.word-tags:not([hidden])) #lines-notice {
-  margin-top: 0;
+  padding-bottom: 0 !important;
 }
 
 .tags-bar {
   position: relative;
   display: flex;
   gap: 1px;
-  padding-bottom: 0.125rem;
-  margin-bottom: 0.5rem;
+  --tags-progress-height: 0.1875rem;
+  padding-top: calc(var(--tags-progress-height) + 1px);
+  margin-top: 0.5rem;
 }
 
 .tags-bar .tags-progress {
   position: absolute;
+  top: 0;
   right: 0;
-  bottom: 0;
   left: 0;
-  --bs-progress-height: 0.125rem;
+  --bs-progress-height: var(--tags-progress-height);
   --bs-progress-bar-bg: var(--bs-success);
   --bs-progress-bar-transition: width 0.25s ease-out;
 }
@@ -194,6 +191,11 @@
   background: var(--tag-bg, var(--bs-secondary-bg));
   color: var(--bs-secondary-color);
   transition: background-color 0.15s, color 0.15s, opacity 0.15s;
+}
+
+.tags-handle,
+.tags-move {
+  height: 1.75rem;
 }
 
 .tags-handle {

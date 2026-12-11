@@ -541,7 +541,7 @@ const tagsDown = moveButton('chevron-bar-down', 'Coller la barre en bas');
 tagsDown.classList.add('tags-dock');
 const tagsBar = Object.assign(document.createElement('div'), { className: 'tags-bar' });
 tagsBar.append(tagsPrevious, tagsNext, tagsHandle, tagsDown, wordTags.progress);
-studyBar.prepend(tagsBar);
+studyBar.append(tagsBar);
 document.getElementById('back').after(...wordTags.left);
 document.getElementById('print').before(...wordTags.right);
 controls.before(wordTags.tags);
