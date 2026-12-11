@@ -354,22 +354,25 @@ function addWordTags(target, getWords) {
   let undos = 0;
   let complete = false;
   const flawless = () => !mistakes && !peeks && !undos;
-  const result = Object.assign(document.createElement('span'), { className: 'word-result' });
-  const retryButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-retry', innerHTML: `${icon('arrow-counterclockwise')} Relancer !` });
+  const result = Object.assign(document.createElement('div'), { className: 'word-result', hidden: true });
+  const retryButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-retry', innerHTML: `${icon('arrow-counterclockwise')} Relancer` });
   retryButton.addEventListener('click', () => restart());
   result.setAttribute('role', 'status');
-  let resultCell = null;
+  const closeButton = roundButton('x-lg', 'Fermer');
+  closeButton.classList.add('word-result-close');
+  let resultClosed = false;
+  closeButton.addEventListener('click', () => {
+    result.hidden = true;
+    resultClosed = true;
+  });
   const hideResult = () => {
-    result.remove();
-    if (resultCell) resultCell.hidden = false;
-    resultCell = null;
+    result.hidden = true;
+    resultClosed = false;
   };
   const placeResult = () => {
-    if (result.isConnected) return;
-    resultCell = free()[0] ?? cells.find(fading);
-    resultCell.before(result);
-    resultCell.hidden = true;
-    fadeTag(result, [0, 1]);
+    if (resultClosed || !result.hidden) return;
+    result.hidden = false;
+    if (!reducedMotion.matches) result.animate({ opacity: [0, 1] }, { duration: TAG_FADE, easing: 'ease-out' });
   };
   let goCell = null;
   const hideGo = () => {
@@ -385,6 +388,7 @@ function addWordTags(target, getWords) {
     if (!goCell) return;
     goCell.before(goButton);
     goCell.hidden = true;
+    fitTag(goButton);
     if (!wasShown) fadeTag(goButton, [0, 1]);
   };
   const progress = Object.assign(document.createElement('div'), { className: 'progress tags-progress' });
@@ -417,10 +421,10 @@ function addWordTags(target, getWords) {
     progressBar.style.width = `${percent}%`;
     progress.setAttribute('aria-valuenow', percent);
     progress.classList.toggle('failed', !flawless());
-    if (!complete || !started) return hideResult();
+    if (!complete || !started || !words.length) return hideResult();
     result.classList.toggle('failed', !flawless());
     result.innerHTML = flawless() ? `<span>${icon('check-circle-fill')} Parfait !</span>` : '';
-    if (!flawless()) result.append(retryButton);
+    result.append(flawless() ? closeButton : retryButton);
     placeResult();
   };
   undoButton.addEventListener('click', () => {
@@ -463,6 +467,7 @@ function addWordTags(target, getWords) {
     for (const word of output.querySelectorAll('.found, .missed')) if (!current.has(word)) word.classList.remove('found', 'missed');
     tags.hidden = !words.length;
     if (tags.hidden) clearScore();
+    list.style.setProperty('--tag-chars', Math.max(0, ...words.map((word) => word.textContent.length)));
     showTags(words);
     showStatus(words);
   };
@@ -528,13 +533,15 @@ function addWordTags(target, getWords) {
   for (const button of [clearBlur, resetButton, alignButton, undoButton, peekButton]) button.classList.add('tag-action');
   tags.append(list);
   setPeek(false);
-  return { tags, progress, refresh, restart, prepare, left: [clearBlur, resetButton, alignButton], right: [stepGroup, peekButton] };
+  return { tags, progress, result, refresh, restart, prepare, left: [clearBlur, resetButton, alignButton], right: [stepGroup, peekButton] };
 }
 
 const wordTags = addWordTags(output, blurredWords);
 const studyBar = studySection.querySelector('.fixed-bottom');
 const controls = document.getElementById('controls');
-studyBar.prepend(wordTags.progress);
+const studyMenu = studyBar.querySelector('.bottom-menu');
+studyMenu.prepend(wordTags.progress);
+studyMenu.before(wordTags.result);
 document.getElementById('back').after(...wordTags.left);
 document.getElementById('print').before(...wordTags.right);
 controls.before(wordTags.tags);

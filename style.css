@@ -127,7 +127,7 @@ body:has(#study:not([hidden])) #game-band {
   display: none;
 }
 
-.fixed-bottom > .tags-progress {
+.bottom-menu > .tags-progress {
   position: absolute;
   bottom: 0;
   right: 0;
@@ -137,7 +137,7 @@ body:has(#study:not([hidden])) #game-band {
   --bs-progress-bar-transition: width 0.25s ease-out;
 }
 
-.fixed-bottom > .tags-progress.failed {
+.bottom-menu > .tags-progress.failed {
   --bs-progress-bar-bg: var(--bs-orange);
 }
 
@@ -173,8 +173,9 @@ body:has(#study:not([hidden])) #game-band {
 .word-list {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(var(--tag-columns), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--tag-columns), minmax(0, max(3em, calc(var(--tag-chars) * 1.1ch + 2em))));
   grid-auto-rows: 1fr;
+  justify-content: center;
   gap: 0.25rem;
   font-size: 1.15em;
   text-align: center;
@@ -193,24 +194,40 @@ body:has(#study:not([hidden])) #game-band {
 }
 
 .word-result {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.3em 0.75em;
-  border: var(--bs-border-width) solid transparent;
-  border-radius: 0.75rem;
+  padding: 0.5rem;
+  overflow: hidden;
   background: var(--bs-success);
   color: #fff;
-  line-height: 1.5;
+  font-size: 1.15em;
+  font-weight: 600;
 }
 
 .word-result .bi {
   vertical-align: -0.125em;
 }
 
+.word-result-close {
+  position: absolute;
+  top: 50%;
+  right: 0.75rem;
+  z-index: 1;
+  translate: 0 -50%;
+  --bs-btn-color: var(--bs-success);
+  --bs-btn-bg: #fff;
+  --bs-btn-border-color: #fff;
+  --bs-btn-hover-color: var(--bs-success);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--bs-success) 10%, #fff);
+  --bs-btn-hover-border-color: #fff;
+  --bs-btn-active-color: var(--bs-success);
+  --bs-btn-active-bg: color-mix(in srgb, var(--bs-success) 20%, #fff);
+  --bs-btn-active-border-color: #fff;
+}
+
 .word-result.failed {
-  padding: 0;
-  border: 0;
   background: none;
 }
 
@@ -229,11 +246,6 @@ body:has(#study:not([hidden])) #game-band {
   .word-retry .bi {
     animation: none;
   }
-}
-
-.word-result:not(.failed) {
-  position: relative;
-  overflow: hidden;
 }
 
 .word-result:not(.failed)::after {
@@ -258,7 +270,7 @@ body:has(#study:not([hidden])) #game-band {
   }
 }
 
-.word-list .btn {
+:is(.word-list .btn, .word-retry) {
   --bs-btn-font-size: 1em;
   --bs-btn-font-weight: 600;
   --bs-btn-padding-x: 0.75em;
@@ -282,7 +294,7 @@ body:has(#study:not([hidden])) #game-band {
   transition: background-color 0.15s;
 }
 
-.word-list .btn:active:not(:disabled) {
+:is(.word-list .btn, .word-retry):active:not(:disabled) {
   margin-top: 2px;
   border-bottom-width: 2px;
 }
@@ -297,17 +309,15 @@ body:has(#study:not([hidden])) #game-band {
   text-transform: uppercase;
 }
 
-.word-list .word-retry {
-  --bs-btn-color: #fff;
-  --bs-btn-bg: var(--bs-orange);
-  --bs-btn-border-color: color-mix(in srgb, var(--bs-orange) 70%, #000);
-  --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: color-mix(in srgb, var(--bs-orange) 90%, #fff);
-  width: 100%;
-  height: 100%;
+.word-result .word-retry {
+  --bs-btn-color: var(--bs-orange);
+  --bs-btn-bg: #fff;
+  --bs-btn-border-color: var(--bs-orange);
+  --bs-btn-hover-color: var(--bs-orange);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--bs-orange) 10%, #fff);
 }
 
-.word-list.locked .btn:not(.word-go, .word-retry, .right) {
+.word-list.locked .btn:not(.word-go, .right) {
   --bs-btn-color: var(--bs-secondary-color);
   --bs-btn-bg: var(--bs-tertiary-bg);
   filter: opacity(0.4);
@@ -356,7 +366,7 @@ body:has(#study:not([hidden])) #game-band {
     animation: none;
   }
 
-  .word-list .btn:active:not(:disabled) {
+  :is(.word-list .btn, .word-retry):active:not(:disabled) {
     margin-top: 0;
     border-bottom-width: 4px;
   }
