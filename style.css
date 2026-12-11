@@ -69,23 +69,6 @@
   color: var(--bs-danger);
 }
 
-#output .word.current {
-  border-radius: 0.2em;
-  animation: word-current 1.2s ease-in-out infinite alternate;
-}
-
-@keyframes word-current {
-  to {
-    background-color: rgba(var(--bs-warning-rgb), 0.5);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #output .word.current {
-    background-color: rgba(var(--bs-warning-rgb), 0.5);
-    animation: none;
-  }
-}
 .btn-orange {
   --bs-btn-color: #fff;
   --bs-btn-bg: var(--bs-orange);
