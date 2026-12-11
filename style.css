@@ -297,8 +297,10 @@
   text-transform: uppercase;
 }
 
-.word-list.waiting .btn:not(.word-go) {
+.word-list.locked .btn:not(.word-go, .right) {
   --bs-btn-color: var(--bs-secondary-color);
+  --bs-btn-bg: var(--bs-tertiary-bg);
+  filter: opacity(0.4);
 }
 
 .word-list .wrap {
