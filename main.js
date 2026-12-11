@@ -425,6 +425,7 @@ function addWordTags(target, getWords) {
   });
   clearBlur.addEventListener('click', () => {
     for (const element of output.querySelectorAll('.blurred-block, .blurred-column')) element.classList.remove('blurred-block', 'blurred-column');
+    for (const th of output.querySelectorAll('.hidden-column')) setColumnHidden(th, false);
     for (const show of blurButtons) show();
     refresh();
     applyBlur();
@@ -637,23 +638,25 @@ function addBlockBlurButton(block) {
   else block.prepend(button);
 }
 
-function addColumnBlurButton(group, th, name, onToggle) {
-  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'column-action w-50 rounded-end-pill' });
+function setColumnHidden(th, hidden) {
+  const isHidden = th.classList.toggle('hidden-column', hidden);
+  for (const row of th.closest('table').tBodies[0].rows) row.cells[th.cellIndex]?.classList.toggle('hidden-cell', isHidden);
+}
+
+function addColumnButton(group, onToggle, { icons, label, active, locked, toggle }) {
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'column-action flex-fill' });
   const show = () => {
-    const blurred = th.classList.contains('blurred-column');
-    const label = `Floutage de la colonne ${name} : ${blurred ? 'tous les mots floutés' : 'en clair'}`;
-    button.innerHTML = icon(blurred ? 'circle-fill' : 'circle', 12);
-    button.title = label;
-    button.setAttribute('aria-label', label);
-    button.setAttribute('aria-pressed', blurred);
-    button.classList.toggle('text-bg-primary', blurred);
+    const on = active();
+    button.innerHTML = icon(icons[Number(on)], 12);
+    button.title = label(on);
+    button.setAttribute('aria-label', button.title);
+    button.setAttribute('aria-pressed', on);
+    button.classList.toggle('text-bg-primary', on);
+    button.disabled = locked();
   };
   button.addEventListener('click', () => {
-    th.classList.toggle('blurred-column');
-    show();
+    toggle();
     onToggle();
-    applyBlur();
-    dockTags();
   });
   show();
   blurButtons.push(show);
@@ -667,7 +670,10 @@ function makeSortable(table, wrapper) {
   if (!body || !headers.length) return;
   const original = [...body.rows];
   const sortButtons = [];
-  const showColumnBlurs = [];
+  const showColumnButtons = [];
+  const showColumns = () => {
+    for (const showColumnButton of showColumnButtons) showColumnButton();
+  };
   let sorted = { column: -1, direction: 'none' };
   let shuffled = false;
 
@@ -691,7 +697,7 @@ function makeSortable(table, wrapper) {
     const label = `Trier par ${name}`;
     const button = Object.assign(document.createElement('button'), {
       type: 'button',
-      className: 'column-action w-50 rounded-start-pill',
+      className: 'column-action flex-fill rounded-start-pill',
       title: label,
     });
     button.setAttribute('aria-label', label);
@@ -699,7 +705,29 @@ function makeSortable(table, wrapper) {
     sortButtons.push(button);
     const group = Object.assign(document.createElement('div'), { className: 'column-actions d-flex w-100 mt-1' });
     group.append(button);
-    showColumnBlurs.push(addColumnBlurButton(group, th, name, wordTags.refresh));
+    const has = (className) => () => th.classList.contains(className);
+    showColumnButtons.push(
+      addColumnButton(group, showColumns, {
+        icons: ['circle', 'circle-fill'],
+        label: (on) => `Floutage de la colonne ${name} : ${on ? 'tous les mots floutés' : 'en clair'}`,
+        active: has('blurred-column'),
+        locked: has('hidden-column'),
+        toggle: () => {
+          th.classList.toggle('blurred-column');
+          wordTags.refresh();
+          applyBlur();
+          dockTags();
+        },
+      }),
+      addColumnButton(group, showColumns, {
+        icons: ['eye', 'eye-slash'],
+        label: (on) => `${on ? 'Afficher' : 'Masquer'} la colonne ${name}`,
+        active: has('hidden-column'),
+        locked: has('blurred-column'),
+        toggle: () => setColumnHidden(th),
+      }),
+    );
+    group.lastElementChild.classList.add('rounded-end-pill');
     th.append(group);
     button.addEventListener('click', () => {
       const direction = sorted.column === column ? NEXT_DIRECTION[sorted.direction] : 'asc';
@@ -768,8 +796,11 @@ function makeSortable(table, wrapper) {
     sorted = { column: -1, direction: 'none' };
     show(original);
     setRange(1, original.length);
-    for (const th of headers) th.classList.remove('blurred-column');
-    for (const showColumnBlur of showColumnBlurs) showColumnBlur();
+    for (const th of headers) {
+      th.classList.remove('blurred-column');
+      setColumnHidden(th, false);
+    }
+    showColumns();
     reblur();
   });
   const inputGroup = (...items) => {

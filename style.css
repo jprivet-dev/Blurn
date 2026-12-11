@@ -162,7 +162,8 @@
   color: var(--bs-body-color);
 }
 
-.tags-move:disabled {
+.tags-move:disabled,
+.column-action:disabled {
   opacity: 0.3;
 }
 
@@ -309,6 +310,12 @@
 
 .input-group-sm > .form-select:not(:focus) {
   border-color: var(--bs-secondary);
+}
+
+td.hidden-cell,
+td.hidden-cell * {
+  color: transparent;
+  user-select: none;
 }
 
 table.numbered tr::before {
