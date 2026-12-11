@@ -268,16 +268,20 @@ const setTag = (tag, text) => {
 };
 
 const below = (bottom) => bottom + scrollY + TAGS_GAP;
+const zoneOf = (word) => {
+  const block = blockOf.get(word);
+  return block && block !== output ? block : word;
+};
 
-function keepInView(word, upcoming = []) {
+function keepInView(word, upcoming = [], force = false) {
   if (!word) return;
-  const bar = studyBar.getBoundingClientRect();
+  const zone = zoneOf([word, ...upcoming].at(-1));
+  const passed = word.getBoundingClientRect().bottom > studyBar.getBoundingClientRect().top;
+  if ((force || (studyBar.classList.contains('floating') && passed))
+    && slideTags(() => placeTags(below(zone.getBoundingClientRect().bottom)))) return;
   const floating = studyBar.classList.contains('floating');
-  const rects = [word, ...upcoming].map((element) => element.getBoundingClientRect());
-  if (floating && rects[0].bottom > bar.top
-    && slideTags(() => placeTags(below(Math.max(...rects.map((rect) => rect.bottom)))))) return;
   const { top, bottom } = word.getBoundingClientRect();
-  const limit = floating ? innerHeight : bar.top;
+  const limit = floating ? innerHeight : studyBar.getBoundingClientRect().top;
   if (top >= 0 && bottom <= limit) return;
   scrollBy({ top: top - limit / 2, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 }
@@ -509,8 +513,8 @@ function addWordTags(target, getWords) {
     const words = getWords();
     showTags(words);
     showStatus(words);
-    const zone = pending(words)[0]?.closest('.blurred-block, .table-responsive');
-    if (zone) slideTags(() => placeTags(below(zone.getBoundingClientRect().bottom)));
+    const ahead = pending(words);
+    keepInView(ahead[0], ahead.slice(1, TAGS_AHEAD + 1), true);
   });
   const prepare = () => {
     started = false;
@@ -561,13 +565,18 @@ function showTagsPanel() {
 }
 
 function blurStops() {
-  return [...output.querySelectorAll('.blurred-block, .table-responsive:has(.blurred-column)')]
-    .map((zone) => below(zone.getBoundingClientRect().bottom))
-    .sort((a, b) => a - b);
+  const zones = new Set(blurredWords().map(zoneOf));
+  return [...new Set([...zones].map((zone) => below(zone.getBoundingClientRect().bottom)))].sort((a, b) => a - b);
 }
 
 const barPageTop = () => studyBar.getBoundingClientRect().top + scrollY;
-const previousStop = () => blurStops().findLast((stop) => stop < barPageTop() - 1);
+const aheadStop = () => {
+  const ahead = blurredWords().filter((word) => !isFound(word)).slice(0, TAGS_AHEAD + 1);
+  return ahead.length ? below(zoneOf(ahead.at(-1)).getBoundingClientRect().bottom) : undefined;
+};
+const previousStop = () => (studyBar.classList.contains('floating')
+  ? blurStops().findLast((stop) => stop < barPageTop() - 1)
+  : aheadStop());
 const nextStop = () => blurStops().find((stop) => stop > barPageTop() + 1);
 
 function moveTags(screenTop) {
