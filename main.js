@@ -35,7 +35,7 @@ const TAG_FONT_MIN = 0.6;
 const TAG_FADE = 400;
 const TAG_ZOOM = 0.6;
 const GAME_SLIDE = 400;
-const SCROLL_STEP_MAX = 5;
+const SCROLL_STEP_MAX = 10;
 const BLUR_RULE_MAX = 10;
 const isRuleNumber = (min) => (v) => Number.isInteger(v) && v >= min && v <= BLUR_RULE_MAX;
 
