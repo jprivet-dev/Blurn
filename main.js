@@ -21,6 +21,7 @@ const editSection = document.getElementById('edit');
 const studySection = document.getElementById('study');
 const gameBand = document.getElementById('game-band');
 const bandVisible = () => scrollY < gameBand.offsetHeight - 1;
+const scrollToText = (behavior) => scrollTo({ top: gameBand.offsetHeight, behavior });
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
 const BLOCK_SELECTOR = [
   'p', 'li', 'tr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
@@ -354,7 +355,7 @@ function addWordTags(target, getWords) {
   let complete = false;
   const flawless = () => !mistakes && !peeks && !undos;
   const result = Object.assign(document.createElement('span'), { className: 'word-result' });
-  const retryButton = Object.assign(document.createElement('button'), { type: 'button', className: 'word-retry', innerHTML: `${icon('arrow-counterclockwise')} Relancer !` });
+  const retryButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-retry', innerHTML: `${icon('arrow-counterclockwise')} Relancer !` });
   retryButton.addEventListener('click', () => restart());
   result.setAttribute('role', 'status');
   let resultCell = null;
@@ -401,7 +402,7 @@ function addWordTags(target, getWords) {
   };
   const showStatus = (words) => {
     const anyFound = words.some(isFound);
-    if (!words.length && bandVisible()) scrollTo({ top: gameBand.offsetHeight });
+    if (!words.length && bandVisible()) scrollToText();
     target.classList.toggle('playing', started);
     if (!started) words.length ? placeGo() : hideGo();
     undoButton.disabled = !started || !anyFound;
@@ -886,7 +887,7 @@ function showMode() {
   studySection.parentElement.classList.toggle('pe-0', state.mode === 'study');
   if (state.mode === 'study') render();
   else fitText();
-  scrollTo({ top: gameBand.offsetHeight, behavior: 'instant' });
+  scrollToText('instant');
   showScrollJumps(bandVisible(), false);
 }
 
@@ -1137,7 +1138,7 @@ addEventListener('scroll', () => {
   scrollIdle = setTimeout(() => showScrollJumps(bandVisible(), false), 2000);
 });
 
-for (const button of scrollTops) button.addEventListener('click', () => scrollTo({ top: gameBand.offsetHeight }));
+for (const button of scrollTops) button.addEventListener('click', () => scrollToText());
 for (const button of scrollBottoms) button.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
 
 for (const id of ['learn', 'learn-shortcut']) {

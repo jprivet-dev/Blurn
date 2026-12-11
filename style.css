@@ -211,28 +211,6 @@ body:has(#study:not([hidden])) #game-band {
   background: none;
 }
 
-.word-retry {
-  width: 100%;
-  height: 100%;
-  padding: 0.3em 0.75em;
-  border: 2px solid color-mix(in srgb, var(--bs-orange) 70%, #000);
-  border-bottom-width: 4px;
-  border-radius: inherit;
-  background: var(--bs-orange);
-  color: inherit;
-  font-weight: 600;
-  transition: background-color 0.15s;
-}
-
-.word-retry:hover {
-  background: color-mix(in srgb, var(--bs-orange) 90%, #fff);
-}
-
-.word-retry:active {
-  margin-top: 2px;
-  border-bottom-width: 2px;
-}
-
 .word-retry .bi {
   animation: retry-spin 2.5s ease-in-out 0.4s infinite;
 }
@@ -316,7 +294,17 @@ body:has(#study:not([hidden])) #game-band {
   text-transform: uppercase;
 }
 
-.word-list.locked .btn:not(.word-go, .right) {
+.word-list .word-retry {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--bs-orange);
+  --bs-btn-border-color: color-mix(in srgb, var(--bs-orange) 70%, #000);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: color-mix(in srgb, var(--bs-orange) 90%, #fff);
+  width: 100%;
+  height: 100%;
+}
+
+.word-list.locked .btn:not(.word-go, .word-retry, .right) {
   --bs-btn-color: var(--bs-secondary-color);
   --bs-btn-bg: var(--bs-tertiary-bg);
   filter: opacity(0.4);
