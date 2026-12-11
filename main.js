@@ -274,7 +274,7 @@ function keepInView(word, upcoming = []) {
   const floating = studyBar.classList.contains('floating');
   const rects = [word, ...upcoming].map((element) => element.getBoundingClientRect());
   if (floating && rects[0].bottom > bar.top
-    && placeTags(Math.max(...rects.map((rect) => rect.bottom)) + scrollY + TAGS_GAP)) return;
+    && slideTags(() => placeTags(Math.max(...rects.map((rect) => rect.bottom)) + scrollY + TAGS_GAP))) return;
   const { top, bottom } = word.getBoundingClientRect();
   const limit = floating ? innerHeight : bar.top;
   if (top >= 0 && bottom <= limit) return;
@@ -574,10 +574,12 @@ tagsHandle.addEventListener('pointerdown', (event) => {
 });
 function slideTags(move) {
   const from = studyBar.getBoundingClientRect().top;
-  move();
+  const result = move();
   const to = studyBar.getBoundingClientRect().top;
-  if (from === to || reducedMotion.matches) return;
-  studyBar.animate({ top: [`${from}px`, `${to}px`], bottom: ['auto', 'auto'] }, { duration: TAGS_SLIDE, easing: 'ease-out' });
+  if (from !== to && !reducedMotion.matches) {
+    studyBar.animate({ top: [`${from}px`, `${to}px`], bottom: ['auto', 'auto'] }, { duration: TAGS_SLIDE, easing: 'ease-out' });
+  }
+  return result;
 }
 
 tagsHandle.addEventListener('dblclick', dockTags);
