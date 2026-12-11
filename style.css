@@ -190,7 +190,7 @@ body:has(#study:not([hidden])) #game-band {
   box-shadow: 0 0.5em 1.5em rgba(0, 0, 0, 0.05), 0 0.125em 0.5em rgba(0, 0, 0, 0.075);
 }
 
-.fixed-bottom:has(.word-tags:not([hidden])) :is(#back, #toc-button),
+.fixed-bottom:has(.word-tags:not([hidden])) #toc-button,
 .fixed-bottom:not(:has(.word-tags:not([hidden]))) :is(.tag-action, .tags-progress) {
   display: none;
 }
@@ -565,16 +565,6 @@ main,
 
 #edit {
   padding-bottom: 5rem;
-}
-
-#edit .nav-tabs {
-  --bs-nav-link-padding-x: 0.75rem;
-  --bs-nav-link-padding-y: 0.25rem;
-  --bs-nav-link-font-size: 0.875rem;
-}
-
-#edit:not(:has(#markdown-pane.active)) :is(#clear, #copy) {
-  display: none;
 }
 
 #text {

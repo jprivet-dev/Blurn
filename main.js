@@ -10,7 +10,6 @@ const STORAGE_KEY = 'blurn';
 const sourceLabel = document.getElementById('source-label');
 const library = document.getElementById('library');
 const libraryList = document.getElementById('library-list');
-const preview = document.getElementById('preview-pane');
 const text = document.getElementById('text');
 const sourceRef = document.getElementById('source-ref');
 const importRow = document.getElementById('import-row');
@@ -69,7 +68,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', mode: 'edit', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, tagCount: 8, tagFree: 1, scrollBlocks: 1, scrollRows: 3,
+  source: 'custom', text: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, tagCount: 8, tagFree: 1, scrollBlocks: 1, scrollRows: 3,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false, blurMinLetters: 1, blurMaxLetters: 0, blurMinDigits: 1, blurMaxDigits: 0,
 };
 const KEPT_ON_RESET = ['source', 'text', 'mode', 'theme', 'font'];
@@ -116,7 +115,7 @@ function showSource() {
   clearButton.disabled = !state.text;
   sourceRef.replaceChildren(...sourceReference());
   sourceLabel.textContent = sourceName();
-  if (preview.classList.contains('active')) showPreview();
+  if (!studySection.hidden) render();
   for (const item of libraryList.querySelectorAll('[data-source]')) {
     const active = item.dataset.source === state.source;
     item.classList.toggle('border-primary', active);
@@ -541,7 +540,7 @@ const controls = document.getElementById('controls');
 const studyMenu = studyBar.querySelector('.bottom-menu');
 studyMenu.prepend(wordTags.progress);
 studyMenu.before(wordTags.result);
-document.getElementById('back').after(...wordTags.left);
+controls.prepend(...wordTags.left);
 document.getElementById('print').before(...wordTags.right);
 controls.before(wordTags.tags);
 
@@ -812,14 +811,6 @@ function renderMarkdown(target) {
   }
 }
 
-function showPreview() {
-  if (currentText().trim()) return renderMarkdown(preview);
-  preview.replaceChildren(Object.assign(document.createElement('p'), {
-    className: 'text-body-secondary',
-    textContent: 'Aucun texte pour l\'instant. L\'écrire dans l\'onglet Markdown, importer un fichier ou choisir un texte de la bibliothèque.',
-  }));
-}
-
 function render() {
   renderMarkdown(output);
   blurButtons = [];
@@ -892,7 +883,13 @@ toc.addEventListener('hidden.bs.offcanvas', () => {
   tocTarget = null;
 });
 
+const viewToggle = document.getElementById('view-toggle');
+
 function showMode() {
+  const label = state.mode === 'study' ? 'Voir le Markdown' : 'Voir le rendu';
+  viewToggle.title = label;
+  viewToggle.setAttribute('aria-label', label);
+  viewToggle.querySelector('use').setAttribute('href', `vendor/bootstrap-icons.svg#${state.mode === 'study' ? 'markdown' : 'eye'}`);
   editSection.hidden = state.mode !== 'edit';
   studySection.hidden = state.mode !== 'study';
   studySection.parentElement.classList.toggle('pe-0', state.mode === 'study');
@@ -1069,8 +1066,6 @@ addEventListener('resize', () => state.mode === 'edit' && fitText());
 addEventListener('resize', () => placeUnderline(true));
 output.addEventListener('scroll', () => placeUnderline(true), true);
 
-document.getElementById('preview-tab').addEventListener('show.bs.tab', showPreview);
-document.getElementById('markdown-tab').addEventListener('shown.bs.tab', fitText);
 text.addEventListener('input', () => {
   fitText();
   state.text = text.value;
@@ -1170,18 +1165,7 @@ addEventListener('scroll', () => {
 for (const button of scrollTops) button.addEventListener('click', () => scrollToText());
 for (const button of scrollBottoms) button.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
 
-for (const id of ['learn', 'learn-shortcut']) {
-  document.getElementById(id).addEventListener('click', () => {
-    history.pushState({ study: true }, '');
-    setMode('study');
-  });
-}
-document.getElementById('back').addEventListener('click', () => history.back());
-addEventListener('popstate', () => {
-  bootstrap.Modal.getInstance('#options')?.hide();
-  setMode(history.state?.study ? 'study' : 'edit');
-});
-if (state.mode === 'study' && !history.state?.study) history.pushState({ study: true }, '');
+viewToggle.addEventListener('click', () => setMode(state.mode === 'study' ? 'edit' : 'study'));
 
 const CATEGORY_COLORS = { Poésie: 'info', Théâtre: 'warning', Révisions: 'success' };
 const libraryItem = (key, label, { work, author } = {}, category) => {

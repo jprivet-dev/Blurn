@@ -46,53 +46,41 @@
   </header>
   <div id="game-band" class="bg-dark-subtle"></div>
   <main class="container-fluid py-4">
-    <section id="edit">
-      <div class="d-flex gap-2 mb-3">
-        <div class="input-group">
-          <button type="button" class="btn btn-primary d-flex align-items-center gap-2" data-bs-toggle="offcanvas" data-bs-target="#library" aria-controls="library">
-            <svg width="16" height="16" fill="currentColor" class="bi bi-book" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#book"/></svg>
-            Choisir
-          </button>
-          <button type="button" class="form-control text-start" data-bs-toggle="offcanvas" data-bs-target="#library" aria-controls="library">
-            <span id="source-label" class="d-block text-truncate"></span>
-          </button>
-        </div>
-        <div id="import-row">
-          <button id="import" type="button" class="btn btn-outline-primary d-flex align-items-center gap-2 h-100 text-nowrap" aria-label="Importer un fichier .txt ou .md" title="Importer un fichier .txt ou .md">
-            <svg width="16" height="16" fill="currentColor" class="bi bi-file-earmark-arrow-up" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#file-earmark-arrow-up"/></svg>
-            <span class="d-none d-sm-inline">Importer</span>
-          </button>
-          <input id="import-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
-        </div>
-        <button id="learn-shortcut" type="button" class="btn btn-primary d-flex align-items-center" aria-label="Apprendre" title="Apprendre">
-          <svg width="16" height="16" fill="currentColor" class="bi bi-mortarboard" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#mortarboard"/></svg>
+    <div class="d-flex gap-2 mb-3">
+      <div class="input-group">
+        <button type="button" class="btn btn-primary d-flex align-items-center gap-2" data-bs-toggle="offcanvas" data-bs-target="#library" aria-controls="library">
+          <svg width="16" height="16" fill="currentColor" class="bi bi-book" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#book"/></svg>
+          Choisir
+        </button>
+        <button type="button" class="form-control text-start" data-bs-toggle="offcanvas" data-bs-target="#library" aria-controls="library">
+          <span id="source-label" class="d-block text-truncate"></span>
         </button>
       </div>
-      <div class="offcanvas offcanvas-start" tabindex="-1" id="library" aria-labelledby="library-title">
-        <div class="offcanvas-header">
-          <h2 class="offcanvas-title h5" id="library-title">Bibliothèque</h2>
-          <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
-        </div>
-        <nav id="library-list" class="offcanvas-body" aria-labelledby="library-title"></nav>
+      <div id="import-row">
+        <button id="import" type="button" class="btn btn-outline-primary d-flex align-items-center gap-2 h-100 text-nowrap" aria-label="Importer un fichier .txt ou .md" title="Importer un fichier .txt ou .md">
+          <svg width="16" height="16" fill="currentColor" class="bi bi-file-earmark-arrow-up" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#file-earmark-arrow-up"/></svg>
+          <span class="d-none d-sm-inline">Importer</span>
+        </button>
+        <input id="import-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
       </div>
+      <button id="view-toggle" type="button" class="btn btn-primary d-flex align-items-center">
+        <svg width="16" height="16" fill="currentColor" class="bi" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#markdown"/></svg>
+      </button>
+    </div>
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="library" aria-labelledby="library-title">
+      <div class="offcanvas-header">
+        <h2 class="offcanvas-title h5" id="library-title">Bibliothèque</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
+      </div>
+      <nav id="library-list" class="offcanvas-body" aria-labelledby="library-title"></nav>
+    </div>
+
+    <section id="edit" hidden>
       <div class="mb-3">
         <div id="source-ref" class="form-text"></div>
         <div class="form-text">Le texte s'écrit au format <a href="https://fr.wikipedia.org/wiki/Markdown" target="_blank" rel="noopener">Markdown</a>.</div>
       </div>
-      <ul class="nav nav-tabs" role="tablist">
-        <li class="nav-item" role="presentation">
-          <button id="preview-tab" class="nav-link active" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#preview-pane" aria-controls="preview-pane" aria-selected="true">Aperçu</button>
-        </li>
-        <li class="nav-item" role="presentation">
-          <button id="markdown-tab" class="nav-link" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#markdown-pane" aria-controls="markdown-pane" aria-selected="false">Markdown</button>
-        </li>
-      </ul>
-      <div class="tab-content pt-3">
-        <div id="preview-pane" class="tab-pane show active" role="tabpanel" aria-labelledby="preview-tab" tabindex="0"></div>
-        <div id="markdown-pane" class="tab-pane" role="tabpanel" aria-labelledby="markdown-tab" tabindex="0">
-          <textarea id="text" class="form-control font-monospace" aria-label="Texte à apprendre"></textarea>
-        </div>
-      </div>
+      <textarea id="text" class="form-control font-monospace" aria-label="Texte à apprendre"></textarea>
       <div class="fixed-bottom">
         <button type="button" class="btn btn-sm btn-outline-primary rounded-circle bg-body scroll-jump scroll-top" aria-label="Aller au début du texte" title="Aller au début du texte">
           <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-up" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-up"/></svg>
@@ -113,10 +101,6 @@
             <button id="clear" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Vider le texte" title="Vider le texte">
               <svg width="16" height="16" fill="currentColor" class="bi bi-trash3" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#trash3"/></svg>
               <span class="d-none d-sm-inline">Vider</span>
-            </button>
-            <button id="learn" type="button" class="btn btn-primary ms-auto">
-              <svg width="16" height="16" fill="currentColor" class="bi bi-mortarboard" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#mortarboard"/></svg>
-              Apprendre
             </button>
           </div>
         </div>
@@ -144,9 +128,6 @@
           </div>
           <div class="container-fluid bar-inner">
             <div id="controls" class="d-flex align-items-center gap-2">
-              <button id="back" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Retour à la saisie" title="Retour à la saisie">
-                <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-left" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-left"/></svg>
-              </button>
               <button id="toc-button" type="button" class="btn btn-sm btn-outline-primary btn-round" data-bs-toggle="offcanvas" data-bs-target="#toc" aria-controls="toc" aria-label="Sommaire" title="Sommaire" disabled>
                 <svg width="16" height="16" fill="currentColor" class="bi bi-list-nested" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#list-nested"/></svg>
               </button>
