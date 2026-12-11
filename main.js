@@ -433,7 +433,7 @@ function addWordTags(target, getWords) {
     showStatus(words);
     applyBlur(words);
   });
-  const restart = () => {
+  const restart = (force = false) => {
     const words = getWords();
     for (const word of words) word.classList.remove('found', 'missed');
     hideResult();
@@ -444,7 +444,7 @@ function addWordTags(target, getWords) {
     complete = false;
     refresh();
     applyBlur(words);
-    keepInView(words[0], words.slice(1, TAGS_AHEAD + 1));
+    keepInView(words[0], words.slice(1, TAGS_AHEAD + 1), force);
   };
   const refresh = () => {
     const words = getWords();
@@ -459,7 +459,7 @@ function addWordTags(target, getWords) {
     showTags(words);
     showStatus(words);
   };
-  resetButton.addEventListener('click', restart);
+  resetButton.addEventListener('click', () => restart(true));
   skipButton.addEventListener('click', () => {
     const words = getWords();
     const next = words.find((word) => !isFound(word));
