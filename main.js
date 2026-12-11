@@ -351,6 +351,8 @@ function addWordTags(target, getWords) {
   let complete = false;
   const flawless = () => !mistakes && !peeks && !undos;
   const result = Object.assign(document.createElement('span'), { className: 'word-result' });
+  const retryButton = Object.assign(document.createElement('button'), { type: 'button', className: 'word-retry', innerHTML: `${icon('arrow-counterclockwise')} Relancer !` });
+  retryButton.addEventListener('click', () => restart(true));
   result.setAttribute('role', 'status');
   let resultCell = null;
   const hideResult = () => {
@@ -411,7 +413,8 @@ function addWordTags(target, getWords) {
     progress.classList.toggle('failed', !flawless());
     if (!complete || !started) return hideResult();
     result.classList.toggle('failed', !flawless());
-    result.innerHTML = `<span>${flawless() ? `${icon('check-circle-fill')} Parfait !` : `${icon('exclamation-circle-fill')} Presque !`}</span>`;
+    result.innerHTML = flawless() ? `<span>${icon('check-circle-fill')} Parfait !</span>` : '';
+    if (!flawless()) result.append(retryButton);
     placeResult();
   };
   undoButton.addEventListener('click', () => {
@@ -486,7 +489,7 @@ function addWordTags(target, getWords) {
   });
   list.addEventListener('click', (event) => {
     const tag = event.target.closest('button');
-    if (!tag || tag === goButton) return;
+    if (!cells.includes(tag)) return;
     const words = getWords();
     const next = words.find((word) => !isFound(word));
     if (tag.textContent !== next?.textContent) {

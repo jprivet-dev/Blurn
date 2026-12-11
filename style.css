@@ -250,7 +250,23 @@
 }
 
 .word-result.failed {
+  padding: 0;
   background: var(--bs-orange);
+}
+
+.word-retry {
+  width: 100%;
+  height: 100%;
+  padding: 0.3em 0.75em;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+}
+
+.word-retry:hover {
+  background: rgba(0, 0, 0, 0.1);
 }
 
 .word-result:not(.failed) {
