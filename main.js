@@ -74,7 +74,7 @@ const DEFAULTS = {
   source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, tagCount: 8, scrollBlocks: 1, scrollRows: 3,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
-const KEPT_ON_RESET = ['source', 'text', 'fileName', 'mode', 'theme', 'font'];
+const BLUR_RESET = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur') || key === 'excludeComments');
 
 function load() {
   let saved;
@@ -1176,19 +1176,14 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
-document.getElementById('reset-options').addEventListener('click', () => {
-  if (!confirm('Restaurer les paramètres par défaut ?')) return;
-  const { lines: oldLines, excludeComments: oldComments } = state;
-  for (const [key, value] of Object.entries(DEFAULTS)) if (!KEPT_ON_RESET.includes(key)) state[key] = value;
-  if (examples[state.source]) state.lines = examples[state.source].lines;
+document.getElementById('reset-blur').addEventListener('click', () => {
+  if (!confirm('Réinitialiser les règles de floutage ?')) return;
+  const oldComments = state.excludeComments;
+  for (const key of BLUR_RESET) state[key] = DEFAULTS[key];
   save();
-  lines.checked = state.lines;
   excludeComments.checked = state.excludeComments;
-  showScrollSteps();
-  showTagGrid();
   showBlurRule();
-  showTextSize();
-  if (state.lines !== oldLines || state.excludeComments !== oldComments) render();
+  if (state.excludeComments !== oldComments) render();
   else wordTags.restart();
 });
 
