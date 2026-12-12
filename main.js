@@ -31,7 +31,9 @@ const BLOCK_SELECTOR = [
 const TEXT_SIZE_MIN = 80;
 const TEXT_SIZE_MAX = 200;
 const TEXT_SIZE_STEP = 10;
-const AUTO_ZOOM_MAX = 2;
+const SITE_SIZE_MIN = 80;
+const SITE_SIZE_MAX = 150;
+const AUTO_MAX_VALUES = [100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200];
 const TAG_COUNTS = [6, 8, 10, 12];
 const TAG_FREE = 1;
 const TAG_FONT_MIN = 0.6;
@@ -63,6 +65,9 @@ const validators = {
   lines: (v) => typeof v === 'boolean',
   excludeComments: (v) => typeof v === 'boolean',
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
+  siteSize: (v) => Number.isInteger(v) && v >= SITE_SIZE_MIN && v <= SITE_SIZE_MAX,
+  autoSize: (v) => typeof v === 'boolean',
+  autoMax: (v) => AUTO_MAX_VALUES.includes(v),
   tagCount: (v) => TAG_COUNTS.includes(v),
   scrollBlocks: (v) => Number.isInteger(v) && v >= 1 && v <= SCROLL_STEP_MAX,
   scrollRows: (v) => Number.isInteger(v) && v >= 1 && v <= SCROLL_STEP_MAX,
@@ -72,7 +77,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, tagCount: 8, scrollBlocks: 1, scrollRows: 3,
+  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tagCount: 8, scrollBlocks: 1, scrollRows: 3,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
 const BLUR_RESET = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur') || key === 'excludeComments');
@@ -1133,8 +1138,20 @@ document.fonts.addEventListener('loadingdone', relayout);
 
 const textSmaller = document.getElementById('text-smaller');
 const textLarger = document.getElementById('text-larger');
-const textReset = document.getElementById('text-reset');
 const textSizeValue = document.getElementById('text-size-value');
+const autoSizeInput = document.getElementById('auto-size');
+const autoMaxSelect = document.getElementById('auto-max');
+const siteSmaller = document.getElementById('site-smaller');
+const siteLarger = document.getElementById('site-larger');
+const siteSizeValue = document.getElementById('site-size-value');
+const displayResets = document.querySelectorAll('#options-display [data-reset]');
+
+autoMaxSelect.append(...AUTO_MAX_VALUES.map((value) => new Option(`${value} %`, value)));
+autoMaxSelect.addEventListener('change', () => {
+  state.autoMax = Number(autoMaxSelect.value);
+  save();
+  updateAutoZoom();
+});
 
 let autoZoom = 1;
 
@@ -1146,18 +1163,58 @@ function updateAutoZoom() {
   output.classList.remove('measuring');
   const { paddingLeft, paddingRight } = getComputedStyle(output);
   const available = output.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
-  autoZoom = natural && available > natural ? Math.min(AUTO_ZOOM_MAX, Math.floor(available / natural * 100) / 100) : 1;
+  autoZoom = natural && available > natural ? Math.min(state.autoMax / 100, Math.floor(available / natural * 100) / 100) : 1;
   showTextSize();
 }
 
 function showTextSize() {
-  output.style.setProperty('--text-zoom', autoZoom * state.textSize / 100);
-  textSizeValue.textContent = `${state.textSize} %`;
+  const auto = state.autoSize;
+  output.style.setProperty('--text-zoom', auto ? autoZoom : state.textSize / 100);
+  textSizeValue.textContent = auto ? `${Math.round(autoZoom * 100)} % (auto)` : `${state.textSize} %`;
+  autoSizeInput.checked = auto;
   placeUnderline(true);
-  textSmaller.disabled = state.textSize <= TEXT_SIZE_MIN;
-  textLarger.disabled = state.textSize >= TEXT_SIZE_MAX;
-  textReset.disabled = state.textSize === 100;
+  textSmaller.disabled = auto || state.textSize <= TEXT_SIZE_MIN;
+  textLarger.disabled = auto || state.textSize >= TEXT_SIZE_MAX;
+  autoMaxSelect.value = state.autoMax;
+  autoMaxSelect.disabled = !auto;
+  for (const button of displayResets) button.disabled = state[button.dataset.reset] === DEFAULTS[button.dataset.reset];
 }
+
+for (const button of displayResets) {
+  button.addEventListener('click', () => {
+    const key = button.dataset.reset;
+    state[key] = DEFAULTS[key];
+    save();
+    showSiteSize();
+    showFont();
+    lines.checked = state.lines;
+    if (key === 'lines') render();
+    else relayout();
+  });
+}
+
+autoSizeInput.addEventListener('change', () => {
+  state.autoSize = autoSizeInput.checked;
+  save();
+  showTextSize();
+});
+
+function showSiteSize() {
+  document.documentElement.style.fontSize = `${state.siteSize}%`;
+  siteSizeValue.textContent = `${state.siteSize} %`;
+  siteSmaller.disabled = state.siteSize <= SITE_SIZE_MIN;
+  siteLarger.disabled = state.siteSize >= SITE_SIZE_MAX;
+}
+
+function setSiteSize(size) {
+  state.siteSize = Math.min(SITE_SIZE_MAX, Math.max(SITE_SIZE_MIN, size));
+  save();
+  showSiteSize();
+  relayout();
+}
+
+siteSmaller.addEventListener('click', () => setSiteSize(state.siteSize - TEXT_SIZE_STEP));
+siteLarger.addEventListener('click', () => setSiteSize(state.siteSize + TEXT_SIZE_STEP));
 
 function setTextSize(size) {
   state.textSize = Math.min(TEXT_SIZE_MAX, Math.max(TEXT_SIZE_MIN, size));
@@ -1167,7 +1224,6 @@ function setTextSize(size) {
 
 textSmaller.addEventListener('click', () => setTextSize(state.textSize - TEXT_SIZE_STEP));
 textLarger.addEventListener('click', () => setTextSize(state.textSize + TEXT_SIZE_STEP));
-textReset.addEventListener('click', () => setTextSize(100));
 const scrollTops = document.querySelectorAll('.scroll-top');
 const scrollBottoms = document.querySelectorAll('.scroll-bottom');
 let scrollIdle;
@@ -1234,6 +1290,7 @@ excludeComments.checked = state.excludeComments;
 showScrollSteps();
 showTagGrid();
 showBlurRule();
+showSiteSize();
 showTextSize();
 showTheme();
 showFont();

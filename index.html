@@ -6,10 +6,11 @@
   <title>Blurn</title>
   <script>
     {
-      let theme, font;
+      let theme, font, siteSize;
       try {
-        ({ theme, font } = JSON.parse(localStorage.getItem('blurn')) ?? {});
+        ({ theme, font, siteSize } = JSON.parse(localStorage.getItem('blurn')) ?? {});
       } catch {}
+      if (Number.isInteger(siteSize) && siteSize >= 80 && siteSize <= 150) document.documentElement.style.fontSize = `${siteSize}%`;
       if (theme !== 'light' && theme !== 'dark') theme = 'auto';
       document.documentElement.dataset.font = font === 'default' || font === 'comic' ? font : 'roboto';
       document.documentElement.dataset.theme = theme;
@@ -216,19 +217,61 @@
                   <caption class="small text-uppercase text-body-secondary pt-0">Lecture</caption>
                   <tbody>
                     <tr>
-                      <td id="text-size-label" class="w-100">Taille du texte : <span id="text-size-value" class="text-primary fw-semibold">100 %</span></td>
+                      <td id="site-size-label" class="w-100">Taille du site : <span id="site-size-value" class="text-primary fw-semibold">100 %</span></td>
                       <td>
-                        <div id="text-size" class="btn-group btn-group-sm" role="group" aria-labelledby="text-size-label">
-                          <button id="text-smaller" type="button" class="btn btn-outline-primary btn-round" aria-label="Réduire le texte" title="Réduire le texte">
+                        <div class="btn-group btn-group-sm" role="group" aria-labelledby="site-size-label">
+                          <button id="site-smaller" type="button" class="btn btn-outline-primary btn-round" aria-label="Réduire le site" title="Réduire le site">
                             <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-out" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-out"/></svg>
                           </button>
-                          <button id="text-reset" type="button" class="btn btn-outline-primary btn-round" aria-label="Taille du texte par défaut" title="Taille du texte par défaut">
-                            <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
-                          </button>
-                          <button id="text-larger" type="button" class="btn btn-outline-primary btn-round" aria-label="Agrandir le texte" title="Agrandir le texte">
+                          <button id="site-larger" type="button" class="btn btn-outline-primary btn-round" aria-label="Agrandir le site" title="Agrandir le site">
                             <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-in" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-in"/></svg>
                           </button>
                         </div>
+                      </td>
+                      <td>
+                        <button type="button" class="btn btn-sm btn-outline-secondary btn-round" data-reset="siteSize" aria-label="Réinitialiser la taille du site" title="Réinitialiser la taille du site">
+                          <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="w-100"><label for="auto-size">Taille du rendu automatique</label></td>
+                      <td>
+                        <div class="form-check form-switch mb-0">
+                          <input id="auto-size" class="form-check-input" type="checkbox" role="switch">
+                        </div>
+                      </td>
+                      <td>
+                        <button type="button" class="btn btn-sm btn-outline-secondary btn-round" data-reset="autoSize" aria-label="Réinitialiser la taille du rendu automatique" title="Réinitialiser la taille du rendu automatique">
+                          <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="w-100"><label for="auto-max">Taille max du rendu automatique</label></td>
+                      <td><select id="auto-max" class="form-select form-select-sm w-auto"></select></td>
+                      <td>
+                        <button type="button" class="btn btn-sm btn-outline-secondary btn-round" data-reset="autoMax" aria-label="Réinitialiser la taille max du rendu automatique" title="Réinitialiser la taille max du rendu automatique">
+                          <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td id="text-size-label" class="w-100">Taille du rendu : <span id="text-size-value" class="text-primary fw-semibold">100 %</span></td>
+                      <td>
+                        <div id="text-size" class="btn-group btn-group-sm" role="group" aria-labelledby="text-size-label">
+                          <button id="text-smaller" type="button" class="btn btn-outline-primary btn-round" aria-label="Réduire le rendu" title="Réduire le rendu">
+                            <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-out" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-out"/></svg>
+                          </button>
+                          <button id="text-larger" type="button" class="btn btn-outline-primary btn-round" aria-label="Agrandir le rendu" title="Agrandir le rendu">
+                            <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-in" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-in"/></svg>
+                          </button>
+                        </div>
+                      </td>
+                      <td>
+                        <button type="button" class="btn btn-sm btn-outline-secondary btn-round" data-reset="textSize" aria-label="Réinitialiser la taille du rendu" title="Réinitialiser la taille du rendu">
+                          <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
+                        </button>
                       </td>
                     </tr>
                     <tr>
@@ -240,6 +283,11 @@
                           <option value="default">Par défaut</option>
                         </select>
                       </td>
+                      <td>
+                        <button type="button" class="btn btn-sm btn-outline-secondary btn-round" data-reset="font" aria-label="Réinitialiser la police" title="Réinitialiser la police">
+                          <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
+                        </button>
+                      </td>
                     </tr>
                     <tr>
                       <td class="w-100"><label for="lines">Respecter les retours à la ligne (poèmes, chansons…)</label></td>
@@ -247,6 +295,11 @@
                         <div class="form-check form-switch mb-0">
                           <input id="lines" class="form-check-input" type="checkbox" role="switch">
                         </div>
+                      </td>
+                      <td>
+                        <button type="button" class="btn btn-sm btn-outline-secondary btn-round" data-reset="lines" aria-label="Réinitialiser les retours à la ligne" title="Réinitialiser les retours à la ligne">
+                          <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
+                        </button>
                       </td>
                     </tr>
                   </tbody>
