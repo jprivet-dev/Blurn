@@ -131,6 +131,10 @@ body:has(#study:not([hidden])) #game-band {
   zoom: var(--text-zoom, 1);
 }
 
+#output.measuring > * {
+  width: max-content;
+}
+
 #output .word.blurred,
 #blur-preview .blurred {
   user-select: none;

@@ -31,6 +31,7 @@ const BLOCK_SELECTOR = [
 const TEXT_SIZE_MIN = 80;
 const TEXT_SIZE_MAX = 200;
 const TEXT_SIZE_STEP = 10;
+const AUTO_ZOOM_MAX = 2;
 const TAG_COUNTS = [6, 8, 10, 12];
 const TAG_FREE = 1;
 const TAG_FONT_MIN = 0.6;
@@ -835,6 +836,7 @@ function render() {
   for (const block of new Set(blockOf.values())) {
     if (block && block !== output && !block.closest('table')) addBlockBlurButton(block);
   }
+  updateAutoZoom();
   wordTags.prepare();
   wordTags.restart();
   showToc();
@@ -1067,7 +1069,7 @@ copyButton.addEventListener('click', async () => {
 });
 
 addEventListener('resize', () => state.mode === 'edit' && fitText());
-addEventListener('resize', () => placeUnderline(true));
+addEventListener('resize', updateAutoZoom);
 output.addEventListener('scroll', () => placeUnderline(true), true);
 
 text.addEventListener('input', () => {
@@ -1112,7 +1114,7 @@ document.getElementById('print').addEventListener('click', () => print());
 
 const fontSelect = document.getElementById('font');
 const relayout = () => {
-  placeUnderline(true);
+  updateAutoZoom();
   wordTags.fit();
 };
 
@@ -1134,8 +1136,22 @@ const textLarger = document.getElementById('text-larger');
 const textReset = document.getElementById('text-reset');
 const textSizeValue = document.getElementById('text-size-value');
 
+let autoZoom = 1;
+
+function updateAutoZoom() {
+  output.style.setProperty('--text-zoom', 1);
+  output.classList.add('measuring');
+  const blocks = [...output.children].filter((child) => !child.matches('footer, .word-underline'));
+  const natural = Math.max(0, ...blocks.map((child) => child.getBoundingClientRect().width));
+  output.classList.remove('measuring');
+  const { paddingLeft, paddingRight } = getComputedStyle(output);
+  const available = output.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+  autoZoom = natural && available > natural ? Math.min(AUTO_ZOOM_MAX, Math.floor(available / natural * 100) / 100) : 1;
+  showTextSize();
+}
+
 function showTextSize() {
-  output.style.setProperty('--text-zoom', state.textSize / 100);
+  output.style.setProperty('--text-zoom', autoZoom * state.textSize / 100);
   textSizeValue.textContent = `${state.textSize} %`;
   placeUnderline(true);
   textSmaller.disabled = state.textSize <= TEXT_SIZE_MIN;
