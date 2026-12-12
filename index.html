@@ -90,20 +90,23 @@
       <div class="offcanvas-body px-0">
         <div class="container-fluid bar-inner tab-content">
           <div id="options-holes" class="tab-pane active" role="tabpanel" aria-labelledby="options-holes-tab" tabindex="0">
-            <div class="vstack gap-2">
-              <div id="tag-count-title" class="visually-hidden">Taille de la grille</div>
-              <div id="tag-count" class="row g-2" role="group" aria-labelledby="tag-count-title"></div>
-              <div class="row g-2">
-                <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-                  <label for="scroll-blocks">Défiler de</label>
-                  <select id="scroll-blocks" class="form-select form-select-sm w-auto"></select>
-                  <span>ligne(s) automatiquement dans les textes</span>
-                </div>
-                <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-                  <label for="scroll-rows">Défiler de</label>
-                  <select id="scroll-rows" class="form-select form-select-sm w-auto"></select>
-                  <span>ligne(s) automatiquement dans les tableaux</span>
-                </div>
+            <div class="vstack">
+              <div class="col-12 col-lg-8 vstack gap-3 align-self-center">
+                <div id="tag-count-title" class="visually-hidden">Taille de la grille</div>
+                <div id="tag-count" class="row g-2" role="group" aria-labelledby="tag-count-title"></div>
+                <table class="table table-sm align-middle caption-top mb-0">
+                  <caption class="small text-uppercase text-body-secondary pt-0">Défilement automatique</caption>
+                  <tbody>
+                    <tr>
+                      <td class="w-100"><label for="scroll-blocks">Défiler de <span class="rule-value">1</span> ligne(s) dans les textes</label></td>
+                      <td><select id="scroll-blocks" class="form-select form-select-sm w-auto"></select></td>
+                    </tr>
+                    <tr>
+                      <td class="w-100"><label for="scroll-rows">Défiler de <span class="rule-value">3</span> ligne(s) dans les tableaux</label></td>
+                      <td><select id="scroll-rows" class="form-select form-select-sm w-auto"></select></td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>

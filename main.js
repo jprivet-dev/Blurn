@@ -928,7 +928,7 @@ for (const count of TAG_COUNTS) {
   grid.style.setProperty('--tag-columns', count / 2);
   grid.append(...Array.from({ length: count }, (_, index) => Object.assign(document.createElement('span'), { className: index >= count - TAG_FREE ? 'free' : '' })));
   label.append(grid, Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: `${count} cases` }));
-  const col = Object.assign(document.createElement('div'), { className: 'col-12 col-md-3' });
+  const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-3' });
   col.append(input, label);
   tagCount.append(col);
 }
@@ -951,12 +951,23 @@ for (const select of [scrollBlocks, scrollRows]) {
     state.scrollBlocks = Number(scrollBlocks.value);
     state.scrollRows = Number(scrollRows.value);
     save();
+    showScrollSteps();
   });
+}
+
+function showRuleValue(select, off = false) {
+  const value = select.closest('tr').querySelector('.rule-value');
+  value.textContent = off ? 'N' : select.selectedOptions[0].text;
+  value.closest('td').classList.toggle('text-body-tertiary', off);
+  value.classList.toggle('text-primary', !off);
+  value.classList.toggle('fw-semibold', !off);
 }
 
 function showScrollSteps() {
   scrollBlocks.value = state.scrollBlocks;
   scrollRows.value = state.scrollRows;
+  showRuleValue(scrollBlocks);
+  showRuleValue(scrollRows);
 }
 
 const excludeComments = document.getElementById('exclude-comments');
@@ -985,12 +996,7 @@ for (const [key, select] of Object.entries(blurSelects)) {
 function showBlurRule() {
   for (const [key, input] of Object.entries(blurSelects)) {
     input.value = state[key];
-    const off = !state[key] && BLUR_OPTIONS[key] !== marginValues;
-    const value = input.closest('tr').querySelector('.rule-value');
-    value.textContent = off ? 'N' : input.selectedOptions[0].text;
-    value.closest('td').classList.toggle('text-body-tertiary', off);
-    value.classList.toggle('text-primary', !off);
-    value.classList.toggle('fw-semibold', !off);
+    showRuleValue(input, !state[key] && BLUR_OPTIONS[key] !== marginValues);
   }
   blurInvert.checked = state.blurInvert;
   blurAll.checked = state.blurAll;
