@@ -343,7 +343,22 @@
     </section>
 
     <section id="study" hidden>
-      <div class="d-flex align-items-center gap-2 mb-3">
+      <div id="empty-state" class="text-center py-5" hidden>
+        <svg width="48" height="48" fill="currentColor" class="bi bi-file-earmark-text text-body-tertiary mb-3" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#file-earmark-text"/></svg>
+        <h2 class="h5">Aucun texte à afficher</h2>
+        <p class="text-body-secondary">Écris, colle ou importe ton texte dans l'onglet Markdown, ou choisis un texte dans la bibliothèque.</p>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+          <button id="empty-write" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled">
+            <svg width="16" height="16" fill="currentColor" class="bi bi-markdown" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#markdown"/></svg>
+            Aller au Markdown
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" data-bs-toggle="offcanvas" data-bs-target="#library" aria-controls="library">
+            <svg width="16" height="16" fill="currentColor" class="bi bi-book" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#book"/></svg>
+            Choisir un texte
+          </button>
+        </div>
+      </div>
+      <div id="study-tools" class="d-flex align-items-center gap-2 mb-3">
         <button id="toc-button" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" data-bs-toggle="offcanvas" data-bs-target="#toc" aria-controls="toc" aria-label="Sommaire" title="Sommaire" disabled>
           <svg width="16" height="16" fill="currentColor" class="bi bi-list-nested" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#list-nested"/></svg>
           <span class="d-none d-sm-inline">Sommaire</span>

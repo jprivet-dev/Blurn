@@ -815,9 +815,16 @@ function renderMarkdown(target) {
 let renderedKey;
 const renderKey = () => JSON.stringify([currentText(), state.source, state.lines, state.excludeComments]);
 
+const emptyState = document.getElementById('empty-state');
+const studyTools = document.getElementById('study-tools');
+
 function render() {
   renderedKey = renderKey();
   naturalWidths = null;
+  const empty = !currentText().trim();
+  emptyState.hidden = !empty;
+  studyTools.hidden = empty;
+  output.hidden = empty;
   renderMarkdown(output);
   blurButtons = [];
   blockEntries = [];
@@ -1036,6 +1043,7 @@ for (const input of [...Object.values(blurSelects), blurInvert, blurAll]) {
 const IMPORT_MAX_SIZE = 1024 * 1024;
 const importFile = document.getElementById('import-file');
 document.getElementById('import').addEventListener('click', () => importFile.click());
+document.getElementById('empty-write').addEventListener('click', () => setMode('edit'));
 importFile.addEventListener('change', async () => {
   const [file] = importFile.files;
   importFile.value = '';
