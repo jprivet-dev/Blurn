@@ -105,6 +105,24 @@ function save() {
   }
 }
 
+function bindSwitch(input, key, after) {
+  input.addEventListener('change', () => {
+    state[key] = input.checked;
+    save();
+    after();
+  });
+}
+
+function bindReset(id, message, keys, after) {
+  document.getElementById(id).addEventListener('click', () => {
+    if (!confirm(message)) return;
+    const before = { ...state };
+    for (const key of keys) state[key] = DEFAULTS[key];
+    save();
+    after(before);
+  });
+}
+
 function currentText() {
   return state.source === 'custom' ? state.text : examples[state.source].text;
 }
@@ -933,11 +951,7 @@ function selectSource(key) {
   bootstrap.Offcanvas.getInstance(library)?.hide();
 }
 
-lines.addEventListener('change', () => {
-  state.lines = lines.checked;
-  save();
-  render();
-});
+bindSwitch(lines, 'lines', render);
 
 const tagCount = document.getElementById('tag-count');
 for (const count of TAG_COUNTS) {
@@ -990,11 +1004,7 @@ function showScrollSteps() {
 }
 
 const excludeComments = document.getElementById('exclude-comments');
-excludeComments.addEventListener('change', () => {
-  state.excludeComments = excludeComments.checked;
-  save();
-  render();
-});
+bindSwitch(excludeComments, 'excludeComments', render);
 
 const blurSelects = Object.fromEntries(Object.keys(BLUR_OPTIONS).map((key) => [key, document.getElementById(key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`))]));
 const blurInvert = document.getElementById('blur-invert');
@@ -1158,11 +1168,7 @@ const textSizeValue = document.getElementById('text-size-value');
 const autoSizeInput = document.getElementById('auto-size');
 const autoMaxSelect = document.getElementById('auto-max');
 const tableAutoInput = document.getElementById('table-auto');
-tableAutoInput.addEventListener('change', () => {
-  state.tableAuto = tableAutoInput.checked;
-  save();
-  relayout();
-});
+bindSwitch(tableAutoInput, 'tableAuto', relayout);
 const siteSmaller = document.getElementById('site-smaller');
 const siteLarger = document.getElementById('site-larger');
 const siteSizeValue = document.getElementById('site-size-value');
@@ -1177,10 +1183,7 @@ for (const [select, key, values] of [[autoMaxSelect, 'autoMax', AUTO_MAX_VALUES]
   });
 }
 
-document.getElementById('reset-sizes').addEventListener('click', () => {
-  if (!confirm('Réinitialiser les réglages de taille ?')) return;
-  for (const key of SIZE_RESET) state[key] = DEFAULTS[key];
-  save();
+bindReset('reset-sizes', 'Réinitialiser les réglages de taille ?', SIZE_RESET, () => {
   showSiteSize();
   relayout();
 });
@@ -1210,8 +1213,7 @@ function updateAutoZoom() {
   const available = output.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
   const fit = (size, max) => (size && available > size ? Math.min(max / 100, Math.floor(available / size * 100) / 100) : 1);
   autoZoom = fit(state.tableAuto ? text : Math.max(text, ...tables.values()), state.autoMax);
-  tableZooms = new Map(state.tableAuto ? [...tables].map(([table, size]) => [table, fit(size, state.tableMax)]) : []);
-  for (const table of tables.keys()) table.style.removeProperty('--table-zoom');
+  tableZooms = new Map([...tables].map(([table, size]) => [table, state.tableAuto ? fit(size, state.tableMax) : null]));
   showTextSize();
 }
 
@@ -1219,7 +1221,7 @@ function showTextSize() {
   const auto = state.autoSize;
   output.style.setProperty('--text-zoom', auto ? autoZoom : state.textSize / 100);
   for (const [table, zoom] of tableZooms) {
-    if (auto) table.style.setProperty('--table-zoom', zoom);
+    if (auto && zoom) table.style.setProperty('--table-zoom', zoom);
     else table.style.removeProperty('--table-zoom');
   }
   tableAutoInput.checked = state.tableAuto;
@@ -1235,11 +1237,7 @@ function showTextSize() {
   tableMaxSelect.closest('tr').hidden = !auto || !state.tableAuto;
 }
 
-autoSizeInput.addEventListener('change', () => {
-  state.autoSize = autoSizeInput.checked;
-  save();
-  showTextSize();
-});
+bindSwitch(autoSizeInput, 'autoSize', showTextSize);
 
 function showSiteSize() {
   naturalWidths = null;
@@ -1305,23 +1303,16 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
-document.getElementById('reset-holes').addEventListener('click', () => {
-  if (!confirm('Réinitialiser les réglages du texte à trous ?')) return;
-  for (const key of ['tagCount', 'scrollBlocks', 'scrollRows']) state[key] = DEFAULTS[key];
-  save();
+bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'scrollBlocks', 'scrollRows'], () => {
   showTagGrid();
   showScrollSteps();
   wordTags.restart();
 });
 
-document.getElementById('reset-blur').addEventListener('click', () => {
-  if (!confirm('Réinitialiser les règles de floutage ?')) return;
-  const oldComments = state.excludeComments;
-  for (const key of BLUR_RESET) state[key] = DEFAULTS[key];
-  save();
+bindReset('reset-blur', 'Réinitialiser les règles de floutage ?', BLUR_RESET, (before) => {
   excludeComments.checked = state.excludeComments;
   showBlurRule();
-  if (state.excludeComments !== oldComments) render();
+  if (state.excludeComments !== before.excludeComments) render();
   else wordTags.restart();
 });
 

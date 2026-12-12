@@ -570,6 +570,7 @@ body:has(#options.show) {
 #options .offcanvas-body {
   font-size: 0.875em;
 }
+
 .btn-round {
   display: inline-flex;
   flex-shrink: 0;
