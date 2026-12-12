@@ -537,6 +537,16 @@ table.numbered tbody tr::before {
   background: none;
 }
 
+#blur-preview {
+  font-size: 1rem;
+}
+
+@media (min-width: 768px) {
+  #blur-preview {
+    font-size: 1.25rem;
+  }
+}
+
 #options .offcanvas-body {
   font-size: 0.875em;
 }
