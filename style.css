@@ -139,6 +139,11 @@ body:has(#study:not([hidden])) main {
   zoom: var(--table-zoom, var(--text-zoom, 1));
 }
 
+#output .table {
+  width: auto;
+  margin-inline: auto;
+}
+
 #output.measuring > * {
   width: max-content;
 }
