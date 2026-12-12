@@ -515,7 +515,7 @@ table.numbered tbody tr::before {
   content: counter(row);
 }
 
-#options .modal-body {
+#options .offcanvas-body {
   font-size: 0.875em;
 }
 .btn-round {
