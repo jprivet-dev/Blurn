@@ -39,7 +39,7 @@ const TAG_FREE = 1;
 const TAG_FONT_MIN = 0.6;
 const TAG_FADE = 400;
 const TAG_ZOOM = 0.6;
-const SCROLL_STEP_MAX = 10;
+const SCROLL_VALUES = range(1, 10);
 const BLUR_RULE_MAX = 10;
 const ruleValues = (min) => [0, ...range(min, BLUR_RULE_MAX)];
 const marginValues = range(0, BLUR_RULE_MAX - 1);
@@ -55,6 +55,8 @@ const BLUR_OPTIONS = {
   blurLongDigits: ruleValues(2),
 };
 
+const isBoolean = (v) => typeof v === 'boolean';
+
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
   text: (v) => typeof v === 'string',
@@ -62,18 +64,18 @@ const validators = {
   mode: (v) => v === 'edit' || v === 'study',
   theme: (v) => v === null || v === 'light' || v === 'dark',
   font: (v) => v === 'roboto' || v === 'comic' || v === 'default',
-  lines: (v) => typeof v === 'boolean',
-  excludeComments: (v) => typeof v === 'boolean',
+  lines: isBoolean,
+  excludeComments: isBoolean,
   ...Object.fromEntries(Object.entries(SIZE_LIMITS).map(([key, [min, max]]) => [key, (v) => Number.isInteger(v) && v >= min && v <= max])),
-  autoSize: (v) => typeof v === 'boolean',
+  autoSize: isBoolean,
   autoMax: (v) => AUTO_MAX_VALUES.includes(v),
-  tableAuto: (v) => typeof v === 'boolean',
+  tableAuto: isBoolean,
   tableMax: (v) => TABLE_MAX_VALUES.includes(v),
   tagCount: (v) => TAG_COUNTS.includes(v),
-  scrollBlocks: (v) => Number.isInteger(v) && v >= 1 && v <= SCROLL_STEP_MAX,
-  scrollRows: (v) => Number.isInteger(v) && v >= 1 && v <= SCROLL_STEP_MAX,
-  blurAll: (v) => typeof v === 'boolean',
-  blurInvert: (v) => typeof v === 'boolean',
+  scrollBlocks: (v) => SCROLL_VALUES.includes(v),
+  scrollRows: (v) => SCROLL_VALUES.includes(v),
+  blurAll: isBoolean,
+  blurInvert: isBoolean,
   ...Object.fromEntries(Object.entries(BLUR_OPTIONS).map(([key, values]) => [key, (v) => values.includes(v)])),
 };
 
@@ -81,7 +83,8 @@ const DEFAULTS = {
   source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 8, scrollBlocks: 1, scrollRows: 3,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
-const BLUR_RESET = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur') || key === 'excludeComments');
+const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
+const BLUR_RESET = [...BLUR_KEYS, 'excludeComments'];
 
 function load() {
   let saved;
@@ -979,7 +982,7 @@ tagCount.addEventListener('change', () => {
 const scrollBlocks = document.getElementById('scroll-blocks');
 const scrollRows = document.getElementById('scroll-rows');
 for (const select of [scrollBlocks, scrollRows]) {
-  select.append(...range(1, SCROLL_STEP_MAX).map((value) => new Option(value)));
+  select.append(...SCROLL_VALUES.map((value) => new Option(value)));
   select.addEventListener('change', () => {
     state.scrollBlocks = Number(scrollBlocks.value);
     state.scrollRows = Number(scrollRows.value);
@@ -1022,7 +1025,6 @@ for (const [key, select] of Object.entries(blurSelects)) {
   select.append(...BLUR_OPTIONS[key].map((value) => new Option(label(value), value)));
 }
 
-const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
 const BLUR_PRESETS = [
   ['Tout flou', {}],
   ['1 sur 2', { blurAll: false, blurEvery: 2 }],
