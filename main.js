@@ -1022,7 +1022,31 @@ for (const [key, select] of Object.entries(blurSelects)) {
   select.append(...BLUR_OPTIONS[key].map((value) => new Option(label(value), value)));
 }
 
+const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
+const BLUR_PRESETS = [
+  ['Tout flou', {}],
+  ['1 sur 2', { blurAll: false, blurEvery: 2 }],
+  ['Premier/Dernier', { blurAll: false, blurFirst: 1, blurLast: 1 }],
+  ['Pas de petits', { blurShortLetters: 3 }],
+].map(([label, values]) => [label, Object.fromEntries(BLUR_KEYS.map((key) => [key, values[key] ?? DEFAULTS[key]]))]);
+const blurPresets = document.getElementById('blur-presets');
+const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
+  const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: `blur-preset-${index}`, className: 'btn-check' });
+  const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-3 fw-semibold', textContent: label });
+  const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-3' });
+  col.append(input, button);
+  blurPresets.append(col);
+  input.addEventListener('change', () => {
+    Object.assign(state, values);
+    save();
+    showBlurRule();
+    wordTags.restart();
+  });
+  return [input, values];
+});
+
 function showBlurRule() {
+  for (const [input, values] of presetInputs) input.checked = BLUR_KEYS.every((key) => state[key] === values[key]);
   for (const [key, input] of Object.entries(blurSelects)) {
     input.value = state[key];
     showRuleValue(input, !state[key] && BLUR_OPTIONS[key] !== marginValues);
