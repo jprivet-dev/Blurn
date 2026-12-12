@@ -92,6 +92,10 @@ body:has(#study:not([hidden])) #game-band {
   height: 100vh;
 }
 
+body:has(#study:not([hidden])) main {
+  min-height: calc(100vh - var(--header-height, 0px));
+}
+
 #output .block-blur {
   position: absolute;
   right: 0;
