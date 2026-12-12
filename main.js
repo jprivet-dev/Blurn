@@ -322,6 +322,9 @@ function alignZone(word, words) {
 
 function addWordTags(target, getWords) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
+  const presets = Object.assign(document.createElement('div'), { className: 'row g-2 mb-2' });
+  presets.setAttribute('role', 'group');
+  presets.setAttribute('aria-label', 'Pré-configurations de floutage');
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
@@ -436,6 +439,7 @@ function addWordTags(target, getWords) {
     const anyFound = words.some(isFound);
     const perfect = flawless();
     target.classList.toggle('playing', started);
+    presets.hidden = started;
     if (!started) words.length ? placeGo() : hideGo();
     undoButton.disabled = !started || !anyFound;
     alignButton.disabled = !started || words.every(isFound);
@@ -554,15 +558,16 @@ function addWordTags(target, getWords) {
     showTags(words);
     showStatus(words);
     applyBlur(words);
+    fitBar();
     alignZone(pending(words)[0], words);
   });
   const prepare = () => {
     started = false;
   };
   for (const button of [clearBlur, resetButton, alignButton, undoButton, peekButton]) button.classList.add('tag-action');
-  tags.append(list);
+  tags.append(presets, list);
   setPeek(false);
-  return { tags, progress, result, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [stepGroup, peekButton] };
+  return { tags, presets, progress, result, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [stepGroup, peekButton] };
 }
 
 const wordTags = addWordTags(output, blurredWords);
@@ -575,9 +580,10 @@ controls.prepend(...wordTags.left);
 controls.append(...wordTags.right);
 controls.before(wordTags.tags);
 
-new ResizeObserver(() => {
+function fitBar() {
   document.documentElement.style.setProperty('--bar-height', `${studyBar.offsetHeight}px`);
-}).observe(studyBar);
+}
+new ResizeObserver(fitBar).observe(studyBar);
 
 const topBar = document.getElementById('top-bar');
 new ResizeObserver(() => {
@@ -1031,13 +1037,12 @@ const BLUR_PRESETS = [
   ['Premier/Dernier', { blurAll: false, blurFirst: 1, blurLast: 1 }],
   ['Pas de petits', { blurShortLetters: 3 }],
 ].map(([label, values]) => [label, Object.fromEntries(BLUR_KEYS.map((key) => [key, values[key] ?? DEFAULTS[key]]))]);
-const blurPresets = document.getElementById('blur-presets');
-const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
-  const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: `blur-preset-${index}`, className: 'btn-check' });
+const addBlurPresets = (container, name) => BLUR_PRESETS.map(([label, values], index) => {
+  const input = Object.assign(document.createElement('input'), { type: 'radio', name, id: `${name}-${index}`, className: 'btn-check' });
   const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-3 fw-semibold', textContent: label });
   const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-3' });
   col.append(input, button);
-  blurPresets.append(col);
+  container.append(col);
   input.addEventListener('change', () => {
     Object.assign(state, values);
     save();
@@ -1046,6 +1051,10 @@ const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
   });
   return [input, values];
 });
+const presetInputs = [
+  ...addBlurPresets(document.getElementById('blur-presets'), 'blur-preset'),
+  ...addBlurPresets(wordTags.presets, 'tag-preset'),
+];
 
 function showBlurRule() {
   for (const [input, values] of presetInputs) input.checked = BLUR_KEYS.every((key) => state[key] === values[key]);
