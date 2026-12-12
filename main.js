@@ -816,14 +816,12 @@ let renderedKey;
 const renderKey = () => JSON.stringify([currentText(), state.source, state.lines, state.excludeComments]);
 
 const emptyState = document.getElementById('empty-state');
-const studyTools = document.getElementById('study-tools');
 
 function render() {
   renderedKey = renderKey();
   naturalWidths = null;
   const empty = !currentText().trim();
   emptyState.hidden = !empty;
-  studyTools.hidden = empty;
   output.hidden = empty;
   renderMarkdown(output);
   blurButtons = [];
