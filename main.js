@@ -1192,6 +1192,15 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
+document.getElementById('reset-holes').addEventListener('click', () => {
+  if (!confirm('Réinitialiser les réglages du texte à trous ?')) return;
+  for (const key of ['tagCount', 'scrollBlocks', 'scrollRows']) state[key] = DEFAULTS[key];
+  save();
+  showTagGrid();
+  showScrollSteps();
+  wordTags.restart();
+});
+
 document.getElementById('reset-blur').addEventListener('click', () => {
   if (!confirm('Réinitialiser les règles de floutage ?')) return;
   const oldComments = state.excludeComments;
