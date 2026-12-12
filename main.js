@@ -854,7 +854,7 @@ const linesNotice = document.getElementById('lines-notice');
 let linesKeptText;
 
 function showLinesNotice() {
-  linesNotice.hidden = state.source !== 'custom' || !state.lines || linesKeptText === currentText();
+  linesNotice.hidden = state.source !== 'custom' || !state.lines || !currentText().trim() || linesKeptText === currentText();
 }
 
 document.getElementById('lines-off').addEventListener('click', () => {

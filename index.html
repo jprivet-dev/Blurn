@@ -360,6 +360,17 @@
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-up"/></svg>
         </button>
       </div>
+      <div id="lines-notice" class="alert alert-info small py-2" role="status" hidden>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="me-auto">Respecter les retours à la ligne&nbsp;?</span>
+          <button id="lines-off" type="button" class="btn btn-sm btn-danger btn-round" aria-label="Désactiver" title="Désactiver">
+            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg>
+          </button>
+          <button id="lines-keep" type="button" class="btn btn-sm btn-success btn-round" aria-label="Conserver" title="Conserver">
+            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg>
+          </button>
+        </div>
+      </div>
       <div id="empty-state" class="text-center py-5" hidden>
         <svg width="48" height="48" fill="currentColor" class="icon text-body-tertiary mb-3" aria-hidden="true"><use href="vendor/icons.svg#file-lines"/></svg>
         <h2 class="h5">Aucun texte à afficher</h2>
@@ -384,15 +395,6 @@
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-down"/></svg>
         </button>
         <div class="bottom-menu position-relative bg-body bar-separator py-2 py-sm-3">
-          <div id="lines-notice" class="small px-3 py-2" hidden>
-            <span>Respecter les retours à la ligne&nbsp;?</span>
-            <button id="lines-off" type="button" class="btn btn-sm btn-danger btn-round" aria-label="Désactiver" title="Désactiver">
-              <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg>
-            </button>
-            <button id="lines-keep" type="button" class="btn btn-sm btn-success btn-round" aria-label="Conserver" title="Conserver">
-              <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg>
-            </button>
-          </div>
           <div class="container-fluid bar-inner">
             <div id="controls" class="d-flex align-items-center gap-2">
               <span class="flex-grow-1"></span>
