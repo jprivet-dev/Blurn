@@ -983,7 +983,15 @@ for (const [key, select] of Object.entries(blurSelects)) {
 }
 
 function showBlurRule() {
-  for (const [key, input] of Object.entries(blurSelects)) input.value = state[key];
+  for (const [key, input] of Object.entries(blurSelects)) {
+    input.value = state[key];
+    const off = !state[key] && BLUR_OPTIONS[key] !== marginValues;
+    const value = input.closest('tr').querySelector('.rule-value');
+    value.textContent = off ? 'N' : input.selectedOptions[0].text;
+    value.closest('td').classList.toggle('text-body-tertiary', off);
+    value.classList.toggle('text-primary', !off);
+    value.classList.toggle('fw-semibold', !off);
+  }
   blurInvert.checked = state.blurInvert;
   blurAll.checked = state.blurAll;
   blurSelection.hidden = state.blurAll;
