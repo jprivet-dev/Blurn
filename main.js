@@ -920,10 +920,25 @@ lines.addEventListener('change', () => {
 
 const tagCount = document.getElementById('tag-count');
 const tagFree = document.getElementById('tag-free');
-tagCount.append(...TAG_COUNTS.map((count) => new Option(`${count} cases`, count)));
+for (const count of TAG_COUNTS) {
+  const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'tag-count', id: `tag-count-${count}`, value: count, className: 'btn-check' });
+  const label = Object.assign(document.createElement('label'), { htmlFor: input.id, title: `${count} cases`, className: 'btn btn-outline-primary rounded-3 w-100 h-100 d-flex justify-content-center align-items-center p-3' });
+  const grid = Object.assign(document.createElement('span'), { className: 'tag-count-grid' });
+  grid.style.setProperty('--tag-columns', count / 2);
+  grid.append(...Array.from({ length: count }, () => document.createElement('span')));
+  label.append(grid, Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: `${count} cases` }));
+  const col = Object.assign(document.createElement('div'), { className: 'col-12 col-md-3' });
+  col.append(input, label);
+  tagCount.append(col);
+}
 
 function showTagGrid() {
-  tagCount.value = state.tagCount;
+  tagCount.querySelector(`[value="${state.tagCount}"]`).checked = true;
+  for (const grid of tagCount.querySelectorAll('.tag-count-grid')) {
+    const cells = [...grid.children];
+    const free = Math.min(state.tagFree, cells.length - 2);
+    cells.forEach((cell, index) => cell.classList.toggle('free', index >= cells.length - free));
+  }
   const max = Math.min(TAG_FREE_MAX, state.tagCount - 2);
   tagFree.replaceChildren(...Array.from({ length: max }, (_, index) => new Option(index + 1)));
   tagFree.value = Math.min(state.tagFree, max);
@@ -931,7 +946,7 @@ function showTagGrid() {
 
 for (const select of [tagCount, tagFree]) {
   select.addEventListener('change', () => {
-    state.tagCount = Number(tagCount.value);
+    state.tagCount = Number(tagCount.querySelector(':checked').value);
     state.tagFree = Number(tagFree.value);
     showTagGrid();
     save();

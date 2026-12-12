@@ -519,6 +519,24 @@ table.numbered tbody tr::before {
   --bs-offcanvas-height: 50vh;
 }
 
+.tag-count-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--tag-columns), 1fr);
+  width: 100%;
+  gap: 4px;
+}
+
+.tag-count-grid > span {
+  height: 0.875rem;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  background: currentColor;
+}
+
+.tag-count-grid > .free {
+  background: none;
+}
+
 #options .offcanvas-body {
   font-size: 0.875em;
 }
