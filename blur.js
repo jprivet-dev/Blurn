@@ -12,28 +12,30 @@ export function randomSeed() {
   return Math.floor(Math.random() * 2 ** 32);
 }
 
-export function canInvert({ blurAll, blurMinLetters, blurMaxLetters, blurMinDigits, blurMaxDigits }) {
-  return !blurAll || blurMinLetters > 1 || blurMaxLetters > 0 || blurMinDigits > 1 || blurMaxDigits > 0;
+export function canInvert(rule) {
+  const { blurAll, blurStart, blurEnd, blurShortLetters, blurLongLetters, blurShortDigits, blurLongDigits } = rule;
+  return !blurAll || [blurStart, blurEnd, blurShortLetters, blurLongLetters, blurShortDigits, blurLongDigits].some((value) => value > 0);
 }
 
 export function masked(texts, rule) {
-  const { blurAll, blurStart, blurEnd, blurFirst, blurLast, blurEvery, blurFrom, blurInvert } = rule;
+  const { blurAll, blurStart, blurEnd, blurFirst, blurLast, blurEvery, blurInvert } = rule;
   const inner = Math.max(0, texts.length - blurStart - blurEnd);
   const invert = blurInvert && canInvert(rule);
   return texts.map((text, index) => {
     const rank = index - blurStart;
-    const hit = blurAll || (rank >= 0 && rank < inner && (
-      rank < blurFirst
+    const hit = rank >= 0 && rank < inner && (
+      blurAll
+      || rank < blurFirst
       || rank >= inner - blurLast
-      || (blurEvery > 0 && rank + 1 >= blurFrom && (rank + 1 - blurFrom) % blurEvery === 0)));
+      || (blurEvery > 0 && rank % blurEvery === 0));
     return (hit && fitsLength(text, rule)) !== invert;
   });
 }
 
-export function fitsLength(text, { blurMinLetters, blurMaxLetters, blurMinDigits, blurMaxDigits }) {
+export function fitsLength(text, { blurShortLetters, blurLongLetters, blurShortDigits, blurLongDigits }) {
   const length = [...text].length;
-  const [min, max] = /^\p{N}/u.test(text) ? [blurMinDigits, blurMaxDigits] : [blurMinLetters, blurMaxLetters];
-  return length >= min && (!max || length <= max);
+  const [short, long] = /^\p{N}/u.test(text) ? [blurShortDigits, blurLongDigits] : [blurShortLetters, blurLongLetters];
+  return length > short && (!long || length < long);
 }
 
 export function shuffle(items, seed) {

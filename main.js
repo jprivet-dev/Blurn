@@ -38,7 +38,19 @@ const TAG_FADE = 400;
 const TAG_ZOOM = 0.6;
 const SCROLL_STEP_MAX = 10;
 const BLUR_RULE_MAX = 10;
-const isRuleNumber = (min) => (v) => Number.isInteger(v) && v >= min && v <= BLUR_RULE_MAX;
+const ruleValues = (min) => [0, ...Array.from({ length: BLUR_RULE_MAX - min + 1 }, (_, index) => min + index)];
+const marginValues = Array.from({ length: BLUR_RULE_MAX }, (_, index) => index);
+const BLUR_OPTIONS = {
+  blurFirst: ruleValues(1),
+  blurLast: ruleValues(1),
+  blurEvery: ruleValues(1),
+  blurStart: marginValues,
+  blurEnd: marginValues,
+  blurShortLetters: ruleValues(1),
+  blurLongLetters: ruleValues(2),
+  blurShortDigits: ruleValues(1),
+  blurLongDigits: ruleValues(2),
+};
 
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
@@ -54,22 +66,13 @@ const validators = {
   scrollBlocks: (v) => Number.isInteger(v) && v >= 1 && v <= SCROLL_STEP_MAX,
   scrollRows: (v) => Number.isInteger(v) && v >= 1 && v <= SCROLL_STEP_MAX,
   blurAll: (v) => typeof v === 'boolean',
-  blurStart: isRuleNumber(0),
-  blurEnd: isRuleNumber(0),
-  blurFirst: isRuleNumber(0),
-  blurLast: isRuleNumber(0),
-  blurEvery: isRuleNumber(0),
-  blurFrom: isRuleNumber(1),
   blurInvert: (v) => typeof v === 'boolean',
-  blurMinLetters: isRuleNumber(1),
-  blurMaxLetters: isRuleNumber(0),
-  blurMinDigits: isRuleNumber(1),
-  blurMaxDigits: isRuleNumber(0),
+  ...Object.fromEntries(Object.entries(BLUR_OPTIONS).map(([key, values]) => [key, (v) => values.includes(v)])),
 };
 
 const DEFAULTS = {
   source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, tagCount: 8, scrollBlocks: 1, scrollRows: 3,
-  blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false, blurMinLetters: 1, blurMaxLetters: 0, blurMinDigits: 1, blurMaxDigits: 0,
+  blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
 const KEPT_ON_RESET = ['source', 'text', 'fileName', 'mode', 'theme', 'font'];
 
@@ -963,40 +966,27 @@ excludeComments.addEventListener('change', () => {
   render();
 });
 
-const blurNumbers = {
-  blurStart: document.getElementById('blur-start'),
-  blurEnd: document.getElementById('blur-end'),
-  blurFirst: document.getElementById('blur-first'),
-  blurLast: document.getElementById('blur-last'),
-  blurEvery: document.getElementById('blur-every'),
-  blurFrom: document.getElementById('blur-from'),
-};
-const blurLetters = {
-  blurMinLetters: document.getElementById('blur-min-letters'),
-  blurMaxLetters: document.getElementById('blur-max-letters'),
-  blurMinDigits: document.getElementById('blur-min-digits'),
-  blurMaxDigits: document.getElementById('blur-max-digits'),
-};
-const blurSelects = { ...blurNumbers, ...blurLetters };
+const blurSelects = Object.fromEntries(Object.keys(BLUR_OPTIONS).map((key) => [key, document.getElementById(key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`))]));
 const blurInvert = document.getElementById('blur-invert');
 const blurAll = document.getElementById('blur-all');
+const blurSelection = document.getElementById('blur-selection');
 const blurPreview = document.getElementById('blur-preview');
 const PREVIEW_SEGMENTS = [...segmenter.segment(
   'Le vieux chat gris dort 14 heures par jour sur le canapé du salon : depuis 2019, il ne chasse plus ! Et la souris ? Elle grignote ses 3 miettes… « Tranquille », dit-elle.',
 )];
 const PREVIEW_WORDS = PREVIEW_SEGMENTS.filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
 for (const [key, select] of Object.entries(blurSelects)) {
-  for (let value = validators[key](0) ? 0 : 1; value <= BLUR_RULE_MAX; value++) {
-    select.append(new Option((key === 'blurMaxLetters' || key === 'blurMaxDigits') && !value ? 'Sans limite' : value, value));
-  }
+  const label = BLUR_OPTIONS[key] === marginValues
+    ? (value) => (value ? `${value + 1}ème` : '1er')
+    : (value) => (value ? value : '—');
+  select.append(...BLUR_OPTIONS[key].map((value) => new Option(label(value), value)));
 }
 
 function showBlurRule() {
   for (const [key, input] of Object.entries(blurSelects)) input.value = state[key];
   blurInvert.checked = state.blurInvert;
   blurAll.checked = state.blurAll;
-  for (const input of Object.values(blurNumbers)) input.disabled = state.blurAll;
-  blurNumbers.blurFrom.disabled ||= !state.blurEvery;
+  blurSelection.hidden = state.blurAll;
   blurInvert.disabled = !canInvert(state);
   const flags = masked(PREVIEW_WORDS, state);
   let index = 0;
