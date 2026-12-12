@@ -812,7 +812,12 @@ function renderMarkdown(target) {
   }
 }
 
+let renderedKey;
+const renderKey = () => JSON.stringify([currentText(), state.source, state.lines, state.excludeComments]);
+
 function render() {
+  renderedKey = renderKey();
+  naturalWidths = null;
   renderMarkdown(output);
   blurButtons = [];
   blockEntries = [];
@@ -891,8 +896,13 @@ function showMode() {
   for (const input of viewInputs) input.checked = input.value === state.mode;
   editSection.hidden = state.mode !== 'edit';
   studySection.hidden = state.mode !== 'study';
-  if (state.mode === 'study') render();
-  else fitText();
+  if (state.mode === 'edit') fitText();
+  else if (renderKey() !== renderedKey) render();
+  else {
+    updateAutoZoom();
+    wordTags.prepare();
+    wordTags.restart();
+  }
   scrollToText('instant');
 }
 
@@ -1115,6 +1125,7 @@ const relayout = () => {
 };
 
 function showFont() {
+  naturalWidths = null;
   document.documentElement.dataset.font = state.font;
   fontSelect.value = state.font;
 }
@@ -1125,7 +1136,10 @@ fontSelect.addEventListener('change', () => {
   showFont();
   relayout();
 });
-document.fonts.addEventListener('loadingdone', relayout);
+document.fonts.addEventListener('loadingdone', () => {
+  naturalWidths = null;
+  relayout();
+});
 
 const textSmaller = document.getElementById('text-smaller');
 const textLarger = document.getElementById('text-larger');
@@ -1163,22 +1177,30 @@ document.getElementById('reset-sizes').addEventListener('click', () => {
 let autoZoom = 1;
 
 let tableZooms = new Map();
+let naturalWidths = null;
 
-function updateAutoZoom() {
+function measureNaturalWidths() {
   output.style.setProperty('--text-zoom', 1);
   const tables = [...output.querySelectorAll(':scope > .table-responsive')];
   for (const table of tables) table.style.removeProperty('--table-zoom');
   output.classList.add('measuring');
-  const blocks = [...output.children].filter((child) => !child.matches('footer, .word-underline') && !(state.tableAuto && tables.includes(child)));
   const width = (element) => element.getBoundingClientRect().width;
-  const natural = Math.max(0, ...blocks.map(width));
+  const blocks = [...output.children].filter((child) => !child.matches('footer, .word-underline') && !tables.includes(child));
+  const text = Math.max(0, ...blocks.map(width));
   const tableWidths = new Map(tables.map((table) => [table, width(table)]));
   output.classList.remove('measuring');
+  return { text, tables: tableWidths };
+}
+
+function updateAutoZoom() {
+  if (!naturalWidths && !studySection.hidden) naturalWidths = measureNaturalWidths();
+  const { text = 0, tables = new Map() } = naturalWidths ?? {};
   const { paddingLeft, paddingRight } = getComputedStyle(output);
   const available = output.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
   const fit = (size, max) => (size && available > size ? Math.min(max / 100, Math.floor(available / size * 100) / 100) : 1);
-  autoZoom = fit(natural, state.autoMax);
-  tableZooms = new Map(state.tableAuto ? [...tableWidths].map(([table, size]) => [table, fit(size, state.tableMax)]) : []);
+  autoZoom = fit(state.tableAuto ? text : Math.max(text, ...tables.values()), state.autoMax);
+  tableZooms = new Map(state.tableAuto ? [...tables].map(([table, size]) => [table, fit(size, state.tableMax)]) : []);
+  for (const table of tables.keys()) table.style.removeProperty('--table-zoom');
   showTextSize();
 }
 
@@ -1209,6 +1231,7 @@ autoSizeInput.addEventListener('change', () => {
 });
 
 function showSiteSize() {
+  naturalWidths = null;
   document.documentElement.style.fontSize = `${state.siteSize}%`;
   siteSizeValue.textContent = `${state.siteSize} %`;
   siteSmaller.disabled = state.siteSize <= SIZE_LIMITS.siteSize[0];
@@ -1219,7 +1242,7 @@ function stepSize(key, delta) {
   const [min, max] = SIZE_LIMITS[key];
   state[key] = Math.min(max, Math.max(min, state[key] + delta));
   save();
-  showSiteSize();
+  if (key === 'siteSize') showSiteSize();
   relayout();
 }
 
