@@ -110,98 +110,96 @@
           <div id="options-blur" class="tab-pane" role="tabpanel" aria-labelledby="options-blur-tab" tabindex="0">
             <div class="vstack gap-4">
               <p id="blur-preview" class="border rounded px-2 py-1 mb-0" aria-hidden="true"></p>
-              <section class="vstack gap-2">
-                <div class="form-check form-switch mb-0">
+              <div class="col-12 col-lg-8 vstack gap-3 align-self-center">
+                <div class="form-check form-switch fs-5 mb-0">
                   <input id="blur-all" class="form-check-input" type="checkbox" role="switch">
                   <label for="blur-all" class="form-check-label">Tout flouter</label>
                 </div>
-                <div id="blur-selection" class="border rounded p-2 vstack gap-2">
-                  <h3 class="h6 small text-uppercase text-body-secondary mb-0">Floutage spécifique</h3>
-                  <div class="row g-2">
-                    <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-                      <label for="blur-first">Flouter les</label>
-                      <select id="blur-first" class="form-select form-select-sm w-auto"></select>
-                      <span>premier(s) mot(s)</span>
-                    </div>
-                    <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-                      <label for="blur-last">Flouter les</label>
-                      <select id="blur-last" class="form-select form-select-sm w-auto"></select>
-                      <span>dernier(s) mot(s)</span>
-                    </div>
-                    <div class="col-12 d-flex align-items-center gap-2">
-                      <label for="blur-every">Flouter 1 mot sur</label>
-                      <select id="blur-every" class="form-select form-select-sm w-auto"></select>
-                    </div>
-                  </div>
+                <div id="blur-selection">
+                  <table class="table table-sm align-middle caption-top mb-0">
+                    <caption class="small text-uppercase text-body-secondary pt-0">Floutage spécifique</caption>
+                    <tbody>
+                      <tr>
+                        <td class="w-100"><label for="blur-first">Flouter les N premier(s) mot(s)</label></td>
+                        <td><select id="blur-first" class="form-select form-select-sm w-auto"></select></td>
+                      </tr>
+                      <tr>
+                        <td class="w-100"><label for="blur-last">Flouter les N dernier(s) mot(s)</label></td>
+                        <td><select id="blur-last" class="form-select form-select-sm w-auto"></select></td>
+                      </tr>
+                      <tr>
+                        <td class="w-100"><label for="blur-every">Flouter 1 mot sur N</label></td>
+                        <td><select id="blur-every" class="form-select form-select-sm w-auto"></select></td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
-              </section>
-              <section class="vstack gap-2">
-                <div class="border rounded p-2 vstack gap-2">
-                  <h3 class="h6 small text-uppercase text-body-secondary mb-0">Zone d'effet</h3>
-                  <div class="row g-2">
-                    <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-                      <label for="blur-start">Débuter les effets au</label>
-                      <select id="blur-start" class="form-select form-select-sm w-auto"></select>
-                      <span>mot</span>
-                    </div>
-                    <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-                      <label for="blur-end">Finir les effets au</label>
-                      <select id="blur-end" class="form-select form-select-sm w-auto"></select>
-                      <span>mot à partir de la fin</span>
-                    </div>
-                  </div>
+                <div>
+                  <table class="table table-sm align-middle caption-top mb-0">
+                    <caption class="small text-uppercase text-body-secondary pt-0">Zone d'effet</caption>
+                    <tbody>
+                      <tr>
+                        <td class="w-100"><label for="blur-start">Débuter les effets au Nième mot</label></td>
+                        <td><select id="blur-start" class="form-select form-select-sm w-auto"></select></td>
+                      </tr>
+                      <tr>
+                        <td class="w-100"><label for="blur-end">Finir les effets au Nième mot à partir de la fin</label></td>
+                        <td><select id="blur-end" class="form-select form-select-sm w-auto"></select></td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
-              </section>
-              <section class="vstack gap-2">
-                <div class="border rounded p-2 vstack gap-2">
-                  <h3 class="h6 small text-uppercase text-body-secondary mb-0">Exclusions</h3>
-                  <div class="row g-2">
-                    <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-                      <label for="blur-short-letters">Exclure les mots inférieurs ou égaux à</label>
-                      <select id="blur-short-letters" class="form-select form-select-sm w-auto"></select>
-                      <span>lettre(s)</span>
-                    </div>
-                    <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-                      <label for="blur-long-letters">Exclure les mots supérieurs ou égaux à</label>
-                      <select id="blur-long-letters" class="form-select form-select-sm w-auto"></select>
-                      <span>lettre(s)</span>
-                    </div>
-                    <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-                      <label for="blur-short-digits">Exclure les nombres inférieurs ou égaux à</label>
-                      <select id="blur-short-digits" class="form-select form-select-sm w-auto"></select>
-                      <span>chiffre(s)</span>
-                    </div>
-                    <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-                      <label for="blur-long-digits">Exclure les nombres supérieurs ou égaux à</label>
-                      <select id="blur-long-digits" class="form-select form-select-sm w-auto"></select>
-                      <span>chiffre(s)</span>
-                    </div>
-                  </div>
+                <div>
+                  <table class="table table-sm align-middle caption-top mb-0">
+                    <caption class="small text-uppercase text-body-secondary pt-0">Exclusions</caption>
+                    <tbody>
+                      <tr>
+                        <td class="w-100"><label for="blur-short-letters">Exclure les mots inférieurs ou égaux à N lettre(s)</label></td>
+                        <td><select id="blur-short-letters" class="form-select form-select-sm w-auto"></select></td>
+                      </tr>
+                      <tr>
+                        <td class="w-100"><label for="blur-long-letters">Exclure les mots supérieurs ou égaux à N lettre(s)</label></td>
+                        <td><select id="blur-long-letters" class="form-select form-select-sm w-auto"></select></td>
+                      </tr>
+                      <tr>
+                        <td class="w-100"><label for="blur-short-digits">Exclure les nombres inférieurs ou égaux à N chiffre(s)</label></td>
+                        <td><select id="blur-short-digits" class="form-select form-select-sm w-auto"></select></td>
+                      </tr>
+                      <tr>
+                        <td class="w-100"><label for="blur-long-digits">Exclure les nombres supérieurs ou égaux à N chiffre(s)</label></td>
+                        <td><select id="blur-long-digits" class="form-select form-select-sm w-auto"></select></td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
-              </section>
-              <section class="vstack gap-2">
-                <div class="border rounded p-2 vstack gap-2">
-                  <h3 class="h6 small text-uppercase text-body-secondary mb-0">Autres</h3>
-                  <div class="row g-2">
-                    <div class="col-12 col-md-6">
-                      <div class="form-check form-switch mb-0">
-                        <input id="exclude-comments" class="form-check-input" type="checkbox" role="switch">
-                        <label for="exclude-comments" class="form-check-label">Exclure les commentaires de code</label>
-                      </div>
-                    </div>
-                    <div class="col-12 col-md-6">
-                      <div class="form-check form-switch mb-0">
-                        <input id="blur-invert" class="form-check-input" type="checkbox" role="switch">
-                        <label for="blur-invert" class="form-check-label">Inverser le floutage</label>
-                      </div>
-                    </div>
-                  </div>
+                <div>
+                  <table class="table table-sm align-middle caption-top mb-0">
+                    <caption class="small text-uppercase text-body-secondary pt-0">Autres</caption>
+                    <tbody>
+                      <tr>
+                        <td class="w-100"><label for="exclude-comments">Exclure les commentaires de code</label></td>
+                        <td>
+                          <div class="form-check form-switch mb-0">
+                            <input id="exclude-comments" class="form-check-input" type="checkbox" role="switch">
+                          </div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td class="w-100"><label for="blur-invert">Inverser le floutage</label></td>
+                        <td>
+                          <div class="form-check form-switch mb-0">
+                            <input id="blur-invert" class="form-check-input" type="checkbox" role="switch">
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
                 <button id="reset-blur" type="button" class="btn btn-sm btn-outline-secondary align-self-end">
                   <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
                   Réinitialiser le floutage
                 </button>
-              </section>
+              </div>
             </div>
           </div>
           <div id="options-display" class="tab-pane" role="tabpanel" aria-labelledby="options-display-tab" tabindex="0">
