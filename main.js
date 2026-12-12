@@ -1212,16 +1212,16 @@ function showTextSize() {
     else table.style.removeProperty('--table-zoom');
   }
   tableAutoInput.checked = state.tableAuto;
-  tableAutoInput.disabled = !auto;
+  tableAutoInput.closest('tr').hidden = !auto;
   textSizeValue.textContent = auto ? `${Math.round(autoZoom * 100)} % (auto)` : `${state.textSize} %`;
   autoSizeInput.checked = auto;
   placeUnderline(true);
   textSmaller.disabled = auto || state.textSize <= SIZE_LIMITS.textSize[0];
   textLarger.disabled = auto || state.textSize >= SIZE_LIMITS.textSize[1];
   autoMaxSelect.value = state.autoMax;
-  autoMaxSelect.disabled = !auto;
+  autoMaxSelect.closest('tr').hidden = !auto;
   tableMaxSelect.value = state.tableMax;
-  tableMaxSelect.disabled = !auto || !state.tableAuto;
+  tableMaxSelect.closest('tr').hidden = !auto || !state.tableAuto;
 }
 
 autoSizeInput.addEventListener('change', () => {
