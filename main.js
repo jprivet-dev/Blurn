@@ -234,10 +234,10 @@ function placeUnderline(instant = false) {
 }
 
 const collator = new Intl.Collator('fr', { numeric: true });
-const SORT_ICONS = { none: 'arrow-down-up', asc: 'sort-alpha-down', desc: 'sort-alpha-up' };
+const SORT_ICONS = { none: 'sort', asc: 'arrow-down-a-z', desc: 'arrow-down-z-a' };
 const NEXT_DIRECTION = { none: 'asc', asc: 'desc', desc: 'none' };
 const icon = (name, size = 16) =>
-  `<svg width="${size}" height="${size}" fill="currentColor" class="bi" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#${name}"/></svg>`;
+  `<svg width="${size}" height="${size}" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#${name}"/></svg>`;
 
 function roundButton(iconName, label, className = 'btn-sm btn-outline-primary btn-round') {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: `btn ${className}`, title: label, innerHTML: icon(iconName) });
@@ -344,12 +344,12 @@ function addWordTags(target, getWords) {
     while (occupied() < tagShown() && extra.length && free().length) setTag(take(free()), take(extra));
     for (const cell of cells) cell.inert = !left.length || !started;
   };
-  const undoButton = roundButton('arrow-return-left', 'Reflouter le mot précédent');
+  const undoButton = roundButton('reply', 'Reflouter le mot précédent');
   const peekButton = roundButton('eye', 'Voir le texte flouté en clair');
-  const resetButton = roundButton('arrow-counterclockwise', 'Tout recommencer');
-  const clearBlur = roundButton('x-lg', 'Tout afficher en clair');
-  const alignButton = roundButton('crosshair', 'Réaligner sur le mot à trouver');
-  const skipButton = roundButton('arrow-return-right', 'Passer au mot suivant');
+  const resetButton = roundButton('rotate-left', 'Tout recommencer');
+  const clearBlur = roundButton('xmark', 'Tout afficher en clair');
+  const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
+  const skipButton = roundButton('share', 'Passer au mot suivant');
   const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go', textContent: 'Go !' });
   const stepGroup = Object.assign(document.createElement('div'), { className: 'btn-group tag-action' });
   stepGroup.append(undoButton, skipButton);
@@ -365,10 +365,10 @@ function addWordTags(target, getWords) {
   let complete = false;
   const flawless = () => !mistakes && !peeks && !undos;
   const result = Object.assign(document.createElement('div'), { className: 'word-result', hidden: true });
-  const retryButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-retry', innerHTML: `${icon('arrow-counterclockwise')} Relancer` });
+  const retryButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-retry', innerHTML: `${icon('rotate-left')} Relancer` });
   retryButton.addEventListener('click', () => restart());
   result.setAttribute('role', 'status');
-  const closeButton = roundButton('x-lg', 'Fermer');
+  const closeButton = roundButton('xmark', 'Fermer');
   closeButton.classList.add('word-result-close');
   let resultClosed = false;
   const hideResult = (closed = false) => {
@@ -430,7 +430,7 @@ function addWordTags(target, getWords) {
     progress.classList.toggle('failed', !perfect);
     if (!complete || !started || !words.length) return hideResult();
     result.classList.toggle('failed', !perfect);
-    result.innerHTML = perfect ? `<span>${icon('check-circle-fill')} Parfait !</span>` : '';
+    result.innerHTML = perfect ? `<span>${icon('circle-check')} Parfait !</span>` : '';
     result.append(perfect ? closeButton : retryButton);
     placeResult();
   };
@@ -679,7 +679,7 @@ function makeSortable(table, wrapper) {
     headers.forEach((th, column) => {
       const direction = sorted.column === column ? sorted.direction : 'none';
       const button = sortButtons[column];
-      button.querySelector('use').setAttribute('href', `vendor/bootstrap-icons.svg#${SORT_ICONS[direction]}`);
+      button.querySelector('use').setAttribute('href', `vendor/icons.svg#${SORT_ICONS[direction]}`);
       button.classList.toggle('text-bg-primary', direction !== 'none');
       if (direction === 'none') th.removeAttribute('aria-sort');
       else th.setAttribute('aria-sort', direction === 'asc' ? 'ascending' : 'descending');
@@ -702,7 +702,7 @@ function makeSortable(table, wrapper) {
     const has = (className) => () => th.classList.contains(className);
     showColumnButtons.push(
       addColumnButton(group, showColumns, {
-        icons: ['circle', 'circle-fill'],
+        icons: ['circle-regular', 'circle'],
         label: (on) => `Floutage de la colonne ${name} : ${on ? 'tous les mots floutés' : 'en clair'}`,
         active: has('blurred-column'),
         locked: has('hidden-column'),
@@ -760,7 +760,7 @@ function makeSortable(table, wrapper) {
     setRange(Math.min(fromSelect.value, toSelect.value), toSelect.value);
     reblur();
   });
-  const numberButton = tableButton('hash', 'Numéroter les lignes', 'btn-outline-secondary rounded-start-pill');
+  const numberButton = tableButton('hashtag', 'Numéroter les lignes', 'btn-outline-secondary rounded-start-pill');
   numberButton.setAttribute('aria-pressed', false);
   numberButton.addEventListener('click', () => {
     const numbered = table.classList.toggle('numbered');
@@ -774,7 +774,7 @@ function makeSortable(table, wrapper) {
     show(withinRange((rows) => shuffle(rows, randomSeed())), true);
     reblur();
   });
-  const resetButton = tableButton('arrow-counterclockwise', 'Réinitialiser', 'btn-outline-secondary rounded-end-pill');
+  const resetButton = tableButton('rotate-left', 'Réinitialiser', 'btn-outline-secondary rounded-end-pill');
   resetButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
     show(original);
@@ -1081,9 +1081,9 @@ copyButton.addEventListener('click', async () => {
     alert('Impossible de copier le texte.');
     return;
   }
-  copyIcon.setAttribute('href', 'vendor/bootstrap-icons.svg#check2');
+  copyIcon.setAttribute('href', 'vendor/icons.svg#check');
   clearTimeout(copyDone);
-  copyDone = setTimeout(() => copyIcon.setAttribute('href', 'vendor/bootstrap-icons.svg#clipboard'), 1500);
+  copyDone = setTimeout(() => copyIcon.setAttribute('href', 'vendor/icons.svg#clipboard'), 1500);
 });
 
 addEventListener('resize', () => (state.mode === 'edit' ? fitText() : updateAutoZoom()));
@@ -1294,7 +1294,7 @@ const libraryItem = (key, label, { work, author } = {}, category) => {
   return item;
 };
 const customItem = libraryItem('custom', 'Mon texte');
-customItem.firstElementChild.insertAdjacentHTML('afterbegin', icon('pencil-square'));
+customItem.firstElementChild.insertAdjacentHTML('afterbegin', icon('pen-to-square'));
 customItem.firstElementChild.classList.add('d-flex', 'align-items-center', 'gap-2');
 libraryList.append(customItem);
 for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry]) => entry.category).values()].flat()) {

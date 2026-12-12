@@ -293,7 +293,7 @@ body:has(#study:not([hidden])) main {
   font-weight: 600;
 }
 
-.word-result .bi {
+.word-result .icon {
   vertical-align: -0.125em;
 }
 
@@ -318,7 +318,7 @@ body:has(#study:not([hidden])) main {
   background: none;
 }
 
-.word-retry .bi {
+.word-retry .icon {
   animation: retry-spin 2.5s ease-in-out 0.4s infinite;
 }
 
@@ -330,7 +330,7 @@ body:has(#study:not([hidden])) main {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .word-retry .bi {
+  .word-retry .icon {
     animation: none;
   }
 }
@@ -642,13 +642,13 @@ main,
   display: none;
 }
 
-.theme-toggle .bi {
+.theme-toggle .icon {
   display: none;
 }
 
-[data-theme="auto"] .theme-toggle .bi-display,
-[data-theme="dark"] .theme-toggle .bi-moon-stars,
-[data-theme="light"] .theme-toggle .bi-sun {
+[data-theme="auto"] .theme-toggle .icon-desktop,
+[data-theme="dark"] .theme-toggle .icon-moon,
+[data-theme="light"] .theme-toggle .icon-sun {
   display: inline;
 }
 

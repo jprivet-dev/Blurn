@@ -30,7 +30,8 @@ node --test
 
 No build step and no package to install: the libraries are vendored in `vendor/`.
 
-- [Bootstrap](https://getbootstrap.com/) and [Bootstrap Icons](https://icons.getbootstrap.com/)
+- [Bootstrap](https://getbootstrap.com/)
+- [Font Awesome Free](https://fontawesome.com/) for the icons
 - [marked](https://marked.js.org/) to render Markdown
 - [DOMPurify](https://github.com/cure53/DOMPurify) to sanitize the rendered HTML
 - [highlight.js](https://highlightjs.org/) to color code blocks
