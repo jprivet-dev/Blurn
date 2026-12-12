@@ -6,11 +6,13 @@
   <title>Blurn</title>
   <script>
     {
-      let theme;
+      let theme, font, siteSize;
       try {
-        theme = JSON.parse(localStorage.getItem('blurn'))?.theme;
+        ({ theme, font, siteSize } = JSON.parse(localStorage.getItem('blurn')) ?? {});
       } catch {}
+      if (Number.isInteger(siteSize) && siteSize >= 80 && siteSize <= 150) document.documentElement.style.fontSize = `${siteSize}%`;
       if (theme !== 'light' && theme !== 'dark') theme = 'auto';
+      document.documentElement.dataset.font = font === 'default' || font === 'comic' ? font : 'roboto';
       document.documentElement.dataset.theme = theme;
       document.documentElement.dataset.bsTheme = theme === 'auto'
         ? matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
@@ -25,135 +27,378 @@
   <script type="module" src="main.js"></script>
 </head>
 <body>
-  <div id="game-band" class="bg-dark-subtle"></div>
-  <main class="container-fluid py-4">
-    <section id="edit">
-      <div class="d-flex justify-content-between align-items-start gap-3 mb-4">
-        <div>
-          <h1 class="brand d-flex align-items-center gap-2 mb-1"><span class="logo" aria-hidden="true"></span>Blurn</h1>
-          <p class="text-body-secondary mb-0">Floutez, récitez, retenez.</p>
-        </div>
-        <div class="d-flex gap-2">
-          <a href="https://github.com/jprivet-dev/Blurn" class="btn btn-sm btn-outline-primary btn-round" target="_blank" rel="noopener" aria-label="Code source sur GitHub" title="Code source sur GitHub">
-            <svg width="16" height="16" fill="currentColor" class="bi bi-github" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#github"/></svg>
-          </a>
-          <button type="button" class="btn btn-sm btn-outline-primary btn-round theme-toggle" aria-label="Changer de thème" title="Changer de thème">
-            <svg width="16" height="16" fill="currentColor" class="bi bi-display" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#display"/></svg>
-            <svg width="16" height="16" fill="currentColor" class="bi bi-moon-stars" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#moon-stars"/></svg>
-            <svg width="16" height="16" fill="currentColor" class="bi bi-sun" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#sun"/></svg>
-          </button>
-        </div>
+  <header id="top-bar" class="fixed-top bg-body py-2">
+    <div class="container-fluid bar-inner d-flex justify-content-between align-items-center gap-3">
+      <div class="d-flex align-items-baseline gap-3">
+        <h1 class="brand d-flex align-items-baseline gap-2 fs-2 mb-0"><span class="logo align-self-center" aria-hidden="true"></span>Blurn</h1>
+        <p class="small text-body-secondary d-none d-md-block mb-0">Floutez, récitez, retenez.</p>
       </div>
-      <div class="d-flex gap-2 mb-3">
-        <div class="input-group">
-          <button type="button" class="btn btn-primary d-flex align-items-center gap-2" data-bs-toggle="offcanvas" data-bs-target="#library" aria-controls="library">
-            <svg width="16" height="16" fill="currentColor" class="bi bi-book" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#book"/></svg>
-            Choisir
-          </button>
-          <button type="button" class="form-control text-start" data-bs-toggle="offcanvas" data-bs-target="#library" aria-controls="library">
-            <span id="source-label" class="d-block text-truncate"></span>
-          </button>
-        </div>
-        <div id="import-row">
-          <button id="import" type="button" class="btn btn-outline-primary d-flex align-items-center gap-2 h-100 text-nowrap" aria-label="Importer un fichier .txt ou .md" title="Importer un fichier .txt ou .md">
-            <svg width="16" height="16" fill="currentColor" class="bi bi-file-earmark-arrow-up" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#file-earmark-arrow-up"/></svg>
-            <span class="d-none d-sm-inline">Importer</span>
-          </button>
-          <input id="import-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
-        </div>
-        <button id="learn-shortcut" type="button" class="btn btn-primary d-flex align-items-center" aria-label="Apprendre" title="Apprendre">
-          <svg width="16" height="16" fill="currentColor" class="bi bi-mortarboard" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#mortarboard"/></svg>
+      <div class="d-flex gap-2">
+        <a href="https://github.com/jprivet-dev/Blurn" class="btn btn-sm btn-outline-primary btn-round" target="_blank" rel="noopener" aria-label="Code source sur GitHub" title="Code source sur GitHub">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#github"/></svg>
+        </a>
+        <button type="button" class="btn btn-sm btn-outline-primary btn-round theme-toggle" aria-label="Changer de thème" title="Changer de thème">
+          <svg width="16" height="16" fill="currentColor" class="icon icon-desktop" aria-hidden="true"><use href="vendor/icons.svg#desktop"/></svg>
+          <svg width="16" height="16" fill="currentColor" class="icon icon-moon" aria-hidden="true"><use href="vendor/icons.svg#moon"/></svg>
+          <svg width="16" height="16" fill="currentColor" class="icon icon-sun" aria-hidden="true"><use href="vendor/icons.svg#sun"/></svg>
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" data-bs-toggle="offcanvas" data-bs-target="#options" aria-controls="options" aria-label="Options" title="Options">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#gear"/></svg>
+          <span class="d-none d-sm-inline">Options</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" data-bs-toggle="offcanvas" data-bs-target="#library" aria-controls="library" aria-label="Choisir un texte" title="Choisir un texte">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#book"/></svg>
+          <span class="d-none d-sm-inline">Choisir</span>
         </button>
       </div>
-      <div class="offcanvas offcanvas-start" tabindex="-1" id="library" aria-labelledby="library-title">
-        <div class="offcanvas-header">
-          <h2 class="offcanvas-title h5" id="library-title">Bibliothèque</h2>
+    </div>
+  </header>
+  <div id="game-band" class="bg-dark-subtle"></div>
+  <main class="container-fluid pt-2 pb-4">
+    <ul class="nav nav-underline justify-content-center mb-3" role="tablist" aria-label="Affichage du texte">
+      <li class="nav-item" role="presentation">
+        <button id="view-edit" class="nav-link d-flex align-items-center gap-2" type="button" role="tab" data-view="edit" aria-controls="edit" aria-selected="false">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#markdown"/></svg>
+          Markdown
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button id="view-study" class="nav-link d-flex align-items-center gap-2" type="button" role="tab" data-view="study" aria-controls="study" aria-selected="false">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#eye"/></svg>
+          Rendu
+        </button>
+      </li>
+    </ul>
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="library" aria-labelledby="library-title">
+      <div class="offcanvas-header">
+        <h2 class="offcanvas-title h5" id="library-title">Bibliothèque</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
+      </div>
+      <nav id="library-list" class="offcanvas-body" aria-labelledby="library-title"></nav>
+    </div>
+    <div class="offcanvas offcanvas-bottom" tabindex="-1" id="options" aria-labelledby="options-title" data-bs-backdrop="false" data-bs-scroll="true">
+      <div class="offcanvas-header px-0">
+        <div class="container-fluid bar-inner d-flex justify-content-between align-items-center gap-3">
+          <h2 id="options-title" class="visually-hidden">Options</h2>
+          <ul class="nav nav-underline" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button id="options-holes-tab" class="nav-link active" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#options-holes" aria-controls="options-holes" aria-selected="true">Texte à trous</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button id="options-blur-tab" class="nav-link" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#options-blur" aria-controls="options-blur" aria-selected="false">Floutage</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button id="options-display-tab" class="nav-link" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#options-display" aria-controls="options-display" aria-selected="false">Affichage</button>
+            </li>
+          </ul>
           <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
         </div>
-        <nav id="library-list" class="offcanvas-body" aria-labelledby="library-title"></nav>
       </div>
+      <div class="offcanvas-body px-0">
+        <div class="container-fluid bar-inner tab-content">
+          <div id="options-holes" class="tab-pane active" role="tabpanel" aria-labelledby="options-holes-tab" tabindex="0">
+            <div class="vstack">
+              <div class="col-12 col-lg-8 vstack gap-3 align-self-center">
+                <div id="tag-count-title" class="visually-hidden">Taille de la grille</div>
+                <div id="tag-count" class="row g-2" role="group" aria-labelledby="tag-count-title"></div>
+                <table class="table table-sm align-middle caption-top mb-0">
+                  <caption class="small text-uppercase text-body-secondary pt-0">Défilement automatique</caption>
+                  <tbody>
+                    <tr>
+                      <td class="w-100"><label for="scroll-blocks">Défiler de <span class="rule-value">1</span> ligne(s) dans les textes</label></td>
+                      <td><select id="scroll-blocks" class="form-select form-select-sm w-auto"></select></td>
+                    </tr>
+                    <tr>
+                      <td class="w-100"><label for="scroll-rows">Défiler de <span class="rule-value">3</span> ligne(s) dans les tableaux</label></td>
+                      <td><select id="scroll-rows" class="form-select form-select-sm w-auto"></select></td>
+                    </tr>
+                  </tbody>
+                </table>
+                <button id="reset-holes" type="button" class="btn btn-sm btn-outline-secondary align-self-end">
+                  <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#rotate-left"/></svg>
+                  Réinitialiser le texte à trous
+                </button>
+              </div>
+            </div>
+          </div>
+          <div id="options-blur" class="tab-pane" role="tabpanel" aria-labelledby="options-blur-tab" tabindex="0">
+            <div class="vstack gap-4">
+              <p id="blur-preview" class="border rounded px-2 py-1 mb-0" aria-hidden="true"></p>
+              <div id="blur-presets" class="row g-2" role="group" aria-label="Pré-configurations de floutage"></div>
+              <div class="col-12 col-lg-8 vstack gap-3 align-self-center">
+                <div class="form-check form-switch fs-5 mb-0">
+                  <input id="blur-all" class="form-check-input" type="checkbox" role="switch">
+                  <label for="blur-all" class="form-check-label">Tout flouter</label>
+                </div>
+                <div id="blur-selection">
+                  <table class="table table-sm align-middle caption-top mb-0">
+                    <caption class="small text-uppercase text-body-secondary pt-0">Floutage spécifique</caption>
+                    <tbody>
+                      <tr>
+                        <td class="w-100"><label for="blur-first">Flouter les <span class="rule-value">N</span> premier(s) mot(s)</label></td>
+                        <td><select id="blur-first" class="form-select form-select-sm w-auto"></select></td>
+                      </tr>
+                      <tr>
+                        <td class="w-100"><label for="blur-last">Flouter les <span class="rule-value">N</span> dernier(s) mot(s)</label></td>
+                        <td><select id="blur-last" class="form-select form-select-sm w-auto"></select></td>
+                      </tr>
+                      <tr>
+                        <td class="w-100"><label for="blur-every">Flouter 1 mot sur <span class="rule-value">N</span></label></td>
+                        <td><select id="blur-every" class="form-select form-select-sm w-auto"></select></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div>
+                  <table class="table table-sm align-middle caption-top mb-0">
+                    <caption class="small text-uppercase text-body-secondary pt-0">Zone d'effet</caption>
+                    <tbody>
+                      <tr>
+                        <td class="w-100"><label for="blur-start">Débuter les effets au <span class="rule-value">1er</span> mot</label></td>
+                        <td><select id="blur-start" class="form-select form-select-sm w-auto"></select></td>
+                      </tr>
+                      <tr>
+                        <td class="w-100"><label for="blur-end">Finir les effets au <span class="rule-value">1er</span> mot à partir de la fin</label></td>
+                        <td><select id="blur-end" class="form-select form-select-sm w-auto"></select></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div>
+                  <table class="table table-sm align-middle caption-top mb-0">
+                    <caption class="small text-uppercase text-body-secondary pt-0">Exclusions</caption>
+                    <tbody>
+                      <tr>
+                        <td class="w-100"><label for="blur-short-letters">Exclure les mots inférieurs ou égaux à <span class="rule-value">N</span> lettre(s)</label></td>
+                        <td><select id="blur-short-letters" class="form-select form-select-sm w-auto"></select></td>
+                      </tr>
+                      <tr>
+                        <td class="w-100"><label for="blur-long-letters">Exclure les mots supérieurs ou égaux à <span class="rule-value">N</span> lettre(s)</label></td>
+                        <td><select id="blur-long-letters" class="form-select form-select-sm w-auto"></select></td>
+                      </tr>
+                      <tr>
+                        <td class="w-100"><label for="blur-short-digits">Exclure les nombres inférieurs ou égaux à <span class="rule-value">N</span> chiffre(s)</label></td>
+                        <td><select id="blur-short-digits" class="form-select form-select-sm w-auto"></select></td>
+                      </tr>
+                      <tr>
+                        <td class="w-100"><label for="blur-long-digits">Exclure les nombres supérieurs ou égaux à <span class="rule-value">N</span> chiffre(s)</label></td>
+                        <td><select id="blur-long-digits" class="form-select form-select-sm w-auto"></select></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div>
+                  <table class="table table-sm align-middle caption-top mb-0">
+                    <caption class="small text-uppercase text-body-secondary pt-0">Autres</caption>
+                    <tbody>
+                      <tr>
+                        <td class="w-100"><label for="exclude-comments">Exclure les commentaires de code</label></td>
+                        <td>
+                          <div class="form-check form-switch mb-0">
+                            <input id="exclude-comments" class="form-check-input" type="checkbox" role="switch">
+                          </div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td class="w-100"><label for="blur-invert">Inverser le floutage</label></td>
+                        <td>
+                          <div class="form-check form-switch mb-0">
+                            <input id="blur-invert" class="form-check-input" type="checkbox" role="switch">
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <button id="reset-blur" type="button" class="btn btn-sm btn-outline-secondary align-self-end">
+                  <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#rotate-left"/></svg>
+                  Réinitialiser le floutage
+                </button>
+              </div>
+            </div>
+          </div>
+          <div id="options-display" class="tab-pane" role="tabpanel" aria-labelledby="options-display-tab" tabindex="0">
+            <div class="vstack">
+              <div class="col-12 col-lg-8 vstack gap-3 align-self-center">
+                <table class="table table-sm align-middle caption-top mb-0">
+                  <caption class="small text-uppercase text-body-secondary pt-0">Taille</caption>
+                  <tbody>
+                    <tr>
+                      <td id="site-size-label" class="w-100">Taille du site : <span id="site-size-value" class="text-primary fw-semibold">100 %</span></td>
+                      <td>
+                        <div class="btn-group btn-group-sm" role="group" aria-labelledby="site-size-label">
+                          <button id="site-smaller" type="button" class="btn btn-outline-primary btn-round" aria-label="Réduire le site" title="Réduire le site">
+                            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#magnifying-glass-minus"/></svg>
+                          </button>
+                          <button id="site-larger" type="button" class="btn btn-outline-primary btn-round" aria-label="Agrandir le site" title="Agrandir le site">
+                            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#magnifying-glass-plus"/></svg>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="w-100"><label for="auto-size">Taille du rendu automatique</label></td>
+                      <td>
+                        <div class="form-check form-switch mb-0">
+                          <input id="auto-size" class="form-check-input" type="checkbox" role="switch">
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="w-100"><label for="auto-max">Taille max du rendu automatique</label></td>
+                      <td><select id="auto-max" class="form-select form-select-sm w-auto"></select></td>
+                    </tr>
+                    <tr>
+                      <td class="w-100"><label for="table-auto">Taille des tableaux indépendante</label></td>
+                      <td>
+                        <div class="form-check form-switch mb-0">
+                          <input id="table-auto" class="form-check-input" type="checkbox" role="switch">
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="w-100"><label for="table-max">Taille max des tableaux</label></td>
+                      <td><select id="table-max" class="form-select form-select-sm w-auto"></select></td>
+                    </tr>
+                    <tr>
+                      <td id="text-size-label" class="w-100">Taille du rendu : <span id="text-size-value" class="text-primary fw-semibold">100 %</span></td>
+                      <td>
+                        <div class="btn-group btn-group-sm" role="group" aria-labelledby="text-size-label">
+                          <button id="text-smaller" type="button" class="btn btn-outline-primary btn-round" aria-label="Réduire le rendu" title="Réduire le rendu">
+                            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#magnifying-glass-minus"/></svg>
+                          </button>
+                          <button id="text-larger" type="button" class="btn btn-outline-primary btn-round" aria-label="Agrandir le rendu" title="Agrandir le rendu">
+                            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#magnifying-glass-plus"/></svg>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                <button id="reset-sizes" type="button" class="btn btn-sm btn-outline-secondary align-self-end">
+                  <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#rotate-left"/></svg>
+                  Réinitialiser les tailles
+                </button>
+                <table class="table table-sm align-middle caption-top mb-0">
+                  <caption class="small text-uppercase text-body-secondary pt-0">Lecture</caption>
+                  <tbody>
+                    <tr>
+                      <td class="w-100"><label for="font">Police</label></td>
+                      <td>
+                        <select id="font" class="form-select form-select-sm w-auto">
+                          <option value="roboto">Roboto</option>
+                          <option value="comic">Comic</option>
+                          <option value="default">Par défaut</option>
+                        </select>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="w-100"><label for="lines">Respecter les retours à la ligne (poèmes, chansons…)</label></td>
+                      <td>
+                        <div class="form-check form-switch mb-0">
+                          <input id="lines" class="form-check-input" type="checkbox" role="switch">
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section id="edit" hidden>
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <div id="custom-bar" class="input-group input-group-sm">
+          <button id="import" type="button" class="btn btn-outline-primary d-flex align-items-center gap-2 text-nowrap" aria-label="Importer un fichier .txt ou .md" title="Importer un fichier .txt ou .md">
+            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#file-arrow-up"/></svg>
+            <span class="d-none d-sm-inline">Importer</span>
+          </button>
+          <label for="import-file" id="source-label" class="form-control text-truncate text-body-secondary"></label>
+        </div>
+        <button id="export" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled ms-auto" aria-label="Exporter en .md" title="Exporter en .md">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#file-arrow-down"/></svg>
+          <span class="d-none d-sm-inline">Exporter</span>
+        </button>
+        <button id="copy" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Copier le texte" title="Copier le texte">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clipboard"/></svg>
+          <span class="d-none d-sm-inline">Copier</span>
+        </button>
+        <button id="clear" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Vider le texte" title="Vider le texte">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#trash-can"/></svg>
+          <span class="d-none d-sm-inline">Vider</span>
+        </button>
+      </div>
+      <input id="import-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
       <div class="mb-3">
         <div id="source-ref" class="form-text"></div>
         <div class="form-text">Le texte s'écrit au format <a href="https://fr.wikipedia.org/wiki/Markdown" target="_blank" rel="noopener">Markdown</a>.</div>
       </div>
-      <ul class="nav nav-tabs" role="tablist">
-        <li class="nav-item" role="presentation">
-          <button id="preview-tab" class="nav-link active" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#preview-pane" aria-controls="preview-pane" aria-selected="true">Aperçu</button>
-        </li>
-        <li class="nav-item" role="presentation">
-          <button id="markdown-tab" class="nav-link" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#markdown-pane" aria-controls="markdown-pane" aria-selected="false">Markdown</button>
-        </li>
-      </ul>
-      <div class="tab-content pt-3">
-        <div id="preview-pane" class="tab-pane show active" role="tabpanel" aria-labelledby="preview-tab" tabindex="0"></div>
-        <div id="markdown-pane" class="tab-pane" role="tabpanel" aria-labelledby="markdown-tab" tabindex="0">
-          <textarea id="text" class="form-control font-monospace" aria-label="Texte à apprendre"></textarea>
-        </div>
-      </div>
+      <textarea id="text" class="form-control font-monospace" aria-label="Texte à apprendre"></textarea>
       <div class="fixed-bottom">
         <button type="button" class="btn btn-sm btn-outline-primary rounded-circle bg-body scroll-jump scroll-top" aria-label="Aller au début du texte" title="Aller au début du texte">
-          <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-up" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-up"/></svg>
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-up"/></svg>
         </button>
         <button type="button" class="btn btn-sm btn-outline-primary rounded-circle bg-body scroll-jump scroll-bottom" aria-label="Aller à la fin du texte" title="Aller à la fin du texte">
-          <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-down" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-down"/></svg>
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-down"/></svg>
         </button>
-        <div class="bottom-menu position-relative bg-body bar-separator py-2 py-sm-3">
-          <div class="container-fluid bar-inner d-flex align-items-center gap-2">
-            <button id="export" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Exporter en .md" title="Exporter en .md">
-              <svg width="16" height="16" fill="currentColor" class="bi bi-file-earmark-arrow-down" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#file-earmark-arrow-down"/></svg>
-              <span class="d-none d-sm-inline">Exporter</span>
-            </button>
-            <button id="copy" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Copier le texte" title="Copier le texte">
-              <svg width="16" height="16" fill="currentColor" class="bi" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#clipboard"/></svg>
-              <span class="d-none d-sm-inline">Copier</span>
-            </button>
-            <button id="clear" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Vider le texte" title="Vider le texte">
-              <svg width="16" height="16" fill="currentColor" class="bi bi-trash3" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#trash3"/></svg>
-              <span class="d-none d-sm-inline">Vider</span>
-            </button>
-            <button id="learn" type="button" class="btn btn-primary ms-auto">
-              <svg width="16" height="16" fill="currentColor" class="bi bi-mortarboard" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#mortarboard"/></svg>
-              Apprendre
-            </button>
-          </div>
-        </div>
       </div>
     </section>
 
     <section id="study" hidden>
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <button id="toc-button" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" data-bs-toggle="offcanvas" data-bs-target="#toc" aria-controls="toc" aria-label="Sommaire" title="Sommaire" disabled>
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#list-ul"/></svg>
+          <span class="d-none d-sm-inline">Sommaire</span>
+        </button>
+        <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled ms-auto" aria-label="Imprimer" title="Imprimer">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#print"/></svg>
+          <span class="d-none d-sm-inline">Imprimer</span>
+        </button>
+        <button id="to-top" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Remonter en haut de page" title="Remonter en haut de page" disabled>
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-up"/></svg>
+        </button>
+      </div>
+      <div id="lines-notice" class="alert alert-info small py-2" role="status" hidden>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="me-auto">Respecter les retours à la ligne&nbsp;?</span>
+          <button id="lines-off" type="button" class="btn btn-sm btn-danger btn-round" aria-label="Désactiver" title="Désactiver">
+            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg>
+          </button>
+          <button id="lines-keep" type="button" class="btn btn-sm btn-success btn-round" aria-label="Conserver" title="Conserver">
+            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="empty-state" class="text-center py-5" hidden>
+        <svg width="48" height="48" fill="currentColor" class="icon text-body-tertiary mb-3" aria-hidden="true"><use href="vendor/icons.svg#file-lines"/></svg>
+        <h2 class="h5">Aucun texte à afficher</h2>
+        <p class="text-body-secondary">Écrire, coller ou importer un texte dans l'onglet Markdown, ou en choisir un dans la bibliothèque.</p>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+          <button id="empty-write" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled">
+            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#markdown"/></svg>
+            Aller au Markdown
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" data-bs-toggle="offcanvas" data-bs-target="#library" aria-controls="library">
+            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#book"/></svg>
+            Choisir un texte
+          </button>
+        </div>
+      </div>
       <article id="output" class="pe-3"></article>
       <div class="fixed-bottom">
         <button type="button" class="btn btn-sm btn-outline-primary rounded-circle bg-body scroll-jump scroll-top" aria-label="Aller au début du texte" title="Aller au début du texte">
-          <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-up" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-up"/></svg>
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-up"/></svg>
         </button>
         <button type="button" class="btn btn-sm btn-outline-primary rounded-circle bg-body scroll-jump scroll-bottom" aria-label="Aller à la fin du texte" title="Aller à la fin du texte">
-          <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-down" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-down"/></svg>
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-down"/></svg>
         </button>
         <div class="bottom-menu position-relative bg-body bar-separator py-2 py-sm-3">
-          <div id="lines-notice" class="small px-3 py-2" hidden>
-            <span>Garder les retours à la ligne&nbsp;?</span>
-            <button id="lines-off" type="button" class="btn btn-sm btn-danger btn-round" aria-label="Désactiver" title="Désactiver">
-              <svg width="16" height="16" fill="currentColor" class="bi bi-x-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#x-lg"/></svg>
-            </button>
-            <button id="lines-keep" type="button" class="btn btn-sm btn-success btn-round" aria-label="Conserver" title="Conserver">
-              <svg width="16" height="16" fill="currentColor" class="bi bi-check-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#check-lg"/></svg>
-            </button>
-          </div>
           <div class="container-fluid bar-inner">
             <div id="controls" class="d-flex align-items-center gap-2">
-              <button id="back" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Retour à la saisie" title="Retour à la saisie">
-                <svg width="16" height="16" fill="currentColor" class="bi bi-chevron-left" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#chevron-left"/></svg>
-              </button>
-              <button id="toc-button" type="button" class="btn btn-sm btn-outline-primary btn-round" data-bs-toggle="offcanvas" data-bs-target="#toc" aria-controls="toc" aria-label="Sommaire" title="Sommaire" disabled>
-                <svg width="16" height="16" fill="currentColor" class="bi bi-list-nested" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#list-nested"/></svg>
-              </button>
               <span class="flex-grow-1"></span>
-              <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Imprimer" title="Imprimer">
-                <svg width="16" height="16" fill="currentColor" class="bi bi-printer" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#printer"/></svg>
-              </button>
-              <button type="button" class="btn btn-sm btn-outline-primary btn-round" data-bs-toggle="modal" data-bs-target="#options" aria-label="Options" title="Options">
-                <svg width="16" height="16" fill="currentColor" class="bi bi-gear" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#gear"/></svg>
-              </button>
             </div>
           </div>
         </div>
@@ -166,113 +411,6 @@
         <nav class="offcanvas-body" aria-labelledby="toc-title">
           <ul id="toc-list" class="list-unstyled mb-0"></ul>
         </nav>
-      </div>
-      <div class="modal fade" id="options" tabindex="-1" aria-labelledby="options-title" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-          <div class="modal-content">
-            <div class="modal-header">
-              <h2 id="options-title" class="modal-title fs-5">Options</h2>
-              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-            </div>
-            <div class="modal-body vstack gap-2">
-              <div class="form-text mt-0">Tags :</div>
-              <div class="d-flex align-items-center gap-2">
-                <select id="tag-count" class="form-select form-select-sm w-auto"></select>
-                <label for="tag-count">Taille de la grille</label>
-              </div>
-              <div class="d-flex align-items-center gap-2">
-                <select id="tag-free" class="form-select form-select-sm w-auto"></select>
-                <label for="tag-free">Nombre de places libres</label>
-              </div>
-              <div class="d-flex align-items-center gap-2">
-                <select id="scroll-blocks" class="form-select form-select-sm w-auto"></select>
-                <label for="scroll-blocks">Blocs par défilement</label>
-              </div>
-              <div class="d-flex align-items-center gap-2">
-                <select id="scroll-rows" class="form-select form-select-sm w-auto"></select>
-                <label for="scroll-rows">Lignes par défilement</label>
-              </div>
-              <hr class="my-0">
-              <div class="form-text mt-0">Floutage de chaque bloc ou cellule :</div>
-              <div class="form-check form-switch mb-0">
-                <input id="blur-all" class="form-check-input" type="checkbox" role="switch">
-                <label for="blur-all" class="form-check-label">Tout flouter</label>
-              </div>
-              <div class="form-check form-switch mb-0">
-                <input id="exclude-comments" class="form-check-input" type="checkbox" role="switch">
-                <label for="exclude-comments" class="form-check-label">Exclure les commentaires de code</label>
-              </div>
-              <div class="d-flex align-items-center gap-2">
-                <select id="blur-first" class="form-select form-select-sm w-auto"></select>
-                <label for="blur-first">premiers mots floutés</label>
-              </div>
-              <div class="d-flex align-items-center gap-2">
-                <select id="blur-last" class="form-select form-select-sm w-auto"></select>
-                <label for="blur-last">derniers mots floutés</label>
-              </div>
-              <div class="d-flex align-items-center gap-2">
-                <label for="blur-every">1 mot sur</label>
-                <select id="blur-every" class="form-select form-select-sm w-auto"></select>
-                <label for="blur-from">à partir du mot</label>
-                <select id="blur-from" class="form-select form-select-sm w-auto"></select>
-              </div>
-              <div class="d-flex align-items-center gap-2">
-                <select id="blur-start" class="form-select form-select-sm w-auto"></select>
-                <label for="blur-start">premiers mots laissés hors floutage</label>
-              </div>
-              <div class="d-flex align-items-center gap-2">
-                <select id="blur-end" class="form-select form-select-sm w-auto"></select>
-                <label for="blur-end">derniers mots laissés hors floutage</label>
-              </div>
-              <div class="d-flex align-items-center gap-2">
-                <label for="blur-min-letters">Mots de</label>
-                <select id="blur-min-letters" class="form-select form-select-sm w-auto"></select>
-                <label for="blur-max-letters">à</label>
-                <select id="blur-max-letters" class="form-select form-select-sm w-auto"></select>
-                <span>lettres</span>
-              </div>
-              <div class="d-flex align-items-center gap-2">
-                <label for="blur-min-digits">Nombres de</label>
-                <select id="blur-min-digits" class="form-select form-select-sm w-auto"></select>
-                <label for="blur-max-digits">à</label>
-                <select id="blur-max-digits" class="form-select form-select-sm w-auto"></select>
-                <span>chiffres</span>
-              </div>
-              <div class="form-check form-switch mb-0">
-                <input id="blur-invert" class="form-check-input" type="checkbox" role="switch">
-                <label for="blur-invert" class="form-check-label">Inverser le floutage (le clair devient flou et inversement)</label>
-              </div>
-              <p id="blur-preview" class="border rounded px-2 py-1 mb-0" aria-hidden="true"></p>
-              <hr class="my-0">
-              <div class="form-check form-switch mb-0">
-                <input id="lines" class="form-check-input" type="checkbox" role="switch">
-                <label for="lines" class="form-check-label">Garder les retours à la ligne (une ligne = un bloc)</label>
-              </div>
-              <div class="d-flex justify-content-between">
-                <div id="text-size" class="btn-group btn-group-sm" role="group" aria-label="Taille du texte">
-                  <button id="text-smaller" type="button" class="btn btn-outline-primary btn-round" aria-label="Réduire le texte" title="Réduire le texte">
-                    <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-out" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-out"/></svg>
-                  </button>
-                  <button id="text-reset" type="button" class="btn btn-outline-primary btn-round" aria-label="Taille du texte par défaut" title="Taille du texte par défaut">
-                    <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
-                  </button>
-                  <button id="text-larger" type="button" class="btn btn-outline-primary btn-round" aria-label="Agrandir le texte" title="Agrandir le texte">
-                    <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-in" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-in"/></svg>
-                  </button>
-                </div>
-                <button type="button" class="btn btn-sm btn-outline-primary btn-round theme-toggle" aria-label="Changer de thème" title="Changer de thème">
-                  <svg width="16" height="16" fill="currentColor" class="bi bi-display" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#display"/></svg>
-                  <svg width="16" height="16" fill="currentColor" class="bi bi-moon-stars" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#moon-stars"/></svg>
-                  <svg width="16" height="16" fill="currentColor" class="bi bi-sun" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#sun"/></svg>
-                </button>
-              </div>
-              <button id="reset-options" type="button" class="btn btn-sm btn-outline-secondary w-100">
-                <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
-                Restaurer les paramètres par défaut
-              </button>
-            </div>
-          </div>
-        </div>
       </div>
     </section>
   </main>
