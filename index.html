@@ -81,13 +81,17 @@
           <div class="form-text mt-0">Texte à trous :</div>
           <div id="tag-count-title" class="visually-hidden">Taille de la grille</div>
           <div id="tag-count" class="row g-2" role="group" aria-labelledby="tag-count-title"></div>
-          <div class="d-flex align-items-center gap-2">
-            <select id="scroll-blocks" class="form-select form-select-sm w-auto"></select>
-            <label for="scroll-blocks">Blocs par défilement</label>
-          </div>
-          <div class="d-flex align-items-center gap-2">
-            <select id="scroll-rows" class="form-select form-select-sm w-auto"></select>
-            <label for="scroll-rows">Lignes par défilement</label>
+          <div class="row g-2">
+            <div class="col-12 col-md-6 d-flex align-items-center gap-2">
+              <label for="scroll-blocks">Défiler de</label>
+              <select id="scroll-blocks" class="form-select form-select-sm w-auto"></select>
+              <span>ligne(s) automatiquement dans les textes</span>
+            </div>
+            <div class="col-12 col-md-6 d-flex align-items-center gap-2">
+              <label for="scroll-rows">Défiler de</label>
+              <select id="scroll-rows" class="form-select form-select-sm w-auto"></select>
+              <span>ligne(s) automatiquement dans les tableaux</span>
+            </div>
           </div>
           <hr class="my-2">
           <div class="form-text mt-0">Floutage de chaque bloc ou cellule :</div>
