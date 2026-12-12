@@ -32,6 +32,8 @@ const range = (from, to, step = 1) => Array.from({ length: Math.floor((to - from
 const SIZE_LIMITS = { textSize: [80, 200], siteSize: [80, 150] };
 const SIZE_STEP = 10;
 const AUTO_MAX_VALUES = range(100, 200, SIZE_STEP);
+const TABLE_MAX_VALUES = range(100, 400, SIZE_STEP);
+const SIZE_RESET = ['siteSize', 'autoSize', 'autoMax', 'tableAuto', 'tableMax', 'textSize'];
 const TAG_COUNTS = [6, 8, 10, 12];
 const TAG_FREE = 1;
 const TAG_FONT_MIN = 0.6;
@@ -65,6 +67,8 @@ const validators = {
   ...Object.fromEntries(Object.entries(SIZE_LIMITS).map(([key, [min, max]]) => [key, (v) => Number.isInteger(v) && v >= min && v <= max])),
   autoSize: (v) => typeof v === 'boolean',
   autoMax: (v) => AUTO_MAX_VALUES.includes(v),
+  tableAuto: (v) => typeof v === 'boolean',
+  tableMax: (v) => TABLE_MAX_VALUES.includes(v),
   tagCount: (v) => TAG_COUNTS.includes(v),
   scrollBlocks: (v) => Number.isInteger(v) && v >= 1 && v <= SCROLL_STEP_MAX,
   scrollRows: (v) => Number.isInteger(v) && v >= 1 && v <= SCROLL_STEP_MAX,
@@ -74,7 +78,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tagCount: 8, scrollBlocks: 1, scrollRows: 3,
+  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 8, scrollBlocks: 1, scrollRows: 3,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
 const BLUR_RESET = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur') || key === 'excludeComments');
@@ -1128,35 +1132,65 @@ const textLarger = document.getElementById('text-larger');
 const textSizeValue = document.getElementById('text-size-value');
 const autoSizeInput = document.getElementById('auto-size');
 const autoMaxSelect = document.getElementById('auto-max');
+const tableAutoInput = document.getElementById('table-auto');
+tableAutoInput.addEventListener('change', () => {
+  state.tableAuto = tableAutoInput.checked;
+  save();
+  relayout();
+});
 const siteSmaller = document.getElementById('site-smaller');
 const siteLarger = document.getElementById('site-larger');
 const siteSizeValue = document.getElementById('site-size-value');
-const displayResets = document.querySelectorAll('#options-display [data-reset]');
+const tableMaxSelect = document.getElementById('table-max');
 
-autoMaxSelect.append(...AUTO_MAX_VALUES.map((value) => new Option(`${value} %`, value)));
-autoMaxSelect.addEventListener('change', () => {
-  state.autoMax = Number(autoMaxSelect.value);
+for (const [select, key, values] of [[autoMaxSelect, 'autoMax', AUTO_MAX_VALUES], [tableMaxSelect, 'tableMax', TABLE_MAX_VALUES]]) {
+  select.append(...values.map((value) => new Option(`${value} %`, value)));
+  select.addEventListener('change', () => {
+    state[key] = Number(select.value);
+    save();
+    updateAutoZoom();
+  });
+}
+
+document.getElementById('reset-sizes').addEventListener('click', () => {
+  if (!confirm('Réinitialiser les réglages de taille ?')) return;
+  for (const key of SIZE_RESET) state[key] = DEFAULTS[key];
   save();
-  updateAutoZoom();
+  showSiteSize();
+  relayout();
 });
 
 let autoZoom = 1;
 
+let tableZooms = new Map();
+
 function updateAutoZoom() {
   output.style.setProperty('--text-zoom', 1);
+  const tables = [...output.querySelectorAll(':scope > .table-responsive')];
+  for (const table of tables) table.style.removeProperty('--table-zoom');
   output.classList.add('measuring');
-  const blocks = [...output.children].filter((child) => !child.matches('footer, .word-underline'));
-  const natural = Math.max(0, ...blocks.map((child) => child.getBoundingClientRect().width));
+  const blocks = [...output.children].filter((child) => !child.matches('footer, .word-underline') && !(state.tableAuto && tables.includes(child)));
+  const width = (element) => element.getBoundingClientRect().width;
+  const natural = Math.max(0, ...blocks.map(width));
+  const tableWidths = new Map(tables.map((table) => [table, width(table)]));
   output.classList.remove('measuring');
   const { paddingLeft, paddingRight } = getComputedStyle(output);
   const available = output.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
-  autoZoom = natural && available > natural ? Math.min(state.autoMax / 100, Math.floor(available / natural * 100) / 100) : 1;
+  const fit = (size, max) => (size && available > size ? Math.min(max / 100, Math.floor(available / size * 100) / 100) : 1);
+  autoZoom = fit(natural, state.autoMax);
+  tableZooms = new Map(state.tableAuto ? [...tableWidths].map(([table, size]) => [table, fit(size, state.tableMax)]) : []);
   showTextSize();
 }
 
 function showTextSize() {
   const auto = state.autoSize;
   output.style.setProperty('--text-zoom', auto ? autoZoom : state.textSize / 100);
+  for (const [table, zoom] of tableZooms) {
+    if (auto) table.style.setProperty('--table-zoom', zoom);
+    else table.style.removeProperty('--table-zoom');
+  }
+  tableAutoInput.checked = state.tableAuto;
+  tableAutoInput.disabled = !auto;
   textSizeValue.textContent = auto ? `${Math.round(autoZoom * 100)} % (auto)` : `${state.textSize} %`;
   autoSizeInput.checked = auto;
   placeUnderline(true);
@@ -1164,20 +1198,8 @@ function showTextSize() {
   textLarger.disabled = auto || state.textSize >= SIZE_LIMITS.textSize[1];
   autoMaxSelect.value = state.autoMax;
   autoMaxSelect.disabled = !auto;
-  for (const button of displayResets) button.disabled = state[button.dataset.reset] === DEFAULTS[button.dataset.reset];
-}
-
-for (const button of displayResets) {
-  button.addEventListener('click', () => {
-    const key = button.dataset.reset;
-    state[key] = DEFAULTS[key];
-    save();
-    showSiteSize();
-    showFont();
-    lines.checked = state.lines;
-    if (key === 'lines') render();
-    else relayout();
-  });
+  tableMaxSelect.value = state.tableMax;
+  tableMaxSelect.disabled = !auto || !state.tableAuto;
 }
 
 autoSizeInput.addEventListener('change', () => {
