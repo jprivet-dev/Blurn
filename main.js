@@ -890,10 +890,14 @@ toc.addEventListener('hidden.bs.offcanvas', () => {
   tocTarget = null;
 });
 
-const viewInputs = document.querySelectorAll('input[name="view"]');
+const viewTabs = document.querySelectorAll('[data-view]');
 
 function showMode() {
-  for (const input of viewInputs) input.checked = input.value === state.mode;
+  for (const tab of viewTabs) {
+    const active = tab.dataset.view === state.mode;
+    tab.classList.toggle('active', active);
+    tab.setAttribute('aria-selected', active);
+  }
   editSection.hidden = state.mode !== 'edit';
   studySection.hidden = state.mode !== 'study';
   if (state.mode === 'edit') fitText();
@@ -1269,7 +1273,7 @@ addEventListener('scroll', () => {
 for (const button of scrollTops) button.addEventListener('click', () => scrollToText());
 for (const button of scrollBottoms) button.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
 
-for (const input of viewInputs) input.addEventListener('change', () => setMode(input.value));
+for (const tab of viewTabs) tab.addEventListener('click', () => tab.dataset.view !== state.mode && setMode(tab.dataset.view));
 
 const CATEGORY_COLORS = { Poésie: 'info', Théâtre: 'warning', Révisions: 'success' };
 const libraryItem = (key, label, { work, author } = {}, category) => {

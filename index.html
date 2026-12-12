@@ -51,18 +51,20 @@
   </header>
   <div id="game-band" class="bg-dark-subtle"></div>
   <main class="container-fluid pt-2 pb-4">
-    <div class="d-flex justify-content-center gap-2 mb-3" role="group" aria-label="Affichage du texte">
-      <input id="view-edit" class="btn-check" type="radio" name="view" value="edit" autocomplete="off">
-      <label for="view-edit" class="btn btn-sm btn-outline-primary btn-round" title="Markdown">
-        <svg width="16" height="16" fill="currentColor" class="bi bi-markdown" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#markdown"/></svg>
-        <span class="visually-hidden">Markdown</span>
-      </label>
-      <input id="view-study" class="btn-check" type="radio" name="view" value="study" autocomplete="off">
-      <label for="view-study" class="btn btn-sm btn-outline-primary btn-round" title="Rendu">
-        <svg width="16" height="16" fill="currentColor" class="bi bi-eye" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#eye"/></svg>
-        <span class="visually-hidden">Rendu</span>
-      </label>
-    </div>
+    <ul class="nav nav-underline justify-content-center mb-3" role="tablist" aria-label="Affichage du texte">
+      <li class="nav-item" role="presentation">
+        <button id="view-edit" class="nav-link d-flex align-items-center gap-2" type="button" role="tab" data-view="edit" aria-controls="edit" aria-selected="false">
+          <svg width="16" height="16" fill="currentColor" class="bi bi-markdown" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#markdown"/></svg>
+          Markdown
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button id="view-study" class="nav-link d-flex align-items-center gap-2" type="button" role="tab" data-view="study" aria-controls="study" aria-selected="false">
+          <svg width="16" height="16" fill="currentColor" class="bi bi-eye" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#eye"/></svg>
+          Rendu
+        </button>
+      </li>
+    </ul>
     <div class="offcanvas offcanvas-end" tabindex="-1" id="library" aria-labelledby="library-title">
       <div class="offcanvas-header">
         <h2 class="offcanvas-title h5" id="library-title">Bibliothèque</h2>
