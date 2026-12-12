@@ -527,8 +527,16 @@ table.numbered tbody tr::before {
   content: counter(row);
 }
 
+:root {
+  --options-height: 50vh;
+}
+
 #options {
-  --bs-offcanvas-height: 50vh;
+  --bs-offcanvas-height: var(--options-height);
+}
+
+body:has(#options.show) {
+  padding-bottom: var(--options-height);
 }
 
 .tag-count-grid {
