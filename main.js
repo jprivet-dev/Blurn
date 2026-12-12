@@ -28,12 +28,10 @@ const BLOCK_SELECTOR = [
   'blockquote', 'div', 'section', 'article', 'aside', 'details', 'figure', 'address',
 ].join(', ');
 
-const TEXT_SIZE_MIN = 80;
-const TEXT_SIZE_MAX = 200;
-const TEXT_SIZE_STEP = 10;
-const SITE_SIZE_MIN = 80;
-const SITE_SIZE_MAX = 150;
-const AUTO_MAX_VALUES = [100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200];
+const range = (from, to, step = 1) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, index) => from + index * step);
+const SIZE_LIMITS = { textSize: [80, 200], siteSize: [80, 150] };
+const SIZE_STEP = 10;
+const AUTO_MAX_VALUES = range(100, 200, SIZE_STEP);
 const TAG_COUNTS = [6, 8, 10, 12];
 const TAG_FREE = 1;
 const TAG_FONT_MIN = 0.6;
@@ -41,8 +39,8 @@ const TAG_FADE = 400;
 const TAG_ZOOM = 0.6;
 const SCROLL_STEP_MAX = 10;
 const BLUR_RULE_MAX = 10;
-const ruleValues = (min) => [0, ...Array.from({ length: BLUR_RULE_MAX - min + 1 }, (_, index) => min + index)];
-const marginValues = Array.from({ length: BLUR_RULE_MAX }, (_, index) => index);
+const ruleValues = (min) => [0, ...range(min, BLUR_RULE_MAX)];
+const marginValues = range(0, BLUR_RULE_MAX - 1);
 const BLUR_OPTIONS = {
   blurFirst: ruleValues(1),
   blurLast: ruleValues(1),
@@ -64,8 +62,7 @@ const validators = {
   font: (v) => v === 'roboto' || v === 'comic' || v === 'default',
   lines: (v) => typeof v === 'boolean',
   excludeComments: (v) => typeof v === 'boolean',
-  textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
-  siteSize: (v) => Number.isInteger(v) && v >= SITE_SIZE_MIN && v <= SITE_SIZE_MAX,
+  ...Object.fromEntries(Object.entries(SIZE_LIMITS).map(([key, [min, max]]) => [key, (v) => Number.isInteger(v) && v >= min && v <= max])),
   autoSize: (v) => typeof v === 'boolean',
   autoMax: (v) => AUTO_MAX_VALUES.includes(v),
   tagCount: (v) => TAG_COUNTS.includes(v),
@@ -238,8 +235,8 @@ const NEXT_DIRECTION = { none: 'asc', asc: 'desc', desc: 'none' };
 const icon = (name, size = 16) =>
   `<svg width="${size}" height="${size}" fill="currentColor" class="bi" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#${name}"/></svg>`;
 
-function roundButton(iconName, label) {
-  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-primary btn-round', title: label, innerHTML: icon(iconName) });
+function roundButton(iconName, label, className = 'btn-sm btn-outline-primary btn-round') {
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: `btn ${className}`, title: label, innerHTML: icon(iconName) });
   button.setAttribute('aria-label', label);
   return button;
 }
@@ -738,16 +735,7 @@ function makeSortable(table, wrapper) {
     wordTags.refresh();
     applyBlur();
   };
-  const tableButton = (iconName, label, className = '') => {
-    const button = Object.assign(document.createElement('button'), {
-      type: 'button',
-      className: `btn d-flex align-items-center ${className}`,
-      title: label,
-      innerHTML: icon(iconName),
-    });
-    button.setAttribute('aria-label', label);
-    return button;
-  };
+  const tableButton = (iconName, label, className = '') => roundButton(iconName, label, `d-flex align-items-center ${className}`);
   const rowSelect = (label) => {
     const select = Object.assign(document.createElement('select'), { className: 'form-select w-auto flex-grow-0', title: label });
     select.setAttribute('aria-label', label);
@@ -953,7 +941,7 @@ tagCount.addEventListener('change', () => {
 const scrollBlocks = document.getElementById('scroll-blocks');
 const scrollRows = document.getElementById('scroll-rows');
 for (const select of [scrollBlocks, scrollRows]) {
-  select.append(...Array.from({ length: SCROLL_STEP_MAX }, (_, index) => new Option(index + 1)));
+  select.append(...range(1, SCROLL_STEP_MAX).map((value) => new Option(value)));
   select.addEventListener('change', () => {
     state.scrollBlocks = Number(scrollBlocks.value);
     state.scrollRows = Number(scrollRows.value);
@@ -1018,7 +1006,7 @@ function showBlurRule() {
 
 for (const input of [...Object.values(blurSelects), blurInvert, blurAll]) {
   input.addEventListener('change', () => {
-    for (const [key, field] of Object.entries(blurSelects)) if (validators[key](Number(field.value))) state[key] = Number(field.value);
+    for (const [key, field] of Object.entries(blurSelects)) state[key] = Number(field.value);
     state.blurInvert = blurInvert.checked;
     state.blurAll = blurAll.checked;
     save();
@@ -1073,8 +1061,7 @@ copyButton.addEventListener('click', async () => {
   copyDone = setTimeout(() => copyIcon.setAttribute('href', 'vendor/bootstrap-icons.svg#clipboard'), 1500);
 });
 
-addEventListener('resize', () => state.mode === 'edit' && fitText());
-addEventListener('resize', updateAutoZoom);
+addEventListener('resize', () => (state.mode === 'edit' ? fitText() : updateAutoZoom()));
 output.addEventListener('scroll', () => placeUnderline(true), true);
 
 text.addEventListener('input', () => {
@@ -1173,8 +1160,8 @@ function showTextSize() {
   textSizeValue.textContent = auto ? `${Math.round(autoZoom * 100)} % (auto)` : `${state.textSize} %`;
   autoSizeInput.checked = auto;
   placeUnderline(true);
-  textSmaller.disabled = auto || state.textSize <= TEXT_SIZE_MIN;
-  textLarger.disabled = auto || state.textSize >= TEXT_SIZE_MAX;
+  textSmaller.disabled = auto || state.textSize <= SIZE_LIMITS.textSize[0];
+  textLarger.disabled = auto || state.textSize >= SIZE_LIMITS.textSize[1];
   autoMaxSelect.value = state.autoMax;
   autoMaxSelect.disabled = !auto;
   for (const button of displayResets) button.disabled = state[button.dataset.reset] === DEFAULTS[button.dataset.reset];
@@ -1202,28 +1189,22 @@ autoSizeInput.addEventListener('change', () => {
 function showSiteSize() {
   document.documentElement.style.fontSize = `${state.siteSize}%`;
   siteSizeValue.textContent = `${state.siteSize} %`;
-  siteSmaller.disabled = state.siteSize <= SITE_SIZE_MIN;
-  siteLarger.disabled = state.siteSize >= SITE_SIZE_MAX;
+  siteSmaller.disabled = state.siteSize <= SIZE_LIMITS.siteSize[0];
+  siteLarger.disabled = state.siteSize >= SIZE_LIMITS.siteSize[1];
 }
 
-function setSiteSize(size) {
-  state.siteSize = Math.min(SITE_SIZE_MAX, Math.max(SITE_SIZE_MIN, size));
+function stepSize(key, delta) {
+  const [min, max] = SIZE_LIMITS[key];
+  state[key] = Math.min(max, Math.max(min, state[key] + delta));
   save();
   showSiteSize();
   relayout();
 }
 
-siteSmaller.addEventListener('click', () => setSiteSize(state.siteSize - TEXT_SIZE_STEP));
-siteLarger.addEventListener('click', () => setSiteSize(state.siteSize + TEXT_SIZE_STEP));
-
-function setTextSize(size) {
-  state.textSize = Math.min(TEXT_SIZE_MAX, Math.max(TEXT_SIZE_MIN, size));
-  save();
-  showTextSize();
-}
-
-textSmaller.addEventListener('click', () => setTextSize(state.textSize - TEXT_SIZE_STEP));
-textLarger.addEventListener('click', () => setTextSize(state.textSize + TEXT_SIZE_STEP));
+siteSmaller.addEventListener('click', () => stepSize('siteSize', -SIZE_STEP));
+siteLarger.addEventListener('click', () => stepSize('siteSize', SIZE_STEP));
+textSmaller.addEventListener('click', () => stepSize('textSize', -SIZE_STEP));
+textLarger.addEventListener('click', () => stepSize('textSize', SIZE_STEP));
 const scrollTops = document.querySelectorAll('.scroll-top');
 const scrollBottoms = document.querySelectorAll('.scroll-bottom');
 let scrollIdle;
