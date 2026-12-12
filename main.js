@@ -929,6 +929,7 @@ function selectSource(key) {
   lines.checked = state.lines;
   save();
   showSource();
+  scrollToText('instant');
   bootstrap.Offcanvas.getInstance(library)?.hide();
 }
 
