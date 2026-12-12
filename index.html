@@ -206,30 +206,47 @@
             </div>
           </div>
           <div id="options-display" class="tab-pane" role="tabpanel" aria-labelledby="options-display-tab" tabindex="0">
-            <div class="row g-2">
-              <div class="col-12 col-md-6 d-flex align-items-center">
-                <div class="form-check form-switch mb-0">
-                  <input id="lines" class="form-check-input" type="checkbox" role="switch">
-                  <label for="lines" class="form-check-label">Garder les retours à la ligne (une ligne = un bloc)</label>
-                </div>
-              </div>
-              <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-                <div id="text-size" class="btn-group btn-group-sm" role="group" aria-label="Taille du texte">
-                  <button id="text-smaller" type="button" class="btn btn-outline-primary btn-round" aria-label="Réduire le texte" title="Réduire le texte">
-                    <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-out" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-out"/></svg>
-                  </button>
-                  <button id="text-reset" type="button" class="btn btn-outline-primary btn-round" aria-label="Taille du texte par défaut" title="Taille du texte par défaut">
-                    <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
-                  </button>
-                  <button id="text-larger" type="button" class="btn btn-outline-primary btn-round" aria-label="Agrandir le texte" title="Agrandir le texte">
-                    <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-in" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-in"/></svg>
-                  </button>
-                </div>
-                <select id="font" class="form-select form-select-sm w-auto" aria-label="Police" title="Police">
-                  <option value="roboto">Roboto</option>
-                  <option value="comic">Comic</option>
-                  <option value="default">Par défaut</option>
-                </select>
+            <div class="vstack">
+              <div class="col-12 col-lg-8 vstack gap-3 align-self-center">
+                <table class="table table-sm align-middle caption-top mb-0">
+                  <caption class="small text-uppercase text-body-secondary pt-0">Lecture</caption>
+                  <tbody>
+                    <tr>
+                      <td id="text-size-label" class="w-100">Taille du texte : <span id="text-size-value" class="text-primary fw-semibold">100 %</span></td>
+                      <td>
+                        <div id="text-size" class="btn-group btn-group-sm" role="group" aria-labelledby="text-size-label">
+                          <button id="text-smaller" type="button" class="btn btn-outline-primary btn-round" aria-label="Réduire le texte" title="Réduire le texte">
+                            <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-out" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-out"/></svg>
+                          </button>
+                          <button id="text-reset" type="button" class="btn btn-outline-primary btn-round" aria-label="Taille du texte par défaut" title="Taille du texte par défaut">
+                            <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
+                          </button>
+                          <button id="text-larger" type="button" class="btn btn-outline-primary btn-round" aria-label="Agrandir le texte" title="Agrandir le texte">
+                            <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-in" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-in"/></svg>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="w-100"><label for="font">Police</label></td>
+                      <td>
+                        <select id="font" class="form-select form-select-sm w-auto">
+                          <option value="roboto">Roboto</option>
+                          <option value="comic">Comic</option>
+                          <option value="default">Par défaut</option>
+                        </select>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="w-100"><label for="lines">Respecter les retours à la ligne (poèmes, chansons…)</label></td>
+                      <td>
+                        <div class="form-check form-switch mb-0">
+                          <input id="lines" class="form-check-input" type="checkbox" role="switch">
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
@@ -300,7 +317,7 @@
         </button>
         <div class="bottom-menu position-relative bg-body bar-separator py-2 py-sm-3">
           <div id="lines-notice" class="small px-3 py-2" hidden>
-            <span>Garder les retours à la ligne&nbsp;?</span>
+            <span>Respecter les retours à la ligne&nbsp;?</span>
             <button id="lines-off" type="button" class="btn btn-sm btn-danger btn-round" aria-label="Désactiver" title="Désactiver">
               <svg width="16" height="16" fill="currentColor" class="bi bi-x-lg" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#x-lg"/></svg>
             </button>

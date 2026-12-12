@@ -1132,9 +1132,11 @@ document.fonts.addEventListener('loadingdone', relayout);
 const textSmaller = document.getElementById('text-smaller');
 const textLarger = document.getElementById('text-larger');
 const textReset = document.getElementById('text-reset');
+const textSizeValue = document.getElementById('text-size-value');
 
 function showTextSize() {
   output.style.setProperty('--text-zoom', state.textSize / 100);
+  textSizeValue.textContent = `${state.textSize} %`;
   placeUnderline(true);
   textSmaller.disabled = state.textSize <= TEXT_SIZE_MIN;
   textLarger.disabled = state.textSize >= TEXT_SIZE_MAX;
