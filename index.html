@@ -71,132 +71,149 @@
     </div>
     <div class="offcanvas offcanvas-bottom" tabindex="-1" id="options" aria-labelledby="options-title" data-bs-backdrop="false" data-bs-scroll="true">
       <div class="offcanvas-header px-0">
-        <div class="container-fluid bar-inner d-flex justify-content-between align-items-center">
-          <h2 id="options-title" class="offcanvas-title h5">Options</h2>
+        <div class="container-fluid bar-inner d-flex justify-content-between align-items-center gap-3">
+          <h2 id="options-title" class="visually-hidden">Options</h2>
+          <ul class="nav nav-underline" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button id="options-holes-tab" class="nav-link active" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#options-holes" aria-controls="options-holes" aria-selected="true">Texte à trous</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button id="options-blur-tab" class="nav-link" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#options-blur" aria-controls="options-blur" aria-selected="false">Floutage</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button id="options-display-tab" class="nav-link" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#options-display" aria-controls="options-display" aria-selected="false">Affichage</button>
+            </li>
+          </ul>
           <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
         </div>
       </div>
       <div class="offcanvas-body px-0">
-        <div class="container-fluid bar-inner vstack gap-2">
-          <div class="form-text mt-0">Texte à trous :</div>
-          <div id="tag-count-title" class="visually-hidden">Taille de la grille</div>
-          <div id="tag-count" class="row g-2" role="group" aria-labelledby="tag-count-title"></div>
-          <div class="row g-2">
-            <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-              <label for="scroll-blocks">Défiler de</label>
-              <select id="scroll-blocks" class="form-select form-select-sm w-auto"></select>
-              <span>ligne(s) automatiquement dans les textes</span>
-            </div>
-            <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-              <label for="scroll-rows">Défiler de</label>
-              <select id="scroll-rows" class="form-select form-select-sm w-auto"></select>
-              <span>ligne(s) automatiquement dans les tableaux</span>
+        <div class="container-fluid bar-inner tab-content">
+          <div id="options-holes" class="tab-pane active" role="tabpanel" aria-labelledby="options-holes-tab" tabindex="0">
+            <div class="vstack gap-2">
+              <div id="tag-count-title" class="visually-hidden">Taille de la grille</div>
+              <div id="tag-count" class="row g-2" role="group" aria-labelledby="tag-count-title"></div>
+              <div class="row g-2">
+                <div class="col-12 col-md-6 d-flex align-items-center gap-2">
+                  <label for="scroll-blocks">Défiler de</label>
+                  <select id="scroll-blocks" class="form-select form-select-sm w-auto"></select>
+                  <span>ligne(s) automatiquement dans les textes</span>
+                </div>
+                <div class="col-12 col-md-6 d-flex align-items-center gap-2">
+                  <label for="scroll-rows">Défiler de</label>
+                  <select id="scroll-rows" class="form-select form-select-sm w-auto"></select>
+                  <span>ligne(s) automatiquement dans les tableaux</span>
+                </div>
+              </div>
             </div>
           </div>
-          <hr class="my-2">
-          <div class="form-text mt-0">Floutage de chaque bloc ou cellule :</div>
-          <p id="blur-preview" class="border rounded px-2 py-1 mb-0" aria-hidden="true"></p>
-          <div class="form-check form-switch mb-0">
-            <input id="blur-all" class="form-check-input" type="checkbox" role="switch">
-            <label for="blur-all" class="form-check-label">Tout flouter</label>
+          <div id="options-blur" class="tab-pane" role="tabpanel" aria-labelledby="options-blur-tab" tabindex="0">
+            <div class="vstack gap-2">
+              <p id="blur-preview" class="border rounded px-2 py-1 mb-0" aria-hidden="true"></p>
+              <div class="form-check form-switch mb-0">
+                <input id="blur-all" class="form-check-input" type="checkbox" role="switch">
+                <label for="blur-all" class="form-check-label">Tout flouter</label>
+              </div>
+              <div id="blur-selection" class="border-top border-bottom py-2">
+                <div class="row g-2">
+                  <div class="col-12 col-md-6 d-flex align-items-center gap-2">
+                    <label for="blur-first">Flouter les</label>
+                    <select id="blur-first" class="form-select form-select-sm w-auto"></select>
+                    <span>premier(s) mot(s)</span>
+                  </div>
+                  <div class="col-12 col-md-6 d-flex align-items-center gap-2">
+                    <label for="blur-last">Flouter les</label>
+                    <select id="blur-last" class="form-select form-select-sm w-auto"></select>
+                    <span>dernier(s) mot(s)</span>
+                  </div>
+                  <div class="col-12 d-flex align-items-center gap-2">
+                    <label for="blur-every">Flouter 1 mot sur</label>
+                    <select id="blur-every" class="form-select form-select-sm w-auto"></select>
+                  </div>
+                </div>
+              </div>
+              <div class="row g-2">
+                <div class="col-12 col-md-6 d-flex align-items-center gap-2">
+                  <label for="blur-start">Débuter les effets au</label>
+                  <select id="blur-start" class="form-select form-select-sm w-auto"></select>
+                  <span>mot</span>
+                </div>
+                <div class="col-12 col-md-6 d-flex align-items-center gap-2">
+                  <label for="blur-end">Finir les effets au</label>
+                  <select id="blur-end" class="form-select form-select-sm w-auto"></select>
+                  <span>mot à partir de la fin</span>
+                </div>
+              </div>
+              <div class="row g-2">
+                <div class="col-12 col-md-6 d-flex align-items-center gap-2">
+                  <label for="blur-short-letters">Exclure les mots inférieurs ou égaux à</label>
+                  <select id="blur-short-letters" class="form-select form-select-sm w-auto"></select>
+                  <span>lettre(s)</span>
+                </div>
+                <div class="col-12 col-md-6 d-flex align-items-center gap-2">
+                  <label for="blur-long-letters">Exclure les mots supérieurs ou égaux à</label>
+                  <select id="blur-long-letters" class="form-select form-select-sm w-auto"></select>
+                  <span>lettre(s)</span>
+                </div>
+              </div>
+              <div class="row g-2">
+                <div class="col-12 col-md-6 d-flex align-items-center gap-2">
+                  <label for="blur-short-digits">Exclure les nombres inférieurs ou égaux à</label>
+                  <select id="blur-short-digits" class="form-select form-select-sm w-auto"></select>
+                  <span>chiffre(s)</span>
+                </div>
+                <div class="col-12 col-md-6 d-flex align-items-center gap-2">
+                  <label for="blur-long-digits">Exclure les nombres supérieurs ou égaux à</label>
+                  <select id="blur-long-digits" class="form-select form-select-sm w-auto"></select>
+                  <span>chiffre(s)</span>
+                </div>
+              </div>
+              <div class="row g-2">
+                <div class="col-12 col-md-6">
+                  <div class="form-check form-switch mb-0">
+                    <input id="exclude-comments" class="form-check-input" type="checkbox" role="switch">
+                    <label for="exclude-comments" class="form-check-label">Exclure les commentaires de code</label>
+                  </div>
+                </div>
+                <div class="col-12 col-md-6">
+                  <div class="form-check form-switch mb-0">
+                    <input id="blur-invert" class="form-check-input" type="checkbox" role="switch">
+                    <label for="blur-invert" class="form-check-label">Inverser le floutage</label>
+                  </div>
+                </div>
+              </div>
+              <button id="reset-blur" type="button" class="btn btn-sm btn-outline-secondary align-self-end">
+                <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
+                Réinitialiser le floutage
+              </button>
+            </div>
           </div>
-          <div id="blur-selection" class="border-top border-bottom py-2">
+          <div id="options-display" class="tab-pane" role="tabpanel" aria-labelledby="options-display-tab" tabindex="0">
             <div class="row g-2">
-              <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-                <label for="blur-first">Flouter les</label>
-                <select id="blur-first" class="form-select form-select-sm w-auto"></select>
-                <span>premier(s) mot(s)</span>
+              <div class="col-12 col-md-6 d-flex align-items-center">
+                <div class="form-check form-switch mb-0">
+                  <input id="lines" class="form-check-input" type="checkbox" role="switch">
+                  <label for="lines" class="form-check-label">Garder les retours à la ligne (une ligne = un bloc)</label>
+                </div>
               </div>
               <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-                <label for="blur-last">Flouter les</label>
-                <select id="blur-last" class="form-select form-select-sm w-auto"></select>
-                <span>dernier(s) mot(s)</span>
+                <div id="text-size" class="btn-group btn-group-sm" role="group" aria-label="Taille du texte">
+                  <button id="text-smaller" type="button" class="btn btn-outline-primary btn-round" aria-label="Réduire le texte" title="Réduire le texte">
+                    <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-out" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-out"/></svg>
+                  </button>
+                  <button id="text-reset" type="button" class="btn btn-outline-primary btn-round" aria-label="Taille du texte par défaut" title="Taille du texte par défaut">
+                    <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
+                  </button>
+                  <button id="text-larger" type="button" class="btn btn-outline-primary btn-round" aria-label="Agrandir le texte" title="Agrandir le texte">
+                    <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-in" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-in"/></svg>
+                  </button>
+                </div>
+                <select id="font" class="form-select form-select-sm w-auto" aria-label="Police" title="Police">
+                  <option value="roboto">Roboto</option>
+                  <option value="comic">Comic</option>
+                  <option value="default">Par défaut</option>
+                </select>
               </div>
-              <div class="col-12 d-flex align-items-center gap-2">
-                <label for="blur-every">Flouter 1 mot sur</label>
-                <select id="blur-every" class="form-select form-select-sm w-auto"></select>
-              </div>
-            </div>
-          </div>
-          <div class="row g-2">
-            <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-              <label for="blur-start">Débuter les effets au</label>
-              <select id="blur-start" class="form-select form-select-sm w-auto"></select>
-              <span>mot</span>
-            </div>
-            <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-              <label for="blur-end">Finir les effets au</label>
-              <select id="blur-end" class="form-select form-select-sm w-auto"></select>
-              <span>mot à partir de la fin</span>
-            </div>
-          </div>
-          <div class="row g-2">
-            <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-              <label for="blur-short-letters">Exclure les mots inférieurs ou égaux à</label>
-              <select id="blur-short-letters" class="form-select form-select-sm w-auto"></select>
-              <span>lettre(s)</span>
-            </div>
-            <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-              <label for="blur-long-letters">Exclure les mots supérieurs ou égaux à</label>
-              <select id="blur-long-letters" class="form-select form-select-sm w-auto"></select>
-              <span>lettre(s)</span>
-            </div>
-          </div>
-          <div class="row g-2">
-            <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-              <label for="blur-short-digits">Exclure les nombres inférieurs ou égaux à</label>
-              <select id="blur-short-digits" class="form-select form-select-sm w-auto"></select>
-              <span>chiffre(s)</span>
-            </div>
-            <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-              <label for="blur-long-digits">Exclure les nombres supérieurs ou égaux à</label>
-              <select id="blur-long-digits" class="form-select form-select-sm w-auto"></select>
-              <span>chiffre(s)</span>
-            </div>
-          </div>
-          <div class="row g-2">
-            <div class="col-12 col-md-6">
-              <div class="form-check form-switch mb-0">
-                <input id="exclude-comments" class="form-check-input" type="checkbox" role="switch">
-                <label for="exclude-comments" class="form-check-label">Exclure les commentaires de code</label>
-              </div>
-            </div>
-            <div class="col-12 col-md-6">
-              <div class="form-check form-switch mb-0">
-                <input id="blur-invert" class="form-check-input" type="checkbox" role="switch">
-                <label for="blur-invert" class="form-check-label">Inverser le floutage</label>
-              </div>
-            </div>
-          </div>
-          <button id="reset-blur" type="button" class="btn btn-sm btn-outline-secondary align-self-end">
-            <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
-            Réinitialiser le floutage
-          </button>
-          <hr class="my-2">
-          <div class="row g-2">
-            <div class="col-12 col-md-6 d-flex align-items-center">
-              <div class="form-check form-switch mb-0">
-                <input id="lines" class="form-check-input" type="checkbox" role="switch">
-                <label for="lines" class="form-check-label">Garder les retours à la ligne (une ligne = un bloc)</label>
-              </div>
-            </div>
-            <div class="col-12 col-md-6 d-flex align-items-center gap-2">
-              <div id="text-size" class="btn-group btn-group-sm" role="group" aria-label="Taille du texte">
-                <button id="text-smaller" type="button" class="btn btn-outline-primary btn-round" aria-label="Réduire le texte" title="Réduire le texte">
-                  <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-out" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-out"/></svg>
-                </button>
-                <button id="text-reset" type="button" class="btn btn-outline-primary btn-round" aria-label="Taille du texte par défaut" title="Taille du texte par défaut">
-                  <svg width="16" height="16" fill="currentColor" class="bi bi-arrow-counterclockwise" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#arrow-counterclockwise"/></svg>
-                </button>
-                <button id="text-larger" type="button" class="btn btn-outline-primary btn-round" aria-label="Agrandir le texte" title="Agrandir le texte">
-                  <svg width="16" height="16" fill="currentColor" class="bi bi-zoom-in" aria-hidden="true"><use href="vendor/bootstrap-icons.svg#zoom-in"/></svg>
-                </button>
-              </div>
-              <select id="font" class="form-select form-select-sm w-auto" aria-label="Police" title="Police">
-                <option value="roboto">Roboto</option>
-                <option value="comic">Comic</option>
-                <option value="default">Par défaut</option>
-              </select>
             </div>
           </div>
         </div>
