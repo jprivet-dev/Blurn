@@ -32,7 +32,7 @@ const TEXT_SIZE_MIN = 80;
 const TEXT_SIZE_MAX = 200;
 const TEXT_SIZE_STEP = 10;
 const TAG_COUNTS = [6, 8, 10, 12];
-const TAG_FREE_MAX = 3;
+const TAG_FREE = 1;
 const TAG_FONT_MIN = 0.6;
 const TAG_FADE = 400;
 const TAG_ZOOM = 0.6;
@@ -51,7 +51,6 @@ const validators = {
   excludeComments: (v) => typeof v === 'boolean',
   textSize: (v) => Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX,
   tagCount: (v) => TAG_COUNTS.includes(v),
-  tagFree: (v) => Number.isInteger(v) && v >= 1 && v <= TAG_FREE_MAX,
   scrollBlocks: (v) => Number.isInteger(v) && v >= 1 && v <= SCROLL_STEP_MAX,
   scrollRows: (v) => Number.isInteger(v) && v >= 1 && v <= SCROLL_STEP_MAX,
   blurAll: (v) => typeof v === 'boolean',
@@ -69,7 +68,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, tagCount: 8, tagFree: 1, scrollBlocks: 1, scrollRows: 3,
+  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, tagCount: 8, scrollBlocks: 1, scrollRows: 3,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurFrom: 1, blurInvert: false, blurMinLetters: 1, blurMaxLetters: 0, blurMinDigits: 1, blurMaxDigits: 0,
 };
 const KEPT_ON_RESET = ['source', 'text', 'fileName', 'mode', 'theme', 'font'];
@@ -297,7 +296,7 @@ function addWordTags(target, getWords) {
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
   let cells = [];
   new ResizeObserver(() => cells.forEach(fitTag)).observe(list);
-  const tagShown = () => state.tagCount - Math.min(state.tagFree, state.tagCount - 2);
+  const tagShown = () => state.tagCount - TAG_FREE;
   const fading = (cell) => cell.classList.contains('right');
   const clearCell = (cell) => {
     cell.classList.remove('right');
@@ -919,13 +918,12 @@ lines.addEventListener('change', () => {
 });
 
 const tagCount = document.getElementById('tag-count');
-const tagFree = document.getElementById('tag-free');
 for (const count of TAG_COUNTS) {
   const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'tag-count', id: `tag-count-${count}`, value: count, className: 'btn-check' });
   const label = Object.assign(document.createElement('label'), { htmlFor: input.id, title: `${count} cases`, className: 'btn btn-outline-primary rounded-3 w-100 h-100 d-flex justify-content-center align-items-center p-3' });
   const grid = Object.assign(document.createElement('span'), { className: 'tag-count-grid' });
   grid.style.setProperty('--tag-columns', count / 2);
-  grid.append(...Array.from({ length: count }, () => document.createElement('span')));
+  grid.append(...Array.from({ length: count }, (_, index) => Object.assign(document.createElement('span'), { className: index >= count - TAG_FREE ? 'free' : '' })));
   label.append(grid, Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: `${count} cases` }));
   const col = Object.assign(document.createElement('div'), { className: 'col-12 col-md-3' });
   col.append(input, label);
@@ -934,25 +932,13 @@ for (const count of TAG_COUNTS) {
 
 function showTagGrid() {
   tagCount.querySelector(`[value="${state.tagCount}"]`).checked = true;
-  for (const grid of tagCount.querySelectorAll('.tag-count-grid')) {
-    const cells = [...grid.children];
-    const free = Math.min(state.tagFree, cells.length - 2);
-    cells.forEach((cell, index) => cell.classList.toggle('free', index >= cells.length - free));
-  }
-  const max = Math.min(TAG_FREE_MAX, state.tagCount - 2);
-  tagFree.replaceChildren(...Array.from({ length: max }, (_, index) => new Option(index + 1)));
-  tagFree.value = Math.min(state.tagFree, max);
 }
 
-for (const select of [tagCount, tagFree]) {
-  select.addEventListener('change', () => {
-    state.tagCount = Number(tagCount.querySelector(':checked').value);
-    state.tagFree = Number(tagFree.value);
-    showTagGrid();
-    save();
-    wordTags.restart();
-  });
-}
+tagCount.addEventListener('change', () => {
+  state.tagCount = Number(tagCount.querySelector(':checked').value);
+  save();
+  wordTags.restart();
+});
 
 const scrollBlocks = document.getElementById('scroll-blocks');
 const scrollRows = document.getElementById('scroll-rows');
