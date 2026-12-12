@@ -1270,14 +1270,18 @@ function showScrollJumps(top, bottom) {
   for (const button of scrollBottoms) button.classList.toggle('visible', bottom);
 }
 
+const toTop = document.getElementById('to-top');
+
 addEventListener('scroll', () => {
   const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 1;
-  showScrollJumps(Math.abs(scrollY - gameBand.offsetHeight) > 1, !atBottom);
+  const awayFromTop = Math.abs(scrollY - gameBand.offsetHeight) > 1;
+  toTop.disabled = !awayFromTop;
+  showScrollJumps(awayFromTop, !atBottom);
   clearTimeout(scrollIdle);
   scrollIdle = setTimeout(() => showScrollJumps(false, false), 2000);
 });
 
-for (const button of scrollTops) button.addEventListener('click', () => scrollToText());
+for (const button of [...scrollTops, toTop]) button.addEventListener('click', () => scrollToText());
 for (const button of scrollBottoms) button.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
 
 for (const tab of viewTabs) tab.addEventListener('click', () => tab.dataset.view !== state.mode && setMode(tab.dataset.view));
