@@ -1155,11 +1155,11 @@ function showGameSetup(index = currentPreset()) {
 }
 
 function showBlurRule() {
-  const index = currentPreset();
+  const preset = currentPreset();
   presetInputs.forEach((input, position) => {
-    input.checked = position === index;
+    input.checked = position === preset;
   });
-  showGameSetup(index);
+  showGameSetup(preset);
   for (const [key, input] of Object.entries(blurSelects)) {
     input.value = state[key];
     showRuleValue(input, !state[key] && BLUR_OPTIONS[key] !== marginValues);
