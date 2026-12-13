@@ -434,10 +434,7 @@ function addWordTags(target, getWords) {
   const retryButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-retry', innerHTML: `${icon('rotate-left')} Relancer` });
   const retry = () => {
     started = false;
-    restart();
-    fitBar();
-    const words = getWords();
-    alignZone(words[0], words);
+    restart(true);
   };
   retryButton.addEventListener('click', retry);
   result.setAttribute('role', 'status');
@@ -528,7 +525,7 @@ function addWordTags(target, getWords) {
     showStatus(words);
     applyBlur(words);
   });
-  const restart = () => {
+  const restart = (align = started) => {
     const words = getWords();
     for (const word of words) word.classList.remove('found', 'missed');
     hideResult();
@@ -539,7 +536,9 @@ function addWordTags(target, getWords) {
     complete = false;
     refresh();
     applyBlur(words);
-    if (started) alignZone(words[0], words);
+    if (!align) return;
+    fitBar();
+    alignZone(words[0], words);
   };
   const refresh = () => {
     const words = getWords();
@@ -1099,20 +1098,18 @@ const BLUR_PRESETS = [
   ['Tout flou', {}],
 ].map(([label, values]) => [label, Object.fromEntries(BLUR_KEYS.map((key) => [key, values[key] ?? DEFAULTS[key]]))]);
 const PRESET_WORDS = Array(6).fill('x');
-const presetBoxes = (flags, underlined) => {
+const presetBoxes = (flags, underlined = []) => {
   const boxes = Object.assign(document.createElement('span'), { className: 'd-flex gap-1 justify-content-center' });
   boxes.setAttribute('aria-hidden', 'true');
   boxes.append(...flags.map((flag, index) => {
-    const box = Object.assign(document.createElement('span'), { className: `preset-box${flag ? ' blurred' : ''}` });
-    if (!underlined) return box;
     const slot = Object.assign(document.createElement('span'), { className: `preset-slot${underlined[index] ? ' underlined' : ''}` });
-    slot.append(box);
+    slot.append(Object.assign(document.createElement('span'), { className: `preset-box${flag ? ' blurred' : ''}` }));
     return slot;
   }));
   return boxes;
 };
-const choosePreset = (values) => {
-  Object.assign(state, values);
+const updateRule = (changes) => {
+  Object.assign(state, changes);
   save();
   showBlurRule();
   wordTags.restart();
@@ -1127,28 +1124,22 @@ const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
   const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-4' });
   col.append(input, button);
   blurPresets.append(col);
-  input.addEventListener('change', () => choosePreset(values));
-  return [input, values];
+  input.addEventListener('change', () => updateRule(values));
+  return input;
 });
 
 const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 position-relative' });
-const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2' });
+const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Mots proposés en tags, cliquer pour changer' });
 wordTags.presets.append(...[presetButton, tagAllButton].map((button) => {
   const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-3' });
   col.append(button);
   return col;
 }));
-presetButton.addEventListener('click', () => choosePreset(BLUR_PRESETS[(currentPreset() + 1) % BLUR_PRESETS.length][1]));
-tagAllButton.addEventListener('click', () => {
-  state.tagAll = !state.tagAll;
-  save();
-  showBlurRule();
-  wordTags.restart();
-});
+presetButton.addEventListener('click', () => updateRule(BLUR_PRESETS[(currentPreset() + 1) % BLUR_PRESETS.length][1]));
+tagAllButton.addEventListener('click', () => updateRule({ tagAll: !state.tagAll }));
 
-function showGameSetup() {
+function showGameSetup(index = currentPreset()) {
   const flags = masked(PRESET_WORDS, state);
-  const index = currentPreset();
   const label = BLUR_PRESETS[index]?.[0] ?? 'Personnalisé';
   presetButton.title = `Floutage : ${label}`;
   presetButton.setAttribute('aria-label', `Floutage : ${label}, passer au suivant`);
@@ -1160,13 +1151,15 @@ function showGameSetup() {
     }));
   }
   tagAllButton.textContent = playsAll() ? 'Tous les mots' : 'Mots floutés';
-  tagAllButton.title = 'Mots proposés en tags, cliquer pour changer';
   tagAllButton.disabled = !canInvert(state) || blursNothing(state);
 }
 
 function showBlurRule() {
-  for (const [input, values] of presetInputs) input.checked = BLUR_KEYS.every((key) => state[key] === values[key]);
-  showGameSetup();
+  const index = currentPreset();
+  presetInputs.forEach((input, position) => {
+    input.checked = position === index;
+  });
+  showGameSetup(index);
   for (const [key, input] of Object.entries(blurSelects)) {
     input.value = state[key];
     showRuleValue(input, !state[key] && BLUR_OPTIONS[key] !== marginValues);
