@@ -322,6 +322,9 @@ function alignZone(word, words) {
 
 function addWordTags(target, getWords) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
+  const presets = Object.assign(document.createElement('div'), { className: 'row g-2 mb-2' });
+  presets.setAttribute('role', 'group');
+  presets.setAttribute('aria-label', 'Pré-configurations de floutage');
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
@@ -337,7 +340,6 @@ function addWordTags(target, getWords) {
   const free = () => cells.filter((cell) => !cell.textContent && !fading(cell));
   const occupied = () => cells.filter((cell) => cell.textContent && !fading(cell)).length;
   const pending = (words) => words.filter((word) => !isFound(word));
-  const follow = (word, words) => target.classList.contains('peek-block') || alignZone(word, words);
   let started = false;
   const showTags = (words, avoid) => {
     for (const cell of cells) cell.classList.remove('wrong');
@@ -367,7 +369,7 @@ function addWordTags(target, getWords) {
   };
   const undoButton = roundButton('reply', 'Reflouter le mot précédent');
   const peekButton = roundButton('eye', 'Voir le texte flouté en clair');
-  const resetButton = roundButton('rotate-left', 'Tout recommencer');
+  const resetButton = roundButton('rotate-left', 'Relancer');
   const clearBlur = roundButton('xmark', 'Tout afficher en clair');
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('share', 'Passer au mot suivant');
@@ -387,7 +389,14 @@ function addWordTags(target, getWords) {
   const flawless = () => !mistakes && !peeks && !undos;
   const result = Object.assign(document.createElement('div'), { className: 'word-result', hidden: true });
   const retryButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-retry', innerHTML: `${icon('rotate-left')} Relancer` });
-  retryButton.addEventListener('click', () => restart());
+  const retry = () => {
+    started = false;
+    restart();
+    fitBar();
+    const words = getWords();
+    alignZone(words[0], words);
+  };
+  retryButton.addEventListener('click', retry);
   result.setAttribute('role', 'status');
   const closeButton = roundButton('xmark', 'Fermer');
   closeButton.classList.add('word-result-close');
@@ -436,6 +445,7 @@ function addWordTags(target, getWords) {
     const anyFound = words.some(isFound);
     const perfect = flawless();
     target.classList.toggle('playing', started);
+    presets.hidden = started;
     if (!started) words.length ? placeGo() : hideGo();
     undoButton.disabled = !started || !anyFound;
     alignButton.disabled = !started || words.every(isFound);
@@ -465,7 +475,7 @@ function addWordTags(target, getWords) {
     showTags(words);
     showStatus(words);
     applyBlur(words);
-    follow(last, words);
+    alignZone(last, words);
   });
   peekButton.addEventListener('click', () => {
     const active = !target.classList.contains('peek-block');
@@ -499,7 +509,7 @@ function addWordTags(target, getWords) {
     showTags(words);
     showStatus(words);
   };
-  resetButton.addEventListener('click', restart);
+  resetButton.addEventListener('click', retry);
   skipButton.addEventListener('click', () => {
     const words = getWords();
     const next = words.find((word) => !isFound(word));
@@ -510,7 +520,7 @@ function addWordTags(target, getWords) {
     showTags(words);
     showStatus(words);
     applyBlur(words);
-    follow(pending(words)[0], words);
+    alignZone(pending(words)[0], words);
   });
   alignButton.addEventListener('click', () => {
     const words = getWords();
@@ -544,7 +554,7 @@ function addWordTags(target, getWords) {
     complete = words.every(isFound);
     showStatus(words);
     applyBlur(words);
-    follow(pending(words)[0], words);
+    alignZone(pending(words)[0], words);
     if (flawless() && complete) celebrate(tags);
   });
   goButton.addEventListener('click', () => {
@@ -554,15 +564,16 @@ function addWordTags(target, getWords) {
     showTags(words);
     showStatus(words);
     applyBlur(words);
+    fitBar();
     alignZone(pending(words)[0], words);
   });
   const prepare = () => {
     started = false;
   };
   for (const button of [clearBlur, resetButton, alignButton, undoButton, peekButton]) button.classList.add('tag-action');
-  tags.append(list);
+  tags.append(presets, list);
   setPeek(false);
-  return { tags, progress, result, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [stepGroup, peekButton] };
+  return { tags, presets, progress, result, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [stepGroup, peekButton] };
 }
 
 const wordTags = addWordTags(output, blurredWords);
@@ -575,9 +586,10 @@ controls.prepend(...wordTags.left);
 controls.append(...wordTags.right);
 controls.before(wordTags.tags);
 
-new ResizeObserver(() => {
+function fitBar() {
   document.documentElement.style.setProperty('--bar-height', `${studyBar.offsetHeight}px`);
-}).observe(studyBar);
+}
+new ResizeObserver(fitBar).observe(studyBar);
 
 const topBar = document.getElementById('top-bar');
 new ResizeObserver(() => {
@@ -1027,17 +1039,23 @@ for (const [key, select] of Object.entries(blurSelects)) {
 
 const BLUR_PRESETS = [
   ['Tout flou', {}],
-  ['1 sur 2', { blurAll: false, blurEvery: 2 }],
+  ['1 sur 2, à partir du 2ème', { blurAll: false, blurEvery: 2, blurStart: 1 }],
+  ['1 sur 2, à partir du 1er', { blurAll: false, blurEvery: 2 }],
   ['Premier/Dernier', { blurAll: false, blurFirst: 1, blurLast: 1 }],
-  ['Pas de petits', { blurShortLetters: 3 }],
 ].map(([label, values]) => [label, Object.fromEntries(BLUR_KEYS.map((key) => [key, values[key] ?? DEFAULTS[key]]))]);
-const blurPresets = document.getElementById('blur-presets');
-const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
-  const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: `blur-preset-${index}`, className: 'btn-check' });
-  const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-3 fw-semibold', textContent: label });
+const PRESET_WORDS = Array(4).fill('x');
+const addBlurPresets = (container, name) => BLUR_PRESETS.map(([label, values], index) => {
+  const input = Object.assign(document.createElement('input'), { type: 'radio', name, id: `${name}-${index}`, className: 'btn-check' });
+  const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2' });
+  const boxes = Object.assign(document.createElement('span'), { className: 'd-flex gap-1 justify-content-center' });
+  const flags = masked(PRESET_WORDS, values);
+  boxes.setAttribute('aria-hidden', 'true');
+  boxes.append(...flags.map((flag) => Object.assign(document.createElement('span'), { className: `preset-box${flag ? ' blurred' : ''}` })));
+  button.title = label;
+  button.append(boxes, Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: label }));
   const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-3' });
   col.append(input, button);
-  blurPresets.append(col);
+  container.append(col);
   input.addEventListener('change', () => {
     Object.assign(state, values);
     save();
@@ -1046,6 +1064,10 @@ const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
   });
   return [input, values];
 });
+const presetInputs = [
+  ...addBlurPresets(document.getElementById('blur-presets'), 'blur-preset'),
+  ...addBlurPresets(wordTags.presets, 'tag-preset'),
+];
 
 function showBlurRule() {
   for (const [input, values] of presetInputs) input.checked = BLUR_KEYS.every((key) => state[key] === values[key]);

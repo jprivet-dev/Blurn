@@ -424,6 +424,10 @@ body:has(#study:not([hidden])) main {
   visibility: hidden;
 }
 
+.word-list .btn:empty::before {
+  content: '\200b';
+}
+
 .word-list .right {
   --bs-btn-disabled-color: var(--bs-success-text-emphasis);
   --bs-btn-disabled-bg: var(--bs-success-bg-subtle);
@@ -564,6 +568,17 @@ body:has(#options.show) {
 
 #blur-preview {
   font-size: 1rem;
+}
+
+.preset-box {
+  width: 1.5rem;
+  height: 0.75rem;
+  border-radius: 0.2rem;
+  background: currentColor;
+}
+
+.preset-box.blurred {
+  filter: blur(3px);
 }
 
 @media (min-width: 768px) {
