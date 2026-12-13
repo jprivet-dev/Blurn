@@ -684,6 +684,7 @@ function addBlockBlurButton(block) {
     button.title = label;
     button.setAttribute('aria-label', label);
     button.setAttribute('aria-pressed', blurred);
+    button.innerHTML = icon(blurred ? 'square-check' : 'square-regular', 16);
   };
   const entry = { block, show };
   button.addEventListener('click', (event) => {
@@ -796,7 +797,7 @@ function makeSortable(table, wrapper) {
     const has = (className) => () => th.classList.contains(className);
     showColumnButtons.push(
       addColumnButton(group, showColumns, {
-        icons: ['circle-regular', 'circle'],
+        icons: ['square-regular', 'square-check'],
         label: (on) => `Floutage de la colonne ${name} : ${on ? 'tous les mots floutés' : 'en clair'}`,
         active: has('blurred-column'),
         locked: has('hidden-column'),
