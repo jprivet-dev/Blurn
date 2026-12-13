@@ -271,7 +271,7 @@ body:has(#study:not([hidden])) main {
   gap: 0.25rem;
   font-size: 1.15em;
   text-align: center;
-  min-height: calc(2.1em + 6px + 0.25rem);
+  min-height: calc(2.7em + 6px + 0.25rem);
   max-height: 33vh;
   padding-inline: 4px;
   margin-inline: -4px;
@@ -389,6 +389,10 @@ body:has(#study:not([hidden])) main {
 :is(.word-list .btn, .word-retry):active:not(:disabled) {
   margin-top: 2px;
   border-bottom-width: 2px;
+}
+
+.word-list .btn {
+  --bs-btn-padding-y: 0.6em;
 }
 
 .word-list .word-go {
