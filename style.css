@@ -609,6 +609,11 @@ body:has(#options.show) {
   filter: blur(3px);
 }
 
+.icon-disc {
+  width: 2em;
+  height: 2em;
+}
+
 .preset-slot {
   display: flex;
   padding-bottom: 0.2rem;

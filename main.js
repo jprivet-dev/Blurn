@@ -1078,16 +1078,19 @@ function showScrollSteps() {
   showRuleValue(scrollBlocks);
   showRuleValue(scrollRows);
   wordFollow.value = state.wordFollow;
+  const [iconName, label] = state.wordFollow === 'text' ? ['arrows-left-right', 'Déplacer la page'] : ['underline', 'Déplacer le souligné'];
+  followButton.innerHTML = `<span class="icon-disc d-inline-flex align-items-center justify-content-center align-middle rounded-circle bg-primary text-white me-1">${icon(iconName, 14)}</span> ${label}`;
   output.classList.toggle('slide', state.wordFollow === 'text');
   placeUnderline(true);
 }
 
-const wordFollow = document.getElementById('word-follow');
-wordFollow.addEventListener('change', () => {
-  state.wordFollow = wordFollow.value;
+const setWordFollow = (value) => {
+  state.wordFollow = value;
   save();
   showScrollSteps();
-});
+};
+const wordFollow = document.getElementById('word-follow');
+wordFollow.addEventListener('change', () => setWordFollow(wordFollow.value));
 
 const excludeComments = document.getElementById('exclude-comments');
 bindSwitch(excludeComments, 'excludeComments', render);
@@ -1149,11 +1152,13 @@ const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
 
 const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 position-relative' });
 const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Mots proposés en tags, cliquer pour changer' });
-wordTags.presets.append(...[presetButton, tagAllButton].map((button) => {
-  const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-3' });
+const followButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Suivi du mot à trouver, cliquer pour changer' });
+wordTags.presets.append(...[presetButton, tagAllButton, followButton].map((button) => {
+  const col = Object.assign(document.createElement('div'), { className: `col-6 col-md-3${button === followButton ? ' d-none d-md-block' : ''}` });
   col.append(button);
   return col;
 }));
+followButton.addEventListener('click', () => setWordFollow(state.wordFollow === 'text' ? 'underline' : 'text'));
 presetButton.addEventListener('click', () => updateRule(BLUR_PRESETS[(currentPreset() + 1) % BLUR_PRESETS.length][1]));
 tagAllButton.addEventListener('click', () => updateRule({ tagAll: !state.tagAll }));
 
