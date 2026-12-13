@@ -466,8 +466,8 @@ function addWordTags(target, getWords) {
     alignButton.disabled = !started || words.every(isFound);
     skipButton.disabled = alignButton.disabled;
     peekButton.disabled = !started;
+    resetButton.disabled = !started;
     list.classList.toggle('locked', !started || words.every(isFound));
-    resetButton.disabled = perfect && !anyFound;
     resetButton.classList.toggle('btn-orange', !perfect);
     resetButton.classList.toggle('btn-outline-primary', perfect);
     const percent = words.length ? Math.round(words.filter(isFound).length / words.length * 100) : 0;
