@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, masked, randomSeed, shuffle } from './blur.js';
+import { canInvert, masked, randomSeed, shuffle, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -21,7 +21,6 @@ const studySection = document.getElementById('study');
 const gameBand = document.getElementById('game-band');
 const bandVisible = () => scrollY < gameBand.offsetHeight - 1;
 const scrollToText = (behavior) => scrollTo({ top: gameBand.offsetHeight, behavior });
-const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
 const BLOCK_SELECTOR = [
   'p', 'li', 'tr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
   'dt', 'dd', 'caption', 'figcaption', 'summary', 'legend',
@@ -175,7 +174,7 @@ function wrapWords(root) {
   while (walker.nextNode()) if (!walker.currentNode.parentElement.closest('button, select')) nodes.push(walker.currentNode);
   for (const node of nodes) {
     const fragment = document.createDocumentFragment();
-    for (const { segment, isWordLike } of segmenter.segment(node.data)) {
+    for (const { segment, isWordLike } of wordSegments(node.data)) {
       fragment.append(isWordLike ? Object.assign(document.createElement('span'), { className: 'word', textContent: segment }) : segment);
     }
     node.replaceWith(fragment);
@@ -1041,7 +1040,7 @@ const blurInvert = document.getElementById('blur-invert');
 const blurAll = document.getElementById('blur-all');
 const blurSelection = document.getElementById('blur-selection');
 const blurPreview = document.getElementById('blur-preview');
-const PREVIEW_SEGMENTS = [...segmenter.segment(
+const PREVIEW_SEGMENTS = [...wordSegments(
   'Le vieux chat gris dort 14 heures par jour sur le canapé du salon : depuis 2019, il ne chasse plus ! Et la souris ? Elle grignote ses 3 miettes… « Tranquille », dit-elle.',
 )];
 const PREVIEW_WORDS = PREVIEW_SEGMENTS.filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
