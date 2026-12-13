@@ -566,6 +566,17 @@ body:has(#options.show) {
   font-size: 1rem;
 }
 
+.preset-box {
+  width: 1.5rem;
+  height: 0.75rem;
+  border-radius: 0.2rem;
+  background: currentColor;
+}
+
+.preset-box.blurred {
+  filter: blur(3px);
+}
+
 @media (min-width: 768px) {
   #blur-preview {
     font-size: 1.25rem;

@@ -1033,13 +1033,20 @@ for (const [key, select] of Object.entries(blurSelects)) {
 
 const BLUR_PRESETS = [
   ['Tout flou', {}],
-  ['1 sur 2', { blurAll: false, blurEvery: 2 }],
+  ['1 sur 2, à partir du 2ème', { blurAll: false, blurEvery: 2, blurStart: 1 }],
+  ['1 sur 2, à partir du 1er', { blurAll: false, blurEvery: 2 }],
   ['Premier/Dernier', { blurAll: false, blurFirst: 1, blurLast: 1 }],
-  ['Pas de petits', { blurShortLetters: 3 }],
 ].map(([label, values]) => [label, Object.fromEntries(BLUR_KEYS.map((key) => [key, values[key] ?? DEFAULTS[key]]))]);
+const PRESET_WORDS = Array(4).fill('x');
 const addBlurPresets = (container, name) => BLUR_PRESETS.map(([label, values], index) => {
   const input = Object.assign(document.createElement('input'), { type: 'radio', name, id: `${name}-${index}`, className: 'btn-check' });
-  const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-3 fw-semibold', textContent: label });
+  const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2' });
+  const boxes = Object.assign(document.createElement('span'), { className: 'd-flex gap-1 justify-content-center' });
+  const flags = masked(PRESET_WORDS, values);
+  boxes.setAttribute('aria-hidden', 'true');
+  boxes.append(...flags.map((flag) => Object.assign(document.createElement('span'), { className: `preset-box${flag ? ' blurred' : ''}` })));
+  button.title = label;
+  button.append(boxes, Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: label }));
   const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-3' });
   col.append(input, button);
   container.append(col);
