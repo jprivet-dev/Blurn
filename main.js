@@ -81,7 +81,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 1, scrollRows: 3, wordFollow: 'text',
+  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 3, scrollRows: 3, wordFollow: 'text',
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
@@ -351,18 +351,37 @@ const zoneOf = (word) => {
 
 function alignZone(word, words) {
   if (!word) return;
-  const own = zoneOf(word);
-  const groupOf = (zone) => (zone.matches('tr') ? zone.parentElement : output);
+  const groupOf = (zone) => {
+    if (zone.matches('tr')) return zone.parentElement;
+    return zone.matches('h1, h2, h3, h4, h5, h6') ? zone : output;
+  };
+  const units = [];
+  let own = null;
+  for (const item of words) {
+    const zone = zoneOf(item);
+    const row = zone.matches('tr');
+    const rect = item.getClientRects()[0];
+    const last = units.at(-1);
+    const sameUnit = last && groupOf(last.zone) === groupOf(zone) && (row ? last.zone === zone : !rect || rect.top < last.bottom);
+    if (sameUnit) {
+      if (!row) last.target = item;
+      if (rect) last.bottom = Math.max(last.bottom, rect.bottom);
+    } else {
+      units.push({ zone, bottom: rect?.bottom ?? -Infinity, target: row ? zone : item });
+    }
+    if (item === word) own = units.at(-1);
+  }
+  if (!own) return word.scrollIntoView({ block: 'end' });
   let chunk = [];
-  for (const zone of new Set(words.map(zoneOf))) {
-    const step = groupOf(zone) === output ? state.scrollBlocks : state.scrollRows;
-    if (chunk.length && (chunk.length >= step || groupOf(chunk[0]) !== groupOf(zone))) {
+  for (const unit of units) {
+    const step = unit.zone.matches('tr') ? state.scrollRows : state.scrollBlocks;
+    if (chunk.length && (chunk.length >= step || groupOf(chunk[0].zone) !== groupOf(unit.zone))) {
       if (chunk.includes(own)) break;
       chunk = [];
     }
-    chunk.push(zone);
+    chunk.push(unit);
   }
-  (chunk.includes(own) ? chunk.at(-1) : own).scrollIntoView({ block: 'end' });
+  chunk.at(-1).target.scrollIntoView({ block: 'end' });
 }
 
 function addWordTags(target, getWords) {
