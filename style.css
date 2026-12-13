@@ -79,7 +79,7 @@ body {
   padding-top: var(--header-height, 0px);
 }
 
-#output {
+#output-frame {
   margin-right: calc(var(--bs-gutter-x) * -0.5);
 }
 
@@ -145,8 +145,10 @@ body:has(#study:not([hidden])) main {
     transition-property: opacity;
   }
 
-  main:has(#output.playing.slide) {
+  #output-frame:has(> #output.playing.slide) {
     overflow-x: clip;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-left, 0px), #000 calc(100% - var(--fade-right, 0px)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-left, 0px), #000 calc(100% - var(--fade-right, 0px)), transparent);
   }
 }
 
@@ -718,6 +720,7 @@ main,
   }
 
   #study,
+  #output-frame,
   #output {
     margin: 0;
     padding: 0;

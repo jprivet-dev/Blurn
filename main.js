@@ -264,9 +264,17 @@ function revealInBox(word) {
 }
 
 function centerWord(rect) {
-  if (!rect) return output.style.removeProperty('--shift');
-  const shift = parseFloat(getComputedStyle(output).translate) || 0;
-  output.style.setProperty('--shift', `${innerWidth / 2 - (rect.left + rect.width / 2 - shift)}px`);
+  const frame = output.parentElement;
+  if (!rect) {
+    frame.style.setProperty('--fade-left', '0px');
+    frame.style.setProperty('--fade-right', '0px');
+    return output.style.removeProperty('--shift');
+  }
+  const current = parseFloat(getComputedStyle(output).translate) || 0;
+  const shift = innerWidth / 2 - (rect.left + rect.width / 2 - current);
+  output.style.setProperty('--shift', `${shift}px`);
+  frame.style.setProperty('--fade-left', shift < -1 ? '4rem' : '0px');
+  frame.style.setProperty('--fade-right', shift > 1 ? '4rem' : '0px');
 }
 
 function placeUnderline(instant = false) {
