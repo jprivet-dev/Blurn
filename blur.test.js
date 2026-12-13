@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canInvert, fitsLength, masked, shuffle } from './blur.js';
+import { canInvert, fitsLength, masked, shuffle, wordSegments } from './blur.js';
 
 test('canInvert needs some words left in clear: no blur all, a margin or an exclusion', () => {
   const rule = { blurAll: true, blurStart: 0, blurEnd: 0, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0 };
@@ -52,6 +52,18 @@ test('masked picks the blurred words of a block between its margins, rules addin
   assert.equal(filtered({ blurLongDigits: 2, blurInvert: true }), '00010');
   assert.equal(filtered({ blurFirst: 1, blurShortLetters: 3 }), '01111');
   assert.equal(masked(texts, { ...rule, blurFirst: 2, blurShortLetters: 2, blurInvert: true }).map(Number).join(''), '10011');
+});
+
+test('wordSegments keeps $, @ and # before a word, hyphenated words and percentages together, text unchanged', () => {
+  const words = (text) => wordSegments(text).filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
+  const join = (text) => wordSegments(text).map(({ segment }) => segment).join('');
+  const samples = ['$name = $user->id;', '@Override #main # titre', 'peut-être c\'est-à-dire - fin', '50% de 3 % et x%', 'git --oneline -n'];
+  assert.deepEqual(words(samples[0]), ['$name', '$user', 'id']);
+  assert.deepEqual(words(samples[1]), ['@Override', '#main', 'titre']);
+  assert.deepEqual(words(samples[2]), ['peut-être', 'c\'est-à-dire', 'fin']);
+  assert.deepEqual(words(samples[3]), ['50%', 'de', '3', 'et', 'x']);
+  assert.deepEqual(words(samples[4]), ['git', 'oneline', 'n']);
+  for (const text of samples) assert.equal(join(text), text);
 });
 
 const seed = 42;

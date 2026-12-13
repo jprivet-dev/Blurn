@@ -38,6 +38,31 @@ export function fitsLength(text, { blurShortLetters, blurLongLetters, blurShortD
   return length > short && (!long || length < long);
 }
 
+const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
+const PREFIXES = new Set(['$', '@', '#']);
+
+export function wordSegments(text) {
+  const parts = [...segmenter.segment(text)].map(({ segment, isWordLike }) => ({ segment, isWordLike }));
+  const result = [];
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+    const previous = result.at(-1);
+    const next = parts[i + 1];
+    if (PREFIXES.has(part.segment) && next?.isWordLike) {
+      result.push({ segment: part.segment + next.segment, isWordLike: true });
+      i++;
+    } else if (part.segment === '-' && previous?.isWordLike && next?.isWordLike) {
+      previous.segment += part.segment + next.segment;
+      i++;
+    } else if (part.segment === '%' && previous?.isWordLike && /^\p{N}/u.test(previous.segment)) {
+      previous.segment += part.segment;
+    } else {
+      result.push(part);
+    }
+  }
+  return result;
+}
+
 export function shuffle(items, seed) {
   const result = [...items];
   const random = mulberry32(seed);
