@@ -424,6 +424,10 @@ body:has(#study:not([hidden])) main {
   visibility: hidden;
 }
 
+.word-list .btn:empty::before {
+  content: '\200b';
+}
+
 .word-list .right {
   --bs-btn-disabled-color: var(--bs-success-text-emphasis);
   --bs-btn-disabled-bg: var(--bs-success-bg-subtle);
