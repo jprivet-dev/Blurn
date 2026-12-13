@@ -247,7 +247,20 @@ function applyBlur(game = gameWords()) {
     word.classList.toggle('blurred', hidden.has(word) && !word.closest('.peek-block') && !isFound(word));
     word.classList.toggle('current', word === current);
   }
+  revealInBox(current);
   placeUnderline();
+}
+
+function revealInBox(word) {
+  let box = word?.parentElement;
+  while (box && box !== output && box.scrollWidth <= box.clientWidth) box = box.parentElement;
+  if (!box || box === output) return;
+  const rect = word.getBoundingClientRect();
+  const { left, width } = box.getBoundingClientRect();
+  const scale = width / box.offsetWidth;
+  const right = left + box.clientWidth * scale;
+  if (rect.left >= left && rect.right <= right) return;
+  box.scrollBy({ left: (rect.left + rect.width / 2 - (left + right) / 2) / scale, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 }
 
 function centerWord(rect) {
