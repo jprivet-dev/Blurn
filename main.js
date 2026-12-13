@@ -340,7 +340,6 @@ function addWordTags(target, getWords) {
   const free = () => cells.filter((cell) => !cell.textContent && !fading(cell));
   const occupied = () => cells.filter((cell) => cell.textContent && !fading(cell)).length;
   const pending = (words) => words.filter((word) => !isFound(word));
-  const follow = (word, words) => target.classList.contains('peek-block') || alignZone(word, words);
   let started = false;
   const showTags = (words, avoid) => {
     for (const cell of cells) cell.classList.remove('wrong');
@@ -476,7 +475,7 @@ function addWordTags(target, getWords) {
     showTags(words);
     showStatus(words);
     applyBlur(words);
-    follow(last, words);
+    alignZone(last, words);
   });
   peekButton.addEventListener('click', () => {
     const active = !target.classList.contains('peek-block');
@@ -521,7 +520,7 @@ function addWordTags(target, getWords) {
     showTags(words);
     showStatus(words);
     applyBlur(words);
-    follow(pending(words)[0], words);
+    alignZone(pending(words)[0], words);
   });
   alignButton.addEventListener('click', () => {
     const words = getWords();
@@ -555,7 +554,7 @@ function addWordTags(target, getWords) {
     complete = words.every(isFound);
     showStatus(words);
     applyBlur(words);
-    follow(pending(words)[0], words);
+    alignZone(pending(words)[0], words);
     if (flawless() && complete) celebrate(tags);
   });
   goButton.addEventListener('click', () => {
