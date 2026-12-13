@@ -686,6 +686,10 @@ body:has(#options.show) {
   bottom: calc(100% + 3.5rem);
 }
 
+#output-frame:has(> #output.playing) ~ .fixed-bottom .scroll-jump {
+  display: none;
+}
+
 main,
 .bar-inner {
   max-width: 960px;
