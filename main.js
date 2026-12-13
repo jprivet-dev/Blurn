@@ -1055,6 +1055,7 @@ for (const [key, select] of Object.entries(blurSelects)) {
 const BLUR_PRESETS = [
   ['Tout clair', { blurAll: false }],
   ['Premier/Dernier', { blurAll: false, blurFirst: 1, blurLast: 1 }],
+  ['1 sur 3, à partir du 3ème', { blurAll: false, blurEvery: 3, blurStart: 2 }],
   ['1 sur 2, à partir du 2ème', { blurAll: false, blurEvery: 2, blurStart: 1 }],
   ['1 sur 2, à partir du 1er', { blurAll: false, blurEvery: 2 }],
   ['Tout sauf le premier', { blurStart: 1 }],
