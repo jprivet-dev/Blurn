@@ -581,6 +581,16 @@ body:has(#options.show) {
   filter: blur(3px);
 }
 
+.preset-slot {
+  display: flex;
+  padding-bottom: 0.2rem;
+  border-bottom: 2px solid transparent;
+}
+
+.preset-slot.underlined {
+  border-bottom-color: var(--bs-warning);
+}
+
 @media (min-width: 768px) {
   #blur-preview {
     font-size: 1.25rem;
