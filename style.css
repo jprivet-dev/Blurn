@@ -623,6 +623,10 @@ body:has(#options.show) {
   color: var(--bs-btn-hover-bg);
 }
 
+.btn:has(> .icon-disc) {
+  transition: none;
+}
+
 .mode-disc {
   width: 1.25em;
   height: 1.25em;
