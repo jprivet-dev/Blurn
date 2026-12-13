@@ -449,7 +449,7 @@ function addWordTags(target, getWords) {
   let undos = 0;
   let complete = false;
   const flawless = () => !mistakes && !peeks && !undos;
-  const result = Object.assign(document.createElement('div'), { className: 'word-result', hidden: true });
+  const result = Object.assign(document.createElement('div'), { className: 'word-result' });
   const retryButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-retry', innerHTML: `${icon('rotate-left')} Relancer` });
   const retry = () => {
     started = false;
@@ -457,19 +457,6 @@ function addWordTags(target, getWords) {
   };
   retryButton.addEventListener('click', retry);
   result.setAttribute('role', 'status');
-  const closeButton = roundButton('xmark', 'Fermer');
-  closeButton.classList.add('word-result-close');
-  let resultClosed = false;
-  const hideResult = (closed = false) => {
-    result.hidden = true;
-    resultClosed = closed;
-  };
-  closeButton.addEventListener('click', () => hideResult(true));
-  const placeResult = () => {
-    if (resultClosed || !result.hidden) return;
-    result.hidden = false;
-    if (!reducedMotion.matches) result.animate({ opacity: [0, 1] }, { duration: TAG_FADE, easing: 'ease-out' });
-  };
   let goCell = null;
   const hideGo = () => {
     for (const animation of goButton.getAnimations()) animation.cancel();
@@ -518,11 +505,15 @@ function addWordTags(target, getWords) {
     progressBar.style.width = `${percent}%`;
     progress.setAttribute('aria-valuenow', percent);
     progress.classList.toggle('failed', !perfect);
-    if (!complete || !started || !words.length) return hideResult();
+    const ended = complete && started && words.length > 0;
+    list.classList.toggle('ended', ended);
+    if (!ended) return result.remove();
     result.classList.toggle('failed', !perfect);
-    result.innerHTML = perfect ? `<span>${icon('circle-check')} Parfait !</span>` : '';
-    result.append(perfect ? closeButton : retryButton);
-    placeResult();
+    result.innerHTML = `<div class="word-result-text">${perfect ? `${icon('circle-check')} Parfait !` : 'Presque !'}</div>`;
+    result.append(retryButton);
+    if (result.isConnected) return;
+    list.append(result);
+    if (!reducedMotion.matches) result.animate({ opacity: [0, 1] }, { duration: TAG_FADE, easing: 'ease-out' });
   };
   undoButton.addEventListener('click', () => {
     const words = getWords();
@@ -547,7 +538,6 @@ function addWordTags(target, getWords) {
   const restart = (align = started) => {
     const words = getWords();
     for (const word of words) word.classList.remove('found', 'missed');
-    hideResult();
     cells = Array.from({ length: state.tagCount }, tagButton);
     list.replaceChildren(...cells);
     list.style.setProperty('--tag-columns', state.tagCount / 2);
@@ -634,7 +624,7 @@ function addWordTags(target, getWords) {
   for (const button of [clearBlur, resetButton, alignButton, undoButton, peekButton]) button.classList.add('tag-action');
   tags.append(presets, list);
   setPeek(false);
-  return { tags, presets, progress, result, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [stepGroup, peekButton] };
+  return { tags, presets, progress, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [stepGroup, peekButton] };
 }
 
 const wordTags = addWordTags(output, gameWords);
@@ -642,7 +632,6 @@ const studyBar = studySection.querySelector('.fixed-bottom');
 const controls = document.getElementById('controls');
 const studyMenu = studyBar.querySelector('.bottom-menu');
 studyMenu.prepend(wordTags.progress);
-studyMenu.before(wordTags.result);
 controls.prepend(...wordTags.left);
 controls.append(...wordTags.right);
 controls.before(wordTags.tags);
@@ -1155,7 +1144,7 @@ const presetButton = Object.assign(document.createElement('button'), { type: 'bu
 const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Mots proposés en tags, cliquer pour changer' });
 const followButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Suivi du mot à trouver, cliquer pour changer' });
 wordTags.presets.append(...[presetButton, tagAllButton, followButton].map((button) => {
-  const col = Object.assign(document.createElement('div'), { className: `col-6 col-md-3${button === followButton ? ' d-none d-md-block' : ''}` });
+  const col = Object.assign(document.createElement('div'), { className: button === followButton ? 'col-12 col-md-3' : 'col-6 col-md-3' });
   col.append(button);
   return col;
 }));
