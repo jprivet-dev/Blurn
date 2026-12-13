@@ -228,12 +228,20 @@ function blurredWords() {
   return zoned.filter((word) => hidden.has(word));
 }
 
+function blursNothing(rule) {
+  return !rule.blurInvert && !rule.blurAll && !rule.blurFirst && !rule.blurLast && !rule.blurEvery;
+}
+
+function playsAll() {
+  return state.tagAll || blursNothing(state);
+}
+
 function gameWords() {
-  return state.tagAll ? zonedWords() : blurredWords();
+  return playsAll() ? zonedWords() : blurredWords();
 }
 
 function applyBlur(game = gameWords()) {
-  const hidden = new Set(state.tagAll ? blurredWords() : game);
+  const hidden = new Set(playsAll() ? blurredWords() : game);
   const current = output.classList.contains('playing') && game.find((word) => !isFound(word));
   for (const word of words) {
     word.classList.toggle('blurred', hidden.has(word) && !word.closest('.peek-block') && !isFound(word));
@@ -1045,12 +1053,14 @@ for (const [key, select] of Object.entries(blurSelects)) {
 }
 
 const BLUR_PRESETS = [
-  ['Tout flou', {}],
+  ['Tout clair', { blurAll: false }],
+  ['Premier/Dernier', { blurAll: false, blurFirst: 1, blurLast: 1 }],
   ['1 sur 2, à partir du 2ème', { blurAll: false, blurEvery: 2, blurStart: 1 }],
   ['1 sur 2, à partir du 1er', { blurAll: false, blurEvery: 2 }],
-  ['Premier/Dernier', { blurAll: false, blurFirst: 1, blurLast: 1 }],
+  ['Tout sauf le premier', { blurStart: 1 }],
+  ['Tout flou', {}],
 ].map(([label, values]) => [label, Object.fromEntries(BLUR_KEYS.map((key) => [key, values[key] ?? DEFAULTS[key]]))]);
-const PRESET_WORDS = Array(4).fill('x');
+const PRESET_WORDS = Array(6).fill('x');
 const presetBoxes = (flags, underlined) => {
   const boxes = Object.assign(document.createElement('span'), { className: 'd-flex gap-1 justify-content-center' });
   boxes.setAttribute('aria-hidden', 'true');
@@ -1076,14 +1086,14 @@ const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
   const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2' });
   button.title = label;
   button.append(presetBoxes(masked(PRESET_WORDS, values)), Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: label }));
-  const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-3' });
+  const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-4' });
   col.append(input, button);
   blurPresets.append(col);
   input.addEventListener('change', () => choosePreset(values));
   return [input, values];
 });
 
-const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2' });
+const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 position-relative' });
 const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2' });
 wordTags.presets.append(...[presetButton, tagAllButton].map((button) => {
   const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-3' });
@@ -1100,13 +1110,20 @@ tagAllButton.addEventListener('click', () => {
 
 function showGameSetup() {
   const flags = masked(PRESET_WORDS, state);
-  const label = BLUR_PRESETS[currentPreset()]?.[0] ?? 'Personnalisé';
+  const index = currentPreset();
+  const label = BLUR_PRESETS[index]?.[0] ?? 'Personnalisé';
   presetButton.title = `Floutage : ${label}`;
   presetButton.setAttribute('aria-label', `Floutage : ${label}, passer au suivant`);
-  presetButton.replaceChildren(presetBoxes(flags, state.tagAll ? flags.map(() => true) : flags));
-  tagAllButton.textContent = state.tagAll ? 'Tous les mots' : 'Mots floutés';
+  presetButton.replaceChildren(presetBoxes(flags, playsAll() ? flags.map(() => true) : flags));
+  if (index !== -1) {
+    presetButton.append(Object.assign(document.createElement('span'), {
+      className: 'position-absolute top-0 start-0 translate-middle badge rounded-pill text-bg-primary border border-2 border-white',
+      textContent: index + 1,
+    }));
+  }
+  tagAllButton.textContent = playsAll() ? 'Tous les mots' : 'Mots floutés';
   tagAllButton.title = 'Mots proposés en tags, cliquer pour changer';
-  tagAllButton.disabled = !canInvert(state);
+  tagAllButton.disabled = !canInvert(state) || blursNothing(state);
 }
 
 function showBlurRule() {

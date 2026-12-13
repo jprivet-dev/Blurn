@@ -571,7 +571,7 @@ body:has(#options.show) {
 }
 
 .preset-box {
-  width: 1.5rem;
+  width: 1.25rem;
   height: 0.75rem;
   border-radius: 0.2rem;
   background: currentColor;
