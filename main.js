@@ -370,7 +370,7 @@ function addWordTags(target, getWords) {
   };
   const undoButton = roundButton('reply', 'Reflouter le mot précédent');
   const peekButton = roundButton('eye', 'Voir le texte flouté en clair');
-  const resetButton = roundButton('rotate-left', 'Tout recommencer');
+  const resetButton = roundButton('rotate-left', 'Relancer');
   const clearBlur = roundButton('xmark', 'Tout afficher en clair');
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('share', 'Passer au mot suivant');
@@ -390,7 +390,14 @@ function addWordTags(target, getWords) {
   const flawless = () => !mistakes && !peeks && !undos;
   const result = Object.assign(document.createElement('div'), { className: 'word-result', hidden: true });
   const retryButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-retry', innerHTML: `${icon('rotate-left')} Relancer` });
-  retryButton.addEventListener('click', () => restart());
+  const retry = () => {
+    started = false;
+    restart();
+    fitBar();
+    const words = getWords();
+    alignZone(words[0], words);
+  };
+  retryButton.addEventListener('click', retry);
   result.setAttribute('role', 'status');
   const closeButton = roundButton('xmark', 'Fermer');
   closeButton.classList.add('word-result-close');
@@ -503,7 +510,7 @@ function addWordTags(target, getWords) {
     showTags(words);
     showStatus(words);
   };
-  resetButton.addEventListener('click', restart);
+  resetButton.addEventListener('click', retry);
   skipButton.addEventListener('click', () => {
     const words = getWords();
     const next = words.find((word) => !isFound(word));
