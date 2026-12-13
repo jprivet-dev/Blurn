@@ -408,7 +408,7 @@ function addWordTags(target, getWords) {
   const clearBlur = roundButton('xmark', 'Tout afficher en clair');
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('share', 'Passer au mot suivant');
-  const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go', textContent: 'Go !' });
+  const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go', innerHTML: `${icon('rocket')} Go` });
   const stepGroup = Object.assign(document.createElement('div'), { className: 'btn-group tag-action' });
   stepGroup.append(undoButton, skipButton);
   const setPeek = (active) => {

@@ -319,7 +319,8 @@ body:has(#study:not([hidden])) main {
   font-weight: 600;
 }
 
-.word-result .icon {
+.word-result .icon,
+.word-go .icon {
   vertical-align: -0.125em;
 }
 
