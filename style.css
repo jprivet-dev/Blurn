@@ -612,6 +612,25 @@ body:has(#options.show) {
 .icon-disc {
   width: 2em;
   height: 2em;
+  background: currentColor;
+}
+
+.icon-disc .icon {
+  color: var(--bs-body-bg);
+}
+
+.btn:is(:hover, :active) .icon-disc .icon {
+  color: var(--bs-btn-hover-bg);
+}
+
+.mode-disc {
+  width: 1.25em;
+  height: 1.25em;
+  background: currentColor;
+}
+
+.mode-disc.blurred {
+  filter: blur(3px);
 }
 
 .preset-slot {
