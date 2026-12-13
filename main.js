@@ -74,13 +74,14 @@ const validators = {
   tagAll: isBoolean,
   scrollBlocks: (v) => SCROLL_VALUES.includes(v),
   scrollRows: (v) => SCROLL_VALUES.includes(v),
+  wordFollow: (v) => v === 'underline' || v === 'text',
   blurAll: isBoolean,
   blurInvert: isBoolean,
   ...Object.fromEntries(Object.entries(BLUR_OPTIONS).map(([key, values]) => [key, (v) => values.includes(v)])),
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 1, scrollRows: 3,
+  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 1, scrollRows: 3, wordFollow: 'underline',
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
@@ -249,10 +250,17 @@ function applyBlur(game = gameWords()) {
   placeUnderline();
 }
 
+function centerWord(rect) {
+  if (!rect) return output.style.removeProperty('--shift');
+  const shift = parseFloat(getComputedStyle(output).translate) || 0;
+  output.style.setProperty('--shift', `${innerWidth / 2 - (rect.left + rect.width / 2 - shift)}px`);
+}
+
 function placeUnderline(instant = false) {
   const line = output.querySelector(':scope > .word-underline')
     ?? output.appendChild(Object.assign(document.createElement('div'), { className: 'word-underline' }));
   const rect = output.querySelector('.word.current')?.getClientRects()[0];
+  centerWord(rect);
   const wasHidden = !line.classList.contains('shown');
   if (!rect) return line.classList.remove('shown');
   const box = output.getBoundingClientRect();
@@ -1030,7 +1038,17 @@ function showScrollSteps() {
   scrollRows.value = state.scrollRows;
   showRuleValue(scrollBlocks);
   showRuleValue(scrollRows);
+  wordFollow.value = state.wordFollow;
+  output.classList.toggle('slide', state.wordFollow === 'text');
+  placeUnderline(true);
 }
+
+const wordFollow = document.getElementById('word-follow');
+wordFollow.addEventListener('change', () => {
+  state.wordFollow = wordFollow.value;
+  save();
+  showScrollSteps();
+});
 
 const excludeComments = document.getElementById('exclude-comments');
 bindSwitch(excludeComments, 'excludeComments', render);
@@ -1408,7 +1426,7 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
-bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'scrollBlocks', 'scrollRows'], () => {
+bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'scrollBlocks', 'scrollRows', 'wordFollow'], () => {
   showTagGrid();
   showScrollSteps();
   showGameSetup();

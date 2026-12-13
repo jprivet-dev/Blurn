@@ -135,6 +135,27 @@ body:has(#study:not([hidden])) main {
   zoom: var(--text-zoom, 1);
 }
 
+@media (min-width: 768px) {
+  #output.playing.slide {
+    translate: var(--shift, 0) 0;
+    transition: translate 0.4s ease-out;
+  }
+
+  #output.playing.slide > .word-underline {
+    transition-property: opacity;
+  }
+
+  main:has(#output.playing.slide) {
+    overflow-x: clip;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #output.playing.slide {
+    transition: none;
+  }
+}
+
 #output > .table-responsive {
   zoom: var(--table-zoom, var(--text-zoom, 1));
 }
