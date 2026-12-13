@@ -72,6 +72,7 @@ const validators = {
   tableAuto: isBoolean,
   tableMax: (v) => TABLE_MAX_VALUES.includes(v),
   tagCount: (v) => TAG_COUNTS.includes(v),
+  tagAll: isBoolean,
   scrollBlocks: (v) => SCROLL_VALUES.includes(v),
   scrollRows: (v) => SCROLL_VALUES.includes(v),
   blurAll: isBoolean,
@@ -80,7 +81,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 8, scrollBlocks: 1, scrollRows: 3,
+  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 1, scrollRows: 3,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
@@ -213,8 +214,12 @@ function inBlur(word) {
   return Boolean((column?.classList.contains('blurred-column') && inRange) || word.closest('.blurred-block'));
 }
 
+function zonedWords() {
+  return [...output.querySelectorAll('.word')].filter((word) => wordSet.has(word) && inBlur(word));
+}
+
 function blurredWords() {
-  const zoned = [...output.querySelectorAll('.word')].filter((word) => wordSet.has(word) && inBlur(word));
+  const zoned = zonedWords();
   const blocks = Map.groupBy(zoned, (word) => word.closest('td') ?? blockOf.get(word));
   const hidden = new Set([...blocks.values()].flatMap((block) => {
     const flags = masked(block.map((word) => word.textContent), state);
@@ -223,9 +228,21 @@ function blurredWords() {
   return zoned.filter((word) => hidden.has(word));
 }
 
-function applyBlur(blurred = blurredWords()) {
-  const hidden = new Set(blurred);
-  const current = output.classList.contains('playing') && blurred.find((word) => !isFound(word));
+function blursNothing(rule) {
+  return !rule.blurInvert && !rule.blurAll && !rule.blurFirst && !rule.blurLast && !rule.blurEvery;
+}
+
+function playsAll() {
+  return state.tagAll || blursNothing(state);
+}
+
+function gameWords() {
+  return playsAll() ? zonedWords() : blurredWords();
+}
+
+function applyBlur(game = gameWords()) {
+  const hidden = new Set(playsAll() ? blurredWords() : game);
+  const current = output.classList.contains('playing') && game.find((word) => !isFound(word));
   for (const word of words) {
     word.classList.toggle('blurred', hidden.has(word) && !word.closest('.peek-block') && !isFound(word));
     word.classList.toggle('current', word === current);
@@ -322,9 +339,7 @@ function alignZone(word, words) {
 
 function addWordTags(target, getWords) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
-  const presets = Object.assign(document.createElement('div'), { className: 'row g-2 mb-2' });
-  presets.setAttribute('role', 'group');
-  presets.setAttribute('aria-label', 'Pré-configurations de floutage');
+  const presets = Object.assign(document.createElement('div'), { className: 'row g-2 justify-content-center mb-2' });
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
@@ -576,7 +591,7 @@ function addWordTags(target, getWords) {
   return { tags, presets, progress, result, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [stepGroup, peekButton] };
 }
 
-const wordTags = addWordTags(output, blurredWords);
+const wordTags = addWordTags(output, gameWords);
 const studyBar = studySection.querySelector('.fixed-bottom');
 const controls = document.getElementById('controls');
 const studyMenu = studyBar.querySelector('.bottom-menu');
@@ -1038,39 +1053,82 @@ for (const [key, select] of Object.entries(blurSelects)) {
 }
 
 const BLUR_PRESETS = [
-  ['Tout flou', {}],
+  ['Tout clair', { blurAll: false }],
+  ['1 sur 3, à partir du 3ème', { blurAll: false, blurEvery: 3, blurStart: 2 }],
   ['1 sur 2, à partir du 2ème', { blurAll: false, blurEvery: 2, blurStart: 1 }],
   ['1 sur 2, à partir du 1er', { blurAll: false, blurEvery: 2 }],
-  ['Premier/Dernier', { blurAll: false, blurFirst: 1, blurLast: 1 }],
+  ['Tout sauf le premier', { blurStart: 1 }],
+  ['Tout flou', {}],
 ].map(([label, values]) => [label, Object.fromEntries(BLUR_KEYS.map((key) => [key, values[key] ?? DEFAULTS[key]]))]);
-const PRESET_WORDS = Array(4).fill('x');
-const addBlurPresets = (container, name) => BLUR_PRESETS.map(([label, values], index) => {
-  const input = Object.assign(document.createElement('input'), { type: 'radio', name, id: `${name}-${index}`, className: 'btn-check' });
-  const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2' });
+const PRESET_WORDS = Array(6).fill('x');
+const presetBoxes = (flags, underlined) => {
   const boxes = Object.assign(document.createElement('span'), { className: 'd-flex gap-1 justify-content-center' });
-  const flags = masked(PRESET_WORDS, values);
   boxes.setAttribute('aria-hidden', 'true');
-  boxes.append(...flags.map((flag) => Object.assign(document.createElement('span'), { className: `preset-box${flag ? ' blurred' : ''}` })));
+  boxes.append(...flags.map((flag, index) => {
+    const box = Object.assign(document.createElement('span'), { className: `preset-box${flag ? ' blurred' : ''}` });
+    if (!underlined) return box;
+    const slot = Object.assign(document.createElement('span'), { className: `preset-slot${underlined[index] ? ' underlined' : ''}` });
+    slot.append(box);
+    return slot;
+  }));
+  return boxes;
+};
+const choosePreset = (values) => {
+  Object.assign(state, values);
+  save();
+  showBlurRule();
+  wordTags.restart();
+};
+const currentPreset = () => BLUR_PRESETS.findIndex(([, values]) => BLUR_KEYS.every((key) => state[key] === values[key]));
+const blurPresets = document.getElementById('blur-presets');
+const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
+  const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: `blur-preset-${index}`, className: 'btn-check' });
+  const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2' });
   button.title = label;
-  button.append(boxes, Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: label }));
-  const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-3' });
+  button.append(presetBoxes(masked(PRESET_WORDS, values)), Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: label }));
+  const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-4' });
   col.append(input, button);
-  container.append(col);
-  input.addEventListener('change', () => {
-    Object.assign(state, values);
-    save();
-    showBlurRule();
-    wordTags.restart();
-  });
+  blurPresets.append(col);
+  input.addEventListener('change', () => choosePreset(values));
   return [input, values];
 });
-const presetInputs = [
-  ...addBlurPresets(document.getElementById('blur-presets'), 'blur-preset'),
-  ...addBlurPresets(wordTags.presets, 'tag-preset'),
-];
+
+const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 position-relative' });
+const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2' });
+wordTags.presets.append(...[presetButton, tagAllButton].map((button) => {
+  const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-3' });
+  col.append(button);
+  return col;
+}));
+presetButton.addEventListener('click', () => choosePreset(BLUR_PRESETS[(currentPreset() + 1) % BLUR_PRESETS.length][1]));
+tagAllButton.addEventListener('click', () => {
+  state.tagAll = !state.tagAll;
+  save();
+  showBlurRule();
+  wordTags.restart();
+});
+
+function showGameSetup() {
+  const flags = masked(PRESET_WORDS, state);
+  const index = currentPreset();
+  const label = BLUR_PRESETS[index]?.[0] ?? 'Personnalisé';
+  presetButton.title = `Floutage : ${label}`;
+  presetButton.setAttribute('aria-label', `Floutage : ${label}, passer au suivant`);
+  presetButton.replaceChildren(presetBoxes(flags, playsAll() ? flags.map(() => true) : flags));
+  if (index !== -1) {
+    presetButton.append(Object.assign(document.createElement('span'), {
+      className: 'position-absolute top-0 start-0 translate-middle badge rounded-pill text-bg-primary border border-2 border-white',
+      textContent: index + 1,
+    }));
+  }
+  tagAllButton.textContent = playsAll() ? 'Tous les mots' : 'Mots floutés';
+  tagAllButton.title = 'Mots proposés en tags, cliquer pour changer';
+  tagAllButton.disabled = !canInvert(state) || blursNothing(state);
+}
 
 function showBlurRule() {
   for (const [input, values] of presetInputs) input.checked = BLUR_KEYS.every((key) => state[key] === values[key]);
+  showGameSetup();
   for (const [key, input] of Object.entries(blurSelects)) {
     input.value = state[key];
     showRuleValue(input, !state[key] && BLUR_OPTIONS[key] !== marginValues);
@@ -1351,9 +1409,10 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
-bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'scrollBlocks', 'scrollRows'], () => {
+bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'scrollBlocks', 'scrollRows'], () => {
   showTagGrid();
   showScrollSteps();
+  showGameSetup();
   wordTags.restart();
 });
 
