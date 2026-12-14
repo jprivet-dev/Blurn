@@ -55,15 +55,18 @@
   </header>
   <div id="game-band" class="bg-dark-subtle"></div>
   <main class="container-fluid pt-2 pb-4">
-    <div id="view-switch" class="btn-group w-100 mb-3" role="group" aria-label="Affichage du texte">
-      <button id="view-edit" type="button" class="btn btn-outline-primary d-flex align-items-center justify-content-center gap-2" aria-pressed="false">
-        <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#markdown"/></svg>
-        Markdown
-      </button>
-      <button id="view-study" type="button" class="btn btn-outline-primary d-flex align-items-center justify-content-center gap-2" aria-pressed="false">
-        <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#eye"/></svg>
-        Rendu
-      </button>
+    <div id="view-switch" class="mb-3">
+      <div class="input-group" role="group" aria-label="Affichage du texte">
+        <span id="custom-title" class="input-group-text fw-semibold rounded-start-pill"></span>
+        <button id="view-edit" type="button" class="btn btn-outline-primary flex-fill d-flex align-items-center justify-content-center gap-2" aria-pressed="false">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#markdown"/></svg>
+          Markdown
+        </button>
+        <button id="view-study" type="button" class="btn btn-outline-primary flex-fill d-flex align-items-center justify-content-center gap-2" aria-pressed="false">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#eye"/></svg>
+          Rendu
+        </button>
+      </div>
     </div>
     <div class="offcanvas offcanvas-end" tabindex="-1" id="library" aria-labelledby="library-title">
       <div class="offcanvas-header">

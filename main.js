@@ -12,6 +12,7 @@ const library = document.getElementById('library');
 const libraryList = document.getElementById('library-list');
 const text = document.getElementById('text');
 const viewSwitch = document.getElementById('view-switch');
+const customTitle = document.getElementById('custom-title');
 const viewEdit = document.getElementById('view-edit');
 const viewStudy = document.getElementById('view-study');
 const editCopy = document.getElementById('edit-copy');
@@ -60,8 +61,8 @@ const isBoolean = (v) => typeof v === 'boolean';
 
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
-  text: (v) => typeof v === 'string',
-  fileName: (v) => typeof v === 'string',
+  slot: (v) => [1, 2, 3].includes(v),
+  texts: (v) => Array.isArray(v) && v.length === 3 && v.every((entry) => typeof entry?.text === 'string' && typeof entry.fileName === 'string'),
   mode: (v) => v === 'edit' || v === 'study',
   theme: (v) => v === null || v === 'light' || v === 'dark',
   font: (v) => v === 'roboto' || v === 'comic' || v === 'default',
@@ -88,7 +89,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 3, scrollRows: 3, wordFollow: 'text', snapBack: true, tagStyle: true,
+  source: 'custom', slot: 1, texts: Array.from({ length: 3 }, () => ({ text: '', fileName: '' })), mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 3, scrollRows: 3, wordFollow: 'text', snapBack: true, tagStyle: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
@@ -99,20 +100,29 @@ function load() {
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
   } catch {
-    return { ...DEFAULTS };
+    saved = null;
+  }
+  if (typeof saved?.text === 'string' && !saved.texts) {
+    saved.texts = [{ text: saved.text, fileName: typeof saved.fileName === 'string' ? saved.fileName : '' }, ...DEFAULTS.texts.slice(1)];
   }
   return Object.fromEntries(
-    Object.entries(DEFAULTS).map(([key, value]) => [key, validators[key](saved?.[key]) ? saved[key] : value]),
+    Object.entries(DEFAULTS).map(([key, value]) => [key, structuredClone(validators[key](saved?.[key]) ? saved[key] : value)]),
   );
 }
 
 const state = load();
+const custom = () => state.texts[state.slot - 1];
+const customName = () => `Mon texte ${state.slot}`;
 
+let saveFailed = false;
 function save() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    saveFailed = false;
   } catch (error) {
     console.warn('Blurn: unable to save to localStorage', error);
+    if (!saveFailed) alert('Enregistrement impossible : la place est pleine dans le navigateur. Les dernières modifications ne seront pas conservées.');
+    saveFailed = true;
   }
 }
 
@@ -135,7 +145,7 @@ function bindReset(id, message, keys, after) {
 }
 
 function currentText() {
-  return state.source === 'custom' ? state.text : examples[state.source].text;
+  return state.source === 'custom' ? custom().text : examples[state.source].text;
 }
 
 function fitText() {
@@ -148,21 +158,26 @@ function fitText() {
 function showSource() {
   text.value = currentText();
   fitText();
-  const custom = state.source === 'custom';
-  viewSwitch.hidden = !custom;
-  editCopy.hidden = custom;
-  clearButton.disabled = !state.text;
-  sourceLabel.textContent = state.fileName || 'Aucun fichier importé';
+  const isCustom = state.source === 'custom';
+  viewSwitch.hidden = !isCustom;
+  customTitle.textContent = customName();
+  editCopy.hidden = isCustom;
+  clearButton.disabled = !custom().text;
+  sourceLabel.textContent = custom().fileName || 'Aucun fichier importé';
+  const copyLabel = `Modifier une copie dans « ${customName()} »`;
+  editCopy.title = copyLabel;
+  editCopy.setAttribute('aria-label', copyLabel);
   if (!studySection.hidden) render();
+  const activeKey = isCustom ? `custom-${state.slot}` : state.source;
   for (const item of libraryList.querySelectorAll('[data-source]')) {
-    const active = item.dataset.source === state.source;
+    const active = item.dataset.source === activeKey;
     item.querySelector('.library-check').classList.toggle('d-none', !active);
     item.toggleAttribute('aria-current', active);
   }
 }
 
 function sourceName() {
-  return examples[state.source]?.label ?? (state.fileName || 'Mon texte');
+  return examples[state.source]?.label ?? (custom().fileName || customName());
 }
 
 function sourceReference() {
@@ -1099,8 +1114,9 @@ function setMode(mode) {
 
 const lines = document.getElementById('lines');
 
-function selectSource(key) {
+function selectSource(key, slot = state.slot) {
   state.source = key;
+  state.slot = slot;
   if (examples[state.source]) state.lines = examples[state.source].lines;
   lines.checked = state.lines;
   const leaveEdit = key !== 'custom' && state.mode === 'edit';
@@ -1130,9 +1146,9 @@ viewStudy.addEventListener('click', () => state.mode !== 'study' && setMode('stu
 
 editCopy.addEventListener('click', () => {
   const example = examples[state.source];
-  if (state.text.trim() && !confirm(`Remplacer « Mon texte » par une copie de « ${example.label} » ?`)) return;
-  state.text = example.text;
-  state.fileName = example.label;
+  if (custom().text.trim() && !confirm(`Remplacer « ${customName()} » par une copie de « ${example.label} » ?`)) return;
+  custom().text = example.text;
+  custom().fileName = example.label;
   linesKeptText = example.text;
   selectSource('custom');
   setMode('edit');
@@ -1340,9 +1356,9 @@ importFile.addEventListener('change', async () => {
     alert('Fichier trop volumineux : 1 Mo maximum.');
     return;
   }
-  if (state.text.trim() && !confirm('Remplacer « Mon texte » par le contenu du fichier ?')) return;
-  state.text = await file.text();
-  state.fileName = file.name;
+  if (custom().text.trim() && !confirm(`Remplacer « ${customName()} » par le contenu du fichier ?`)) return;
+  custom().text = await file.text();
+  custom().fileName = file.name;
   save();
   showSource();
 });
@@ -1354,9 +1370,9 @@ document.getElementById('export').addEventListener('click', () => {
 });
 
 clearButton.addEventListener('click', () => {
-  if (!confirm('Vider « Mon texte » ? Le texte sera perdu.')) return;
-  state.text = '';
-  state.fileName = '';
+  if (!confirm(`Vider « ${customName()} » ? Le texte sera perdu.`)) return;
+  custom().text = '';
+  custom().fileName = '';
   save();
   showSource();
 });
@@ -1380,8 +1396,8 @@ output.addEventListener('scroll', () => placeUnderline(), true);
 
 text.addEventListener('input', () => {
   fitText();
-  state.text = text.value;
-  clearButton.disabled = !state.text;
+  custom().text = text.value;
+  clearButton.disabled = !custom().text;
   save();
 });
 
@@ -1591,7 +1607,7 @@ for (const button of [...scrollTops, toTop]) button.addEventListener('click', ()
 for (const button of scrollBottoms) button.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
 
 const CATEGORY_COLORS = { Poésie: 'info', Théâtre: 'warning', Révisions: 'success', Journalisme: 'danger', Droit: 'primary' };
-const libraryItem = (key, label, { work, author } = {}, category) => {
+const libraryItem = (key, label, { work, author } = {}, category, select = () => selectSource(key)) => {
   const color = CATEGORY_COLORS[category] ?? 'secondary';
   const item = Object.assign(document.createElement('button'), { type: 'button', className: 'card card-body w-100 mb-2 text-start' });
   item.append(Object.assign(document.createElement('div'), { className: 'fw-semibold pe-5', textContent: label }));
@@ -1604,13 +1620,15 @@ const libraryItem = (key, label, { work, author } = {}, category) => {
   }
   item.append(Object.assign(document.createElement('span'), { className: 'library-check d-none icon-disc d-inline-flex align-items-center justify-content-center rounded-circle text-primary position-absolute top-0 end-0 m-2', innerHTML: icon('check', 14) }));
   item.dataset.source = key;
-  item.addEventListener('click', () => selectSource(key));
+  item.addEventListener('click', select);
   return item;
 };
-const customItem = libraryItem('custom', 'Mon texte');
-customItem.firstElementChild.insertAdjacentHTML('afterbegin', icon('pen-to-square'));
-customItem.firstElementChild.classList.add('d-flex', 'align-items-center', 'gap-2');
-libraryList.append(customItem);
+for (const slot of [1, 2, 3]) {
+  const customItem = libraryItem(`custom-${slot}`, `Mon texte ${slot}`, {}, undefined, () => selectSource('custom', slot));
+  customItem.firstElementChild.insertAdjacentHTML('afterbegin', icon('pen-to-square'));
+  customItem.firstElementChild.classList.add('d-flex', 'align-items-center', 'gap-2');
+  libraryList.append(customItem);
+}
 for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry]) => entry.category).values()].flat()) {
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
