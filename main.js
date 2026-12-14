@@ -527,6 +527,7 @@ function addWordTags(target, getWords) {
     skipButton.disabled = alignButton.disabled;
     peekButton.disabled = !started;
     resetButton.disabled = !started;
+    for (const button of [stepGroup, alignButton, peekButton, resetButton]) button.hidden = !started;
     list.classList.toggle('locked', !started || words.every(isFound));
     resetButton.classList.toggle('btn-orange', !perfect);
     resetButton.classList.toggle('btn-outline-primary', perfect);
