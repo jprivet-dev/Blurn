@@ -322,7 +322,8 @@ body:has(#study:not([hidden])) main {
   font-weight: 600;
 }
 
-.word-result .word-retry::after {
+.word-result .word-retry::after,
+.word-list .word-go::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -340,7 +341,8 @@ body:has(#study:not([hidden])) main {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .word-result .word-retry::after {
+  .word-result .word-retry::after,
+  .word-list .word-go::after {
     animation: none;
   }
 }
@@ -416,6 +418,7 @@ body:has(#study:not([hidden])) main {
   --bs-btn-hover-bg: color-mix(in srgb, var(--bs-success) 90%, #fff);
   letter-spacing: 0.05em;
   text-transform: uppercase;
+  position: relative;
 }
 
 .word-result .word-retry {
