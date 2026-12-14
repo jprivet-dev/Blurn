@@ -55,7 +55,7 @@
   </header>
   <div id="game-band" class="bg-dark-subtle"></div>
   <main class="container-fluid pt-2 pb-4">
-    <ul class="nav nav-underline justify-content-center mb-3" role="tablist" aria-label="Affichage du texte">
+    <ul id="view-tabs" class="nav nav-underline justify-content-center mb-3" role="tablist" aria-label="Affichage du texte">
       <li class="nav-item" role="presentation">
         <button id="view-edit" class="nav-link d-flex align-items-center gap-2" type="button" role="tab" data-view="edit" aria-controls="edit" aria-selected="false">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#markdown"/></svg>
@@ -342,7 +342,6 @@
       </div>
       <input id="import-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
       <div class="mb-3">
-        <div id="source-ref" class="form-text"></div>
         <div class="form-text">Le texte s'écrit au format <a href="https://fr.wikipedia.org/wiki/Markdown" target="_blank" rel="noopener">Markdown</a>.</div>
       </div>
       <textarea id="text" class="form-control font-monospace" aria-label="Texte à apprendre"></textarea>
@@ -362,7 +361,11 @@
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#list-ul"/></svg>
           <span class="d-none d-sm-inline">Sommaire</span>
         </button>
-        <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled ms-auto" aria-label="Imprimer" title="Imprimer">
+        <button id="edit-copy" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled ms-auto" aria-label="Modifier une copie" title="Modifier une copie" hidden>
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
+          <span class="d-none d-sm-inline">Modifier une copie</span>
+        </button>
+        <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Imprimer" title="Imprimer">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#print"/></svg>
           <span class="d-none d-sm-inline">Imprimer</span>
         </button>
@@ -370,6 +373,7 @@
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-up"/></svg>
         </button>
       </div>
+      <div id="source-ref" class="form-text mb-3"></div>
       <div id="lines-notice" class="alert alert-info small py-2" role="status" hidden>
         <div class="d-flex flex-wrap align-items-center gap-2">
           <span class="me-auto">Respecter les retours à la ligne&nbsp;?</span>

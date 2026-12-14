@@ -12,7 +12,8 @@ const library = document.getElementById('library');
 const libraryList = document.getElementById('library-list');
 const text = document.getElementById('text');
 const sourceRef = document.getElementById('source-ref');
-const customBar = document.getElementById('custom-bar');
+const viewTabList = document.getElementById('view-tabs');
+const editCopy = document.getElementById('edit-copy');
 const clearButton = document.getElementById('clear');
 const copyButton = document.getElementById('copy');
 const output = document.getElementById('output');
@@ -141,11 +142,12 @@ function fitText() {
 function showSource() {
   text.value = currentText();
   fitText();
-  text.readOnly = state.source !== 'custom';
-  customBar.hidden = state.source !== 'custom';
-  clearButton.hidden = state.source !== 'custom';
+  const custom = state.source === 'custom';
+  viewTabList.hidden = !custom;
+  editCopy.hidden = custom;
   clearButton.disabled = !state.text;
   sourceRef.replaceChildren(...sourceReference());
+  sourceRef.hidden = custom;
   sourceLabel.textContent = state.fileName || 'Aucun fichier importé';
   if (!studySection.hidden) render();
   for (const item of libraryList.querySelectorAll('[data-source]')) {
@@ -1015,13 +1017,26 @@ function selectSource(key) {
   state.source = key;
   if (examples[state.source]) state.lines = examples[state.source].lines;
   lines.checked = state.lines;
+  const leaveEdit = key !== 'custom' && state.mode === 'edit';
+  if (leaveEdit) state.mode = 'study';
   save();
   showSource();
+  if (leaveEdit) showMode();
   scrollToText('instant');
   bootstrap.Offcanvas.getInstance(library)?.hide();
 }
 
 bindSwitch(lines, 'lines', render);
+
+editCopy.addEventListener('click', () => {
+  const example = examples[state.source];
+  if (state.text.trim() && !confirm(`Remplacer « Mon texte » par une copie de « ${example.label} » ?`)) return;
+  state.text = example.text;
+  state.fileName = example.label;
+  linesKeptText = example.text;
+  selectSource('custom');
+  setMode('edit');
+});
 
 const tagCount = document.getElementById('tag-count');
 for (const count of TAG_COUNTS) {
@@ -1472,6 +1487,7 @@ bindReset('reset-blur', 'Réinitialiser les règles de floutage ?', BLUR_RESET, 
   else wordTags.restart();
 });
 
+if (state.source !== 'custom') state.mode = 'study';
 showSource();
 lines.checked = state.lines;
 excludeComments.checked = state.excludeComments;
