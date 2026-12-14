@@ -68,6 +68,7 @@ const validators = {
   lines: isBoolean,
   excludeComments: isBoolean,
   excludeHeadings: isBoolean,
+  codeLines: isBoolean,
   ...Object.fromEntries(Object.entries(SIZE_LIMITS).map(([key, [min, max]]) => [key, (v) => Number.isInteger(v) && v >= min && v <= max])),
   autoSize: isBoolean,
   autoMax: (v) => AUTO_MAX_VALUES.includes(v),
@@ -85,11 +86,11 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 3, scrollRows: 3, wordFollow: 'text', tagStyle: true,
+  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 3, scrollRows: 3, wordFollow: 'text', tagStyle: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
-const BLUR_RESET = [...BLUR_KEYS, 'excludeComments', 'excludeHeadings'];
+const BLUR_RESET = [...BLUR_KEYS, 'excludeComments', 'excludeHeadings', 'codeLines'];
 
 function load() {
   let saved;
@@ -203,6 +204,7 @@ function wrapLines(root) {
 let words = [];
 let wordSet = new Set();
 let blockOf = new Map();
+let codeLineOf = new Map();
 let blurButtons = [];
 let blockEntries = [];
 let entryOf = new Map();
@@ -229,7 +231,8 @@ function blurredWords() {
   const zoned = zonedWords();
   const blocks = Map.groupBy(zoned, (word) => {
     const cell = word.closest('td');
-    return (cell?.closest('table').dataset.blurScope === 'column' && columnOf(cell)) || cell || blockOf.get(word);
+    return (state.codeLines && codeLineOf.get(word))
+      || (cell?.closest('table').dataset.blurScope === 'column' && columnOf(cell)) || cell || blockOf.get(word);
   });
   const hidden = new Set([...blocks.values()].flatMap((block) => {
     const flags = masked(block.map((word) => word.textContent), state);
@@ -991,7 +994,18 @@ function render() {
   }
   words = [...output.querySelectorAll('.word')].filter((word) => !(state.excludeComments && word.closest('.hljs-comment')) && !(state.excludeHeadings && word.closest('h1, h2, h3, h4, h5, h6')));
   wordSet = new Set(words);
-  blockOf = new Map(words.map((word) => [word, word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)]));
+  codeLineOf = new Map();
+  let codeLine = 0;
+  for (const pre of output.querySelectorAll('pre')) {
+    codeLine++;
+    const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const word = walker.currentNode.parentElement.closest('.word');
+      if (word) codeLineOf.set(word, codeLine);
+      else codeLine += walker.currentNode.data.split('\n').length - 1;
+    }
+  }
+  blockOf =new Map(words.map((word) => [word, word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)]));
   for (const block of new Set(blockOf.values())) {
     if (block && block !== output && !block.closest('table')) addBlockBlurButton(block);
   }
@@ -1180,6 +1194,8 @@ wordFollow.addEventListener('change', () => setWordFollow(wordFollow.value));
 
 const excludeComments = document.getElementById('exclude-comments');
 bindSwitch(excludeComments, 'excludeComments', render);
+const codeLines = document.getElementById('code-lines');
+bindSwitch(codeLines, 'codeLines', wordTags.restart);
 const excludeHeadings = document.getElementById('exclude-headings');
 bindSwitch(excludeHeadings, 'excludeHeadings', render);
 
@@ -1569,6 +1585,7 @@ bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['t
 bindReset('reset-blur', 'Réinitialiser les règles de floutage ?', BLUR_RESET, (before) => {
   excludeComments.checked = state.excludeComments;
   excludeHeadings.checked = state.excludeHeadings;
+  codeLines.checked = state.codeLines;
   showBlurRule();
   if (state.excludeComments !== before.excludeComments || state.excludeHeadings !== before.excludeHeadings) render();
   else wordTags.restart();
@@ -1579,6 +1596,7 @@ showSource();
 lines.checked = state.lines;
 excludeComments.checked = state.excludeComments;
 excludeHeadings.checked = state.excludeHeadings;
+codeLines.checked = state.codeLines;
 showScrollSteps();
 showTagGrid();
 showBlurRule();
