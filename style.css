@@ -323,7 +323,8 @@ body:has(#study:not([hidden])) main {
 }
 
 .word-result .word-retry::after,
-.word-list .word-go::after {
+.word-list .word-go::after,
+.library-check::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -342,7 +343,8 @@ body:has(#study:not([hidden])) main {
 
 @media (prefers-reduced-motion: reduce) {
   .word-result .word-retry::after,
-  .word-list .word-go::after {
+  .word-list .word-go::after,
+  .library-check::after {
     animation: none;
   }
 }
@@ -614,6 +616,28 @@ body:has(#options.show) {
 
 .btn:is(:hover, :active) .icon-disc .icon {
   color: var(--bs-btn-hover-bg);
+}
+
+.library-check {
+  width: 1.75em;
+  height: 1.75em;
+  overflow: hidden;
+}
+
+.library-check::after {
+  background: linear-gradient(110deg, transparent 15%, rgba(255, 255, 255, 0.35) 50%, transparent 85%);
+  animation-name: check-shine;
+}
+
+@keyframes check-shine {
+  35%,
+  100% {
+    translate: 100%;
+  }
+}
+
+.library-check .icon {
+  color: var(--bs-white);
 }
 
 .btn:has(> .icon-disc) {

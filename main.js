@@ -154,7 +154,7 @@ function showSource() {
   if (!studySection.hidden) render();
   for (const item of libraryList.querySelectorAll('[data-source]')) {
     const active = item.dataset.source === state.source;
-    item.classList.toggle('border-primary', active);
+    item.querySelector('.library-check').classList.toggle('d-none', !active);
     item.toggleAttribute('aria-current', active);
   }
 }
@@ -1559,9 +1559,15 @@ const CATEGORY_COLORS = { Poésie: 'info', Théâtre: 'warning', Révisions: 'su
 const libraryItem = (key, label, { work, author } = {}, category) => {
   const color = CATEGORY_COLORS[category] ?? 'secondary';
   const item = Object.assign(document.createElement('button'), { type: 'button', className: 'card card-body w-100 mb-2 text-start' });
-  item.append(Object.assign(document.createElement('div'), { className: 'fw-semibold', textContent: label }));
+  item.append(Object.assign(document.createElement('div'), { className: 'fw-semibold pe-5', textContent: label }));
   for (const line of [work, author].filter(Boolean)) item.append(Object.assign(document.createElement('div'), { className: 'small text-body-secondary', textContent: line }));
-  if (category) item.append(Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis align-self-end`, textContent: category }));
+  if (category) {
+    const badge = Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis align-self-end`, textContent: category });
+    badge.style.margin = '0.5rem -0.5rem -0.5rem 0';
+    item.append(badge);
+    item.style.borderLeft = `3px solid var(--bs-${color})`;
+  }
+  item.append(Object.assign(document.createElement('span'), { className: 'library-check d-none icon-disc d-inline-flex align-items-center justify-content-center rounded-circle text-primary position-absolute top-0 end-0 m-2', innerHTML: icon('check', 14) }));
   item.dataset.source = key;
   item.addEventListener('click', () => selectSource(key));
   return item;
