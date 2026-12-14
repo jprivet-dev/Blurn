@@ -251,7 +251,10 @@ function applyBlur(game = gameWords()) {
   placeUnderline();
 }
 
+let boxScroll = null;
+
 function revealInBox(word) {
+  boxScroll = null;
   let box = word?.parentElement;
   while (box && box !== output && box.scrollWidth <= box.clientWidth) box = box.parentElement;
   if (!box || box === output) return;
@@ -260,7 +263,10 @@ function revealInBox(word) {
   const scale = width / box.offsetWidth;
   const right = left + box.clientWidth * scale;
   if (rect.left >= left && rect.right <= right) return;
-  box.scrollBy({ left: (rect.left + rect.width / 2 - (left + right) / 2) / scale, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+  const delta = (rect.left + rect.width / 2 - (left + right) / 2) / scale;
+  const target = Math.min(Math.max(box.scrollLeft + delta, 0), box.scrollWidth - box.clientWidth);
+  boxScroll = { box, target, scale };
+  box.scrollTo({ left: target, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 }
 
 function centerWord(rect) {
@@ -270,8 +276,10 @@ function centerWord(rect) {
     frame.style.setProperty('--fade-right', '0px');
     return output.style.removeProperty('--shift');
   }
+  const pending = boxScroll ? (boxScroll.box.scrollLeft - boxScroll.target) * boxScroll.scale : 0;
+  if (Math.abs(pending) < 1) boxScroll = null;
   const current = parseFloat(getComputedStyle(output).translate) || 0;
-  const shift = innerWidth / 2 - (rect.left + rect.width / 2 - current);
+  const shift = innerWidth / 2 - (rect.left + pending + rect.width / 2 - current);
   output.style.setProperty('--shift', `${shift}px`);
   frame.style.setProperty('--fade-left', shift < -1 ? '4rem' : '0px');
   frame.style.setProperty('--fade-right', shift > 1 ? '4rem' : '0px');
@@ -371,7 +379,7 @@ function alignZone(word, words) {
     }
     if (item === word) own = units.at(-1);
   }
-  if (!own) return word.scrollIntoView({ block: 'end' });
+  if (!own) return scrollToEnd(word);
   let chunk = [];
   for (const unit of units) {
     const step = unit.zone.matches('tr') ? state.scrollRows : state.scrollBlocks;
@@ -381,7 +389,13 @@ function alignZone(word, words) {
     }
     chunk.push(unit);
   }
-  chunk.at(-1).target.scrollIntoView({ block: 'end' });
+  scrollToEnd(chunk.at(-1).target);
+}
+
+function scrollToEnd(element) {
+  const root = document.documentElement;
+  const padding = parseFloat(getComputedStyle(root).scrollPaddingBottom) || 0;
+  scrollTo({ top: scrollY + element.getBoundingClientRect().bottom - root.clientHeight + padding });
 }
 
 function addWordTags(target, getWords) {
