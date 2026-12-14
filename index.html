@@ -78,10 +78,10 @@
           <h2 id="options-title" class="visually-hidden">Options</h2>
           <ul class="nav nav-underline" role="tablist">
             <li class="nav-item" role="presentation">
-              <button id="options-holes-tab" class="nav-link active" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#options-holes" aria-controls="options-holes" aria-selected="true">Texte à trous</button>
+              <button id="options-blur-tab" class="nav-link active" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#options-blur" aria-controls="options-blur" aria-selected="true">Floutage</button>
             </li>
             <li class="nav-item" role="presentation">
-              <button id="options-blur-tab" class="nav-link" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#options-blur" aria-controls="options-blur" aria-selected="false">Floutage</button>
+              <button id="options-holes-tab" class="nav-link" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#options-holes" aria-controls="options-holes" aria-selected="false">Texte à trous</button>
             </li>
             <li class="nav-item" role="presentation">
               <button id="options-display-tab" class="nav-link" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#options-display" aria-controls="options-display" aria-selected="false">Affichage</button>
@@ -92,7 +92,7 @@
       </div>
       <div class="offcanvas-body px-0">
         <div class="container-fluid bar-inner tab-content">
-          <div id="options-holes" class="tab-pane active" role="tabpanel" aria-labelledby="options-holes-tab" tabindex="0">
+          <div id="options-holes" class="tab-pane" role="tabpanel" aria-labelledby="options-holes-tab" tabindex="0">
             <div class="vstack">
               <div class="col-12 col-lg-8 vstack gap-3 align-self-center">
                 <div id="tag-count-title" class="visually-hidden">Taille de la grille</div>
@@ -139,7 +139,7 @@
               </div>
             </div>
           </div>
-          <div id="options-blur" class="tab-pane" role="tabpanel" aria-labelledby="options-blur-tab" tabindex="0">
+          <div id="options-blur" class="tab-pane active" role="tabpanel" aria-labelledby="options-blur-tab" tabindex="0">
             <div class="vstack gap-4">
               <p id="blur-preview" class="border rounded px-2 py-1 mb-0" aria-hidden="true"></p>
               <div id="blur-presets" class="row g-2" role="group" aria-label="Pré-configurations de floutage"></div>

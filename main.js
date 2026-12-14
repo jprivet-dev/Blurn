@@ -1189,8 +1189,12 @@ const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
 const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 position-relative' });
 const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Mots proposés en tags, cliquer pour changer' });
 const followButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Suivi du mot à trouver, cliquer pour changer' });
-wordTags.presets.append(...[presetButton, tagAllButton, followButton].map((button) => {
-  const col = Object.assign(document.createElement('div'), { className: button === followButton ? 'col-12 col-md-3' : 'col-6 col-md-3' });
+const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Options', innerHTML: `${icon('gear')} Options` });
+optionsButton.dataset.bsToggle = 'offcanvas';
+optionsButton.dataset.bsTarget = '#options';
+optionsButton.setAttribute('aria-controls', 'options');
+wordTags.presets.append(...[presetButton, tagAllButton, followButton, optionsButton].map((button) => {
+  const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-3' });
   col.append(button);
   return col;
 }));
