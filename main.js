@@ -12,7 +12,9 @@ const library = document.getElementById('library');
 const libraryList = document.getElementById('library-list');
 const text = document.getElementById('text');
 const sourceRef = document.getElementById('source-ref');
-const viewTabList = document.getElementById('view-tabs');
+const viewSwitch = document.getElementById('view-switch');
+const viewEdit = document.getElementById('view-edit');
+const viewStudy = document.getElementById('view-study');
 const editCopy = document.getElementById('edit-copy');
 const clearButton = document.getElementById('clear');
 const copyButton = document.getElementById('copy');
@@ -143,7 +145,7 @@ function showSource() {
   text.value = currentText();
   fitText();
   const custom = state.source === 'custom';
-  viewTabList.hidden = !custom;
+  viewSwitch.hidden = !custom;
   editCopy.hidden = custom;
   clearButton.disabled = !state.text;
   sourceRef.replaceChildren(...sourceReference());
@@ -985,13 +987,10 @@ toc.addEventListener('hidden.bs.offcanvas', () => {
   tocTarget = null;
 });
 
-const viewTabs = document.querySelectorAll('[data-view]');
-
 function showMode() {
-  for (const tab of viewTabs) {
-    const active = tab.dataset.view === state.mode;
-    tab.classList.toggle('active', active);
-    tab.setAttribute('aria-selected', active);
+  for (const [button, mode] of [[viewEdit, 'edit'], [viewStudy, 'study']]) {
+    button.classList.toggle('active', state.mode === mode);
+    button.setAttribute('aria-pressed', state.mode === mode);
   }
   editSection.hidden = state.mode !== 'edit';
   studySection.hidden = state.mode !== 'study';
@@ -1027,6 +1026,9 @@ function selectSource(key) {
 }
 
 bindSwitch(lines, 'lines', render);
+
+viewEdit.addEventListener('click', () => state.mode !== 'edit' && setMode('edit'));
+viewStudy.addEventListener('click', () => state.mode !== 'study' && setMode('study'));
 
 editCopy.addEventListener('click', () => {
   const example = examples[state.source];
@@ -1451,8 +1453,6 @@ addEventListener('scroll', () => {
 
 for (const button of [...scrollTops, toTop]) button.addEventListener('click', () => scrollToText());
 for (const button of scrollBottoms) button.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
-
-for (const tab of viewTabs) tab.addEventListener('click', () => tab.dataset.view !== state.mode && setMode(tab.dataset.view));
 
 const CATEGORY_COLORS = { Poésie: 'info', Théâtre: 'warning', Révisions: 'success' };
 const libraryItem = (key, label, { work, author } = {}, category) => {
