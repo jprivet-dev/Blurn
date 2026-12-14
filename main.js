@@ -34,7 +34,7 @@ const SIZE_LIMITS = { textSize: [80, 200], siteSize: [80, 150] };
 const SIZE_STEP = 10;
 const AUTO_MAX_VALUES = range(100, 200, SIZE_STEP);
 const TABLE_MAX_VALUES = range(100, 400, SIZE_STEP);
-const SIZE_RESET = ['autoSize', 'autoMin', 'autoMax', 'tableAuto', 'tableMax', 'textSize'];
+const SIZE_RESET = ['autoSize', 'autoMin', 'autoMax', 'tableAuto', 'tableMax', 'textSize', 'snapBack'];
 const TAG_COUNTS = [6, 8, 10, 12];
 const TAG_FREE = 1;
 const TAG_FONT_MIN = 0.6;
@@ -80,6 +80,7 @@ const validators = {
   scrollBlocks: (v) => SCROLL_VALUES.includes(v),
   scrollRows: (v) => SCROLL_VALUES.includes(v),
   wordFollow: (v) => v === 'underline' || v === 'text',
+  snapBack: isBoolean,
   tagStyle: isBoolean,
   blurAll: isBoolean,
   blurInvert: isBoolean,
@@ -87,7 +88,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 3, scrollRows: 3, wordFollow: 'text', tagStyle: true,
+  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 3, scrollRows: 3, wordFollow: 'text', snapBack: true, tagStyle: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
@@ -1457,7 +1458,10 @@ for (const [select, key, values] of [[autoMinSelect, 'autoMin', AUTO_MAX_VALUES]
   });
 }
 
-bindReset('reset-sizes', 'Réinitialiser les réglages du rendu ?', SIZE_RESET, relayout);
+bindReset('reset-sizes', 'Réinitialiser les réglages du rendu ?', SIZE_RESET, () => {
+  snapBackInput.checked = state.snapBack;
+  relayout();
+});
 
 let autoZoom = 1;
 
@@ -1561,6 +1565,14 @@ addEventListener('scroll', () => {
   showScrollJumps(awayFromTop, !atBottom);
   clearTimeout(scrollIdle);
   scrollIdle = setTimeout(() => showScrollJumps(false, false), 2000);
+});
+
+const snapBackInput = document.getElementById('snap-back');
+snapBackInput.checked = state.snapBack;
+bindSwitch(snapBackInput, 'snapBack', () => {});
+
+addEventListener('scrollend', () => {
+  if (state.snapBack && !output.classList.contains('playing') && bandVisible()) scrollToText(reducedMotion.matches ? 'instant' : 'smooth');
 });
 
 for (const button of [...scrollTops, toTop]) button.addEventListener('click', () => scrollToText());
