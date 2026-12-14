@@ -46,29 +46,25 @@
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#gear"/></svg>
           <span class="d-none d-sm-inline">Options</span>
         </button>
-        <button type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" data-bs-toggle="offcanvas" data-bs-target="#library" aria-controls="library" aria-label="Choisir un texte" title="Choisir un texte">
+        <button type="button" class="btn btn-sm btn-primary btn-round w-auto px-3 rounded-pill gap-2" data-bs-toggle="offcanvas" data-bs-target="#library" aria-controls="library" aria-label="Choisir un texte" title="Choisir un texte">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#book"/></svg>
-          <span class="d-none d-sm-inline">Choisir</span>
+          <span>Choisir</span>
         </button>
       </div>
     </div>
   </header>
   <div id="game-band" class="bg-dark-subtle"></div>
   <main class="container-fluid pt-2 pb-4">
-    <ul class="nav nav-underline justify-content-center mb-3" role="tablist" aria-label="Affichage du texte">
-      <li class="nav-item" role="presentation">
-        <button id="view-edit" class="nav-link d-flex align-items-center gap-2" type="button" role="tab" data-view="edit" aria-controls="edit" aria-selected="false">
-          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#markdown"/></svg>
-          Markdown
-        </button>
-      </li>
-      <li class="nav-item" role="presentation">
-        <button id="view-study" class="nav-link d-flex align-items-center gap-2" type="button" role="tab" data-view="study" aria-controls="study" aria-selected="false">
-          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#eye"/></svg>
-          Rendu
-        </button>
-      </li>
-    </ul>
+    <div id="view-switch" class="btn-group w-100 mb-3" role="group" aria-label="Affichage du texte">
+      <button id="view-edit" type="button" class="btn btn-outline-primary d-flex align-items-center justify-content-center gap-2" aria-pressed="false">
+        <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#markdown"/></svg>
+        Markdown
+      </button>
+      <button id="view-study" type="button" class="btn btn-outline-primary d-flex align-items-center justify-content-center gap-2" aria-pressed="false">
+        <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#eye"/></svg>
+        Rendu
+      </button>
+    </div>
     <div class="offcanvas offcanvas-end" tabindex="-1" id="library" aria-labelledby="library-title">
       <div class="offcanvas-header">
         <h2 class="offcanvas-title h5" id="library-title">Bibliothèque</h2>
@@ -82,10 +78,10 @@
           <h2 id="options-title" class="visually-hidden">Options</h2>
           <ul class="nav nav-underline" role="tablist">
             <li class="nav-item" role="presentation">
-              <button id="options-holes-tab" class="nav-link active" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#options-holes" aria-controls="options-holes" aria-selected="true">Texte à trous</button>
+              <button id="options-blur-tab" class="nav-link active" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#options-blur" aria-controls="options-blur" aria-selected="true">Floutage</button>
             </li>
             <li class="nav-item" role="presentation">
-              <button id="options-blur-tab" class="nav-link" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#options-blur" aria-controls="options-blur" aria-selected="false">Floutage</button>
+              <button id="options-holes-tab" class="nav-link" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#options-holes" aria-controls="options-holes" aria-selected="false">Texte à trous</button>
             </li>
             <li class="nav-item" role="presentation">
               <button id="options-display-tab" class="nav-link" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#options-display" aria-controls="options-display" aria-selected="false">Affichage</button>
@@ -96,11 +92,24 @@
       </div>
       <div class="offcanvas-body px-0">
         <div class="container-fluid bar-inner tab-content">
-          <div id="options-holes" class="tab-pane active" role="tabpanel" aria-labelledby="options-holes-tab" tabindex="0">
+          <div id="options-holes" class="tab-pane" role="tabpanel" aria-labelledby="options-holes-tab" tabindex="0">
             <div class="vstack">
               <div class="col-12 col-lg-8 vstack gap-3 align-self-center">
                 <div id="tag-count-title" class="visually-hidden">Taille de la grille</div>
                 <div id="tag-count" class="row g-2" role="group" aria-labelledby="tag-count-title"></div>
+                <table class="table table-sm align-middle caption-top mb-0">
+                  <caption class="small text-uppercase text-body-secondary pt-0">Tags</caption>
+                  <tbody>
+                    <tr>
+                      <td class="w-100"><label for="tag-style">Reprendre le style du texte dans les tags</label></td>
+                      <td>
+                        <div class="form-check form-switch mb-0">
+                          <input id="tag-style" class="form-check-input" type="checkbox" role="switch">
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
                 <table class="table table-sm align-middle caption-top mb-0">
                   <caption class="small text-uppercase text-body-secondary pt-0">Défilement automatique</caption>
                   <tbody>
@@ -130,7 +139,7 @@
               </div>
             </div>
           </div>
-          <div id="options-blur" class="tab-pane" role="tabpanel" aria-labelledby="options-blur-tab" tabindex="0">
+          <div id="options-blur" class="tab-pane active" role="tabpanel" aria-labelledby="options-blur-tab" tabindex="0">
             <div class="vstack gap-4">
               <p id="blur-preview" class="border rounded px-2 py-1 mb-0" aria-hidden="true"></p>
               <div id="blur-presets" class="row g-2" role="group" aria-label="Pré-configurations de floutage"></div>
@@ -198,13 +207,36 @@
                 </div>
                 <div>
                   <table class="table table-sm align-middle caption-top mb-0">
-                    <caption class="small text-uppercase text-body-secondary pt-0">Autres</caption>
+                    <caption class="small text-uppercase text-body-secondary pt-0">Code</caption>
                     <tbody>
                       <tr>
                         <td class="w-100"><label for="exclude-comments">Exclure les commentaires de code</label></td>
                         <td>
                           <div class="form-check form-switch mb-0">
                             <input id="exclude-comments" class="form-check-input" type="checkbox" role="switch">
+                          </div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td class="w-100"><label for="code-lines">Effet de flou à chaque ligne de code</label></td>
+                        <td>
+                          <div class="form-check form-switch mb-0">
+                            <input id="code-lines" class="form-check-input" type="checkbox" role="switch">
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div>
+                  <table class="table table-sm align-middle caption-top mb-0">
+                    <caption class="small text-uppercase text-body-secondary pt-0">Autres</caption>
+                    <tbody>
+                      <tr>
+                        <td class="w-100"><label for="exclude-headings">Exclure les titres</label></td>
+                        <td>
+                          <div class="form-check form-switch mb-0">
+                            <input id="exclude-headings" class="form-check-input" type="checkbox" role="switch">
                           </div>
                         </td>
                       </tr>
@@ -302,7 +334,7 @@
                       </td>
                     </tr>
                     <tr>
-                      <td class="w-100"><label for="lines">Respecter les retours à la ligne (poèmes, chansons…)</label></td>
+                      <td class="w-100"><label for="lines">Conserver les retours à la ligne (poèmes, chansons…)</label></td>
                       <td>
                         <div class="form-check form-switch mb-0">
                           <input id="lines" class="form-check-input" type="checkbox" role="switch">
@@ -342,7 +374,6 @@
       </div>
       <input id="import-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
       <div class="mb-3">
-        <div id="source-ref" class="form-text"></div>
         <div class="form-text">Le texte s'écrit au format <a href="https://fr.wikipedia.org/wiki/Markdown" target="_blank" rel="noopener">Markdown</a>.</div>
       </div>
       <textarea id="text" class="form-control font-monospace" aria-label="Texte à apprendre"></textarea>
@@ -362,7 +393,21 @@
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#list-ul"/></svg>
           <span class="d-none d-sm-inline">Sommaire</span>
         </button>
-        <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled ms-auto" aria-label="Imprimer" title="Imprimer">
+        <div id="lines-toggle" class="input-group input-group-sm w-auto me-auto" role="radiogroup" aria-label="Retours à la ligne">
+          <span class="input-group-text gap-2 rounded-start-pill" title="Retours à la ligne">
+            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paragraph"/></svg>
+            <span class="d-none d-sm-inline">Retours</span>
+          </span>
+          <input id="lines-on" class="btn-check" type="radio" name="lines-mode" value="on" autocomplete="off">
+          <label for="lines-on" class="btn btn-outline-primary" title="Conserver les retours à la ligne">Avec</label>
+          <input id="lines-off-mode" class="btn-check" type="radio" name="lines-mode" value="off" autocomplete="off">
+          <label for="lines-off-mode" class="btn btn-outline-primary rounded-end-pill" title="Ignorer les retours à la ligne">Sans</label>
+        </div>
+        <button id="edit-copy" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Modifier une copie dans « Mon texte »" title="Modifier une copie dans « Mon texte »" hidden>
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
+          <span class="d-none d-sm-inline">Modifier</span>
+        </button>
+        <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Imprimer" title="Imprimer">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#print"/></svg>
           <span class="d-none d-sm-inline">Imprimer</span>
         </button>
@@ -372,12 +417,14 @@
       </div>
       <div id="lines-notice" class="alert alert-info small py-2" role="status" hidden>
         <div class="d-flex flex-wrap align-items-center gap-2">
-          <span class="me-auto">Respecter les retours à la ligne&nbsp;?</span>
-          <button id="lines-off" type="button" class="btn btn-sm btn-danger btn-round" aria-label="Désactiver" title="Désactiver">
+          <span class="me-auto">Conserver les retours à la ligne&nbsp;?</span>
+          <button id="lines-off" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Non, ignorer les retours à la ligne" title="Non, ignorer les retours à la ligne">
             <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg>
+            <span class="d-none d-sm-inline">Non</span>
           </button>
-          <button id="lines-keep" type="button" class="btn btn-sm btn-success btn-round" aria-label="Conserver" title="Conserver">
+          <button id="lines-keep" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Oui, conserver les retours à la ligne" title="Oui, conserver les retours à la ligne">
             <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg>
+            <span class="d-none d-sm-inline">Oui</span>
           </button>
         </div>
       </div>

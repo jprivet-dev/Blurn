@@ -112,7 +112,7 @@ body:has(#study:not([hidden])) main {
   touch-action: none;
 }
 
-#output .block-blur[aria-pressed="true"] {
+#output .block-blur:not([aria-pressed="false"]) {
   color: var(--bs-primary);
 }
 
@@ -120,7 +120,7 @@ body:has(#study:not([hidden])) main {
   color: var(--bs-secondary-color);
 }
 
-#output .block-blur[aria-pressed="true"]:hover {
+#output .block-blur:not([aria-pressed="false"]):hover {
   color: color-mix(in srgb, var(--bs-primary) 80%, #000);
 }
 
@@ -128,13 +128,13 @@ body:has(#study:not([hidden])) main {
   zoom: var(--text-zoom, 1);
 }
 
+#output > .block-blur-row {
+  height: 1.5rem;
+}
+
 #output.playing.slide {
   translate: var(--shift, 0) 0;
   transition: translate 0.4s ease-out;
-}
-
-#output.playing.slide > .word-underline {
-  transition-property: opacity;
 }
 
 #output-frame:has(> #output.playing.slide) {
@@ -179,14 +179,11 @@ body:has(#study:not([hidden])) main {
   pointer-events: none;
   zoom: 1;
   opacity: 0;
-  transition-property: transform, width;
-  transition-duration: 0.25s;
-  transition-timing-function: ease-out;
+  transition: opacity 0.25s ease-out;
 }
 
 #output > .word-underline.shown {
   opacity: 1;
-  transition-property: transform, width, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -325,7 +322,8 @@ body:has(#study:not([hidden])) main {
   font-weight: 600;
 }
 
-.word-result .word-retry::after {
+.word-result .word-retry::after,
+.word-list .word-go::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -343,7 +341,8 @@ body:has(#study:not([hidden])) main {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .word-result .word-retry::after {
+  .word-result .word-retry::after,
+  .word-list .word-go::after {
     animation: none;
   }
 }
@@ -403,6 +402,14 @@ body:has(#study:not([hidden])) main {
   --bs-btn-padding-y: 0.6em;
 }
 
+:where(.word-tags.styled) .word-list .btn {
+  --bs-btn-color: var(--word-color, var(--bs-body-color));
+  --bs-btn-hover-color: var(--bs-btn-color);
+  --bs-btn-font-weight: var(--word-weight, 600);
+  --bs-btn-font-family: var(--word-font);
+  font-style: var(--word-style, normal);
+}
+
 .word-list .word-go {
   --bs-btn-color: #fff;
   --bs-btn-bg: var(--bs-success);
@@ -411,6 +418,7 @@ body:has(#study:not([hidden])) main {
   --bs-btn-hover-bg: color-mix(in srgb, var(--bs-success) 90%, #fff);
   letter-spacing: 0.05em;
   text-transform: uppercase;
+  position: relative;
 }
 
 .word-result .word-retry {
@@ -595,8 +603,8 @@ body:has(#options.show) {
 }
 
 .icon-disc {
-  width: 2em;
-  height: 2em;
+  width: 1.25em;
+  height: 1.25em;
   background: currentColor;
 }
 
@@ -686,7 +694,7 @@ body:has(#options.show) {
   bottom: calc(100% + 3.5rem);
 }
 
-#output-frame:has(> #output.playing) ~ .fixed-bottom .scroll-jump {
+#output-frame:has(> #output.playing) ~ .fixed-bottom:not(:has(.word-list.ended)) .scroll-jump {
   display: none;
 }
 

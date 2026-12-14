@@ -11,8 +11,10 @@ const sourceLabel = document.getElementById('source-label');
 const library = document.getElementById('library');
 const libraryList = document.getElementById('library-list');
 const text = document.getElementById('text');
-const sourceRef = document.getElementById('source-ref');
-const customBar = document.getElementById('custom-bar');
+const viewSwitch = document.getElementById('view-switch');
+const viewEdit = document.getElementById('view-edit');
+const viewStudy = document.getElementById('view-study');
+const editCopy = document.getElementById('edit-copy');
 const clearButton = document.getElementById('clear');
 const copyButton = document.getElementById('copy');
 const output = document.getElementById('output');
@@ -65,6 +67,8 @@ const validators = {
   font: (v) => v === 'roboto' || v === 'comic' || v === 'default',
   lines: isBoolean,
   excludeComments: isBoolean,
+  excludeHeadings: isBoolean,
+  codeLines: isBoolean,
   ...Object.fromEntries(Object.entries(SIZE_LIMITS).map(([key, [min, max]]) => [key, (v) => Number.isInteger(v) && v >= min && v <= max])),
   autoSize: isBoolean,
   autoMax: (v) => AUTO_MAX_VALUES.includes(v),
@@ -75,17 +79,18 @@ const validators = {
   scrollBlocks: (v) => SCROLL_VALUES.includes(v),
   scrollRows: (v) => SCROLL_VALUES.includes(v),
   wordFollow: (v) => v === 'underline' || v === 'text',
+  tagStyle: isBoolean,
   blurAll: isBoolean,
   blurInvert: isBoolean,
   ...Object.fromEntries(Object.entries(BLUR_OPTIONS).map(([key, values]) => [key, (v) => values.includes(v)])),
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 3, scrollRows: 3, wordFollow: 'text',
+  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 3, scrollRows: 3, wordFollow: 'text', tagStyle: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
-const BLUR_RESET = [...BLUR_KEYS, 'excludeComments'];
+const BLUR_RESET = [...BLUR_KEYS, 'excludeComments', 'excludeHeadings', 'codeLines'];
 
 function load() {
   let saved;
@@ -141,11 +146,10 @@ function fitText() {
 function showSource() {
   text.value = currentText();
   fitText();
-  text.readOnly = state.source !== 'custom';
-  customBar.hidden = state.source !== 'custom';
-  clearButton.hidden = state.source !== 'custom';
+  const custom = state.source === 'custom';
+  viewSwitch.hidden = !custom;
+  editCopy.hidden = custom;
   clearButton.disabled = !state.text;
-  sourceRef.replaceChildren(...sourceReference());
   sourceLabel.textContent = state.fileName || 'Aucun fichier importé';
   if (!studySection.hidden) render();
   for (const item of libraryList.querySelectorAll('[data-source]')) {
@@ -200,15 +204,20 @@ function wrapLines(root) {
 let words = [];
 let wordSet = new Set();
 let blockOf = new Map();
+let codeLineOf = new Map();
 let blurButtons = [];
 let blockEntries = [];
 let entryOf = new Map();
 let lastEntry = null;
 
+function columnOf(cell) {
+  return cell?.closest('table').tHead?.rows[0]?.cells[cell.cellIndex];
+}
+
 function inBlur(word) {
   const cell = word.closest('td');
   const table = cell?.closest('table');
-  const column = table?.tHead?.rows[0]?.cells[cell.cellIndex];
+  const column = columnOf(cell);
   const row = cell?.parentElement.sectionRowIndex + 1;
   const inRange = row >= Number(table?.dataset.blurFrom) && row <= Number(table?.dataset.blurTo);
   return Boolean((column?.classList.contains('blurred-column') && inRange) || word.closest('.blurred-block'));
@@ -220,7 +229,11 @@ function zonedWords() {
 
 function blurredWords() {
   const zoned = zonedWords();
-  const blocks = Map.groupBy(zoned, (word) => word.closest('td') ?? blockOf.get(word));
+  const blocks = Map.groupBy(zoned, (word) => {
+    const cell = word.closest('td');
+    return (state.codeLines && codeLineOf.get(word))
+      || (cell?.closest('table').dataset.blurScope === 'column' && columnOf(cell)) || cell || blockOf.get(word);
+  });
   const hidden = new Set([...blocks.values()].flatMap((block) => {
     const flags = masked(block.map((word) => word.textContent), state);
     return block.filter((_, index) => flags[index]);
@@ -251,7 +264,10 @@ function applyBlur(game = gameWords()) {
   placeUnderline();
 }
 
+let boxScroll = null;
+
 function revealInBox(word) {
+  boxScroll = null;
   let box = word?.parentElement;
   while (box && box !== output && box.scrollWidth <= box.clientWidth) box = box.parentElement;
   if (!box || box === output) return;
@@ -260,7 +276,10 @@ function revealInBox(word) {
   const scale = width / box.offsetWidth;
   const right = left + box.clientWidth * scale;
   if (rect.left >= left && rect.right <= right) return;
-  box.scrollBy({ left: (rect.left + rect.width / 2 - (left + right) / 2) / scale, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+  const delta = (rect.left + rect.width / 2 - (left + right) / 2) / scale;
+  const target = Math.min(Math.max(box.scrollLeft + delta, 0), box.scrollWidth - box.clientWidth);
+  boxScroll = { box, target, scale };
+  box.scrollTo({ left: target, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 }
 
 function centerWord(rect) {
@@ -270,32 +289,24 @@ function centerWord(rect) {
     frame.style.setProperty('--fade-right', '0px');
     return output.style.removeProperty('--shift');
   }
+  const pending = boxScroll ? (boxScroll.box.scrollLeft - boxScroll.target) * boxScroll.scale : 0;
+  if (Math.abs(pending) < 1) boxScroll = null;
   const current = parseFloat(getComputedStyle(output).translate) || 0;
-  const shift = innerWidth / 2 - (rect.left + rect.width / 2 - current);
+  const shift = innerWidth / 2 - (rect.left + pending + rect.width / 2 - current);
   output.style.setProperty('--shift', `${shift}px`);
   frame.style.setProperty('--fade-left', shift < -1 ? '4rem' : '0px');
   frame.style.setProperty('--fade-right', shift > 1 ? '4rem' : '0px');
 }
 
-function placeUnderline(instant = false) {
+function placeUnderline() {
   const line = output.querySelector(':scope > .word-underline')
     ?? output.appendChild(Object.assign(document.createElement('div'), { className: 'word-underline' }));
   const rect = output.querySelector('.word.current')?.getClientRects()[0];
   centerWord(rect);
-  const wasHidden = !line.classList.contains('shown');
   if (!rect) return line.classList.remove('shown');
   const box = output.getBoundingClientRect();
-  const x = rect.left - box.left;
-  const y = rect.bottom - box.top;
-  const jump = instant || wasHidden || Math.abs(y - Number(line.dataset.y)) > 1;
-  line.dataset.y = y;
-  if (jump) line.style.transition = 'none';
-  line.style.transform = `translate(${x}px, ${y}px)`;
+  line.style.transform = `translate(${rect.left - box.left}px, ${rect.bottom - box.top}px)`;
   line.style.width = `${rect.width}px`;
-  if (jump) {
-    line.offsetWidth;
-    line.style.transition = '';
-  }
   line.classList.add('shown');
 }
 
@@ -336,8 +347,20 @@ const fitTag = (tag) => {
   tag.style.fontSize = `${Math.max(ratio, TAG_FONT_MIN)}em`;
   tag.classList.toggle('wrap', ratio < TAG_FONT_MIN);
 };
-const setTag = (tag, text) => {
+const WORD_STYLE = { '--word-color': 'color', '--word-font': 'fontFamily', '--word-style': 'fontStyle', '--word-weight': 'fontWeight' };
+const wordStyle = (word) => {
+  const style = getComputedStyle(word.parentElement);
+  return Object.values(WORD_STYLE).map((key) => style[key]);
+};
+const tagKey = (word) => (state.tagStyle ? JSON.stringify([word.textContent, ...wordStyle(word)]) : word.textContent);
+const tagWords = new WeakMap();
+const cellKey = (tag) => tagWords.get(tag) && tagKey(tagWords.get(tag));
+const setTag = (tag, word) => {
   for (const animation of tag.getAnimations()) animation.cancel();
+  const text = word?.textContent ?? '';
+  const style = word ? wordStyle(word) : [];
+  Object.keys(WORD_STYLE).forEach((name, index) => tag.style.setProperty(name, style[index] ?? ''));
+  tagWords.set(tag, word);
   tag.textContent = text;
   tag.disabled = !text;
   fitTag(tag);
@@ -371,7 +394,7 @@ function alignZone(word, words) {
     }
     if (item === word) own = units.at(-1);
   }
-  if (!own) return word.scrollIntoView({ block: 'end' });
+  if (!own) return scrollToEnd(word);
   let chunk = [];
   for (const unit of units) {
     const step = unit.zone.matches('tr') ? state.scrollRows : state.scrollBlocks;
@@ -381,7 +404,13 @@ function alignZone(word, words) {
     }
     chunk.push(unit);
   }
-  chunk.at(-1).target.scrollIntoView({ block: 'end' });
+  scrollToEnd(chunk.at(-1).target);
+}
+
+function scrollToEnd(element) {
+  const root = document.documentElement;
+  const padding = parseFloat(getComputedStyle(root).scrollPaddingBottom) || 0;
+  scrollTo({ top: scrollY + element.getBoundingClientRect().bottom - root.clientHeight + padding });
 }
 
 function addWordTags(target, getWords) {
@@ -396,7 +425,7 @@ function addWordTags(target, getWords) {
   const fading = (cell) => cell.classList.contains('right');
   const clearCell = (cell) => {
     cell.classList.remove('right');
-    setTag(cell, '');
+    setTag(cell, null);
   };
   const take = (items) => items.splice(Math.floor(Math.random() * items.length), 1)[0];
   const free = () => cells.filter((cell) => !cell.textContent && !fading(cell));
@@ -406,33 +435,33 @@ function addWordTags(target, getWords) {
   const showTags = (words, avoid) => {
     for (const cell of cells) cell.classList.remove('wrong');
     const left = pending(words);
-    const wanted = left.slice(0, tagShown()).map((word) => word.textContent);
-    const found = new Set(words.filter(isFound).map((word) => word.textContent));
+    const wanted = left.slice(0, tagShown()).map((word) => [tagKey(word), word]);
+    const found = new Map(words.filter(isFound).map((word) => [tagKey(word), word]));
     const shown = new Set([avoid]);
     const decoys = [];
     for (const cell of cells) {
-      const text = cell.textContent;
-      if (!text || fading(cell)) continue;
-      const index = wanted.indexOf(text);
+      const key = cellKey(cell);
+      if (!key || fading(cell)) continue;
+      const index = wanted.findIndex(([wantedKey]) => wantedKey === key);
       if (index !== -1) wanted.splice(index, 1);
-      else if (found.has(text) && !shown.has(text)) decoys.push(cell);
+      else if (found.has(key) && !shown.has(key)) decoys.push(cell);
       else clearCell(cell);
-      shown.add(text);
+      shown.add(key);
     }
-    for (const text of wanted) {
+    for (const [key, word] of wanted) {
       if (!free().length) clearCell(decoys.length ? take(decoys) : cells.find(fading));
-      setTag(take(free()), text);
-      shown.add(text);
+      setTag(take(free()), word);
+      shown.add(key);
     }
     while ((occupied() > tagShown() || (!left.length && !free().length && !cells.some(fading))) && decoys.length) clearCell(take(decoys));
-    const extra = left.length ? [...found].filter((text) => !shown.has(text)) : [];
+    const extra = left.length ? [...found].filter(([key]) => !shown.has(key)).map(([, word]) => word) : [];
     while (occupied() < tagShown() && extra.length && free().length) setTag(take(free()), take(extra));
     for (const cell of cells) cell.inert = !left.length || !started;
   };
   const undoButton = roundButton('reply', 'Reflouter le mot précédent');
   const peekButton = roundButton('eye', 'Voir le texte flouté en clair');
   const resetButton = roundButton('rotate-left', 'Relancer');
-  const clearBlur = roundButton('xmark', 'Tout afficher en clair');
+  const clearBlur = roundButton('xmark', 'Arrêter et tout afficher');
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('share', 'Passer au mot suivant');
   const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go', innerHTML: `${icon('rocket')} Go` });
@@ -555,7 +584,10 @@ function addWordTags(target, getWords) {
     const current = new Set(words);
     for (const word of output.querySelectorAll('.found, .missed')) if (!current.has(word)) word.classList.remove('found', 'missed');
     tags.hidden = !words.length;
-    if (tags.hidden) clearScore();
+    if (tags.hidden) {
+      clearScore();
+      started = false;
+    }
     list.style.setProperty('--tag-chars', Math.max(0, ...words.map((word) => word.textContent.length)));
     showTags(words);
     showStatus(words);
@@ -590,7 +622,7 @@ function addWordTags(target, getWords) {
     if (!cells.includes(tag)) return;
     const words = getWords();
     const next = words.find((word) => !isFound(word));
-    if (tag.textContent !== next?.textContent) {
+    if (!next || cellKey(tag) !== tagKey(next)) {
       mistakes++;
       next?.classList.add('missed');
       showStatus(words);
@@ -601,7 +633,7 @@ function addWordTags(target, getWords) {
     tag.disabled = true;
     tag.classList.add('right');
     fadeTag(tag, [1, 0]).finished.then(() => clearCell(tag), () => {});
-    showTags(words, tag.textContent);
+    showTags(words, cellKey(tag));
     complete = words.every(isFound);
     showStatus(words);
     applyBlur(words);
@@ -636,6 +668,15 @@ controls.prepend(...wordTags.left);
 controls.append(...wordTags.right);
 controls.before(wordTags.tags);
 
+const tagStyleInput = document.getElementById('tag-style');
+const showTagStyle = () => wordTags.tags.classList.toggle('styled', state.tagStyle);
+bindSwitch(tagStyleInput, 'tagStyle', () => {
+  showTagStyle();
+  wordTags.refresh();
+});
+tagStyleInput.checked = state.tagStyle;
+showTagStyle();
+
 function fitBar() {
   document.documentElement.style.setProperty('--bar-height', `${studyBar.offsetHeight}px`);
 }
@@ -646,10 +687,33 @@ new ResizeObserver(() => {
   document.documentElement.style.setProperty('--header-height', `${topBar.offsetHeight}px`);
 }).observe(topBar);
 
+const isBlockBlurred = (entry) => entry.block.classList.contains('blurred-block');
+const blurAllRow = Object.assign(document.createElement('div'), { className: 'block-blur-row my-2' });
+const blurAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'block-blur w-auto gap-1 me-1' });
+blurAllRow.append(blurAllButton);
+
+function showBlurAll() {
+  const count = blockEntries.filter(isBlockBlurred).length;
+  const all = count > 0 && count === blockEntries.length;
+  const label = all ? 'Afficher tous les blocs en clair' : 'Flouter tous les blocs';
+  blurAllButton.title = label;
+  blurAllButton.setAttribute('aria-label', label);
+  blurAllButton.setAttribute('aria-pressed', all ? 'true' : count ? 'mixed' : 'false');
+  blurAllButton.innerHTML = `<span>Tout flouter</span>${icon(all ? 'square-check' : count ? 'square-minus' : 'square-regular', 16)}`;
+}
+
+blurAllButton.addEventListener('click', () => {
+  const blurred = !blockEntries.every(isBlockBlurred);
+  for (const entry of blockEntries) setBlockBlur(entry, blurred);
+  lastEntry = null;
+  blockBlurDone();
+});
+
 function setBlockBlur(entry, blurred) {
-  if (entry.block.classList.contains('blurred-block') === blurred) return;
+  if (isBlockBlurred(entry) === blurred) return;
   entry.block.classList.toggle('blurred-block', blurred);
   entry.show();
+  showBlurAll();
   applyBlur();
 }
 
@@ -824,12 +888,13 @@ function makeSortable(table, wrapper) {
     applyBlur();
   };
   const tableButton = (iconName, label, className = '') => roundButton(iconName, label, `d-flex align-items-center ${className}`);
-  const rowSelect = (label) => {
+  const tableSelect = (label, options) => {
     const select = Object.assign(document.createElement('select'), { className: 'form-select w-auto flex-grow-0', title: label });
     select.setAttribute('aria-label', label);
-    select.append(...original.map((_, index) => new Option(index + 1)));
+    select.append(...options);
     return select;
   };
+  const rowSelect = (label) => tableSelect(label, original.map((_, index) => new Option(index + 1)));
   const fromSelect = rowSelect('Première ligne floutée');
   const toSelect = rowSelect('Dernière ligne floutée');
   const setRange = (from, to) => {
@@ -842,6 +907,11 @@ function makeSortable(table, wrapper) {
   });
   toSelect.addEventListener('change', () => {
     setRange(Math.min(fromSelect.value, toSelect.value), toSelect.value);
+    reblur();
+  });
+  const scopeSelect = tableSelect('Effet de flou', [new Option('Flou par cellule', 'cell'), new Option('Flou par colonne', 'column')]);
+  scopeSelect.addEventListener('change', () => {
+    table.dataset.blurScope = scopeSelect.value;
     reblur();
   });
   const numberButton = tableButton('hashtag', 'Numéroter les lignes', 'btn-outline-secondary rounded-start-pill');
@@ -863,6 +933,7 @@ function makeSortable(table, wrapper) {
     sorted = { column: -1, direction: 'none' };
     show(original);
     setRange(1, original.length);
+    table.dataset.blurScope = scopeSelect.value = 'cell';
     for (const th of headers) {
       th.classList.remove('blurred-column');
       setColumnHidden(th, false);
@@ -877,7 +948,7 @@ function makeSortable(table, wrapper) {
     return group;
   };
   const bar = Object.assign(document.createElement('div'), { className: 'd-flex justify-content-center gap-2 mb-2' });
-  bar.append(inputGroup(numberButton, fromSelect, toSelect), inputGroup(shuffleButton, resetButton));
+  bar.append(inputGroup(numberButton, fromSelect, toSelect), inputGroup(scopeSelect), inputGroup(shuffleButton, resetButton));
   wrapper.before(bar);
   setRange(1, original.length);
   blurButtons.push(() => setRange(1, original.length));
@@ -897,7 +968,7 @@ function renderMarkdown(target) {
 }
 
 let renderedKey;
-const renderKey = () => JSON.stringify([currentText(), state.source, state.lines, state.excludeComments]);
+const renderKey = () => JSON.stringify([currentText(), state.source, state.lines, state.excludeComments, state.excludeHeadings]);
 
 const emptyState = document.getElementById('empty-state');
 
@@ -921,17 +992,32 @@ function render() {
     footer.append(...reference);
     output.append(footer);
   }
-  words = [...output.querySelectorAll('.word')].filter((word) => !state.excludeComments || !word.closest('.hljs-comment'));
+  words = [...output.querySelectorAll('.word')].filter((word) => !(state.excludeComments && word.closest('.hljs-comment')) && !(state.excludeHeadings && word.closest('h1, h2, h3, h4, h5, h6')));
   wordSet = new Set(words);
-  blockOf = new Map(words.map((word) => [word, word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)]));
+  codeLineOf = new Map();
+  let codeLine = 0;
+  for (const pre of output.querySelectorAll('pre')) {
+    codeLine++;
+    const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const word = walker.currentNode.parentElement.closest('.word');
+      if (word) codeLineOf.set(word, codeLine);
+      else codeLine += walker.currentNode.data.split('\n').length - 1;
+    }
+  }
+  blockOf =new Map(words.map((word) => [word, word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)]));
   for (const block of new Set(blockOf.values())) {
     if (block && block !== output && !block.closest('table')) addBlockBlurButton(block);
   }
+  if (blockEntries.length) output.prepend(blurAllRow);
+  showBlurAll();
+  blurButtons.push(showBlurAll);
   updateAutoZoom();
   wordTags.prepare();
   wordTags.restart();
   showToc();
   showLinesNotice();
+  showLinesToggle();
 }
 
 const linesNotice = document.getElementById('lines-notice');
@@ -979,13 +1065,10 @@ toc.addEventListener('hidden.bs.offcanvas', () => {
   tocTarget = null;
 });
 
-const viewTabs = document.querySelectorAll('[data-view]');
-
 function showMode() {
-  for (const tab of viewTabs) {
-    const active = tab.dataset.view === state.mode;
-    tab.classList.toggle('active', active);
-    tab.setAttribute('aria-selected', active);
+  for (const [button, mode] of [[viewEdit, 'edit'], [viewStudy, 'study']]) {
+    button.classList.toggle('active', state.mode === mode);
+    button.setAttribute('aria-pressed', state.mode === mode);
   }
   editSection.hidden = state.mode !== 'edit';
   studySection.hidden = state.mode !== 'study';
@@ -1011,13 +1094,40 @@ function selectSource(key) {
   state.source = key;
   if (examples[state.source]) state.lines = examples[state.source].lines;
   lines.checked = state.lines;
+  const leaveEdit = key !== 'custom' && state.mode === 'edit';
+  if (leaveEdit) state.mode = 'study';
   save();
   showSource();
+  if (leaveEdit) showMode();
   scrollToText('instant');
   bootstrap.Offcanvas.getInstance(library)?.hide();
 }
 
 bindSwitch(lines, 'lines', render);
+
+const linesOn = document.getElementById('lines-on');
+const linesOffMode = document.getElementById('lines-off-mode');
+function showLinesToggle() {
+  linesOn.checked = state.lines;
+  linesOffMode.checked = !state.lines;
+}
+document.getElementById('lines-toggle').addEventListener('change', () => {
+  lines.checked = linesOn.checked;
+  lines.dispatchEvent(new Event('change'));
+});
+
+viewEdit.addEventListener('click', () => state.mode !== 'edit' && setMode('edit'));
+viewStudy.addEventListener('click', () => state.mode !== 'study' && setMode('study'));
+
+editCopy.addEventListener('click', () => {
+  const example = examples[state.source];
+  if (state.text.trim() && !confirm(`Remplacer « Mon texte » par une copie de « ${example.label} » ?`)) return;
+  state.text = example.text;
+  state.fileName = example.label;
+  linesKeptText = example.text;
+  selectSource('custom');
+  setMode('edit');
+});
 
 const tagCount = document.getElementById('tag-count');
 for (const count of TAG_COUNTS) {
@@ -1068,10 +1178,10 @@ function showScrollSteps() {
   showRuleValue(scrollBlocks);
   showRuleValue(scrollRows);
   wordFollow.value = state.wordFollow;
-  const [iconName, label] = state.wordFollow === 'text' ? ['arrows-left-right', 'Déplacer la page'] : ['underline', 'Déplacer le souligné'];
-  followButton.innerHTML = `<span class="icon-disc d-inline-flex align-items-center justify-content-center align-middle rounded-circle me-1">${icon(iconName, 14)}</span> ${label}`;
+  const [iconName, label] = state.wordFollow === 'text' ? ['arrows-left-right', 'Page'] : ['underline', 'Souligné'];
+  followButton.innerHTML = `<span class="icon-disc d-inline-flex align-items-center justify-content-center align-middle rounded-circle me-1">${icon(iconName, 11)}</span> ${label}`;
   output.classList.toggle('slide', state.wordFollow === 'text');
-  placeUnderline(true);
+  placeUnderline();
 }
 
 const setWordFollow = (value) => {
@@ -1084,6 +1194,10 @@ wordFollow.addEventListener('change', () => setWordFollow(wordFollow.value));
 
 const excludeComments = document.getElementById('exclude-comments');
 bindSwitch(excludeComments, 'excludeComments', render);
+const codeLines = document.getElementById('code-lines');
+bindSwitch(codeLines, 'codeLines', wordTags.restart);
+const excludeHeadings = document.getElementById('exclude-headings');
+bindSwitch(excludeHeadings, 'excludeHeadings', render);
 
 const blurSelects = Object.fromEntries(Object.keys(BLUR_OPTIONS).map((key) => [key, document.getElementById(key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`))]));
 const blurInvert = document.getElementById('blur-invert');
@@ -1143,8 +1257,12 @@ const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
 const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 position-relative' });
 const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Mots proposés en tags, cliquer pour changer' });
 const followButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Suivi du mot à trouver, cliquer pour changer' });
-wordTags.presets.append(...[presetButton, tagAllButton, followButton].map((button) => {
-  const col = Object.assign(document.createElement('div'), { className: button === followButton ? 'col-12 col-md-3' : 'col-6 col-md-3' });
+const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Options', innerHTML: `${icon('gear')} Options` });
+optionsButton.dataset.bsToggle = 'offcanvas';
+optionsButton.dataset.bsTarget = '#options';
+optionsButton.setAttribute('aria-controls', 'options');
+wordTags.presets.append(...[presetButton, tagAllButton, followButton, optionsButton].map((button) => {
+  const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-3' });
   col.append(button);
   return col;
 }));
@@ -1164,7 +1282,8 @@ function showGameSetup(index = currentPreset()) {
       textContent: index + 1,
     }));
   }
-  tagAllButton.innerHTML = `<span class="mode-disc d-inline-block align-middle rounded-circle me-1${playsAll() ? '' : ' blurred'}"></span> ${playsAll() ? 'Tous les mots' : 'Mots floutés'}`;
+  const disc = (blurred) => `<span class="mode-disc d-inline-block align-middle rounded-circle me-1${blurred ? ' blurred' : ''}"></span>`;
+  tagAllButton.innerHTML = playsAll() ? `${disc(false)}${disc(true)} Tous` : `${disc(true)} Floutés`;
   tagAllButton.disabled = !canInvert(state) || blursNothing(state);
 }
 
@@ -1248,7 +1367,7 @@ copyButton.addEventListener('click', async () => {
 });
 
 addEventListener('resize', () => (state.mode === 'edit' ? fitText() : updateAutoZoom()));
-output.addEventListener('scroll', () => placeUnderline(true), true);
+output.addEventListener('scroll', () => placeUnderline(), true);
 
 text.addEventListener('input', () => {
   fitText();
@@ -1348,12 +1467,14 @@ function measureNaturalWidths() {
   output.style.setProperty('--text-zoom', 1);
   const tables = [...output.querySelectorAll(':scope > .table-responsive')];
   for (const table of tables) table.style.removeProperty('--table-zoom');
+  const top = scrollY;
   output.classList.add('measuring');
   const width = (element) => element.getBoundingClientRect().width;
   const blocks = [...output.children].filter((child) => !child.matches('footer, .word-underline') && !tables.includes(child));
   const text = Math.max(0, ...blocks.map(width));
   const tableWidths = new Map(tables.map((table) => [table, width(table)]));
   output.classList.remove('measuring');
+  scrollTo({ top, behavior: 'instant' });
   return { text, tables: tableWidths };
 }
 
@@ -1379,7 +1500,7 @@ function showTextSize() {
   tableAutoInput.closest('tr').hidden = !auto;
   textSizeValue.textContent = auto ? `${Math.round(autoZoom * 100)} % (auto)` : `${state.textSize} %`;
   autoSizeInput.checked = auto;
-  placeUnderline(true);
+  placeUnderline();
   textSmaller.disabled = auto || state.textSize <= SIZE_LIMITS.textSize[0];
   textLarger.disabled = auto || state.textSize >= SIZE_LIMITS.textSize[1];
   autoMaxSelect.value = state.autoMax;
@@ -1433,8 +1554,6 @@ addEventListener('scroll', () => {
 for (const button of [...scrollTops, toTop]) button.addEventListener('click', () => scrollToText());
 for (const button of scrollBottoms) button.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
 
-for (const tab of viewTabs) tab.addEventListener('click', () => tab.dataset.view !== state.mode && setMode(tab.dataset.view));
-
 const CATEGORY_COLORS = { Poésie: 'info', Théâtre: 'warning', Révisions: 'success' };
 const libraryItem = (key, label, { work, author } = {}, category) => {
   const color = CATEGORY_COLORS[category] ?? 'secondary';
@@ -1454,7 +1573,9 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
-bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'scrollBlocks', 'scrollRows', 'wordFollow'], () => {
+bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollBlocks', 'scrollRows', 'wordFollow'], () => {
+  tagStyleInput.checked = state.tagStyle;
+  showTagStyle();
   showTagGrid();
   showScrollSteps();
   showGameSetup();
@@ -1463,14 +1584,19 @@ bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['t
 
 bindReset('reset-blur', 'Réinitialiser les règles de floutage ?', BLUR_RESET, (before) => {
   excludeComments.checked = state.excludeComments;
+  excludeHeadings.checked = state.excludeHeadings;
+  codeLines.checked = state.codeLines;
   showBlurRule();
-  if (state.excludeComments !== before.excludeComments) render();
+  if (state.excludeComments !== before.excludeComments || state.excludeHeadings !== before.excludeHeadings) render();
   else wordTags.restart();
 });
 
+if (state.source !== 'custom') state.mode = 'study';
 showSource();
 lines.checked = state.lines;
 excludeComments.checked = state.excludeComments;
+excludeHeadings.checked = state.excludeHeadings;
+codeLines.checked = state.codeLines;
 showScrollSteps();
 showTagGrid();
 showBlurRule();
