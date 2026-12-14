@@ -1557,10 +1557,12 @@ function showScrollJumps(top, bottom) {
 }
 
 const toTop = document.getElementById('to-top');
+let atTextTop = true;
 
 addEventListener('scroll', () => {
   const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 1;
   const awayFromTop = Math.abs(scrollY - gameBand.offsetHeight) > 1;
+  atTextTop = !awayFromTop;
   toTop.disabled = !awayFromTop;
   showScrollJumps(awayFromTop, !atBottom);
   clearTimeout(scrollIdle);
@@ -1570,6 +1572,10 @@ addEventListener('scroll', () => {
 const snapBackInput = document.getElementById('snap-back');
 snapBackInput.checked = state.snapBack;
 bindSwitch(snapBackInput, 'snapBack', () => {});
+
+addEventListener('resize', () => {
+  if (!studySection.hidden && !output.classList.contains('playing') && (atTextTop || (state.snapBack && bandVisible()))) scrollToText('instant');
+});
 
 addEventListener('scrollend', () => {
   if (state.snapBack && !output.classList.contains('playing') && bandVisible()) scrollToText(reducedMotion.matches ? 'instant' : 'smooth');
