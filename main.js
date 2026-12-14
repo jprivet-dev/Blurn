@@ -971,7 +971,7 @@ function makeSortable(table, wrapper) {
     group.append(...items);
     return group;
   };
-  const bar = Object.assign(document.createElement('div'), { className: 'd-flex flex-wrap justify-content-center gap-2 mb-2' });
+  const bar = Object.assign(document.createElement('div'), { className: 'table-bar d-flex flex-wrap justify-content-center gap-2 mb-2' });
   bar.append(inputGroup(numberButton, fromSelect, toSelect), inputGroup(scopeSelect), inputGroup(shuffleButton, resetButton));
   wrapper.before(bar);
   setRange(1, original.length);
@@ -1497,7 +1497,7 @@ function measureNaturalWidths() {
   const top = scrollY;
   output.classList.add('measuring');
   const width = (element) => element.getBoundingClientRect().width;
-  const blocks = [...output.children].filter((child) => !child.matches('footer, .word-underline') && !tables.includes(child));
+  const blocks = [...output.children].filter((child) => !child.matches('footer, .word-underline, .table-bar') && !tables.includes(child));
   const text = Math.max(0, ...blocks.map(width));
   const tableWidths = new Map(tables.map((table) => [table, width(table)]));
   output.classList.remove('measuring');
@@ -1520,8 +1520,11 @@ function showTextSize() {
   const auto = state.autoSize;
   output.style.setProperty('--text-zoom', auto ? autoZoom : state.textSize / 100);
   for (const [table, zoom] of tableZooms) {
-    if (auto && zoom) table.style.setProperty('--table-zoom', zoom);
-    else table.style.removeProperty('--table-zoom');
+    const bar = table.previousElementSibling?.matches('.table-bar') ? [table.previousElementSibling] : [];
+    for (const element of [table, ...bar]) {
+      if (auto && zoom) element.style.setProperty('--table-zoom', zoom);
+      else element.style.removeProperty('--table-zoom');
+    }
   }
   tableAutoInput.checked = state.tableAuto;
   tableAutoInput.closest('tr').hidden = !auto;
