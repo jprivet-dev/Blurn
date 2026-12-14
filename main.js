@@ -67,6 +67,7 @@ const validators = {
   font: (v) => v === 'roboto' || v === 'comic' || v === 'default',
   lines: isBoolean,
   excludeComments: isBoolean,
+  excludeHeadings: isBoolean,
   ...Object.fromEntries(Object.entries(SIZE_LIMITS).map(([key, [min, max]]) => [key, (v) => Number.isInteger(v) && v >= min && v <= max])),
   autoSize: isBoolean,
   autoMax: (v) => AUTO_MAX_VALUES.includes(v),
@@ -84,11 +85,11 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 3, scrollRows: 3, wordFollow: 'text', tagStyle: true,
+  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 3, scrollRows: 3, wordFollow: 'text', tagStyle: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
-const BLUR_RESET = [...BLUR_KEYS, 'excludeComments'];
+const BLUR_RESET = [...BLUR_KEYS, 'excludeComments', 'excludeHeadings'];
 
 function load() {
   let saved;
@@ -950,7 +951,7 @@ function renderMarkdown(target) {
 }
 
 let renderedKey;
-const renderKey = () => JSON.stringify([currentText(), state.source, state.lines, state.excludeComments]);
+const renderKey = () => JSON.stringify([currentText(), state.source, state.lines, state.excludeComments, state.excludeHeadings]);
 
 const emptyState = document.getElementById('empty-state');
 
@@ -974,7 +975,7 @@ function render() {
     footer.append(...reference);
     output.append(footer);
   }
-  words = [...output.querySelectorAll('.word')].filter((word) => !state.excludeComments || !word.closest('.hljs-comment'));
+  words = [...output.querySelectorAll('.word')].filter((word) => !(state.excludeComments && word.closest('.hljs-comment')) && !(state.excludeHeadings && word.closest('h1, h2, h3, h4, h5, h6')));
   wordSet = new Set(words);
   blockOf = new Map(words.map((word) => [word, word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)]));
   for (const block of new Set(blockOf.values())) {
@@ -1153,6 +1154,8 @@ wordFollow.addEventListener('change', () => setWordFollow(wordFollow.value));
 
 const excludeComments = document.getElementById('exclude-comments');
 bindSwitch(excludeComments, 'excludeComments', render);
+const excludeHeadings = document.getElementById('exclude-headings');
+bindSwitch(excludeHeadings, 'excludeHeadings', render);
 
 const blurSelects = Object.fromEntries(Object.keys(BLUR_OPTIONS).map((key) => [key, document.getElementById(key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`))]));
 const blurInvert = document.getElementById('blur-invert');
@@ -1536,8 +1539,9 @@ bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['t
 
 bindReset('reset-blur', 'Réinitialiser les règles de floutage ?', BLUR_RESET, (before) => {
   excludeComments.checked = state.excludeComments;
+  excludeHeadings.checked = state.excludeHeadings;
   showBlurRule();
-  if (state.excludeComments !== before.excludeComments) render();
+  if (state.excludeComments !== before.excludeComments || state.excludeHeadings !== before.excludeHeadings) render();
   else wordTags.restart();
 });
 
@@ -1545,6 +1549,7 @@ if (state.source !== 'custom') state.mode = 'study';
 showSource();
 lines.checked = state.lines;
 excludeComments.checked = state.excludeComments;
+excludeHeadings.checked = state.excludeHeadings;
 showScrollSteps();
 showTagGrid();
 showBlurRule();
