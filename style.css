@@ -686,7 +686,7 @@ body:has(#options.show) {
   bottom: calc(100% + 3.5rem);
 }
 
-#output-frame:has(> #output.playing) ~ .fixed-bottom .scroll-jump {
+#output-frame:has(> #output.playing) ~ .fixed-bottom:not(:has(.word-list.ended)) .scroll-jump {
   display: none;
 }
 
