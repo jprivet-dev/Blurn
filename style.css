@@ -588,8 +588,8 @@ body:has(#options.show) {
 }
 
 .icon-disc {
-  width: 2em;
-  height: 2em;
+  width: 1.25em;
+  height: 1.25em;
   background: currentColor;
 }
 

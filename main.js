@@ -1073,7 +1073,7 @@ function showScrollSteps() {
   showRuleValue(scrollRows);
   wordFollow.value = state.wordFollow;
   const [iconName, label] = state.wordFollow === 'text' ? ['arrows-left-right', 'Déplacer la page'] : ['underline', 'Déplacer le souligné'];
-  followButton.innerHTML = `<span class="icon-disc d-inline-flex align-items-center justify-content-center align-middle rounded-circle me-1">${icon(iconName, 14)}</span> ${label}`;
+  followButton.innerHTML = `<span class="icon-disc d-inline-flex align-items-center justify-content-center align-middle rounded-circle me-1">${icon(iconName, 11)}</span> ${label}`;
   output.classList.toggle('slide', state.wordFollow === 'text');
   placeUnderline();
 }
