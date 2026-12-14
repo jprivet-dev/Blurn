@@ -1555,7 +1555,7 @@ addEventListener('scroll', () => {
 for (const button of [...scrollTops, toTop]) button.addEventListener('click', () => scrollToText());
 for (const button of scrollBottoms) button.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
 
-const CATEGORY_COLORS = { Poésie: 'info', Théâtre: 'warning', Révisions: 'success', Journalisme: 'danger' };
+const CATEGORY_COLORS = { Poésie: 'info', Théâtre: 'warning', Révisions: 'success', Journalisme: 'danger', Droit: 'primary' };
 const libraryItem = (key, label, { work, author } = {}, category) => {
   const color = CATEGORY_COLORS[category] ?? 'secondary';
   const item = Object.assign(document.createElement('button'), { type: 'button', className: 'card card-body w-100 mb-2 text-start' });

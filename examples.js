@@ -1,4 +1,20 @@
 export const examples = {
+  multiplicationTables: {
+    label: 'Tables de multiplication',
+    category: 'Révisions',
+    lines: false,
+  },
+  irregularVerbs: {
+    label: 'Verbes irréguliers anglais (3ᵉ)',
+    category: 'Révisions',
+    lines: false,
+  },
+  elements: {
+    label: 'Éléments chimiques',
+    category: 'Révisions',
+    lines: false,
+    source: { title: 'Liste des éléments chimiques', site: 'Wikipédia', url: 'https://fr.wikipedia.org/wiki/Liste_des_%C3%A9l%C3%A9ments_chimiques' },
+  },
   jeVisJeMeurs: {
     label: 'Je vis, je meurs (version modernisée)',
     category: 'Poésie',
@@ -41,21 +57,11 @@ export const examples = {
     lines: false,
     source: { title: 'Déclaration des devoirs et des droits des journalistes', work: 'Munich, 24 et 25 novembre 1971', site: 'AJP', url: 'https://www.ajp.be/telechargements/droitsdevoirs.pdf' },
   },
-  elements: {
-    label: 'Éléments chimiques',
-    category: 'Révisions',
+  declarationDesDroitsDeLHomme: {
+    label: 'Déclaration des droits de l’homme et du citoyen',
+    category: 'Droit',
     lines: false,
-    source: { title: 'Liste des éléments chimiques', site: 'Wikipédia', url: 'https://fr.wikipedia.org/wiki/Liste_des_%C3%A9l%C3%A9ments_chimiques' },
-  },
-  irregularVerbs: {
-    label: 'Verbes irréguliers anglais (3ᵉ)',
-    category: 'Révisions',
-    lines: false,
-  },
-  multiplicationTables: {
-    label: 'Tables de multiplication',
-    category: 'Révisions',
-    lines: false,
+    source: { title: 'Déclaration des Droits de l’Homme et du Citoyen', work: '26 août 1789', site: 'Conseil constitutionnel', url: 'https://www.conseil-constitutionnel.fr/le-bloc-de-constitutionnalite/declaration-des-droits-de-l-homme-et-du-citoyen-de-1789' },
   },
 };
 
