@@ -11,7 +11,6 @@ const sourceLabel = document.getElementById('source-label');
 const library = document.getElementById('library');
 const libraryList = document.getElementById('library-list');
 const text = document.getElementById('text');
-const sourceRef = document.getElementById('source-ref');
 const viewSwitch = document.getElementById('view-switch');
 const viewEdit = document.getElementById('view-edit');
 const viewStudy = document.getElementById('view-study');
@@ -149,8 +148,6 @@ function showSource() {
   viewSwitch.hidden = !custom;
   editCopy.hidden = custom;
   clearButton.disabled = !state.text;
-  sourceRef.replaceChildren(...sourceReference());
-  sourceRef.hidden = custom;
   sourceLabel.textContent = state.fileName || 'Aucun fichier importé';
   if (!studySection.hidden) render();
   for (const item of libraryList.querySelectorAll('[data-source]')) {
