@@ -34,7 +34,7 @@ const SIZE_LIMITS = { textSize: [80, 200], siteSize: [80, 150] };
 const SIZE_STEP = 10;
 const AUTO_MAX_VALUES = range(100, 200, SIZE_STEP);
 const TABLE_MAX_VALUES = range(100, 400, SIZE_STEP);
-const SIZE_RESET = ['siteSize', 'autoSize', 'autoMin', 'autoMax', 'tableAuto', 'tableMax', 'textSize'];
+const SIZE_RESET = ['autoSize', 'autoMin', 'autoMax', 'tableAuto', 'tableMax', 'textSize'];
 const TAG_COUNTS = [6, 8, 10, 12];
 const TAG_FREE = 1;
 const TAG_FONT_MIN = 0.6;
@@ -1444,6 +1444,7 @@ const tableAutoInput = document.getElementById('table-auto');
 bindSwitch(tableAutoInput, 'tableAuto', relayout);
 const siteSmaller = document.getElementById('site-smaller');
 const siteLarger = document.getElementById('site-larger');
+const siteReset = document.getElementById('site-reset');
 const siteSizeValue = document.getElementById('site-size-value');
 const tableMaxSelect = document.getElementById('table-max');
 
@@ -1456,10 +1457,7 @@ for (const [select, key, values] of [[autoMinSelect, 'autoMin', AUTO_MAX_VALUES]
   });
 }
 
-bindReset('reset-sizes', 'Réinitialiser les réglages de taille ?', SIZE_RESET, () => {
-  showSiteSize();
-  relayout();
-});
+bindReset('reset-sizes', 'Réinitialiser les réglages du rendu ?', SIZE_RESET, relayout);
 
 let autoZoom = 1;
 
@@ -1522,6 +1520,7 @@ function showSiteSize() {
   siteSizeValue.textContent = `${state.siteSize} %`;
   siteSmaller.disabled = state.siteSize <= SIZE_LIMITS.siteSize[0];
   siteLarger.disabled = state.siteSize >= SIZE_LIMITS.siteSize[1];
+  siteReset.disabled = state.siteSize === DEFAULTS.siteSize;
 }
 
 function stepSize(key, delta) {
@@ -1534,6 +1533,7 @@ function stepSize(key, delta) {
 
 siteSmaller.addEventListener('click', () => stepSize('siteSize', -SIZE_STEP));
 siteLarger.addEventListener('click', () => stepSize('siteSize', SIZE_STEP));
+siteReset.addEventListener('click', () => stepSize('siteSize', DEFAULTS.siteSize - state.siteSize));
 textSmaller.addEventListener('click', () => stepSize('textSize', -SIZE_STEP));
 textLarger.addEventListener('click', () => stepSize('textSize', SIZE_STEP));
 const scrollTops = document.querySelectorAll('.scroll-top');

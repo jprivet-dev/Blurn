@@ -262,7 +262,7 @@
             <div class="vstack">
               <div class="col-12 col-lg-8 vstack gap-3 align-self-center">
                 <table class="table table-sm align-middle caption-top mb-0">
-                  <caption class="small text-uppercase text-body-secondary pt-0">Taille</caption>
+                  <caption class="small text-uppercase text-body-secondary pt-0">Site</caption>
                   <tbody>
                     <tr>
                       <td id="site-size-label" class="w-100">Taille du site : <span id="site-size-value" class="text-primary fw-semibold">100 %</span></td>
@@ -271,12 +271,20 @@
                           <button id="site-smaller" type="button" class="btn btn-outline-primary btn-round" aria-label="Réduire le site" title="Réduire le site">
                             <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#magnifying-glass-minus"/></svg>
                           </button>
+                          <button id="site-reset" type="button" class="btn btn-outline-primary btn-round" aria-label="Taille du site par défaut" title="Taille du site par défaut">
+                            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#rotate-left"/></svg>
+                          </button>
                           <button id="site-larger" type="button" class="btn btn-outline-primary btn-round" aria-label="Agrandir le site" title="Agrandir le site">
                             <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#magnifying-glass-plus"/></svg>
                           </button>
                         </div>
                       </td>
                     </tr>
+                  </tbody>
+                </table>
+                <table class="table table-sm align-middle caption-top mb-0">
+                  <caption class="small text-uppercase text-body-secondary pt-0">Rendu</caption>
+                  <tbody>
                     <tr>
                       <td class="w-100"><label for="auto-size">Taille du rendu automatique</label></td>
                       <td>
@@ -286,11 +294,11 @@
                       </td>
                     </tr>
                     <tr>
-                      <td class="w-100"><label for="auto-min">Taille min du rendu automatique</label></td>
+                      <td class="w-100"><label for="auto-min">Taille du rendu automatique (min)</label></td>
                       <td><select id="auto-min" class="form-select form-select-sm w-auto"></select></td>
                     </tr>
                     <tr>
-                      <td class="w-100"><label for="auto-max">Taille max du rendu automatique</label></td>
+                      <td class="w-100"><label for="auto-max">Taille du rendu automatique (max)</label></td>
                       <td><select id="auto-max" class="form-select form-select-sm w-auto"></select></td>
                     </tr>
                     <tr>
@@ -302,7 +310,7 @@
                       </td>
                     </tr>
                     <tr>
-                      <td class="w-100"><label for="table-max">Taille max des tableaux</label></td>
+                      <td class="w-100"><label for="table-max">Taille des tableaux (max)</label></td>
                       <td><select id="table-max" class="form-select form-select-sm w-auto"></select></td>
                     </tr>
                     <tr>
@@ -322,7 +330,7 @@
                 </table>
                 <button id="reset-sizes" type="button" class="btn btn-sm btn-outline-secondary align-self-end">
                   <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#rotate-left"/></svg>
-                  Réinitialiser les tailles
+                  Réinitialiser le rendu
                 </button>
                 <table class="table table-sm align-middle caption-top mb-0">
                   <caption class="small text-uppercase text-body-secondary pt-0">Lecture</caption>
