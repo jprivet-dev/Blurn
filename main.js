@@ -612,7 +612,10 @@ function addWordTags(target, getWords) {
   });
   alignButton.addEventListener('click', () => {
     const words = getWords();
-    alignZone(pending(words)[0], words);
+    const next = pending(words)[0];
+    revealInBox(next);
+    placeUnderline();
+    alignZone(next, words);
   });
   clearBlur.addEventListener('click', () => {
     for (const element of output.querySelectorAll('.blurred-block, .blurred-column')) element.classList.remove('blurred-block', 'blurred-column');
