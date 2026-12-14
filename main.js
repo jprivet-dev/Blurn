@@ -703,11 +703,12 @@ blurAllRow.append(blurAllButton);
 function showBlurAll() {
   const count = blockEntries.filter(isBlockBlurred).length;
   const all = count > 0 && count === blockEntries.length;
-  const label = all ? 'Afficher tous les blocs en clair' : 'Flouter tous les blocs';
+  const total = blockEntries.length;
+  const label = `${all ? 'Afficher tous les blocs en clair' : 'Flouter tous les blocs'} (${count} sur ${total} floutés)`;
   blurAllButton.title = label;
   blurAllButton.setAttribute('aria-label', label);
   blurAllButton.setAttribute('aria-pressed', all ? 'true' : count ? 'mixed' : 'false');
-  blurAllButton.innerHTML = `<span>Tout flouter</span>${icon(all ? 'square-check' : count ? 'square-minus' : 'square-regular', 16)}`;
+  blurAllButton.innerHTML = `<span>Tout flouter (${count}/${total})</span>${icon(all ? 'square-check' : count ? 'square-minus' : 'square-regular', 16)}`;
 }
 
 blurAllButton.addEventListener('click', () => {
