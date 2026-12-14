@@ -440,7 +440,7 @@ function addWordTags(target, getWords) {
   const undoButton = roundButton('reply', 'Reflouter le mot précédent');
   const peekButton = roundButton('eye', 'Voir le texte flouté en clair');
   const resetButton = roundButton('rotate-left', 'Relancer');
-  const clearBlur = roundButton('xmark', 'Tout afficher en clair');
+  const clearBlur = roundButton('xmark', 'Arrêter et tout afficher');
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('share', 'Passer au mot suivant');
   const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go', innerHTML: `${icon('rocket')} Go` });
@@ -563,7 +563,10 @@ function addWordTags(target, getWords) {
     const current = new Set(words);
     for (const word of output.querySelectorAll('.found, .missed')) if (!current.has(word)) word.classList.remove('found', 'missed');
     tags.hidden = !words.length;
-    if (tags.hidden) clearScore();
+    if (tags.hidden) {
+      clearScore();
+      started = false;
+    }
     list.style.setProperty('--tag-chars', Math.max(0, ...words.map((word) => word.textContent.length)));
     showTags(words);
     showStatus(words);
