@@ -63,6 +63,14 @@ export function wordSegments(text) {
   return result;
 }
 
+export function firstHeading(markdown) {
+  for (let level = 1; level <= 6; level++) {
+    const heading = markdown.match(new RegExp(`^ {0,3}#{${level}}[ \\t]+(.+?)[ \\t#]*$`, 'm'))?.[1];
+    if (heading) return heading;
+  }
+  return '';
+}
+
 export function shuffle(items, seed) {
   const result = [...items];
   const random = mulberry32(seed);

@@ -1,6 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canInvert, fitsLength, masked, shuffle, wordSegments } from './blur.js';
+import { canInvert, firstHeading, fitsLength, masked, shuffle, wordSegments } from './blur.js';
+
+test('firstHeading returns the first heading of the highest level, or an empty string', () => {
+  assert.equal(firstHeading('# Le Bateau ivre\n\nComme je descendais'), 'Le Bateau ivre');
+  assert.equal(firstHeading('Intro\n\n### Partie 1 ##\n## Chapitre\n# Titre'), 'Titre');
+  assert.equal(firstHeading('### Partie 1\n## Chapitre 1\n## Chapitre 2'), 'Chapitre 1');
+  assert.equal(firstHeading('Pas de titre\n#hashtag'), '');
+  assert.equal(firstHeading(''), '');
+});
 
 test('canInvert needs some words left in clear: no blur all, a margin or an exclusion', () => {
   const rule = { blurAll: true, blurStart: 0, blurEnd: 0, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0 };
