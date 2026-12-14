@@ -98,7 +98,7 @@ body:has(#study:not([hidden])) main {
 
 #output .block-blur {
   position: absolute;
-  right: 0.25rem;
+  right: 0;
   display: flex;
   align-items: center;
   justify-content: flex-end;
