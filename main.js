@@ -34,7 +34,7 @@ const SIZE_LIMITS = { textSize: [80, 200], siteSize: [80, 150] };
 const SIZE_STEP = 10;
 const AUTO_MAX_VALUES = range(100, 200, SIZE_STEP);
 const TABLE_MAX_VALUES = range(100, 400, SIZE_STEP);
-const SIZE_RESET = ['siteSize', 'autoSize', 'autoMax', 'tableAuto', 'tableMax', 'textSize'];
+const SIZE_RESET = ['siteSize', 'autoSize', 'autoMin', 'autoMax', 'tableAuto', 'tableMax', 'textSize'];
 const TAG_COUNTS = [6, 8, 10, 12];
 const TAG_FREE = 1;
 const TAG_FONT_MIN = 0.6;
@@ -71,6 +71,7 @@ const validators = {
   codeLines: isBoolean,
   ...Object.fromEntries(Object.entries(SIZE_LIMITS).map(([key, [min, max]]) => [key, (v) => Number.isInteger(v) && v >= min && v <= max])),
   autoSize: isBoolean,
+  autoMin: (v) => AUTO_MAX_VALUES.includes(v),
   autoMax: (v) => AUTO_MAX_VALUES.includes(v),
   tableAuto: isBoolean,
   tableMax: (v) => TABLE_MAX_VALUES.includes(v),
@@ -86,7 +87,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 3, scrollRows: 3, wordFollow: 'text', tagStyle: true,
+  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 3, scrollRows: 3, wordFollow: 'text', tagStyle: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
@@ -1437,6 +1438,7 @@ const textSmaller = document.getElementById('text-smaller');
 const textLarger = document.getElementById('text-larger');
 const textSizeValue = document.getElementById('text-size-value');
 const autoSizeInput = document.getElementById('auto-size');
+const autoMinSelect = document.getElementById('auto-min');
 const autoMaxSelect = document.getElementById('auto-max');
 const tableAutoInput = document.getElementById('table-auto');
 bindSwitch(tableAutoInput, 'tableAuto', relayout);
@@ -1445,7 +1447,7 @@ const siteLarger = document.getElementById('site-larger');
 const siteSizeValue = document.getElementById('site-size-value');
 const tableMaxSelect = document.getElementById('table-max');
 
-for (const [select, key, values] of [[autoMaxSelect, 'autoMax', AUTO_MAX_VALUES], [tableMaxSelect, 'tableMax', TABLE_MAX_VALUES]]) {
+for (const [select, key, values] of [[autoMinSelect, 'autoMin', AUTO_MAX_VALUES], [autoMaxSelect, 'autoMax', AUTO_MAX_VALUES], [tableMaxSelect, 'tableMax', TABLE_MAX_VALUES]]) {
   select.append(...values.map((value) => new Option(`${value} %`, value)));
   select.addEventListener('change', () => {
     state[key] = Number(select.value);
@@ -1484,8 +1486,8 @@ function updateAutoZoom() {
   const { text = 0, tables = new Map() } = naturalWidths ?? {};
   const { paddingLeft, paddingRight } = getComputedStyle(output);
   const available = output.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
-  const fit = (size, max) => (size && available > size ? Math.min(max / 100, Math.floor(available / size * 100) / 100) : 1);
-  autoZoom = fit(state.tableAuto ? text : Math.max(text, ...tables.values()), state.autoMax);
+  const fit = (size, max, min = 100) => Math.min(max, Math.max(min, size && available > size ? Math.floor(available / size * 100) : 100)) / 100;
+  autoZoom = fit(state.tableAuto ? text : Math.max(text, ...tables.values()), state.autoMax, state.autoMin);
   tableZooms = new Map([...tables].map(([table, size]) => [table, state.tableAuto ? fit(size, state.tableMax) : null]));
   showTextSize();
 }
@@ -1504,6 +1506,8 @@ function showTextSize() {
   placeUnderline();
   textSmaller.disabled = auto || state.textSize <= SIZE_LIMITS.textSize[0];
   textLarger.disabled = auto || state.textSize >= SIZE_LIMITS.textSize[1];
+  autoMinSelect.value = state.autoMin;
+  autoMinSelect.closest('tr').hidden = !auto;
   autoMaxSelect.value = state.autoMax;
   autoMaxSelect.closest('tr').hidden = !auto;
   tableMaxSelect.value = state.tableMax;
