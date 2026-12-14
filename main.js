@@ -78,13 +78,14 @@ const validators = {
   scrollBlocks: (v) => SCROLL_VALUES.includes(v),
   scrollRows: (v) => SCROLL_VALUES.includes(v),
   wordFollow: (v) => v === 'underline' || v === 'text',
+  tagStyle: isBoolean,
   blurAll: isBoolean,
   blurInvert: isBoolean,
   ...Object.fromEntries(Object.entries(BLUR_OPTIONS).map(([key, values]) => [key, (v) => values.includes(v)])),
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 3, scrollRows: 3, wordFollow: 'text',
+  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 3, scrollRows: 3, wordFollow: 'text', tagStyle: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
@@ -338,8 +339,20 @@ const fitTag = (tag) => {
   tag.style.fontSize = `${Math.max(ratio, TAG_FONT_MIN)}em`;
   tag.classList.toggle('wrap', ratio < TAG_FONT_MIN);
 };
-const setTag = (tag, text) => {
+const WORD_STYLE = { '--word-color': 'color', '--word-font': 'fontFamily', '--word-style': 'fontStyle', '--word-weight': 'fontWeight' };
+const wordStyle = (word) => {
+  const style = getComputedStyle(word.parentElement);
+  return Object.values(WORD_STYLE).map((key) => style[key]);
+};
+const tagKey = (word) => (state.tagStyle ? JSON.stringify([word.textContent, ...wordStyle(word)]) : word.textContent);
+const tagWords = new WeakMap();
+const cellKey = (tag) => tagWords.get(tag) && tagKey(tagWords.get(tag));
+const setTag = (tag, word) => {
   for (const animation of tag.getAnimations()) animation.cancel();
+  const text = word?.textContent ?? '';
+  const style = word ? wordStyle(word) : [];
+  Object.keys(WORD_STYLE).forEach((name, index) => tag.style.setProperty(name, style[index] ?? ''));
+  tagWords.set(tag, word);
   tag.textContent = text;
   tag.disabled = !text;
   fitTag(tag);
@@ -404,7 +417,7 @@ function addWordTags(target, getWords) {
   const fading = (cell) => cell.classList.contains('right');
   const clearCell = (cell) => {
     cell.classList.remove('right');
-    setTag(cell, '');
+    setTag(cell, null);
   };
   const take = (items) => items.splice(Math.floor(Math.random() * items.length), 1)[0];
   const free = () => cells.filter((cell) => !cell.textContent && !fading(cell));
@@ -414,26 +427,26 @@ function addWordTags(target, getWords) {
   const showTags = (words, avoid) => {
     for (const cell of cells) cell.classList.remove('wrong');
     const left = pending(words);
-    const wanted = left.slice(0, tagShown()).map((word) => word.textContent);
-    const found = new Set(words.filter(isFound).map((word) => word.textContent));
+    const wanted = left.slice(0, tagShown()).map((word) => [tagKey(word), word]);
+    const found = new Map(words.filter(isFound).map((word) => [tagKey(word), word]));
     const shown = new Set([avoid]);
     const decoys = [];
     for (const cell of cells) {
-      const text = cell.textContent;
-      if (!text || fading(cell)) continue;
-      const index = wanted.indexOf(text);
+      const key = cellKey(cell);
+      if (!key || fading(cell)) continue;
+      const index = wanted.findIndex(([wantedKey]) => wantedKey === key);
       if (index !== -1) wanted.splice(index, 1);
-      else if (found.has(text) && !shown.has(text)) decoys.push(cell);
+      else if (found.has(key) && !shown.has(key)) decoys.push(cell);
       else clearCell(cell);
-      shown.add(text);
+      shown.add(key);
     }
-    for (const text of wanted) {
+    for (const [key, word] of wanted) {
       if (!free().length) clearCell(decoys.length ? take(decoys) : cells.find(fading));
-      setTag(take(free()), text);
-      shown.add(text);
+      setTag(take(free()), word);
+      shown.add(key);
     }
     while ((occupied() > tagShown() || (!left.length && !free().length && !cells.some(fading))) && decoys.length) clearCell(take(decoys));
-    const extra = left.length ? [...found].filter((text) => !shown.has(text)) : [];
+    const extra = left.length ? [...found].filter(([key]) => !shown.has(key)).map(([, word]) => word) : [];
     while (occupied() < tagShown() && extra.length && free().length) setTag(take(free()), take(extra));
     for (const cell of cells) cell.inert = !left.length || !started;
   };
@@ -601,7 +614,7 @@ function addWordTags(target, getWords) {
     if (!cells.includes(tag)) return;
     const words = getWords();
     const next = words.find((word) => !isFound(word));
-    if (tag.textContent !== next?.textContent) {
+    if (!next || cellKey(tag) !== tagKey(next)) {
       mistakes++;
       next?.classList.add('missed');
       showStatus(words);
@@ -612,7 +625,7 @@ function addWordTags(target, getWords) {
     tag.disabled = true;
     tag.classList.add('right');
     fadeTag(tag, [1, 0]).finished.then(() => clearCell(tag), () => {});
-    showTags(words, tag.textContent);
+    showTags(words, cellKey(tag));
     complete = words.every(isFound);
     showStatus(words);
     applyBlur(words);
@@ -646,6 +659,15 @@ studyMenu.prepend(wordTags.progress);
 controls.prepend(...wordTags.left);
 controls.append(...wordTags.right);
 controls.before(wordTags.tags);
+
+const tagStyleInput = document.getElementById('tag-style');
+const showTagStyle = () => wordTags.tags.classList.toggle('styled', state.tagStyle);
+bindSwitch(tagStyleInput, 'tagStyle', () => {
+  showTagStyle();
+  wordTags.refresh();
+});
+tagStyleInput.checked = state.tagStyle;
+showTagStyle();
 
 function fitBar() {
   document.documentElement.style.setProperty('--bar-height', `${studyBar.offsetHeight}px`);
@@ -1476,7 +1498,9 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
-bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'scrollBlocks', 'scrollRows', 'wordFollow'], () => {
+bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollBlocks', 'scrollRows', 'wordFollow'], () => {
+  tagStyleInput.checked = state.tagStyle;
+  showTagStyle();
   showTagGrid();
   showScrollSteps();
   showGameSetup();
