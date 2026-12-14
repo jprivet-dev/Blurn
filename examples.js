@@ -35,6 +35,12 @@ export const examples = {
     lines: true,
     source: { title: 'Les Roses de Saadi', author: 'Marceline Desbordes-Valmore', work: 'Poésies inédites', edition: 'Jules Fick, 1860', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Po%C3%A9sies_in%C3%A9dites_(Marceline_Desbordes-Valmore)/Les_Roses_de_Saadi' },
   },
+  charteDeMunich: {
+    label: 'Charte de Munich',
+    category: 'Journalisme',
+    lines: false,
+    source: { title: 'Déclaration des devoirs et des droits des journalistes', work: 'Munich, 24 et 25 novembre 1971', site: 'AJP', url: 'https://www.ajp.be/telechargements/droitsdevoirs.pdf' },
+  },
   elements: {
     label: 'Éléments chimiques',
     category: 'Révisions',
