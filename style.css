@@ -618,6 +618,10 @@ body:has(#options.show) {
   color: var(--bs-btn-hover-bg);
 }
 
+#library-list .card:hover {
+  background-color: var(--bs-tertiary-bg);
+}
+
 .library-check {
   width: 1.75em;
   height: 1.75em;
