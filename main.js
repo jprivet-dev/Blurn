@@ -685,8 +685,8 @@ new ResizeObserver(() => {
 }).observe(topBar);
 
 const isBlockBlurred = (entry) => entry.block.classList.contains('blurred-block');
-const blurAllRow = Object.assign(document.createElement('div'), { className: 'block-blur-row' });
-const blurAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'block-blur me-1' });
+const blurAllRow = Object.assign(document.createElement('div'), { className: 'block-blur-row my-2' });
+const blurAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'block-blur w-auto gap-1 me-1' });
 blurAllRow.append(blurAllButton);
 
 function showBlurAll() {
@@ -696,7 +696,7 @@ function showBlurAll() {
   blurAllButton.title = label;
   blurAllButton.setAttribute('aria-label', label);
   blurAllButton.setAttribute('aria-pressed', all ? 'true' : count ? 'mixed' : 'false');
-  blurAllButton.innerHTML = icon(all ? 'square-check' : count ? 'square-minus' : 'square-regular', 16);
+  blurAllButton.innerHTML = `<span>Tout flouter</span>${icon(all ? 'square-check' : count ? 'square-minus' : 'square-regular', 16)}`;
 }
 
 blurAllButton.addEventListener('click', () => {
