@@ -885,12 +885,13 @@ function makeSortable(table, wrapper) {
     applyBlur();
   };
   const tableButton = (iconName, label, className = '') => roundButton(iconName, label, `d-flex align-items-center ${className}`);
-  const rowSelect = (label) => {
+  const tableSelect = (label, options) => {
     const select = Object.assign(document.createElement('select'), { className: 'form-select w-auto flex-grow-0', title: label });
     select.setAttribute('aria-label', label);
-    select.append(...original.map((_, index) => new Option(index + 1)));
+    select.append(...options);
     return select;
   };
+  const rowSelect = (label) => tableSelect(label, original.map((_, index) => new Option(index + 1)));
   const fromSelect = rowSelect('Première ligne floutée');
   const toSelect = rowSelect('Dernière ligne floutée');
   const setRange = (from, to) => {
@@ -905,14 +906,9 @@ function makeSortable(table, wrapper) {
     setRange(Math.min(fromSelect.value, toSelect.value), toSelect.value);
     reblur();
   });
-  const scopeSelect = Object.assign(document.createElement('select'), { className: 'form-select w-auto flex-grow-0', title: 'Effet de flou' });
-  scopeSelect.setAttribute('aria-label', 'Effet de flou');
-  scopeSelect.append(new Option('Flou par cellule', 'cell'), new Option('Flou par colonne', 'column'));
-  const setScope = (scope) => {
-    table.dataset.blurScope = scopeSelect.value = scope;
-  };
+  const scopeSelect = tableSelect('Effet de flou', [new Option('Flou par cellule', 'cell'), new Option('Flou par colonne', 'column')]);
   scopeSelect.addEventListener('change', () => {
-    setScope(scopeSelect.value);
+    table.dataset.blurScope = scopeSelect.value;
     reblur();
   });
   const numberButton = tableButton('hashtag', 'Numéroter les lignes', 'btn-outline-secondary rounded-start-pill');
@@ -934,7 +930,7 @@ function makeSortable(table, wrapper) {
     sorted = { column: -1, direction: 'none' };
     show(original);
     setRange(1, original.length);
-    setScope('cell');
+    table.dataset.blurScope = scopeSelect.value = 'cell';
     for (const th of headers) {
       th.classList.remove('blurred-column');
       setColumnHidden(th, false);
