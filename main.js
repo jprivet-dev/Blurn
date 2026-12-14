@@ -676,10 +676,33 @@ new ResizeObserver(() => {
   document.documentElement.style.setProperty('--header-height', `${topBar.offsetHeight}px`);
 }).observe(topBar);
 
+const isBlockBlurred = (entry) => entry.block.classList.contains('blurred-block');
+const blurAllRow = Object.assign(document.createElement('div'), { className: 'block-blur-row' });
+const blurAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'block-blur me-1' });
+blurAllRow.append(blurAllButton);
+
+function showBlurAll() {
+  const count = blockEntries.filter(isBlockBlurred).length;
+  const all = count > 0 && count === blockEntries.length;
+  const label = all ? 'Afficher tous les blocs en clair' : 'Flouter tous les blocs';
+  blurAllButton.title = label;
+  blurAllButton.setAttribute('aria-label', label);
+  blurAllButton.setAttribute('aria-pressed', all ? 'true' : count ? 'mixed' : 'false');
+  blurAllButton.innerHTML = icon(all ? 'square-check' : count ? 'square-minus' : 'square-regular', 16);
+}
+
+blurAllButton.addEventListener('click', () => {
+  const blurred = !blockEntries.every(isBlockBlurred);
+  for (const entry of blockEntries) setBlockBlur(entry, blurred);
+  lastEntry = null;
+  blockBlurDone();
+});
+
 function setBlockBlur(entry, blurred) {
-  if (entry.block.classList.contains('blurred-block') === blurred) return;
+  if (isBlockBlurred(entry) === blurred) return;
   entry.block.classList.toggle('blurred-block', blurred);
   entry.show();
+  showBlurAll();
   applyBlur();
 }
 
@@ -957,6 +980,9 @@ function render() {
   for (const block of new Set(blockOf.values())) {
     if (block && block !== output && !block.closest('table')) addBlockBlurButton(block);
   }
+  if (blockEntries.length) output.prepend(blurAllRow);
+  showBlurAll();
+  blurButtons.push(showBlurAll);
   updateAutoZoom();
   wordTags.prepare();
   wordTags.restart();

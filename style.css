@@ -112,7 +112,7 @@ body:has(#study:not([hidden])) main {
   touch-action: none;
 }
 
-#output .block-blur[aria-pressed="true"] {
+#output .block-blur:not([aria-pressed="false"]) {
   color: var(--bs-primary);
 }
 
@@ -120,12 +120,16 @@ body:has(#study:not([hidden])) main {
   color: var(--bs-secondary-color);
 }
 
-#output .block-blur[aria-pressed="true"]:hover {
+#output .block-blur:not([aria-pressed="false"]):hover {
   color: color-mix(in srgb, var(--bs-primary) 80%, #000);
 }
 
 #output > * {
   zoom: var(--text-zoom, 1);
+}
+
+#output > .block-blur-row {
+  height: 1.5rem;
 }
 
 #output.playing.slide {
