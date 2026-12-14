@@ -285,25 +285,15 @@ function centerWord(rect) {
   frame.style.setProperty('--fade-right', shift > 1 ? '4rem' : '0px');
 }
 
-function placeUnderline(instant = false) {
+function placeUnderline() {
   const line = output.querySelector(':scope > .word-underline')
     ?? output.appendChild(Object.assign(document.createElement('div'), { className: 'word-underline' }));
   const rect = output.querySelector('.word.current')?.getClientRects()[0];
   centerWord(rect);
-  const wasHidden = !line.classList.contains('shown');
   if (!rect) return line.classList.remove('shown');
   const box = output.getBoundingClientRect();
-  const x = rect.left - box.left;
-  const y = rect.bottom - box.top;
-  const jump = instant || wasHidden || Math.abs(y - Number(line.dataset.y)) > 1;
-  line.dataset.y = y;
-  if (jump) line.style.transition = 'none';
-  line.style.transform = `translate(${x}px, ${y}px)`;
+  line.style.transform = `translate(${rect.left - box.left}px, ${rect.bottom - box.top}px)`;
   line.style.width = `${rect.width}px`;
-  if (jump) {
-    line.offsetWidth;
-    line.style.transition = '';
-  }
   line.classList.add('shown');
 }
 
@@ -1085,7 +1075,7 @@ function showScrollSteps() {
   const [iconName, label] = state.wordFollow === 'text' ? ['arrows-left-right', 'Déplacer la page'] : ['underline', 'Déplacer le souligné'];
   followButton.innerHTML = `<span class="icon-disc d-inline-flex align-items-center justify-content-center align-middle rounded-circle me-1">${icon(iconName, 14)}</span> ${label}`;
   output.classList.toggle('slide', state.wordFollow === 'text');
-  placeUnderline(true);
+  placeUnderline();
 }
 
 const setWordFollow = (value) => {
@@ -1262,7 +1252,7 @@ copyButton.addEventListener('click', async () => {
 });
 
 addEventListener('resize', () => (state.mode === 'edit' ? fitText() : updateAutoZoom()));
-output.addEventListener('scroll', () => placeUnderline(true), true);
+output.addEventListener('scroll', () => placeUnderline(), true);
 
 text.addEventListener('input', () => {
   fitText();
@@ -1393,7 +1383,7 @@ function showTextSize() {
   tableAutoInput.closest('tr').hidden = !auto;
   textSizeValue.textContent = auto ? `${Math.round(autoZoom * 100)} % (auto)` : `${state.textSize} %`;
   autoSizeInput.checked = auto;
-  placeUnderline(true);
+  placeUnderline();
   textSmaller.disabled = auto || state.textSize <= SIZE_LIMITS.textSize[0];
   textLarger.disabled = auto || state.textSize >= SIZE_LIMITS.textSize[1];
   autoMaxSelect.value = state.autoMax;

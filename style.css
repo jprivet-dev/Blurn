@@ -133,10 +133,6 @@ body:has(#study:not([hidden])) main {
   transition: translate 0.4s ease-out;
 }
 
-#output.playing.slide > .word-underline {
-  transition-property: opacity;
-}
-
 #output-frame:has(> #output.playing.slide) {
   overflow-x: clip;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-left, 0px), #000 calc(100% - var(--fade-right, 0px)), transparent);
@@ -179,14 +175,11 @@ body:has(#study:not([hidden])) main {
   pointer-events: none;
   zoom: 1;
   opacity: 0;
-  transition-property: transform, width;
-  transition-duration: 0.25s;
-  transition-timing-function: ease-out;
+  transition: opacity 0.25s ease-out;
 }
 
 #output > .word-underline.shown {
   opacity: 1;
-  transition-property: transform, width, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {
