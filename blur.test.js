@@ -2,9 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { canInvert, firstHeading, fitsLength, masked, shuffle, wordSegments } from './blur.js';
 
-test('firstHeading returns the text of the first # heading, or an empty string', () => {
+test('firstHeading returns the first heading of the highest level, or an empty string', () => {
   assert.equal(firstHeading('# Le Bateau ivre\n\nComme je descendais'), 'Le Bateau ivre');
-  assert.equal(firstHeading('Intro\n\n### Partie 1 ##\n# Autre'), 'Partie 1');
+  assert.equal(firstHeading('Intro\n\n### Partie 1 ##\n## Chapitre\n# Titre'), 'Titre');
+  assert.equal(firstHeading('### Partie 1\n## Chapitre 1\n## Chapitre 2'), 'Chapitre 1');
   assert.equal(firstHeading('Pas de titre\n#hashtag'), '');
   assert.equal(firstHeading(''), '');
 });

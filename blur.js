@@ -64,7 +64,11 @@ export function wordSegments(text) {
 }
 
 export function firstHeading(markdown) {
-  return markdown.match(/^ {0,3}#{1,6}[ \t]+(.+?)[ \t#]*$/m)?.[1] ?? '';
+  for (let level = 1; level <= 6; level++) {
+    const heading = markdown.match(new RegExp(`^ {0,3}#{${level}}[ \\t]+(.+?)[ \\t#]*$`, 'm'))?.[1];
+    if (heading) return heading;
+  }
+  return '';
 }
 
 export function shuffle(items, seed) {
