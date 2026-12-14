@@ -374,10 +374,20 @@
 
     <section id="study" hidden>
       <div class="d-flex align-items-center gap-2 mb-3">
-        <button id="toc-button" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled me-auto" data-bs-toggle="offcanvas" data-bs-target="#toc" aria-controls="toc" aria-label="Sommaire" title="Sommaire" disabled>
+        <button id="toc-button" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" data-bs-toggle="offcanvas" data-bs-target="#toc" aria-controls="toc" aria-label="Sommaire" title="Sommaire" disabled>
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#list-ul"/></svg>
           <span class="d-none d-sm-inline">Sommaire</span>
         </button>
+        <div id="lines-toggle" class="input-group input-group-sm w-auto me-auto" role="radiogroup" aria-label="Retours à la ligne">
+          <span class="input-group-text gap-2 rounded-start-pill" title="Retours à la ligne">
+            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paragraph"/></svg>
+            <span class="d-none d-sm-inline">Retours</span>
+          </span>
+          <input id="lines-on" class="btn-check" type="radio" name="lines-mode" value="on" autocomplete="off">
+          <label for="lines-on" class="btn btn-outline-primary" title="Respecter les retours à la ligne">Avec</label>
+          <input id="lines-off-mode" class="btn-check" type="radio" name="lines-mode" value="off" autocomplete="off">
+          <label for="lines-off-mode" class="btn btn-outline-primary rounded-end-pill" title="Ignorer les retours à la ligne">Sans</label>
+        </div>
         <button id="edit-copy" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Modifier une copie dans « Mon texte »" title="Modifier une copie dans « Mon texte »" hidden>
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
           <span class="d-none d-sm-inline">Modifier</span>

@@ -989,6 +989,7 @@ function render() {
   wordTags.restart();
   showToc();
   showLinesNotice();
+  showLinesToggle();
 }
 
 const linesNotice = document.getElementById('lines-notice');
@@ -1075,6 +1076,17 @@ function selectSource(key) {
 }
 
 bindSwitch(lines, 'lines', render);
+
+const linesOn = document.getElementById('lines-on');
+const linesOffMode = document.getElementById('lines-off-mode');
+function showLinesToggle() {
+  linesOn.checked = state.lines;
+  linesOffMode.checked = !state.lines;
+}
+document.getElementById('lines-toggle').addEventListener('change', () => {
+  lines.checked = linesOn.checked;
+  lines.dispatchEvent(new Event('change'));
+});
 
 viewEdit.addEventListener('click', () => state.mode !== 'edit' && setMode('edit'));
 viewStudy.addEventListener('click', () => state.mode !== 'study' && setMode('study'));
@@ -1424,12 +1436,14 @@ function measureNaturalWidths() {
   output.style.setProperty('--text-zoom', 1);
   const tables = [...output.querySelectorAll(':scope > .table-responsive')];
   for (const table of tables) table.style.removeProperty('--table-zoom');
+  const top = scrollY;
   output.classList.add('measuring');
   const width = (element) => element.getBoundingClientRect().width;
   const blocks = [...output.children].filter((child) => !child.matches('footer, .word-underline') && !tables.includes(child));
   const text = Math.max(0, ...blocks.map(width));
   const tableWidths = new Map(tables.map((table) => [table, width(table)]));
   output.classList.remove('measuring');
+  scrollTo({ top, behavior: 'instant' });
   return { text, tables: tableWidths };
 }
 
