@@ -12,6 +12,7 @@ const library = document.getElementById('library');
 const libraryList = document.getElementById('library-list');
 const text = document.getElementById('text');
 const viewSwitch = document.getElementById('view-switch');
+const customTitle = document.getElementById('custom-title');
 const viewEdit = document.getElementById('view-edit');
 const viewStudy = document.getElementById('view-study');
 const editCopy = document.getElementById('edit-copy');
@@ -34,7 +35,7 @@ const SIZE_LIMITS = { textSize: [80, 200], siteSize: [80, 150] };
 const SIZE_STEP = 10;
 const AUTO_MAX_VALUES = range(100, 200, SIZE_STEP);
 const TABLE_MAX_VALUES = range(100, 400, SIZE_STEP);
-const SIZE_RESET = ['siteSize', 'autoSize', 'autoMax', 'tableAuto', 'tableMax', 'textSize'];
+const SIZE_RESET = ['autoSize', 'autoMin', 'autoMax', 'tableAuto', 'tableMax', 'textSize', 'snapBack'];
 const TAG_COUNTS = [6, 8, 10, 12];
 const TAG_FREE = 1;
 const TAG_FONT_MIN = 0.6;
@@ -60,8 +61,8 @@ const isBoolean = (v) => typeof v === 'boolean';
 
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
-  text: (v) => typeof v === 'string',
-  fileName: (v) => typeof v === 'string',
+  slot: (v) => [1, 2, 3].includes(v),
+  texts: (v) => Array.isArray(v) && v.length === 3 && v.every((entry) => typeof entry?.text === 'string' && typeof entry.fileName === 'string'),
   mode: (v) => v === 'edit' || v === 'study',
   theme: (v) => v === null || v === 'light' || v === 'dark',
   font: (v) => v === 'roboto' || v === 'comic' || v === 'default',
@@ -71,6 +72,7 @@ const validators = {
   codeLines: isBoolean,
   ...Object.fromEntries(Object.entries(SIZE_LIMITS).map(([key, [min, max]]) => [key, (v) => Number.isInteger(v) && v >= min && v <= max])),
   autoSize: isBoolean,
+  autoMin: (v) => AUTO_MAX_VALUES.includes(v),
   autoMax: (v) => AUTO_MAX_VALUES.includes(v),
   tableAuto: isBoolean,
   tableMax: (v) => TABLE_MAX_VALUES.includes(v),
@@ -79,6 +81,7 @@ const validators = {
   scrollBlocks: (v) => SCROLL_VALUES.includes(v),
   scrollRows: (v) => SCROLL_VALUES.includes(v),
   wordFollow: (v) => v === 'underline' || v === 'text',
+  snapBack: isBoolean,
   tagStyle: isBoolean,
   blurAll: isBoolean,
   blurInvert: isBoolean,
@@ -86,7 +89,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', text: '', fileName: '', mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 3, scrollRows: 3, wordFollow: 'text', tagStyle: true,
+  source: 'custom', slot: 1, texts: Array.from({ length: 3 }, () => ({ text: '', fileName: '' })), mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 3, scrollRows: 3, wordFollow: 'text', snapBack: true, tagStyle: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
@@ -97,20 +100,29 @@ function load() {
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
   } catch {
-    return { ...DEFAULTS };
+    saved = null;
+  }
+  if (typeof saved?.text === 'string' && !saved.texts) {
+    saved.texts = [{ text: saved.text, fileName: typeof saved.fileName === 'string' ? saved.fileName : '' }, ...DEFAULTS.texts.slice(1)];
   }
   return Object.fromEntries(
-    Object.entries(DEFAULTS).map(([key, value]) => [key, validators[key](saved?.[key]) ? saved[key] : value]),
+    Object.entries(DEFAULTS).map(([key, value]) => [key, structuredClone(validators[key](saved?.[key]) ? saved[key] : value)]),
   );
 }
 
 const state = load();
+const custom = () => state.texts[state.slot - 1];
+const customName = () => `Mon texte ${state.slot}`;
 
+let saveFailed = false;
 function save() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    saveFailed = false;
   } catch (error) {
     console.warn('Blurn: unable to save to localStorage', error);
+    if (!saveFailed) alert('Enregistrement impossible : la place est pleine dans le navigateur. Les dernières modifications ne seront pas conservées.');
+    saveFailed = true;
   }
 }
 
@@ -133,7 +145,7 @@ function bindReset(id, message, keys, after) {
 }
 
 function currentText() {
-  return state.source === 'custom' ? state.text : examples[state.source].text;
+  return state.source === 'custom' ? custom().text : examples[state.source].text;
 }
 
 function fitText() {
@@ -146,21 +158,26 @@ function fitText() {
 function showSource() {
   text.value = currentText();
   fitText();
-  const custom = state.source === 'custom';
-  viewSwitch.hidden = !custom;
-  editCopy.hidden = custom;
-  clearButton.disabled = !state.text;
-  sourceLabel.textContent = state.fileName || 'Aucun fichier importé';
+  const isCustom = state.source === 'custom';
+  viewSwitch.hidden = !isCustom;
+  customTitle.textContent = customName();
+  editCopy.hidden = isCustom;
+  clearButton.disabled = !custom().text;
+  sourceLabel.textContent = custom().fileName || 'Aucun fichier importé';
+  const copyLabel = `Modifier une copie dans « ${customName()} »`;
+  editCopy.title = copyLabel;
+  editCopy.setAttribute('aria-label', copyLabel);
   if (!studySection.hidden) render();
+  const activeKey = isCustom ? `custom-${state.slot}` : state.source;
   for (const item of libraryList.querySelectorAll('[data-source]')) {
-    const active = item.dataset.source === state.source;
-    item.classList.toggle('border-primary', active);
+    const active = item.dataset.source === activeKey;
+    item.querySelector('.library-check').classList.toggle('d-none', !active);
     item.toggleAttribute('aria-current', active);
   }
 }
 
 function sourceName() {
-  return examples[state.source]?.label ?? (state.fileName || 'Mon texte');
+  return examples[state.source]?.label ?? (custom().fileName || customName());
 }
 
 function sourceReference() {
@@ -274,10 +291,12 @@ function revealInBox(word) {
   const rect = word.getBoundingClientRect();
   const { left, width } = box.getBoundingClientRect();
   const scale = width / box.offsetWidth;
-  const right = left + box.clientWidth * scale;
-  if (rect.left >= left && rect.right <= right) return;
-  const delta = (rect.left + rect.width / 2 - (left + right) / 2) / scale;
-  const target = Math.min(Math.max(box.scrollLeft + delta, 0), box.scrollWidth - box.clientWidth);
+  const margin = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const wordLeft = box.scrollLeft + (rect.left - left) / scale;
+  const wordRight = box.scrollLeft + (rect.right - left) / scale;
+  const wanted = wordRight - wordLeft + 2 * margin > box.clientWidth ? wordLeft - margin : wordRight + margin - box.clientWidth;
+  const target = Math.min(Math.max(wanted, 0), box.scrollWidth - box.clientWidth);
+  if (Math.abs(target - box.scrollLeft) < 1) return;
   boxScroll = { box, target, scale };
   box.scrollTo({ left: target, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 }
@@ -527,6 +546,7 @@ function addWordTags(target, getWords) {
     skipButton.disabled = alignButton.disabled;
     peekButton.disabled = !started;
     resetButton.disabled = !started;
+    for (const button of [stepGroup, alignButton, peekButton, resetButton]) button.hidden = !started;
     list.classList.toggle('locked', !started || words.every(isFound));
     resetButton.classList.toggle('btn-orange', !perfect);
     resetButton.classList.toggle('btn-outline-primary', perfect);
@@ -607,7 +627,10 @@ function addWordTags(target, getWords) {
   });
   alignButton.addEventListener('click', () => {
     const words = getWords();
-    alignZone(pending(words)[0], words);
+    const next = pending(words)[0];
+    revealInBox(next);
+    placeUnderline();
+    alignZone(next, words);
   });
   clearBlur.addEventListener('click', () => {
     for (const element of output.querySelectorAll('.blurred-block, .blurred-column')) element.classList.remove('blurred-block', 'blurred-column');
@@ -695,11 +718,12 @@ blurAllRow.append(blurAllButton);
 function showBlurAll() {
   const count = blockEntries.filter(isBlockBlurred).length;
   const all = count > 0 && count === blockEntries.length;
-  const label = all ? 'Afficher tous les blocs en clair' : 'Flouter tous les blocs';
+  const total = blockEntries.length;
+  const label = `${all ? 'Afficher tous les blocs en clair' : 'Flouter tous les blocs'} (${count} sur ${total} floutés)`;
   blurAllButton.title = label;
   blurAllButton.setAttribute('aria-label', label);
   blurAllButton.setAttribute('aria-pressed', all ? 'true' : count ? 'mixed' : 'false');
-  blurAllButton.innerHTML = `<span>Tout flouter</span>${icon(all ? 'square-check' : count ? 'square-minus' : 'square-regular', 16)}`;
+  blurAllButton.innerHTML = `<span>Tout flouter (${count}/${total})</span>${icon(all ? 'square-check' : count ? 'square-minus' : 'square-regular', 16)}`;
 }
 
 blurAllButton.addEventListener('click', () => {
@@ -947,7 +971,7 @@ function makeSortable(table, wrapper) {
     group.append(...items);
     return group;
   };
-  const bar = Object.assign(document.createElement('div'), { className: 'd-flex justify-content-center gap-2 mb-2' });
+  const bar = Object.assign(document.createElement('div'), { className: 'table-bar d-flex flex-wrap justify-content-center gap-2 mb-2' });
   bar.append(inputGroup(numberButton, fromSelect, toSelect), inputGroup(scopeSelect), inputGroup(shuffleButton, resetButton));
   wrapper.before(bar);
   setRange(1, original.length);
@@ -1045,7 +1069,7 @@ let tocTarget;
 function showToc() {
   const headings = [...output.querySelectorAll('h1, h2, h3, h4, h5, h6')];
   const topLevel = Math.min(...headings.map((heading) => Number(heading.tagName[1])));
-  tocButton.disabled = headings.length < 2;
+  tocButton.hidden = headings.length < 2;
   tocList.replaceChildren(...headings.map((heading) => {
     const link = Object.assign(document.createElement('a'), { href: '#', className: 'd-block py-1 text-decoration-none', textContent: heading.textContent.trim() });
     link.style.paddingLeft = `${Number(heading.tagName[1]) - topLevel}rem`;
@@ -1090,8 +1114,9 @@ function setMode(mode) {
 
 const lines = document.getElementById('lines');
 
-function selectSource(key) {
+function selectSource(key, slot = state.slot) {
   state.source = key;
+  state.slot = slot;
   if (examples[state.source]) state.lines = examples[state.source].lines;
   lines.checked = state.lines;
   const leaveEdit = key !== 'custom' && state.mode === 'edit';
@@ -1121,9 +1146,9 @@ viewStudy.addEventListener('click', () => state.mode !== 'study' && setMode('stu
 
 editCopy.addEventListener('click', () => {
   const example = examples[state.source];
-  if (state.text.trim() && !confirm(`Remplacer « Mon texte » par une copie de « ${example.label} » ?`)) return;
-  state.text = example.text;
-  state.fileName = example.label;
+  if (custom().text.trim() && !confirm(`Remplacer « ${customName()} » par une copie de « ${example.label} » ?`)) return;
+  custom().text = example.text;
+  custom().fileName = example.label;
   linesKeptText = example.text;
   selectSource('custom');
   setMode('edit');
@@ -1331,9 +1356,9 @@ importFile.addEventListener('change', async () => {
     alert('Fichier trop volumineux : 1 Mo maximum.');
     return;
   }
-  if (state.text.trim() && !confirm('Remplacer « Mon texte » par le contenu du fichier ?')) return;
-  state.text = await file.text();
-  state.fileName = file.name;
+  if (custom().text.trim() && !confirm(`Remplacer « ${customName()} » par le contenu du fichier ?`)) return;
+  custom().text = await file.text();
+  custom().fileName = file.name;
   save();
   showSource();
 });
@@ -1345,9 +1370,9 @@ document.getElementById('export').addEventListener('click', () => {
 });
 
 clearButton.addEventListener('click', () => {
-  if (!confirm('Vider « Mon texte » ? Le texte sera perdu.')) return;
-  state.text = '';
-  state.fileName = '';
+  if (!confirm(`Vider « ${customName()} » ? Le texte sera perdu.`)) return;
+  custom().text = '';
+  custom().fileName = '';
   save();
   showSource();
 });
@@ -1371,8 +1396,8 @@ output.addEventListener('scroll', () => placeUnderline(), true);
 
 text.addEventListener('input', () => {
   fitText();
-  state.text = text.value;
-  clearButton.disabled = !state.text;
+  custom().text = text.value;
+  clearButton.disabled = !custom().text;
   save();
 });
 
@@ -1436,15 +1461,17 @@ const textSmaller = document.getElementById('text-smaller');
 const textLarger = document.getElementById('text-larger');
 const textSizeValue = document.getElementById('text-size-value');
 const autoSizeInput = document.getElementById('auto-size');
+const autoMinSelect = document.getElementById('auto-min');
 const autoMaxSelect = document.getElementById('auto-max');
 const tableAutoInput = document.getElementById('table-auto');
 bindSwitch(tableAutoInput, 'tableAuto', relayout);
 const siteSmaller = document.getElementById('site-smaller');
 const siteLarger = document.getElementById('site-larger');
+const siteReset = document.getElementById('site-reset');
 const siteSizeValue = document.getElementById('site-size-value');
 const tableMaxSelect = document.getElementById('table-max');
 
-for (const [select, key, values] of [[autoMaxSelect, 'autoMax', AUTO_MAX_VALUES], [tableMaxSelect, 'tableMax', TABLE_MAX_VALUES]]) {
+for (const [select, key, values] of [[autoMinSelect, 'autoMin', AUTO_MAX_VALUES], [autoMaxSelect, 'autoMax', AUTO_MAX_VALUES], [tableMaxSelect, 'tableMax', TABLE_MAX_VALUES]]) {
   select.append(...values.map((value) => new Option(`${value} %`, value)));
   select.addEventListener('change', () => {
     state[key] = Number(select.value);
@@ -1453,8 +1480,8 @@ for (const [select, key, values] of [[autoMaxSelect, 'autoMax', AUTO_MAX_VALUES]
   });
 }
 
-bindReset('reset-sizes', 'Réinitialiser les réglages de taille ?', SIZE_RESET, () => {
-  showSiteSize();
+bindReset('reset-sizes', 'Réinitialiser les réglages du rendu ?', SIZE_RESET, () => {
+  snapBackInput.checked = state.snapBack;
   relayout();
 });
 
@@ -1470,7 +1497,7 @@ function measureNaturalWidths() {
   const top = scrollY;
   output.classList.add('measuring');
   const width = (element) => element.getBoundingClientRect().width;
-  const blocks = [...output.children].filter((child) => !child.matches('footer, .word-underline') && !tables.includes(child));
+  const blocks = [...output.children].filter((child) => !child.matches('footer, .word-underline, .table-bar') && !tables.includes(child));
   const text = Math.max(0, ...blocks.map(width));
   const tableWidths = new Map(tables.map((table) => [table, width(table)]));
   output.classList.remove('measuring');
@@ -1483,8 +1510,8 @@ function updateAutoZoom() {
   const { text = 0, tables = new Map() } = naturalWidths ?? {};
   const { paddingLeft, paddingRight } = getComputedStyle(output);
   const available = output.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
-  const fit = (size, max) => (size && available > size ? Math.min(max / 100, Math.floor(available / size * 100) / 100) : 1);
-  autoZoom = fit(state.tableAuto ? text : Math.max(text, ...tables.values()), state.autoMax);
+  const fit = (size, max, min = 100) => Math.min(max, Math.max(min, size && available > size ? Math.floor(available / size * 100) : 100)) / 100;
+  autoZoom = fit(state.tableAuto ? text : Math.max(text, ...tables.values()), state.autoMax, state.autoMin);
   tableZooms = new Map([...tables].map(([table, size]) => [table, state.tableAuto ? fit(size, state.tableMax) : null]));
   showTextSize();
 }
@@ -1493,16 +1520,22 @@ function showTextSize() {
   const auto = state.autoSize;
   output.style.setProperty('--text-zoom', auto ? autoZoom : state.textSize / 100);
   for (const [table, zoom] of tableZooms) {
-    if (auto && zoom) table.style.setProperty('--table-zoom', zoom);
-    else table.style.removeProperty('--table-zoom');
+    const bar = table.previousElementSibling?.matches('.table-bar') ? [table.previousElementSibling] : [];
+    for (const element of [table, ...bar]) {
+      if (auto && zoom) element.style.setProperty('--table-zoom', zoom);
+      else element.style.removeProperty('--table-zoom');
+    }
   }
   tableAutoInput.checked = state.tableAuto;
   tableAutoInput.closest('tr').hidden = !auto;
   textSizeValue.textContent = auto ? `${Math.round(autoZoom * 100)} % (auto)` : `${state.textSize} %`;
   autoSizeInput.checked = auto;
   placeUnderline();
-  textSmaller.disabled = auto || state.textSize <= SIZE_LIMITS.textSize[0];
-  textLarger.disabled = auto || state.textSize >= SIZE_LIMITS.textSize[1];
+  const size = auto ? Math.round(autoZoom * 100) : state.textSize;
+  textSmaller.disabled = size <= SIZE_LIMITS.textSize[0];
+  textLarger.disabled = size >= SIZE_LIMITS.textSize[1];
+  autoMinSelect.value = state.autoMin;
+  autoMinSelect.closest('tr').hidden = !auto;
   autoMaxSelect.value = state.autoMax;
   autoMaxSelect.closest('tr').hidden = !auto;
   tableMaxSelect.value = state.tableMax;
@@ -1517,11 +1550,18 @@ function showSiteSize() {
   siteSizeValue.textContent = `${state.siteSize} %`;
   siteSmaller.disabled = state.siteSize <= SIZE_LIMITS.siteSize[0];
   siteLarger.disabled = state.siteSize >= SIZE_LIMITS.siteSize[1];
+  siteReset.disabled = state.siteSize === DEFAULTS.siteSize;
 }
 
 function stepSize(key, delta) {
   const [min, max] = SIZE_LIMITS[key];
-  state[key] = Math.min(max, Math.max(min, state[key] + delta));
+  let value = state[key] + delta;
+  if (key === 'textSize' && state.autoSize) {
+    const zoom = Math.round(autoZoom * 100) / SIZE_STEP;
+    value = (delta < 0 ? Math.ceil(zoom) - 1 : Math.floor(zoom) + 1) * SIZE_STEP;
+    state.autoSize = false;
+  }
+  state[key] = Math.min(max, Math.max(min, value));
   save();
   if (key === 'siteSize') showSiteSize();
   relayout();
@@ -1529,6 +1569,7 @@ function stepSize(key, delta) {
 
 siteSmaller.addEventListener('click', () => stepSize('siteSize', -SIZE_STEP));
 siteLarger.addEventListener('click', () => stepSize('siteSize', SIZE_STEP));
+siteReset.addEventListener('click', () => stepSize('siteSize', DEFAULTS.siteSize - state.siteSize));
 textSmaller.addEventListener('click', () => stepSize('textSize', -SIZE_STEP));
 textLarger.addEventListener('click', () => stepSize('textSize', SIZE_STEP));
 const scrollTops = document.querySelectorAll('.scroll-top');
@@ -1541,34 +1582,56 @@ function showScrollJumps(top, bottom) {
 }
 
 const toTop = document.getElementById('to-top');
+let atTextTop = true;
 
 addEventListener('scroll', () => {
   const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 1;
   const awayFromTop = Math.abs(scrollY - gameBand.offsetHeight) > 1;
+  atTextTop = !awayFromTop;
   toTop.disabled = !awayFromTop;
   showScrollJumps(awayFromTop, !atBottom);
   clearTimeout(scrollIdle);
   scrollIdle = setTimeout(() => showScrollJumps(false, false), 2000);
 });
 
+const snapBackInput = document.getElementById('snap-back');
+snapBackInput.checked = state.snapBack;
+bindSwitch(snapBackInput, 'snapBack', () => {});
+
+addEventListener('resize', () => {
+  if (!studySection.hidden && !output.classList.contains('playing') && (atTextTop || (state.snapBack && bandVisible()))) scrollToText('instant');
+});
+
+addEventListener('scrollend', () => {
+  if (state.snapBack && !output.classList.contains('playing') && bandVisible()) scrollToText(reducedMotion.matches ? 'instant' : 'smooth');
+});
+
 for (const button of [...scrollTops, toTop]) button.addEventListener('click', () => scrollToText());
 for (const button of scrollBottoms) button.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
 
-const CATEGORY_COLORS = { Poésie: 'info', Théâtre: 'warning', Révisions: 'success' };
-const libraryItem = (key, label, { work, author } = {}, category) => {
+const CATEGORY_COLORS = { Poésie: 'info', Théâtre: 'warning', Révisions: 'success', Journalisme: 'danger', Droit: 'primary' };
+const libraryItem = (key, label, { work, author } = {}, category, select = () => selectSource(key)) => {
   const color = CATEGORY_COLORS[category] ?? 'secondary';
   const item = Object.assign(document.createElement('button'), { type: 'button', className: 'card card-body w-100 mb-2 text-start' });
-  item.append(Object.assign(document.createElement('div'), { className: 'fw-semibold', textContent: label }));
+  item.append(Object.assign(document.createElement('div'), { className: 'fw-semibold pe-5', textContent: label }));
   for (const line of [work, author].filter(Boolean)) item.append(Object.assign(document.createElement('div'), { className: 'small text-body-secondary', textContent: line }));
-  if (category) item.append(Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis align-self-end`, textContent: category }));
+  if (category) {
+    const badge = Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis align-self-end`, textContent: category });
+    badge.style.margin = '0.5rem -0.5rem -0.5rem 0';
+    item.append(badge);
+    item.style.borderLeft = `3px solid var(--bs-${color})`;
+  }
+  item.append(Object.assign(document.createElement('span'), { className: 'library-check d-none icon-disc d-inline-flex align-items-center justify-content-center rounded-circle text-primary position-absolute top-0 end-0 m-2', innerHTML: icon('check', 14) }));
   item.dataset.source = key;
-  item.addEventListener('click', () => selectSource(key));
+  item.addEventListener('click', select);
   return item;
 };
-const customItem = libraryItem('custom', 'Mon texte');
-customItem.firstElementChild.insertAdjacentHTML('afterbegin', icon('pen-to-square'));
-customItem.firstElementChild.classList.add('d-flex', 'align-items-center', 'gap-2');
-libraryList.append(customItem);
+for (const slot of [1, 2, 3]) {
+  const customItem = libraryItem(`custom-${slot}`, `Mon texte ${slot}`, {}, undefined, () => selectSource('custom', slot));
+  customItem.firstElementChild.insertAdjacentHTML('afterbegin', icon('pen-to-square'));
+  customItem.firstElementChild.classList.add('d-flex', 'align-items-center', 'gap-2');
+  libraryList.append(customItem);
+}
 for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry]) => entry.category).values()].flat()) {
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }

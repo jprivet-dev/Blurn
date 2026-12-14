@@ -1,4 +1,20 @@
 export const examples = {
+  multiplicationTables: {
+    label: 'Tables de multiplication',
+    category: 'Révisions',
+    lines: false,
+  },
+  irregularVerbs: {
+    label: 'Verbes irréguliers anglais (3ᵉ)',
+    category: 'Révisions',
+    lines: false,
+  },
+  elements: {
+    label: 'Éléments chimiques',
+    category: 'Révisions',
+    lines: false,
+    source: { title: 'Liste des éléments chimiques', site: 'Wikipédia', url: 'https://fr.wikipedia.org/wiki/Liste_des_%C3%A9l%C3%A9ments_chimiques' },
+  },
   jeVisJeMeurs: {
     label: 'Je vis, je meurs (version modernisée)',
     category: 'Poésie',
@@ -35,21 +51,17 @@ export const examples = {
     lines: true,
     source: { title: 'Les Roses de Saadi', author: 'Marceline Desbordes-Valmore', work: 'Poésies inédites', edition: 'Jules Fick, 1860', site: 'Wikisource', url: 'https://fr.wikisource.org/wiki/Po%C3%A9sies_in%C3%A9dites_(Marceline_Desbordes-Valmore)/Les_Roses_de_Saadi' },
   },
-  elements: {
-    label: 'Éléments chimiques',
-    category: 'Révisions',
+  charteDeMunich: {
+    label: 'Charte de Munich',
+    category: 'Journalisme',
     lines: false,
-    source: { title: 'Liste des éléments chimiques', site: 'Wikipédia', url: 'https://fr.wikipedia.org/wiki/Liste_des_%C3%A9l%C3%A9ments_chimiques' },
+    source: { title: 'Déclaration des devoirs et des droits des journalistes', work: 'Munich, 24 et 25 novembre 1971', site: 'AJP', url: 'https://www.ajp.be/telechargements/droitsdevoirs.pdf' },
   },
-  irregularVerbs: {
-    label: 'Verbes irréguliers anglais (3ᵉ)',
-    category: 'Révisions',
+  declarationDesDroitsDeLHomme: {
+    label: 'Déclaration des droits de l’homme et du citoyen',
+    category: 'Droit',
     lines: false,
-  },
-  multiplicationTables: {
-    label: 'Tables de multiplication',
-    category: 'Révisions',
-    lines: false,
+    source: { title: 'Déclaration des Droits de l’Homme et du Citoyen', work: '26 août 1789', site: 'Conseil constitutionnel', url: 'https://www.conseil-constitutionnel.fr/le-bloc-de-constitutionnalite/declaration-des-droits-de-l-homme-et-du-citoyen-de-1789' },
   },
 };
 
