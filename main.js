@@ -276,10 +276,12 @@ function revealInBox(word) {
   const rect = word.getBoundingClientRect();
   const { left, width } = box.getBoundingClientRect();
   const scale = width / box.offsetWidth;
-  const right = left + box.clientWidth * scale;
-  if (rect.left >= left && rect.right <= right) return;
-  const delta = (rect.left + rect.width / 2 - (left + right) / 2) / scale;
-  const target = Math.min(Math.max(box.scrollLeft + delta, 0), box.scrollWidth - box.clientWidth);
+  const margin = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const wordLeft = box.scrollLeft + (rect.left - left) / scale;
+  const wordRight = box.scrollLeft + (rect.right - left) / scale;
+  const wanted = wordRight - wordLeft + 2 * margin > box.clientWidth ? wordLeft - margin : wordRight + margin - box.clientWidth;
+  const target = Math.min(Math.max(wanted, 0), box.scrollWidth - box.clientWidth);
+  if (Math.abs(target - box.scrollLeft) < 1) return;
   boxScroll = { box, target, scale };
   box.scrollTo({ left: target, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 }
