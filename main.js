@@ -1502,8 +1502,9 @@ function showTextSize() {
   textSizeValue.textContent = auto ? `${Math.round(autoZoom * 100)} % (auto)` : `${state.textSize} %`;
   autoSizeInput.checked = auto;
   placeUnderline();
-  textSmaller.disabled = auto || state.textSize <= SIZE_LIMITS.textSize[0];
-  textLarger.disabled = auto || state.textSize >= SIZE_LIMITS.textSize[1];
+  const size = auto ? Math.round(autoZoom * 100) : state.textSize;
+  textSmaller.disabled = size <= SIZE_LIMITS.textSize[0];
+  textLarger.disabled = size >= SIZE_LIMITS.textSize[1];
   autoMinSelect.value = state.autoMin;
   autoMinSelect.closest('tr').hidden = !auto;
   autoMaxSelect.value = state.autoMax;
@@ -1525,7 +1526,13 @@ function showSiteSize() {
 
 function stepSize(key, delta) {
   const [min, max] = SIZE_LIMITS[key];
-  state[key] = Math.min(max, Math.max(min, state[key] + delta));
+  let value = state[key] + delta;
+  if (key === 'textSize' && state.autoSize) {
+    const zoom = Math.round(autoZoom * 100) / SIZE_STEP;
+    value = (delta < 0 ? Math.ceil(zoom) - 1 : Math.floor(zoom) + 1) * SIZE_STEP;
+    state.autoSize = false;
+  }
+  state[key] = Math.min(max, Math.max(min, value));
   save();
   if (key === 'siteSize') showSiteSize();
   relayout();
