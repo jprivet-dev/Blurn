@@ -261,8 +261,8 @@ body:has(#study:not([hidden])) main {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 1.25rem;
-  padding: 0;
+  height: 1.5rem;
+  padding: 0 0.5rem;
   border: 0;
   background: var(--tag-bg, var(--bs-secondary-bg));
   color: var(--bs-secondary-color);
