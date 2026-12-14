@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, masked, randomSeed, shuffle, wordSegments } from './blur.js';
+import { canInvert, firstHeading, masked, randomSeed, shuffle, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -161,6 +161,7 @@ function showSource() {
   const isCustom = state.source === 'custom';
   viewSwitch.hidden = !isCustom;
   customTitle.textContent = customName();
+  showCustomTitles();
   editCopy.hidden = isCustom;
   clearButton.disabled = !custom().text;
   sourceLabel.textContent = custom().fileName || 'Aucun fichier importé';
@@ -1398,6 +1399,7 @@ text.addEventListener('input', () => {
   fitText();
   custom().text = text.value;
   clearButton.disabled = !custom().text;
+  showCustomTitles();
   save();
 });
 
@@ -1626,11 +1628,21 @@ const libraryItem = (key, label, { work, author } = {}, category, select = () =>
   item.addEventListener('click', select);
   return item;
 };
-for (const slot of [1, 2, 3]) {
+const customHeadings = [1, 2, 3].map((slot) => {
   const customItem = libraryItem(`custom-${slot}`, `Mon texte ${slot}`, {}, undefined, () => selectSource('custom', slot));
   customItem.firstElementChild.insertAdjacentHTML('afterbegin', icon('pen-to-square'));
   customItem.firstElementChild.classList.add('d-flex', 'align-items-center', 'gap-2');
+  const heading = Object.assign(document.createElement('div'), { className: 'small text-body-secondary pe-5' });
+  customItem.firstElementChild.after(heading);
   libraryList.append(customItem);
+  return heading;
+});
+
+function showCustomTitles() {
+  customHeadings.forEach((heading, index) => {
+    heading.textContent = firstHeading(state.texts[index].text);
+    heading.hidden = !heading.textContent;
+  });
 }
 for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry]) => entry.category).values()].flat()) {
   libraryList.append(libraryItem(key, example.label, example.source, example.category));

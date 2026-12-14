@@ -63,6 +63,10 @@ export function wordSegments(text) {
   return result;
 }
 
+export function firstHeading(markdown) {
+  return markdown.match(/^ {0,3}#{1,6}[ \t]+(.+?)[ \t#]*$/m)?.[1] ?? '';
+}
+
 export function shuffle(items, seed) {
   const result = [...items];
   const random = mulberry32(seed);
