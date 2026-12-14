@@ -208,10 +208,14 @@ let blockEntries = [];
 let entryOf = new Map();
 let lastEntry = null;
 
+function columnOf(cell) {
+  return cell?.closest('table').tHead?.rows[0]?.cells[cell.cellIndex];
+}
+
 function inBlur(word) {
   const cell = word.closest('td');
   const table = cell?.closest('table');
-  const column = table?.tHead?.rows[0]?.cells[cell.cellIndex];
+  const column = columnOf(cell);
   const row = cell?.parentElement.sectionRowIndex + 1;
   const inRange = row >= Number(table?.dataset.blurFrom) && row <= Number(table?.dataset.blurTo);
   return Boolean((column?.classList.contains('blurred-column') && inRange) || word.closest('.blurred-block'));
@@ -223,7 +227,10 @@ function zonedWords() {
 
 function blurredWords() {
   const zoned = zonedWords();
-  const blocks = Map.groupBy(zoned, (word) => word.closest('td') ?? blockOf.get(word));
+  const blocks = Map.groupBy(zoned, (word) => {
+    const cell = word.closest('td');
+    return (cell?.closest('table').dataset.blurScope === 'column' && columnOf(cell)) || cell || blockOf.get(word);
+  });
   const hidden = new Set([...blocks.values()].flatMap((block) => {
     const flags = masked(block.map((word) => word.textContent), state);
     return block.filter((_, index) => flags[index]);
@@ -898,6 +905,16 @@ function makeSortable(table, wrapper) {
     setRange(Math.min(fromSelect.value, toSelect.value), toSelect.value);
     reblur();
   });
+  const scopeSelect = Object.assign(document.createElement('select'), { className: 'form-select w-auto flex-grow-0', title: 'Effet de flou' });
+  scopeSelect.setAttribute('aria-label', 'Effet de flou');
+  scopeSelect.append(new Option('Flou par cellule', 'cell'), new Option('Flou par colonne', 'column'));
+  const setScope = (scope) => {
+    table.dataset.blurScope = scopeSelect.value = scope;
+  };
+  scopeSelect.addEventListener('change', () => {
+    setScope(scopeSelect.value);
+    reblur();
+  });
   const numberButton = tableButton('hashtag', 'Numéroter les lignes', 'btn-outline-secondary rounded-start-pill');
   numberButton.setAttribute('aria-pressed', false);
   numberButton.addEventListener('click', () => {
@@ -917,6 +934,7 @@ function makeSortable(table, wrapper) {
     sorted = { column: -1, direction: 'none' };
     show(original);
     setRange(1, original.length);
+    setScope('cell');
     for (const th of headers) {
       th.classList.remove('blurred-column');
       setColumnHidden(th, false);
@@ -931,7 +949,7 @@ function makeSortable(table, wrapper) {
     return group;
   };
   const bar = Object.assign(document.createElement('div'), { className: 'd-flex justify-content-center gap-2 mb-2' });
-  bar.append(inputGroup(numberButton, fromSelect, toSelect), inputGroup(shuffleButton, resetButton));
+  bar.append(inputGroup(numberButton, fromSelect, toSelect), inputGroup(scopeSelect), inputGroup(shuffleButton, resetButton));
   wrapper.before(bar);
   setRange(1, original.length);
   blurButtons.push(() => setRange(1, original.length));
