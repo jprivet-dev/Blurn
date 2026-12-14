@@ -403,11 +403,13 @@
       <div id="lines-notice" class="alert alert-info small py-2" role="status" hidden>
         <div class="d-flex flex-wrap align-items-center gap-2">
           <span class="me-auto">Conserver les retours à la ligne&nbsp;?</span>
-          <button id="lines-off" type="button" class="btn btn-sm btn-danger btn-round" aria-label="Désactiver" title="Désactiver">
+          <button id="lines-off" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Non, ignorer les retours à la ligne" title="Non, ignorer les retours à la ligne">
             <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg>
+            <span class="d-none d-sm-inline">Non</span>
           </button>
-          <button id="lines-keep" type="button" class="btn btn-sm btn-success btn-round" aria-label="Conserver" title="Conserver">
+          <button id="lines-keep" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Oui, conserver les retours à la ligne" title="Oui, conserver les retours à la ligne">
             <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg>
+            <span class="d-none d-sm-inline">Oui</span>
           </button>
         </div>
       </div>
