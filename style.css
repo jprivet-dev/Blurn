@@ -252,9 +252,19 @@ body:has(#study:not([hidden])) main {
   transform: translateY(100%);
 }
 
+#scroll-jump-bar {
+  --bs-btn-bg: var(--bs-body-bg);
+  transition: translate 0.25s ease, color 0.15s, background-color 0.15s, border-color 0.15s;
+}
+
+.bars-hidden #study > .fixed-bottom:not(:has(.word-tags:not([hidden]))) #scroll-jump-bar {
+  translate: 0 calc(-1 * var(--bar-height, 0px));
+}
+
 @media (prefers-reduced-motion: reduce) {
   #top-bar,
-  #study > .fixed-bottom {
+  #study > .fixed-bottom,
+  #scroll-jump-bar {
     transition: none;
   }
 }
