@@ -79,6 +79,10 @@ body {
   padding-top: var(--header-height, 0px);
 }
 
+.custom-dot {
+  background: var(--bs-orange);
+}
+
 #source-label {
   font-size: 0.875em;
 }

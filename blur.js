@@ -17,6 +17,14 @@ export function canInvert(rule) {
   return !blurAll || [blurStart, blurEnd, blurShortLetters, blurLongLetters, blurShortDigits, blurLongDigits].some((value) => value > 0);
 }
 
+export function effectiveRule(rule) {
+  return {
+    ...rule,
+    ...(rule.blurAll && { blurFirst: 0, blurLast: 0, blurEvery: 0 }),
+    ...(!canInvert(rule) && { blurInvert: false }),
+  };
+}
+
 export function masked(texts, rule) {
   const { blurAll, blurStart, blurEnd, blurFirst, blurLast, blurEvery, blurInvert } = rule;
   const inner = Math.max(0, texts.length - blurStart - blurEnd);

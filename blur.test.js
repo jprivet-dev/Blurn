@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canInvert, firstHeading, fitsLength, masked, shuffle, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstHeading, fitsLength, masked, shuffle, wordSegments } from './blur.js';
 
 test('firstHeading returns the first heading of the highest level, or an empty string', () => {
   assert.equal(firstHeading('# Le Bateau ivre\n\nComme je descendais'), 'Le Bateau ivre');
@@ -20,6 +20,16 @@ test('canInvert needs some words left in clear: no blur all, a margin or an excl
   assert.equal(canInvert({ ...rule, blurLongLetters: 5 }), true);
   assert.equal(canInvert({ ...rule, blurShortDigits: 1 }), true);
   assert.equal(canInvert({ ...rule, blurLongDigits: 3 }), true);
+});
+
+test('effectiveRule drops the settings without effect: selection under blur all, impossible invert', () => {
+  const rule = {
+    blurAll: false, blurStart: 0, blurEnd: 0, blurFirst: 2, blurLast: 1, blurEvery: 3, blurInvert: true,
+    blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
+  };
+  assert.deepEqual(effectiveRule(rule), rule);
+  assert.deepEqual(effectiveRule({ ...rule, blurAll: true }), { ...rule, blurAll: true, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false });
+  assert.deepEqual(effectiveRule({ ...rule, blurAll: true, blurStart: 1 }), { ...rule, blurAll: true, blurStart: 1, blurFirst: 0, blurLast: 0, blurEvery: 0 });
 });
 
 test('fitsLength excludes the words and numbers up to N or from M characters, each limit off when 0', () => {
