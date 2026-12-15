@@ -305,7 +305,7 @@ body:has(#study:not([hidden])) main {
 .word-list {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(var(--tag-columns), minmax(0, max(3em, calc(var(--tag-chars) * 1.1ch + 2em))));
+  grid-template-columns: repeat(var(--tag-columns), minmax(0, max(5.5em, calc(var(--tag-chars) * 1.1ch + 2em))));
   grid-auto-rows: 1fr;
   justify-content: center;
   gap: 0.5rem;

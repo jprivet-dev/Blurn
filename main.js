@@ -453,7 +453,7 @@ function addWordTags(target, getWords) {
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
   let cells = [];
-  new ResizeObserver(() => cells.forEach(fitTag)).observe(list);
+  new ResizeObserver(() => [...cells, goButton].forEach(fitTag)).observe(list);
   const tagShown = () => state.tagCount - TAG_FREE;
   const fading = (cell) => cell.classList.contains('right');
   const clearCell = (cell) => {
@@ -703,7 +703,7 @@ function addWordTags(target, getWords) {
   for (const button of [clearBlur, resetButton, alignButton, undoButton, peekButton]) button.classList.add('tag-action');
   tags.append(presets, list);
   setPeek(false);
-  return { tags, presets, progress, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [stepGroup, peekButton] };
+  return { tags, presets, progress, refresh, restart, prepare, fit: () => [...cells, goButton].forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [stepGroup, peekButton] };
 }
 
 const wordTags = addWordTags(output, gameWords);
