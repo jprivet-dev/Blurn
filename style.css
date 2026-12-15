@@ -976,6 +976,7 @@ main,
   overflow: hidden;
   resize: none;
   min-height: 70svh;
+  padding-right: 5rem;
 }
 
 .theme-toggle .icon {

@@ -166,7 +166,6 @@ function showSource() {
   const isCustom = state.source === 'custom';
   showCustomItems();
   clearButton.disabled = !custom().text;
-  deleteButton.classList.toggle('d-none', !isCustom);
   deleteButton.disabled = state.texts.length === 1;
   sourceLabel.textContent = customName();
   sourceFileName.textContent = custom().fileName;
