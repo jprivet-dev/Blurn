@@ -1633,11 +1633,35 @@ function showScrollJumps(top, bottom) {
 }
 
 let atTextTop = true;
+const scrollButton = document.getElementById('scroll-jump-bar');
+let scrollDown = true;
+let lastScrollY = scrollY;
+
+function showScrollButton(down) {
+  if (down === scrollDown) return;
+  scrollDown = down;
+  const label = down ? 'Aller à la fin du texte' : 'Aller au début du texte';
+  scrollButton.title = label;
+  scrollButton.setAttribute('aria-label', label);
+  scrollButton.innerHTML = icon(down ? 'chevron-down' : 'chevron-up');
+}
+
+function fitScrollButton() {
+  scrollButton.hidden = document.documentElement.scrollHeight - gameBand.offsetHeight <= innerHeight + 1;
+}
+
+new ResizeObserver(fitScrollButton).observe(output);
+scrollButton.addEventListener('click', () => (scrollDown ? scrollTo({ top: document.documentElement.scrollHeight }) : scrollToText()));
 
 addEventListener('scroll', () => {
   const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 1;
   const awayFromTop = Math.abs(scrollY - gameBand.offsetHeight) > 1;
   atTextTop = !awayFromTop;
+  if (scrollY <= gameBand.offsetHeight + 1) showScrollButton(true);
+  else if (atBottom) showScrollButton(false);
+  else if (scrollY !== lastScrollY) showScrollButton(scrollY > lastScrollY);
+  lastScrollY = scrollY;
+  fitScrollButton();
   showScrollJumps(awayFromTop, !atBottom);
   clearTimeout(scrollIdle);
   scrollIdle = setTimeout(() => showScrollJumps(false, false), 2000);
