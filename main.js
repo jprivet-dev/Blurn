@@ -307,15 +307,19 @@ function revealInBox(word) {
   box.scrollTo({ left: target, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 }
 
-function centerWord(rect) {
+function boxPending() {
+  const pending = boxScroll ? (boxScroll.box.scrollLeft - boxScroll.target) * boxScroll.scale : 0;
+  if (Math.abs(pending) < 1) boxScroll = null;
+  return pending;
+}
+
+function centerWord(rect, pending) {
   const frame = output.parentElement;
   if (!rect) {
     frame.style.setProperty('--fade-left', '0px');
     frame.style.setProperty('--fade-right', '0px');
     return output.style.removeProperty('--shift');
   }
-  const pending = boxScroll ? (boxScroll.box.scrollLeft - boxScroll.target) * boxScroll.scale : 0;
-  if (Math.abs(pending) < 1) boxScroll = null;
   const current = parseFloat(getComputedStyle(output).translate) || 0;
   const shift = innerWidth / 2 - (rect.left + pending + rect.width / 2 - current);
   output.style.setProperty('--shift', `${shift}px`);
@@ -327,10 +331,11 @@ function placeUnderline() {
   const line = output.querySelector(':scope > .word-underline')
     ?? output.appendChild(Object.assign(document.createElement('div'), { className: 'word-underline' }));
   const rect = output.querySelector('.word.current')?.getClientRects()[0];
-  centerWord(rect);
+  const pending = boxPending();
+  centerWord(rect, pending);
   if (!rect) return line.classList.remove('shown');
   const box = output.getBoundingClientRect();
-  line.style.transform = `translate(${rect.left - box.left}px, ${rect.bottom - box.top}px)`;
+  line.style.transform = `translate(${rect.left + pending - box.left}px, ${rect.bottom - box.top}px)`;
   line.style.width = `${rect.width}px`;
   line.classList.add('shown');
 }
