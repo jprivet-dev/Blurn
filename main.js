@@ -62,7 +62,7 @@ const isBoolean = (v) => typeof v === 'boolean';
 
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
-  slot: (v) => Number.isInteger(v) && v >= 1 && v <= MAX_TEXTS,
+  slot: (v) => Number.isInteger(v) && v >= 1,
   texts: (v) => Array.isArray(v) && v.length >= 1 && v.length <= MAX_TEXTS && v.every((entry) => typeof entry?.text === 'string' && typeof entry.fileName === 'string'),
   mode: (v) => v === 'edit' || v === 'study',
   theme: (v) => v === null || v === 'light' || v === 'dark',
@@ -1440,7 +1440,7 @@ text.addEventListener('input', () => {
   fitText();
   custom().text = text.value;
   clearButton.disabled = !custom().text;
-  showCustomItems();
+  showCustomTitle(customList.querySelectorAll('.custom-title')[state.slot - 1], custom().text);
   save();
 });
 
@@ -1739,18 +1739,20 @@ addText.addEventListener('click', () => {
   setMode('edit');
 });
 
+function showCustomTitle(heading, text) {
+  heading.textContent = firstHeading(text);
+  heading.hidden = !heading.textContent;
+}
+
 function showCustomItems() {
   const items = state.texts.map(({ text }, index) => {
     const slot = index + 1;
     const item = libraryItem(`custom-${slot}`, `Mon texte ${slot}`, {}, undefined, () => selectSource('custom', slot));
     item.firstElementChild.insertAdjacentHTML('afterbegin', icon('pen-to-square'));
     item.firstElementChild.classList.add('d-flex', 'align-items-center', 'gap-2');
-    const heading = Object.assign(document.createElement('div'), { className: 'small text-body-secondary pe-5', textContent: firstHeading(text) });
-    heading.hidden = !heading.textContent;
+    const heading = Object.assign(document.createElement('div'), { className: 'custom-title small text-body-secondary pe-5' });
+    showCustomTitle(heading, text);
     item.firstElementChild.after(heading);
-    const active = state.source === 'custom' && slot === state.slot;
-    item.querySelector('.library-check').classList.toggle('d-none', !active);
-    item.toggleAttribute('aria-current', active);
     return item;
   });
   addText.innerHTML = `${icon('circle-plus')}<span>Ajouter</span><span class="badge rounded-pill top-0 bg-primary-subtle text-primary-emphasis" style="font-size: 0.85em">encore ${MAX_TEXTS - state.texts.length}</span>`;
