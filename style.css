@@ -231,6 +231,26 @@ body:has(#study:not([hidden])) main {
   box-shadow: 0 0.5em 1.5em rgba(0, 0, 0, 0.05), 0 0.125em 0.5em rgba(0, 0, 0, 0.075);
 }
 
+#top-bar,
+#study > .fixed-bottom {
+  transition: transform 0.25s ease;
+}
+
+.bars-hidden #top-bar {
+  transform: translateY(-100%);
+}
+
+.bars-hidden #study > .fixed-bottom:not(:has(.word-tags:not([hidden]))) {
+  transform: translateY(100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #top-bar,
+  #study > .fixed-bottom {
+    transition: none;
+  }
+}
+
 .fixed-bottom:not(:has(.word-tags:not([hidden]))) :is(.tag-action, .tags-progress) {
   display: none;
 }

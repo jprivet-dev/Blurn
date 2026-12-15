@@ -1636,6 +1636,7 @@ let atTextTop = true;
 const scrollButton = document.getElementById('scroll-jump-bar');
 let scrollDown = true;
 let lastScrollY = scrollY;
+let barsY = scrollY;
 
 function showScrollButton(down) {
   if (down === scrollDown) return;
@@ -1663,6 +1664,13 @@ addEventListener('scroll', () => {
   else if (atBottom) showScrollButton(false);
   else if (scrollY !== lastScrollY) showScrollButton(scrollY > lastScrollY);
   lastScrollY = scrollY;
+  if (scrollY <= topBar.offsetHeight || atBottom) {
+    document.body.classList.remove('bars-hidden');
+    barsY = scrollY;
+  } else if (Math.abs(scrollY - barsY) > 10) {
+    document.body.classList.toggle('bars-hidden', scrollY > barsY);
+    barsY = scrollY;
+  }
   fitScrollButton();
   showScrollJumps(awayFromTop, !atBottom);
   clearTimeout(scrollIdle);
