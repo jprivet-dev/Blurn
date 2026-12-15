@@ -1226,8 +1226,11 @@ function showScrollSteps() {
   showRuleValue(scrollBlocks);
   showRuleValue(scrollRows);
   wordFollow.value = state.wordFollow;
-  const [iconName, label] = state.wordFollow === 'text' ? ['arrows-left-right', 'Page'] : ['underline', 'Souligné'];
-  followButton.innerHTML = `<span class="icon-disc d-inline-flex align-items-center justify-content-center align-middle rounded-circle me-1">${icon(iconName, 11)}</span> ${label}`;
+  const slide = state.wordFollow === 'text';
+  const label = `Suivi du mot à trouver : ${slide ? 'Page' : 'Souligné'}, cliquer pour changer`;
+  followButton.title = label;
+  followButton.setAttribute('aria-label', label);
+  followButton.innerHTML = `<span class="follow-anim${slide ? ' slide' : ''}" aria-hidden="true"><span class="follow-track">${'<span class="preset-box"></span>'.repeat(slide ? 4 : 3)}</span><span class="follow-line"></span></span>`;
   output.classList.toggle('slide', state.wordFollow === 'text');
   placeUnderline();
 }
@@ -1297,7 +1300,7 @@ const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
 
 const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 position-relative' });
 const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Mots proposés en tags, cliquer pour changer' });
-const followButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Suivi du mot à trouver, cliquer pour changer' });
+const followButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2' });
 const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 position-relative', title: 'Options', innerHTML: `${icon('gear')} Options` });
 const customDot = Object.assign(document.createElement('span'), { className: 'custom-dot position-absolute top-0 start-100 translate-middle p-1 rounded-circle border border-2 border-white' });
 customDot.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: 'Réglage personnalisé' }));

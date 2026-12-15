@@ -793,8 +793,78 @@ body:has(#options.show) {
   color: var(--bs-body-bg);
 }
 
-.btn:is(:hover, :active) .icon-disc .icon {
-  color: var(--bs-btn-hover-bg);
+.follow-anim {
+  --follow-step: 1.5rem;
+  position: relative;
+  display: inline-block;
+  width: 4.25rem;
+  padding-bottom: calc(0.2rem + 2px);
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.follow-track {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.follow-track > .preset-box {
+  flex-shrink: 0;
+}
+
+.follow-line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1.25rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--bs-warning);
+  animation: follow-underline 3.6s ease-in-out infinite;
+}
+
+.follow-anim.slide .follow-line {
+  translate: var(--follow-step);
+  animation: none;
+}
+
+.follow-anim.slide .follow-track {
+  animation: follow-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes follow-underline {
+  0%,
+  25% {
+    translate: 0;
+  }
+  33%,
+  58% {
+    translate: var(--follow-step);
+  }
+  66%,
+  91% {
+    translate: calc(2 * var(--follow-step));
+  }
+  100% {
+    translate: 0;
+  }
+}
+
+@keyframes follow-slide {
+  0%,
+  70% {
+    translate: 0;
+  }
+  100% {
+    translate: calc(-1 * var(--follow-step));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .follow-line,
+  .follow-anim.slide .follow-track {
+    animation: none;
+  }
 }
 
 #library-list .card:hover {
@@ -821,10 +891,6 @@ body:has(#options.show) {
 
 .library-check .icon {
   color: var(--bs-white);
-}
-
-.btn:has(> .icon-disc) {
-  transition: none;
 }
 
 .mode-disc {
