@@ -1281,12 +1281,14 @@ for (const [key, select] of Object.entries(blurSelects)) {
 }
 
 const PRESET_WORDS = Array(6).fill('x');
-const presetBoxes = (flags, underlined = []) => {
+const presetBoxes = (flags, underlined) => {
   const boxes = Object.assign(document.createElement('span'), { className: 'd-flex gap-1 justify-content-center' });
   boxes.setAttribute('aria-hidden', 'true');
   boxes.append(...flags.map((flag, index) => {
+    const box = Object.assign(document.createElement('span'), { className: `preset-box${flag ? ' blurred' : ''}` });
+    if (!underlined) return box;
     const slot = Object.assign(document.createElement('span'), { className: `preset-slot${underlined[index] ? ' underlined' : ''}` });
-    slot.append(Object.assign(document.createElement('span'), { className: `preset-box${flag ? ' blurred' : ''}` }));
+    slot.append(box);
     return slot;
   }));
   return boxes;
@@ -1300,7 +1302,7 @@ const updateRule = (changes) => {
 const blurPresets = document.getElementById('blur-presets');
 const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
   const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: `blur-preset-${index}`, className: 'btn-check' });
-  const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2' });
+  const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-3' });
   button.title = label;
   button.append(presetBoxes(masked(PRESET_WORDS, values)), Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: label }));
   const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-4' });
