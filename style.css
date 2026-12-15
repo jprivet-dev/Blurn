@@ -152,8 +152,9 @@
   --bs-btn-focus-shadow-rgb: var(--blurn-btn-rgb);
   --bs-btn-active-bg: var(--blurn-btn);
   --bs-btn-active-border-color: var(--blurn-btn);
-  --bs-btn-disabled-color: var(--blurn-btn);
-  --bs-btn-disabled-border-color: var(--blurn-btn);
+  --bs-btn-disabled-color: var(--bs-secondary);
+  --bs-btn-disabled-border-color: var(--bs-secondary);
+  --bs-btn-disabled-opacity: 0.45;
 }
 
 :is(.form-control, .form-select, .form-check-input):focus {
