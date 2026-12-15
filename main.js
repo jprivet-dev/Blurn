@@ -435,6 +435,21 @@ function scrollToEnd(element) {
   scrollTo({ top: scrollY + element.getBoundingClientRect().bottom - root.clientHeight + padding });
 }
 
+const BLUR_PRESETS = [
+  ['Tout clair', { blurAll: false }],
+  ['1 sur 3, à partir du 3ème', { blurAll: false, blurEvery: 3, blurStart: 2 }],
+  ['1 sur 2, à partir du 2ème', { blurAll: false, blurEvery: 2, blurStart: 1 }],
+  ['1 sur 2, à partir du 1er', { blurAll: false, blurEvery: 2 }],
+  ['Tout sauf le premier', { blurStart: 1 }],
+  ['Tout flou', {}],
+].map(([label, values]) => [label, Object.fromEntries(BLUR_KEYS.map((key) => [key, values[key] ?? DEFAULTS[key]]))]);
+const currentPreset = () => BLUR_PRESETS.findIndex(([, values]) => BLUR_KEYS.every((key) => state[key] === values[key]));
+const nextPreset = () => {
+  const index = currentPreset();
+  return index === -1 ? -1 : Math.min(index + 1, BLUR_PRESETS.length - 1);
+};
+const goLabel = (index) => `${icon('rocket')} Go${index === -1 ? '' : ` ${index + 1}`}`;
+
 function addWordTags(target, getWords) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
   const presets = Object.assign(document.createElement('div'), { className: 'row g-2 justify-content-center mb-2' });
@@ -501,12 +516,18 @@ function addWordTags(target, getWords) {
   let complete = false;
   const flawless = () => !mistakes && !peeks && !undos;
   const result = Object.assign(document.createElement('div'), { className: 'word-result' });
-  const retryButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-retry', innerHTML: `${icon('rotate-left')} Relancer` });
+  const retryButton = Object.assign(document.createElement('button'), { type: 'button' });
   const retry = () => {
     started = false;
     restart(true);
   };
-  retryButton.addEventListener('click', retry);
+  retryButton.addEventListener('click', () => {
+    if (!flawless()) return retry();
+    started = true;
+    const next = nextPreset();
+    if (next === -1) restart(true);
+    else updateRule(BLUR_PRESETS[next][1]);
+  });
   result.setAttribute('role', 'status');
   let goCell = null;
   const hideGo = () => {
@@ -520,6 +541,7 @@ function addWordTags(target, getWords) {
     hideGo();
     goCell = free()[0];
     if (!goCell) return;
+    goButton.innerHTML = goLabel(currentPreset());
     goCell.before(goButton);
     goCell.hidden = true;
     fitTag(goButton);
@@ -562,6 +584,8 @@ function addWordTags(target, getWords) {
     if (!ended) return result.remove();
     result.classList.toggle('failed', !perfect);
     result.innerHTML = `<div class="word-result-text">${perfect ? `${icon('circle-check')} Parfait !` : 'Presque !'}</div>`;
+    retryButton.className = perfect ? 'btn word-go' : 'btn word-retry';
+    retryButton.innerHTML = perfect ? goLabel(nextPreset()) : `${icon('rotate-left')} Relancer`;
     result.append(retryButton);
     if (result.isConnected) return;
     list.append(result);
@@ -1244,14 +1268,6 @@ for (const [key, select] of Object.entries(blurSelects)) {
   select.append(...BLUR_OPTIONS[key].map((value) => new Option(label(value), value)));
 }
 
-const BLUR_PRESETS = [
-  ['Tout clair', { blurAll: false }],
-  ['1 sur 3, à partir du 3ème', { blurAll: false, blurEvery: 3, blurStart: 2 }],
-  ['1 sur 2, à partir du 2ème', { blurAll: false, blurEvery: 2, blurStart: 1 }],
-  ['1 sur 2, à partir du 1er', { blurAll: false, blurEvery: 2 }],
-  ['Tout sauf le premier', { blurStart: 1 }],
-  ['Tout flou', {}],
-].map(([label, values]) => [label, Object.fromEntries(BLUR_KEYS.map((key) => [key, values[key] ?? DEFAULTS[key]]))]);
 const PRESET_WORDS = Array(6).fill('x');
 const presetBoxes = (flags, underlined = []) => {
   const boxes = Object.assign(document.createElement('span'), { className: 'd-flex gap-1 justify-content-center' });
@@ -1269,7 +1285,6 @@ const updateRule = (changes) => {
   showBlurRule();
   wordTags.restart();
 };
-const currentPreset = () => BLUR_PRESETS.findIndex(([, values]) => BLUR_KEYS.every((key) => state[key] === values[key]));
 const blurPresets = document.getElementById('blur-presets');
 const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
   const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: `blur-preset-${index}`, className: 'btn-check' });
