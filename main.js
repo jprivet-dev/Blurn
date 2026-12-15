@@ -715,7 +715,7 @@ const studyBar = studySection.querySelector('.fixed-bottom');
 const controls = document.getElementById('controls');
 const studyMenu = studyBar.querySelector('.bottom-menu');
 studyMenu.prepend(wordTags.progress);
-controls.prepend(...wordTags.left);
+document.getElementById('toc-button').after(...wordTags.left);
 controls.append(...wordTags.right);
 controls.before(wordTags.tags);
 
@@ -739,14 +739,14 @@ new ResizeObserver(() => {
 }).observe(topBar);
 
 const isBlockBlurred = (entry) => entry.block.classList.contains('blurred-block');
-const blurAllRow = Object.assign(document.createElement('div'), { className: 'block-blur-row my-2' });
-const blurAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'block-blur w-auto gap-1 me-1' });
-blurAllRow.append(blurAllButton);
+const blurAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'blur-all' });
+document.getElementById('study-top').append(blurAllButton);
 
 function showBlurAll() {
   const count = blockEntries.filter(isBlockBlurred).length;
   const all = count > 0 && count === blockEntries.length;
   const total = blockEntries.length;
+  blurAllButton.hidden = !total;
   const label = `${all ? 'Afficher tous les blocs en clair' : 'Flouter tous les blocs'} (${count} sur ${total} floutés)`;
   blurAllButton.title = label;
   blurAllButton.setAttribute('aria-label', label);
@@ -1061,7 +1061,6 @@ function render() {
   for (const block of new Set(blockOf.values())) {
     if (block && block !== output && !block.closest('table')) addBlockBlurButton(block);
   }
-  if (blockEntries.length) output.prepend(blurAllRow);
   showBlurAll();
   blurButtons.push(showBlurAll);
   updateAutoZoom();
@@ -1481,6 +1480,10 @@ const textSmaller = document.getElementById('text-smaller');
 const textLarger = document.getElementById('text-larger');
 const textSizeValue = document.getElementById('text-size-value');
 const autoSizeInput = document.getElementById('auto-size');
+const barTextSmaller = document.getElementById('bar-text-smaller');
+const barTextLarger = document.getElementById('bar-text-larger');
+const barTextSize = document.getElementById('bar-text-size');
+const barAutoSizeInput = document.getElementById('bar-auto-size');
 const autoMinSelect = document.getElementById('auto-min');
 const autoMinMobileSelect = document.getElementById('auto-min-mobile');
 const mobileWidth = matchMedia('(max-width: 575.98px)');
@@ -1540,7 +1543,8 @@ function updateAutoZoom() {
 
 function showTextSize() {
   const auto = state.autoSize;
-  output.style.setProperty('--text-zoom', auto ? autoZoom : state.textSize / 100);
+  const zoom = auto ? autoZoom : state.textSize / 100;
+  for (const element of [output, blurAllButton]) element.style.setProperty('--text-zoom', zoom);
   for (const [table, zoom] of tableZooms) {
     const bar = table.previousElementSibling?.matches('.table-bar') ? [table.previousElementSibling] : [];
     for (const element of [table, ...bar]) {
@@ -1553,10 +1557,12 @@ function showTextSize() {
   tableAutoInput.closest('tr').hidden = !auto;
   textSizeValue.textContent = auto ? `${Math.round(autoZoom * 100)} % (auto)` : `${state.textSize} %`;
   autoSizeInput.checked = auto;
+  barAutoSizeInput.checked = auto;
   placeUnderline();
   const size = auto ? Math.round(autoZoom * 100) : state.textSize;
-  textSmaller.disabled = size <= SIZE_LIMITS.textSize[0];
-  textLarger.disabled = size >= SIZE_LIMITS.textSize[1];
+  barTextSize.textContent = `${size} %`;
+  for (const button of [textSmaller, barTextSmaller]) button.disabled = size <= SIZE_LIMITS.textSize[0];
+  for (const button of [textLarger, barTextLarger]) button.disabled = size >= SIZE_LIMITS.textSize[1];
   autoMinSelect.value = state.autoMin;
   autoMinSelect.closest('tr').hidden = !auto;
   autoMinMobileSelect.value = state.autoMinMobile;
@@ -1587,6 +1593,7 @@ function fitTableLines() {
 }
 
 bindSwitch(autoSizeInput, 'autoSize', showTextSize);
+bindSwitch(barAutoSizeInput, 'autoSize', showTextSize);
 
 function showSiteSize() {
   naturalWidths = null;
@@ -1614,8 +1621,8 @@ function stepSize(key, delta) {
 siteSmaller.addEventListener('click', () => stepSize('siteSize', -SIZE_STEP));
 siteLarger.addEventListener('click', () => stepSize('siteSize', SIZE_STEP));
 siteReset.addEventListener('click', () => stepSize('siteSize', DEFAULTS.siteSize - state.siteSize));
-textSmaller.addEventListener('click', () => stepSize('textSize', -SIZE_STEP));
-textLarger.addEventListener('click', () => stepSize('textSize', SIZE_STEP));
+for (const button of [textSmaller, barTextSmaller]) button.addEventListener('click', () => stepSize('textSize', -SIZE_STEP));
+for (const button of [textLarger, barTextLarger]) button.addEventListener('click', () => stepSize('textSize', SIZE_STEP));
 const scrollTops = document.querySelectorAll('.scroll-top');
 const scrollBottoms = document.querySelectorAll('.scroll-bottom');
 let scrollIdle;
@@ -1625,14 +1632,12 @@ function showScrollJumps(top, bottom) {
   for (const button of scrollBottoms) button.classList.toggle('visible', bottom);
 }
 
-const toTop = document.getElementById('to-top');
 let atTextTop = true;
 
 addEventListener('scroll', () => {
   const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 1;
   const awayFromTop = Math.abs(scrollY - gameBand.offsetHeight) > 1;
   atTextTop = !awayFromTop;
-  toTop.disabled = !awayFromTop;
   showScrollJumps(awayFromTop, !atBottom);
   clearTimeout(scrollIdle);
   scrollIdle = setTimeout(() => showScrollJumps(false, false), 2000);
@@ -1650,7 +1655,7 @@ addEventListener('scrollend', () => {
   if (state.snapBack && !output.classList.contains('playing') && bandVisible()) scrollToText(reducedMotion.matches ? 'instant' : 'smooth');
 });
 
-for (const button of [...scrollTops, toTop]) button.addEventListener('click', () => scrollToText());
+for (const button of scrollTops) button.addEventListener('click', () => scrollToText());
 for (const button of scrollBottoms) button.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
 
 const CATEGORY_COLORS = { Poésie: 'info', Théâtre: 'warning', Révisions: 'success', Journalisme: 'danger', Droit: 'primary' };

@@ -415,10 +415,10 @@
     </section>
 
     <section id="study" hidden>
-      <div class="d-flex align-items-center gap-2 mb-3">
-        <button id="toc-button" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" data-bs-toggle="offcanvas" data-bs-target="#toc" aria-controls="toc" aria-label="Sommaire" title="Sommaire" hidden>
-          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#list-ul"/></svg>
-          <span class="d-none d-sm-inline">Sommaire</span>
+      <div id="study-top" class="d-flex align-items-center gap-2 mb-3">
+        <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Imprimer" title="Imprimer">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#print"/></svg>
+          <span class="d-none d-sm-inline">Imprimer</span>
         </button>
         <div id="lines-toggle" class="input-group input-group-sm w-auto me-auto" role="radiogroup" aria-label="Retours à la ligne">
           <span class="input-group-text gap-2 rounded-start-pill" title="Retours à la ligne">
@@ -433,13 +433,6 @@
         <button id="edit-copy" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Modifier une copie dans « Mon texte »" title="Modifier une copie dans « Mon texte »" hidden>
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
           <span class="d-none d-sm-inline">Modifier</span>
-        </button>
-        <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Imprimer" title="Imprimer">
-          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#print"/></svg>
-          <span class="d-none d-sm-inline">Imprimer</span>
-        </button>
-        <button id="to-top" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Remonter en haut de page" title="Remonter en haut de page" disabled>
-          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-up"/></svg>
         </button>
       </div>
       <div id="lines-notice" class="alert alert-info small py-2" role="status" hidden>
@@ -483,7 +476,24 @@
         <div class="bottom-menu position-relative bg-body bar-separator py-2 py-sm-3">
           <div class="container-fluid bar-inner">
             <div id="controls" class="d-flex align-items-center gap-2">
+              <button id="toc-button" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled reading-action" data-bs-toggle="offcanvas" data-bs-target="#toc" aria-controls="toc" aria-label="Sommaire" title="Sommaire" hidden>
+                <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#list-ul"/></svg>
+                <span class="d-none d-sm-inline">Sommaire</span>
+              </button>
               <span class="flex-grow-1"></span>
+              <div class="hstack gap-1 reading-action" role="group" aria-label="Taille du rendu">
+                <button id="bar-text-smaller" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Réduire le rendu" title="Réduire le rendu">
+                  <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#magnifying-glass-minus"/></svg>
+                </button>
+                <span id="bar-text-size" class="px-1 small text-primary fw-semibold text-nowrap">100 %</span>
+                <button id="bar-text-larger" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Agrandir le rendu" title="Agrandir le rendu">
+                  <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#magnifying-glass-plus"/></svg>
+                </button>
+              </div>
+              <div class="form-check form-switch mb-0 reading-action" title="Taille du rendu automatique">
+                <input id="bar-auto-size" class="form-check-input" type="checkbox" role="switch">
+                <label for="bar-auto-size" class="form-check-label small">Auto</label>
+              </div>
             </div>
           </div>
         </div>
