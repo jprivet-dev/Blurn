@@ -1141,9 +1141,14 @@ function setMode(mode) {
 
 const lines = document.getElementById('lines');
 
+const sourceIdentity = () => (state.source === 'custom' ? custom() : state.source);
+let selectedSource = sourceIdentity();
+
 function selectSource(key, slot = state.slot) {
   state.source = key;
   state.slot = slot;
+  if (sourceIdentity() !== selectedSource && currentPreset() > 0) updateRule(BLUR_PRESETS[0][1]);
+  selectedSource = sourceIdentity();
   if (examples[state.source]) state.lines = examples[state.source].lines;
   lines.checked = state.lines;
   const leaveEdit = key !== 'custom' && state.mode === 'edit';
