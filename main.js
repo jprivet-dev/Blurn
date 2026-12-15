@@ -639,6 +639,7 @@ function addWordTags(target, getWords) {
     for (const element of output.querySelectorAll('.blurred-block, .blurred-column')) element.classList.remove('blurred-block', 'blurred-column');
     for (const th of output.querySelectorAll('.hidden-column')) setColumnHidden(th, false);
     for (const show of blurButtons) show();
+    updateRule(BLUR_PRESETS[0][1]);
     refresh();
     applyBlur();
     if (bandVisible()) scrollToText();
