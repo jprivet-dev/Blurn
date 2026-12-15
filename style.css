@@ -152,8 +152,9 @@
   --bs-btn-focus-shadow-rgb: var(--blurn-btn-rgb);
   --bs-btn-active-bg: var(--blurn-btn);
   --bs-btn-active-border-color: var(--blurn-btn);
-  --bs-btn-disabled-color: var(--blurn-btn);
-  --bs-btn-disabled-border-color: var(--blurn-btn);
+  --bs-btn-disabled-color: var(--bs-secondary);
+  --bs-btn-disabled-border-color: var(--bs-secondary);
+  --bs-btn-disabled-opacity: 0.45;
 }
 
 :is(.form-control, .form-select, .form-check-input):focus {
@@ -440,7 +441,7 @@ body:has(#study:not([hidden])) main {
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--tag-columns), minmax(0, max(5.5em, calc(var(--tag-chars) * 1.1ch + 2em))));
-  grid-auto-rows: 1fr;
+  grid-auto-rows: calc(2.7em + 6px);
   justify-content: center;
   gap: 0.5rem;
   font-size: 1.15em;
@@ -517,6 +518,19 @@ body:has(#study:not([hidden])) main {
   vertical-align: -0.125em;
 }
 
+.go-number {
+  width: 1.6em;
+  height: 1.6em;
+  font-size: 0.75em;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.go-text,
+.go-number > span {
+  text-box: trim-both cap alphabetic;
+}
+
 .word-retry .icon {
   animation: retry-spin 2.5s ease-in-out 0.4s infinite;
 }
@@ -570,7 +584,6 @@ body:has(#study:not([hidden])) main {
 :where(.word-tags.styled) .word-list .btn {
   --bs-btn-color: var(--word-color, var(--bs-body-color));
   --bs-btn-hover-color: var(--bs-btn-color);
-  --bs-btn-font-weight: var(--word-weight, 600);
   --bs-btn-font-family: var(--word-font);
   font-style: var(--word-style, normal);
 }
@@ -584,6 +597,10 @@ body:has(#study:not([hidden])) main {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
 }
 
 .word-result .word-retry {
@@ -604,6 +621,7 @@ body:has(#study:not([hidden])) main {
 .word-list .wrap {
   white-space: normal;
   overflow-wrap: anywhere;
+  line-height: 1.2;
 }
 
 .word-list .btn:disabled:not(.right) {
@@ -777,8 +795,78 @@ body:has(#options.show) {
   color: var(--bs-body-bg);
 }
 
-.btn:is(:hover, :active) .icon-disc .icon {
-  color: var(--bs-btn-hover-bg);
+.follow-anim {
+  --follow-step: 1.5rem;
+  position: relative;
+  display: inline-block;
+  width: 4.25rem;
+  padding-bottom: calc(0.2rem + 2px);
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.follow-track {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.follow-track > .preset-box {
+  flex-shrink: 0;
+}
+
+.follow-line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1.25rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--bs-warning);
+  animation: follow-underline 4.2s ease-in-out infinite;
+}
+
+.follow-anim.slide .follow-line {
+  translate: var(--follow-step);
+  animation: none;
+}
+
+.follow-anim.slide .follow-track {
+  animation: follow-slide 1.4s ease-in-out infinite;
+}
+
+@keyframes follow-underline {
+  0%,
+  21% {
+    translate: 0;
+  }
+  33%,
+  54% {
+    translate: var(--follow-step);
+  }
+  66%,
+  87% {
+    translate: calc(2 * var(--follow-step));
+  }
+  100% {
+    translate: 0;
+  }
+}
+
+@keyframes follow-slide {
+  0%,
+  60% {
+    translate: 0;
+  }
+  100% {
+    translate: calc(-1 * var(--follow-step));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .follow-line,
+  .follow-anim.slide .follow-track {
+    animation: none;
+  }
 }
 
 #library-list .card:hover {
@@ -805,20 +893,6 @@ body:has(#options.show) {
 
 .library-check .icon {
   color: var(--bs-white);
-}
-
-.btn:has(> .icon-disc) {
-  transition: none;
-}
-
-.mode-disc {
-  width: 1.25em;
-  height: 1.25em;
-  background: currentColor;
-}
-
-.mode-disc.blurred {
-  filter: blur(3px);
 }
 
 .preset-slot {
@@ -902,6 +976,11 @@ main,
   overflow: hidden;
   resize: none;
   min-height: 70svh;
+  padding-right: 5rem;
+}
+
+:is(#copy, #clear) {
+  --bs-btn-bg: var(--bs-body-bg);
 }
 
 .theme-toggle .icon {

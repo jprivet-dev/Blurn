@@ -6,6 +6,7 @@ import { canInvert, effectiveRule, firstHeading, masked, randomSeed, shuffle, wo
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
+const MAX_TEXTS = 5;
 
 const sourceLabel = document.getElementById('source-label');
 const sourceFile = document.getElementById('source-file');
@@ -16,6 +17,7 @@ const text = document.getElementById('text');
 const viewStudy = document.getElementById('view-study');
 const editCopy = document.getElementById('edit-copy');
 const clearButton = document.getElementById('clear');
+const deleteButton = document.getElementById('delete');
 const copyButton = document.getElementById('copy');
 const output = document.getElementById('output');
 const editSection = document.getElementById('edit');
@@ -60,8 +62,8 @@ const isBoolean = (v) => typeof v === 'boolean';
 
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
-  slot: (v) => [1, 2, 3].includes(v),
-  texts: (v) => Array.isArray(v) && v.length === 3 && v.every((entry) => typeof entry?.text === 'string' && typeof entry.fileName === 'string'),
+  slot: (v) => Number.isInteger(v) && v >= 1,
+  texts: (v) => Array.isArray(v) && v.length >= 1 && v.length <= MAX_TEXTS && v.every((entry) => typeof entry?.text === 'string' && typeof entry.fileName === 'string'),
   mode: (v) => v === 'edit' || v === 'study',
   theme: (v) => v === null || v === 'light' || v === 'dark',
   font: (v) => v === 'roboto' || v === 'comic' || v === 'default',
@@ -89,7 +91,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 1, texts: Array.from({ length: 3 }, () => ({ text: '', fileName: '' })), mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollBlocks: 2, scrollRows: 2, wordFollow: 'text', snapBack: true, tagStyle: true,
+  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollBlocks: 2, scrollRows: 2, wordFollow: 'text', snapBack: true, tagStyle: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
@@ -103,11 +105,14 @@ function load() {
     saved = null;
   }
   if (typeof saved?.text === 'string' && !saved.texts) {
-    saved.texts = [{ text: saved.text, fileName: typeof saved.fileName === 'string' ? saved.fileName : '' }, ...DEFAULTS.texts.slice(1)];
+    saved.texts = [{ text: saved.text, fileName: typeof saved.fileName === 'string' ? saved.fileName : '' }];
   }
-  return Object.fromEntries(
+  const loaded = Object.fromEntries(
     Object.entries(DEFAULTS).map(([key, value]) => [key, structuredClone(validators[key](saved?.[key]) ? saved[key] : value)]),
   );
+  while (loaded.texts.length > 1 && !loaded.texts.at(-1).text) loaded.texts.pop();
+  loaded.slot = Math.min(loaded.slot, loaded.texts.length);
+  return loaded;
 }
 
 const state = load();
@@ -159,8 +164,9 @@ function showSource() {
   text.value = currentText();
   fitText();
   const isCustom = state.source === 'custom';
-  showCustomTitles();
+  showCustomItems();
   clearButton.disabled = !custom().text;
+  deleteButton.disabled = state.texts.length === 1;
   sourceLabel.textContent = customName();
   sourceFileName.textContent = custom().fileName;
   sourceFile.hidden = !custom().fileName;
@@ -366,7 +372,7 @@ const fitTag = (tag) => {
   tag.style.fontSize = `${Math.max(ratio, TAG_FONT_MIN)}em`;
   tag.classList.toggle('wrap', ratio < TAG_FONT_MIN);
 };
-const WORD_STYLE = { '--word-color': 'color', '--word-font': 'fontFamily', '--word-style': 'fontStyle', '--word-weight': 'fontWeight' };
+const WORD_STYLE = { '--word-color': 'color', '--word-font': 'fontFamily', '--word-style': 'fontStyle' };
 const wordStyle = (word) => {
   const style = getComputedStyle(word.parentElement);
   return Object.values(WORD_STYLE).map((key) => style[key]);
@@ -447,7 +453,7 @@ const nextPreset = () => {
   const index = currentPreset();
   return index === -1 ? -1 : Math.min(index + 1, BLUR_PRESETS.length - 1);
 };
-const goLabel = (index) => `${icon('rocket')} Go${index === -1 ? '' : ` ${index + 1}`}`;
+const goLabel = (index) => `${icon('rocket')}<span class="go-text">Go</span>${index === -1 ? '' : `<span class="go-number d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-white text-success"><span>${index + 1}</span></span>`}`;
 
 function addWordTags(target, getWords) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
@@ -501,8 +507,6 @@ function addWordTags(target, getWords) {
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('share', 'Passer au mot suivant');
   const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go', innerHTML: `${icon('rocket')} Go` });
-  const stepGroup = Object.assign(document.createElement('div'), { className: 'btn-group tag-action' });
-  stepGroup.append(undoButton, skipButton);
   const setPeek = (active) => {
     target.classList.toggle('peek-block', active);
     peekButton.setAttribute('aria-pressed', active);
@@ -570,7 +574,7 @@ function addWordTags(target, getWords) {
     skipButton.disabled = alignButton.disabled;
     peekButton.disabled = !started;
     resetButton.disabled = !started;
-    for (const button of [stepGroup, alignButton, peekButton, resetButton]) button.hidden = !started;
+    for (const button of [undoButton, skipButton, alignButton, peekButton, resetButton]) button.hidden = !started;
     list.classList.toggle('locked', !started || words.every(isFound));
     resetButton.classList.toggle('btn-orange', !perfect);
     resetButton.classList.toggle('btn-outline-primary', perfect);
@@ -703,10 +707,10 @@ function addWordTags(target, getWords) {
   const prepare = () => {
     started = false;
   };
-  for (const button of [clearBlur, resetButton, alignButton, undoButton, peekButton]) button.classList.add('tag-action');
+  for (const button of [clearBlur, resetButton, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
   tags.append(presets, list);
   setPeek(false);
-  return { tags, presets, progress, refresh, restart, prepare, fit: () => [...cells, goButton].forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [stepGroup, peekButton] };
+  return { tags, presets, progress, refresh, restart, prepare, fit: () => [...cells, goButton].forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
 const wordTags = addWordTags(output, gameWords);
@@ -1137,9 +1141,14 @@ function setMode(mode) {
 
 const lines = document.getElementById('lines');
 
+const sourceIdentity = () => (state.source === 'custom' ? custom() : state.source);
+let selectedSource = sourceIdentity();
+
 function selectSource(key, slot = state.slot) {
   state.source = key;
   state.slot = slot;
+  if (sourceIdentity() !== selectedSource && currentPreset() > 0) updateRule(BLUR_PRESETS[0][1]);
+  selectedSource = sourceIdentity();
   if (examples[state.source]) state.lines = examples[state.source].lines;
   lines.checked = state.lines;
   const leaveEdit = key !== 'custom' && state.mode === 'edit';
@@ -1153,14 +1162,12 @@ function selectSource(key, slot = state.slot) {
 
 bindSwitch(lines, 'lines', render);
 
-const linesOn = document.getElementById('lines-on');
-const linesOffMode = document.getElementById('lines-off-mode');
+const linesToggle = document.getElementById('lines-toggle');
 function showLinesToggle() {
-  linesOn.checked = state.lines;
-  linesOffMode.checked = !state.lines;
+  linesToggle.checked = state.lines;
 }
-document.getElementById('lines-toggle').addEventListener('change', () => {
-  lines.checked = linesOn.checked;
+linesToggle.addEventListener('change', () => {
+  lines.checked = linesToggle.checked;
   lines.dispatchEvent(new Event('change'));
 });
 
@@ -1226,8 +1233,11 @@ function showScrollSteps() {
   showRuleValue(scrollBlocks);
   showRuleValue(scrollRows);
   wordFollow.value = state.wordFollow;
-  const [iconName, label] = state.wordFollow === 'text' ? ['arrows-left-right', 'Page'] : ['underline', 'Souligné'];
-  followButton.innerHTML = `<span class="icon-disc d-inline-flex align-items-center justify-content-center align-middle rounded-circle me-1">${icon(iconName, 11)}</span> ${label}`;
+  const slide = state.wordFollow === 'text';
+  const label = `Suivi du mot à trouver : ${slide ? 'Page' : 'Souligné'}, cliquer pour changer`;
+  followButton.title = label;
+  followButton.setAttribute('aria-label', label);
+  followButton.innerHTML = `<span class="follow-anim${slide ? ' slide' : ''}" aria-hidden="true"><span class="follow-track">${'<span class="preset-box"></span>'.repeat(slide ? 4 : 3)}</span><span class="follow-line"></span></span>`;
   output.classList.toggle('slide', state.wordFollow === 'text');
   placeUnderline();
 }
@@ -1297,7 +1307,7 @@ const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
 
 const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 position-relative' });
 const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Mots proposés en tags, cliquer pour changer' });
-const followButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Suivi du mot à trouver, cliquer pour changer' });
+const followButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2' });
 const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 position-relative', title: 'Options', innerHTML: `${icon('gear')} Options` });
 const customDot = Object.assign(document.createElement('span'), { className: 'custom-dot position-absolute top-0 start-100 translate-middle p-1 rounded-circle border border-2 border-white' });
 customDot.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: 'Réglage personnalisé' }));
@@ -1333,8 +1343,8 @@ function showGameSetup(index = currentPreset()) {
       textContent: index + 1,
     }));
   }
-  const disc = (blurred) => `<span class="mode-disc d-inline-block align-middle rounded-circle me-1${blurred ? ' blurred' : ''}"></span>`;
-  tagAllButton.innerHTML = playsAll() ? `${disc(false)}${disc(true)} Tous` : `${disc(true)} Floutés`;
+  const box = (blurred) => `<span class="preset-box d-inline-block align-middle me-1${blurred ? ' blurred' : ''}"></span>`;
+  tagAllButton.innerHTML = playsAll() ? `${box(false)}${box(true)} Tous` : `${box(true)} Floutés`;
   tagAllButton.disabled = !canInvert(state) || blursNothing(state);
 }
 
@@ -1403,6 +1413,12 @@ clearButton.addEventListener('click', () => {
   showSource();
 });
 
+deleteButton.addEventListener('click', () => {
+  if (!confirm(`Supprimer « ${customName()} » ? Le texte sera perdu.`)) return;
+  state.texts.splice(state.slot - 1, 1);
+  selectSource('custom', Math.max(1, state.slot - 1));
+});
+
 const copyIcon = copyButton.querySelector('use');
 let copyDone;
 copyButton.addEventListener('click', async () => {
@@ -1424,7 +1440,7 @@ text.addEventListener('input', () => {
   fitText();
   custom().text = text.value;
   clearButton.disabled = !custom().text;
-  showCustomTitles();
+  showCustomTitle(customList.querySelectorAll('.custom-title')[state.slot - 1], custom().text);
   save();
 });
 
@@ -1714,21 +1730,34 @@ const libraryItem = (key, label, { work, author } = {}, category, select = () =>
   item.addEventListener('click', select);
   return item;
 };
-const customHeadings = [1, 2, 3].map((slot) => {
-  const customItem = libraryItem(`custom-${slot}`, `Mon texte ${slot}`, {}, undefined, () => selectSource('custom', slot));
-  customItem.firstElementChild.insertAdjacentHTML('afterbegin', icon('pen-to-square'));
-  customItem.firstElementChild.classList.add('d-flex', 'align-items-center', 'gap-2');
-  const heading = Object.assign(document.createElement('div'), { className: 'small text-body-secondary pe-5' });
-  customItem.firstElementChild.after(heading);
-  libraryList.append(customItem);
-  return heading;
+const customList = Object.assign(document.createElement('div'), { className: 'mb-3' });
+libraryList.append(customList);
+const addText = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-primary btn-round w-auto px-3 rounded-pill gap-2 mb-2' });
+addText.addEventListener('click', () => {
+  state.texts.push({ text: '', fileName: '' });
+  selectSource('custom', state.texts.length);
+  setMode('edit');
 });
 
-function showCustomTitles() {
-  customHeadings.forEach((heading, index) => {
-    heading.textContent = firstHeading(state.texts[index].text);
-    heading.hidden = !heading.textContent;
+function showCustomTitle(heading, text) {
+  heading.textContent = firstHeading(text);
+  heading.hidden = !heading.textContent;
+}
+
+function showCustomItems() {
+  const items = state.texts.map(({ text }, index) => {
+    const slot = index + 1;
+    const item = libraryItem(`custom-${slot}`, `Mon texte ${slot}`, {}, undefined, () => selectSource('custom', slot));
+    item.firstElementChild.insertAdjacentHTML('afterbegin', icon('pen-to-square'));
+    item.firstElementChild.classList.add('d-flex', 'align-items-center', 'gap-2');
+    const heading = Object.assign(document.createElement('div'), { className: 'custom-title small text-body-secondary pe-5' });
+    showCustomTitle(heading, text);
+    item.firstElementChild.after(heading);
+    return item;
   });
+  addText.innerHTML = `${icon('circle-plus')}<span>Ajouter</span><span class="badge rounded-pill top-0 bg-primary-subtle text-primary-emphasis" style="font-size: 0.85em">encore ${MAX_TEXTS - state.texts.length}</span>`;
+  addText.disabled = state.texts.length >= MAX_TEXTS;
+  customList.replaceChildren(...items, addText);
 }
 for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry]) => entry.category).values()].flat()) {
   libraryList.append(libraryItem(key, example.label, example.source, example.category));

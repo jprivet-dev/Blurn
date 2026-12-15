@@ -378,13 +378,9 @@
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#file-arrow-down"/></svg>
           <span class="d-none d-sm-inline">Exporter</span>
         </button>
-        <button id="copy" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Copier le texte" title="Copier le texte">
-          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clipboard"/></svg>
-          <span class="d-none d-sm-inline">Copier</span>
-        </button>
-        <button id="clear" type="button" class="btn btn-sm btn-outline-danger btn-round btn-labeled" aria-label="Vider le texte" title="Vider le texte">
+        <button id="delete" type="button" class="btn btn-sm btn-outline-danger btn-round btn-labeled" aria-label="Supprimer le texte" title="Supprimer le texte">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#trash-can"/></svg>
-          <span class="d-none d-sm-inline">Vider</span>
+          <span class="d-none d-sm-inline">Supprimer</span>
         </button>
         <button id="view-study" type="button" class="btn btn-sm btn-outline-success btn-round btn-labeled ms-auto" aria-label="Voir le rendu" title="Voir le rendu">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#eye"/></svg>
@@ -403,7 +399,17 @@
           <span>Le texte s'écrit au format <a href="https://fr.wikipedia.org/wiki/Markdown" target="_blank" rel="noopener">Markdown</a>.</span>
         </span>
       </div>
-      <textarea id="text" class="form-control font-monospace" aria-label="Texte à apprendre"></textarea>
+      <div class="position-relative">
+        <textarea id="text" class="form-control font-monospace" aria-label="Texte à apprendre"></textarea>
+        <div class="position-absolute top-0 end-0 d-flex gap-1 m-2">
+          <button id="copy" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Copier le texte" title="Copier le texte">
+            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clipboard"/></svg>
+          </button>
+          <button id="clear" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Vider le texte" title="Vider le texte">
+            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg>
+          </button>
+        </div>
+      </div>
       <div class="fixed-bottom">
         <button type="button" class="btn btn-sm btn-outline-primary rounded-circle bg-body scroll-jump scroll-top" aria-label="Aller au début du texte" title="Aller au début du texte">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-up"/></svg>
@@ -420,16 +426,11 @@
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
           <span class="d-none d-sm-inline">Modifier</span>
         </button>
-        <div id="lines-toggle" class="input-group input-group-sm w-auto me-auto" role="radiogroup" aria-label="Retours à la ligne">
-          <span class="input-group-text gap-2 rounded-start-pill" title="Retours à la ligne">
-            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paragraph"/></svg>
-            <span class="d-none d-sm-inline">Retours</span>
-          </span>
-          <input id="lines-on" class="btn-check" type="radio" name="lines-mode" value="on" autocomplete="off">
-          <label for="lines-on" class="btn btn-outline-primary" title="Conserver les retours à la ligne">Avec</label>
-          <input id="lines-off-mode" class="btn-check" type="radio" name="lines-mode" value="off" autocomplete="off">
-          <label for="lines-off-mode" class="btn btn-outline-primary rounded-end-pill" title="Ignorer les retours à la ligne">Sans</label>
-        </div>
+        <input id="lines-toggle" class="btn-check" type="checkbox" autocomplete="off" aria-label="Retours à la ligne">
+        <label for="lines-toggle" class="btn btn-sm btn-outline-primary btn-round btn-labeled me-auto" title="Retours à la ligne">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paragraph"/></svg>
+          <span class="d-none d-sm-inline">Retours</span>
+        </label>
         <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Imprimer" title="Imprimer">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#print"/></svg>
           <span class="d-none d-sm-inline">Imprimer</span>
