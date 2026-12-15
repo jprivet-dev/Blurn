@@ -8,6 +8,8 @@ import { examples } from './examples.js';
 const STORAGE_KEY = 'blurn';
 
 const sourceLabel = document.getElementById('source-label');
+const sourceFile = document.getElementById('source-file');
+const sourceFileName = document.getElementById('source-file-name');
 const library = document.getElementById('library');
 const libraryList = document.getElementById('library-list');
 const text = document.getElementById('text');
@@ -160,7 +162,9 @@ function showSource() {
   const isCustom = state.source === 'custom';
   showCustomTitles();
   clearButton.disabled = !custom().text;
-  sourceLabel.textContent = custom().fileName || 'Aucun fichier importé';
+  sourceLabel.textContent = customName();
+  sourceFileName.textContent = custom().fileName;
+  sourceFile.hidden = !custom().fileName;
   const copyLabel = isCustom ? `Modifier « ${customName()} »` : `Modifier une copie dans « ${customName()} »`;
   editCopy.title = copyLabel;
   editCopy.setAttribute('aria-label', copyLabel);

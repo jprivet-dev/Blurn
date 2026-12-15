@@ -79,6 +79,10 @@ body {
   padding-top: var(--header-height, 0px);
 }
 
+#source-label {
+  font-size: 0.875em;
+}
+
 #output-frame {
   margin-right: calc(var(--bs-gutter-x) * -0.5);
 }
