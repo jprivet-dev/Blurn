@@ -958,6 +958,7 @@ function makeSortable(table, wrapper) {
     reblur();
   });
   const scopeSelect = tableSelect('Effet de flou', [new Option('Flou par cellule', 'cell'), new Option('Flou par colonne', 'column')]);
+  table.dataset.blurScope = scopeSelect.value = 'column';
   scopeSelect.addEventListener('change', () => {
     table.dataset.blurScope = scopeSelect.value;
     reblur();
@@ -981,7 +982,7 @@ function makeSortable(table, wrapper) {
     sorted = { column: -1, direction: 'none' };
     show(original);
     setRange(1, original.length);
-    table.dataset.blurScope = scopeSelect.value = 'cell';
+    table.dataset.blurScope = scopeSelect.value = 'column';
     for (const th of headers) {
       th.classList.remove('blurred-column');
       setColumnHidden(th, false);
