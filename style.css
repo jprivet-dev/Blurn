@@ -112,24 +112,33 @@ body:has(#study:not([hidden])) main {
   touch-action: none;
 }
 
-#output .block-blur:not([aria-pressed="false"]) {
+.blur-all {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  margin-right: calc(var(--bs-gutter-x) * -0.5 / var(--text-zoom, 1) + 0.25rem);
+  zoom: var(--text-zoom, 1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bs-border-color);
+  transition: color 0.15s;
+}
+
+:is(#output .block-blur, .blur-all):not([aria-pressed="false"]) {
   color: var(--bs-primary);
 }
 
-#output .block-blur:hover {
+:is(#output .block-blur, .blur-all):hover {
   color: var(--bs-secondary-color);
 }
 
-#output .block-blur:not([aria-pressed="false"]):hover {
+:is(#output .block-blur, .blur-all):not([aria-pressed="false"]):hover {
   color: color-mix(in srgb, var(--bs-primary) 80%, #000);
 }
 
 #output > * {
   zoom: var(--text-zoom, 1);
-}
-
-#output > .block-blur-row {
-  height: 1.5rem;
 }
 
 #output.playing.slide {
@@ -220,10 +229,6 @@ body:has(#study:not([hidden])) main {
   backdrop-filter: blur(8px);
   border-bottom: var(--bs-border-width) solid rgba(0, 0, 0, 0.15);
   box-shadow: 0 0.5em 1.5em rgba(0, 0, 0, 0.05), 0 0.125em 0.5em rgba(0, 0, 0, 0.075);
-}
-
-.fixed-bottom:not(:has(.word-tags:not([hidden]))) .bottom-menu {
-  display: none;
 }
 
 .fixed-bottom:not(:has(.word-tags:not([hidden]))) :is(.tag-action, .tags-progress) {
@@ -726,6 +731,10 @@ body:has(#options.show) {
   display: none;
 }
 
+.fixed-bottom:has(.word-tags:not([hidden])) .reading-action {
+  display: none;
+}
+
 main,
 .bar-inner {
   max-width: 960px;
@@ -758,6 +767,7 @@ main,
 @media print {
   .fixed-bottom,
   #top-bar,
+  #study-top,
   #game-band,
   #toc,
   .scroll-jump,
