@@ -17,6 +17,7 @@ const text = document.getElementById('text');
 const viewStudy = document.getElementById('view-study');
 const editCopy = document.getElementById('edit-copy');
 const clearButton = document.getElementById('clear');
+const deleteButton = document.getElementById('delete');
 const copyButton = document.getElementById('copy');
 const output = document.getElementById('output');
 const editSection = document.getElementById('edit');
@@ -165,6 +166,8 @@ function showSource() {
   const isCustom = state.source === 'custom';
   showCustomItems();
   clearButton.disabled = !custom().text;
+  deleteButton.classList.toggle('d-none', !isCustom);
+  deleteButton.disabled = state.texts.length === 1;
   sourceLabel.textContent = customName();
   sourceFileName.textContent = custom().fileName;
   sourceFile.hidden = !custom().fileName;
@@ -1404,6 +1407,12 @@ clearButton.addEventListener('click', () => {
   custom().fileName = '';
   save();
   showSource();
+});
+
+deleteButton.addEventListener('click', () => {
+  if (!confirm(`Supprimer « ${customName()} » ? Le texte sera perdu.`)) return;
+  state.texts.splice(state.slot - 1, 1);
+  selectSource('custom', Math.max(1, state.slot - 1));
 });
 
 const copyIcon = copyButton.querySelector('use');
