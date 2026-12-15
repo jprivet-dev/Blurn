@@ -1153,14 +1153,12 @@ function selectSource(key, slot = state.slot) {
 
 bindSwitch(lines, 'lines', render);
 
-const linesOn = document.getElementById('lines-on');
-const linesOffMode = document.getElementById('lines-off-mode');
+const linesToggle = document.getElementById('lines-toggle');
 function showLinesToggle() {
-  linesOn.checked = state.lines;
-  linesOffMode.checked = !state.lines;
+  linesToggle.checked = state.lines;
 }
-document.getElementById('lines-toggle').addEventListener('change', () => {
-  lines.checked = linesOn.checked;
+linesToggle.addEventListener('change', () => {
+  lines.checked = linesToggle.checked;
   lines.dispatchEvent(new Event('change'));
 });
 

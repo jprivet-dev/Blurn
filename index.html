@@ -420,16 +420,11 @@
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
           <span class="d-none d-sm-inline">Modifier</span>
         </button>
-        <div id="lines-toggle" class="input-group input-group-sm w-auto me-auto" role="radiogroup" aria-label="Retours à la ligne">
-          <span class="input-group-text gap-2 rounded-start-pill" title="Retours à la ligne">
-            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paragraph"/></svg>
-            <span class="d-none d-sm-inline">Retours</span>
-          </span>
-          <input id="lines-on" class="btn-check" type="radio" name="lines-mode" value="on" autocomplete="off">
-          <label for="lines-on" class="btn btn-outline-primary" title="Conserver les retours à la ligne">Avec</label>
-          <input id="lines-off-mode" class="btn-check" type="radio" name="lines-mode" value="off" autocomplete="off">
-          <label for="lines-off-mode" class="btn btn-outline-primary rounded-end-pill" title="Ignorer les retours à la ligne">Sans</label>
-        </div>
+        <input id="lines-toggle" class="btn-check" type="checkbox" autocomplete="off" aria-label="Retours à la ligne">
+        <label for="lines-toggle" class="btn btn-sm btn-outline-primary btn-round btn-labeled me-auto" title="Retours à la ligne">
+          <span class="d-none d-sm-inline">Retours</span>
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paragraph"/></svg>
+        </label>
         <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Imprimer" title="Imprimer">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#print"/></svg>
           <span class="d-none d-sm-inline">Imprimer</span>
