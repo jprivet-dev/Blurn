@@ -68,6 +68,7 @@ const validators = {
   lines: isBoolean,
   excludeComments: isBoolean,
   excludeHeadings: isBoolean,
+  excludeMath: isBoolean,
   codeLines: isBoolean,
   ...Object.fromEntries(Object.entries(SIZE_LIMITS).map(([key, [min, max]]) => [key, (v) => Number.isInteger(v) && v >= min && v <= max])),
   autoSize: isBoolean,
@@ -88,11 +89,11 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 1, texts: Array.from({ length: 3 }, () => ({ text: '', fileName: '' })), mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollBlocks: 2, scrollRows: 2, wordFollow: 'text', snapBack: true, tagStyle: true,
+  source: 'custom', slot: 1, texts: Array.from({ length: 3 }, () => ({ text: '', fileName: '' })), mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollBlocks: 2, scrollRows: 2, wordFollow: 'text', snapBack: true, tagStyle: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
-const BLUR_RESET = [...BLUR_KEYS, 'excludeComments', 'excludeHeadings', 'codeLines'];
+const BLUR_RESET = [...BLUR_KEYS, 'excludeComments', 'excludeHeadings', 'excludeMath', 'codeLines'];
 
 function load() {
   let saved;
@@ -195,7 +196,7 @@ function wrapWords(root) {
   while (walker.nextNode()) if (!walker.currentNode.parentElement.closest('button, select')) nodes.push(walker.currentNode);
   for (const node of nodes) {
     const fragment = document.createDocumentFragment();
-    for (const { segment, isWordLike } of wordSegments(node.data)) {
+    for (const { segment, isWordLike } of wordSegments(node.data, !state.excludeMath && !node.parentElement.closest('pre, code'))) {
       fragment.append(isWordLike ? Object.assign(document.createElement('span'), { className: 'word', textContent: segment }) : segment);
     }
     node.replaceWith(fragment);
@@ -1019,7 +1020,7 @@ function renderMarkdown(target) {
 }
 
 let renderedKey;
-const renderKey = () => JSON.stringify([currentText(), state.source, state.lines, state.excludeComments, state.excludeHeadings]);
+const renderKey = () => JSON.stringify([currentText(), state.source, state.lines, state.excludeComments, state.excludeHeadings, state.excludeMath]);
 
 const emptyState = document.getElementById('empty-state');
 
@@ -1245,6 +1246,8 @@ const codeLines = document.getElementById('code-lines');
 bindSwitch(codeLines, 'codeLines', wordTags.restart);
 const excludeHeadings = document.getElementById('exclude-headings');
 bindSwitch(excludeHeadings, 'excludeHeadings', render);
+const excludeMath = document.getElementById('exclude-math');
+bindSwitch(excludeMath, 'excludeMath', render);
 
 const blurSelects = Object.fromEntries(Object.keys(BLUR_OPTIONS).map((key) => [key, document.getElementById(key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`))]));
 const blurInvert = document.getElementById('blur-invert');
@@ -1743,9 +1746,10 @@ bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['t
 bindReset('reset-blur', 'Réinitialiser les règles de floutage ?', BLUR_RESET, (before) => {
   excludeComments.checked = state.excludeComments;
   excludeHeadings.checked = state.excludeHeadings;
+  excludeMath.checked = state.excludeMath;
   codeLines.checked = state.codeLines;
   showBlurRule();
-  if (state.excludeComments !== before.excludeComments || state.excludeHeadings !== before.excludeHeadings) render();
+  if (['excludeComments', 'excludeHeadings', 'excludeMath'].some((key) => state[key] !== before[key])) render();
   else wordTags.restart();
 });
 
@@ -1754,6 +1758,7 @@ showSource();
 lines.checked = state.lines;
 excludeComments.checked = state.excludeComments;
 excludeHeadings.checked = state.excludeHeadings;
+excludeMath.checked = state.excludeMath;
 codeLines.checked = state.codeLines;
 showScrollSteps();
 showTagGrid();
