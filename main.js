@@ -2,18 +2,17 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, firstHeading, masked, randomSeed, shuffle, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstHeading, masked, randomSeed, shuffle, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
 
 const sourceLabel = document.getElementById('source-label');
+const sourceFile = document.getElementById('source-file');
+const sourceFileName = document.getElementById('source-file-name');
 const library = document.getElementById('library');
 const libraryList = document.getElementById('library-list');
 const text = document.getElementById('text');
-const viewSwitch = document.getElementById('view-switch');
-const customTitle = document.getElementById('custom-title');
-const viewEdit = document.getElementById('view-edit');
 const viewStudy = document.getElementById('view-study');
 const editCopy = document.getElementById('edit-copy');
 const clearButton = document.getElementById('clear');
@@ -34,8 +33,7 @@ const range = (from, to, step = 1) => Array.from({ length: Math.floor((to - from
 const SIZE_LIMITS = { textSize: [80, 200], siteSize: [80, 150] };
 const SIZE_STEP = 10;
 const AUTO_MAX_VALUES = range(100, 200, SIZE_STEP);
-const TABLE_MAX_VALUES = range(100, 400, SIZE_STEP);
-const SIZE_RESET = ['autoSize', 'autoMin', 'autoMinMobile', 'autoMax', 'tableAuto', 'tableMax', 'textSize', 'snapBack'];
+const SIZE_RESET = ['autoSize', 'autoMin', 'autoMinMobile', 'autoMax', 'tableAuto', 'textSize', 'snapBack'];
 const MAX_CELL_LINES = 3;
 const TAG_COUNTS = [6, 8, 10, 12];
 const TAG_FREE = 1;
@@ -70,6 +68,7 @@ const validators = {
   lines: isBoolean,
   excludeComments: isBoolean,
   excludeHeadings: isBoolean,
+  excludeMath: isBoolean,
   codeLines: isBoolean,
   ...Object.fromEntries(Object.entries(SIZE_LIMITS).map(([key, [min, max]]) => [key, (v) => Number.isInteger(v) && v >= min && v <= max])),
   autoSize: isBoolean,
@@ -77,7 +76,6 @@ const validators = {
   autoMinMobile: (v) => AUTO_MAX_VALUES.includes(v),
   autoMax: (v) => AUTO_MAX_VALUES.includes(v),
   tableAuto: isBoolean,
-  tableMax: (v) => TABLE_MAX_VALUES.includes(v),
   tagCount: (v) => TAG_COUNTS.includes(v),
   tagAll: isBoolean,
   scrollBlocks: (v) => SCROLL_VALUES.includes(v),
@@ -91,11 +89,11 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 1, texts: Array.from({ length: 3 }, () => ({ text: '', fileName: '' })), mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tableMax: 200, tagCount: 6, tagAll: true, scrollBlocks: 3, scrollRows: 3, wordFollow: 'text', snapBack: true, tagStyle: true,
+  source: 'custom', slot: 1, texts: Array.from({ length: 3 }, () => ({ text: '', fileName: '' })), mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollBlocks: 2, scrollRows: 2, wordFollow: 'text', snapBack: true, tagStyle: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
-const BLUR_RESET = [...BLUR_KEYS, 'excludeComments', 'excludeHeadings', 'codeLines'];
+const BLUR_RESET = [...BLUR_KEYS, 'excludeComments', 'excludeHeadings', 'excludeMath', 'codeLines'];
 
 function load() {
   let saved;
@@ -161,13 +159,12 @@ function showSource() {
   text.value = currentText();
   fitText();
   const isCustom = state.source === 'custom';
-  viewSwitch.hidden = !isCustom;
-  customTitle.textContent = customName();
   showCustomTitles();
-  editCopy.hidden = isCustom;
   clearButton.disabled = !custom().text;
-  sourceLabel.textContent = custom().fileName || 'Aucun fichier importé';
-  const copyLabel = `Modifier une copie dans « ${customName()} »`;
+  sourceLabel.textContent = customName();
+  sourceFileName.textContent = custom().fileName;
+  sourceFile.hidden = !custom().fileName;
+  const copyLabel = isCustom ? `Modifier « ${customName()} »` : `Modifier une copie dans « ${customName()} »`;
   editCopy.title = copyLabel;
   editCopy.setAttribute('aria-label', copyLabel);
   if (!studySection.hidden) render();
@@ -199,7 +196,7 @@ function wrapWords(root) {
   while (walker.nextNode()) if (!walker.currentNode.parentElement.closest('button, select')) nodes.push(walker.currentNode);
   for (const node of nodes) {
     const fragment = document.createDocumentFragment();
-    for (const { segment, isWordLike } of wordSegments(node.data)) {
+    for (const { segment, isWordLike } of wordSegments(node.data, !state.excludeMath && !node.parentElement.closest('pre, code'))) {
       fragment.append(isWordLike ? Object.assign(document.createElement('span'), { className: 'word', textContent: segment }) : segment);
     }
     node.replaceWith(fragment);
@@ -440,10 +437,12 @@ const BLUR_PRESETS = [
   ['1 sur 3, à partir du 3ème', { blurAll: false, blurEvery: 3, blurStart: 2 }],
   ['1 sur 2, à partir du 2ème', { blurAll: false, blurEvery: 2, blurStart: 1 }],
   ['1 sur 2, à partir du 1er', { blurAll: false, blurEvery: 2 }],
-  ['Tout sauf le premier', { blurStart: 1 }],
   ['Tout flou', {}],
 ].map(([label, values]) => [label, Object.fromEntries(BLUR_KEYS.map((key) => [key, values[key] ?? DEFAULTS[key]]))]);
-const currentPreset = () => BLUR_PRESETS.findIndex(([, values]) => BLUR_KEYS.every((key) => state[key] === values[key]));
+const currentPreset = () => {
+  const rule = effectiveRule(state);
+  return BLUR_PRESETS.findIndex(([, values]) => BLUR_KEYS.every((key) => rule[key] === values[key]));
+};
 const nextPreset = () => {
   const index = currentPreset();
   return index === -1 ? -1 : Math.min(index + 1, BLUR_PRESETS.length - 1);
@@ -457,7 +456,7 @@ function addWordTags(target, getWords) {
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
   let cells = [];
-  new ResizeObserver(() => cells.forEach(fitTag)).observe(list);
+  new ResizeObserver(() => [...cells, goButton].forEach(fitTag)).observe(list);
   const tagShown = () => state.tagCount - TAG_FREE;
   const fading = (cell) => cell.classList.contains('right');
   const clearCell = (cell) => {
@@ -707,7 +706,7 @@ function addWordTags(target, getWords) {
   for (const button of [clearBlur, resetButton, alignButton, undoButton, peekButton]) button.classList.add('tag-action');
   tags.append(presets, list);
   setPeek(false);
-  return { tags, presets, progress, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [stepGroup, peekButton] };
+  return { tags, presets, progress, refresh, restart, prepare, fit: () => [...cells, goButton].forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [stepGroup, peekButton] };
 }
 
 const wordTags = addWordTags(output, gameWords);
@@ -740,7 +739,7 @@ new ResizeObserver(() => {
 
 const isBlockBlurred = (entry) => entry.block.classList.contains('blurred-block');
 const blurAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'blur-all' });
-document.getElementById('study-top').append(blurAllButton);
+document.getElementById('blur-all-row').append(blurAllButton);
 
 function showBlurAll() {
   const count = blockEntries.filter(isBlockBlurred).length;
@@ -751,7 +750,7 @@ function showBlurAll() {
   blurAllButton.title = label;
   blurAllButton.setAttribute('aria-label', label);
   blurAllButton.setAttribute('aria-pressed', all ? 'true' : count ? 'mixed' : 'false');
-  blurAllButton.innerHTML = `<span>Tout flouter (${count}/${total})</span>${icon(all ? 'square-check' : count ? 'square-minus' : 'square-regular', 16)}`;
+  blurAllButton.innerHTML = `<span>Tout<span class="d-none d-sm-inline"> flouter</span> (${count}/${total})</span>${icon(all ? 'square-check' : count ? 'square-minus' : 'square-regular', 16)}`;
 }
 
 blurAllButton.addEventListener('click', () => {
@@ -962,6 +961,7 @@ function makeSortable(table, wrapper) {
     reblur();
   });
   const scopeSelect = tableSelect('Effet de flou', [new Option('Flou par cellule', 'cell'), new Option('Flou par colonne', 'column')]);
+  table.dataset.blurScope = scopeSelect.value = 'column';
   scopeSelect.addEventListener('change', () => {
     table.dataset.blurScope = scopeSelect.value;
     reblur();
@@ -985,7 +985,7 @@ function makeSortable(table, wrapper) {
     sorted = { column: -1, direction: 'none' };
     show(original);
     setRange(1, original.length);
-    table.dataset.blurScope = scopeSelect.value = 'cell';
+    table.dataset.blurScope = scopeSelect.value = 'column';
     for (const th of headers) {
       th.classList.remove('blurred-column');
       setColumnHidden(th, false);
@@ -1020,7 +1020,7 @@ function renderMarkdown(target) {
 }
 
 let renderedKey;
-const renderKey = () => JSON.stringify([currentText(), state.source, state.lines, state.excludeComments, state.excludeHeadings]);
+const renderKey = () => JSON.stringify([currentText(), state.source, state.lines, state.excludeComments, state.excludeHeadings, state.excludeMath]);
 
 const emptyState = document.getElementById('empty-state');
 
@@ -1117,10 +1117,6 @@ toc.addEventListener('hidden.bs.offcanvas', () => {
 });
 
 function showMode() {
-  for (const [button, mode] of [[viewEdit, 'edit'], [viewStudy, 'study']]) {
-    button.classList.toggle('active', state.mode === mode);
-    button.setAttribute('aria-pressed', state.mode === mode);
-  }
   editSection.hidden = state.mode !== 'edit';
   studySection.hidden = state.mode !== 'study';
   if (state.mode === 'edit') fitText();
@@ -1168,10 +1164,10 @@ document.getElementById('lines-toggle').addEventListener('change', () => {
   lines.dispatchEvent(new Event('change'));
 });
 
-viewEdit.addEventListener('click', () => state.mode !== 'edit' && setMode('edit'));
-viewStudy.addEventListener('click', () => state.mode !== 'study' && setMode('study'));
+viewStudy.addEventListener('click', () => setMode('study'));
 
 editCopy.addEventListener('click', () => {
+  if (state.source === 'custom') return setMode('edit');
   const example = examples[state.source];
   if (custom().text.trim() && !confirm(`Remplacer « ${customName()} » par une copie de « ${example.label} » ?`)) return;
   custom().text = example.text;
@@ -1250,6 +1246,8 @@ const codeLines = document.getElementById('code-lines');
 bindSwitch(codeLines, 'codeLines', wordTags.restart);
 const excludeHeadings = document.getElementById('exclude-headings');
 bindSwitch(excludeHeadings, 'excludeHeadings', render);
+const excludeMath = document.getElementById('exclude-math');
+bindSwitch(excludeMath, 'excludeMath', render);
 
 const blurSelects = Object.fromEntries(Object.keys(BLUR_OPTIONS).map((key) => [key, document.getElementById(key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`))]));
 const blurInvert = document.getElementById('blur-invert');
@@ -1300,7 +1298,10 @@ const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
 const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 position-relative' });
 const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Mots proposés en tags, cliquer pour changer' });
 const followButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Suivi du mot à trouver, cliquer pour changer' });
-const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Options', innerHTML: `${icon('gear')} Options` });
+const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 position-relative', title: 'Options', innerHTML: `${icon('gear')} Options` });
+const customDot = Object.assign(document.createElement('span'), { className: 'custom-dot position-absolute top-0 start-100 translate-middle p-1 rounded-circle border border-2 border-white' });
+customDot.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: 'Réglage personnalisé' }));
+optionsButton.append(customDot);
 optionsButton.dataset.bsToggle = 'offcanvas';
 optionsButton.dataset.bsTarget = '#options';
 optionsButton.setAttribute('aria-controls', 'options');
@@ -1318,8 +1319,15 @@ function showGameSetup(index = currentPreset()) {
   const label = BLUR_PRESETS[index]?.[0] ?? 'Personnalisé';
   presetButton.title = `Floutage : ${label}`;
   presetButton.setAttribute('aria-label', `Floutage : ${label}, passer au suivant`);
-  presetButton.replaceChildren(presetBoxes(flags, playsAll() ? flags.map(() => true) : flags));
-  if (index !== -1) {
+  customDot.hidden = index !== -1;
+  if (index === -1) {
+    const content = Object.assign(document.createElement('span'), { className: 'd-flex gap-2 justify-content-center align-items-center' });
+    const sample = [false, true];
+    content.append(presetBoxes(sample, playsAll() ? sample.map(() => true) : sample), 'Personnalisé');
+    presetButton.replaceChildren(content);
+  }
+  else {
+    presetButton.replaceChildren(presetBoxes(flags, playsAll() ? flags.map(() => true) : flags));
     presetButton.append(Object.assign(document.createElement('span'), {
       className: 'position-absolute top-0 start-0 translate-middle badge rounded-pill text-bg-primary border border-2 border-white',
       textContent: index + 1,
@@ -1494,9 +1502,8 @@ const siteSmaller = document.getElementById('site-smaller');
 const siteLarger = document.getElementById('site-larger');
 const siteReset = document.getElementById('site-reset');
 const siteSizeValue = document.getElementById('site-size-value');
-const tableMaxSelect = document.getElementById('table-max');
 
-for (const [select, key, values] of [[autoMinSelect, 'autoMin', AUTO_MAX_VALUES], [autoMinMobileSelect, 'autoMinMobile', AUTO_MAX_VALUES], [autoMaxSelect, 'autoMax', AUTO_MAX_VALUES], [tableMaxSelect, 'tableMax', TABLE_MAX_VALUES]]) {
+for (const [select, key, values] of [[autoMinSelect, 'autoMin', AUTO_MAX_VALUES], [autoMinMobileSelect, 'autoMinMobile', AUTO_MAX_VALUES], [autoMaxSelect, 'autoMax', AUTO_MAX_VALUES]]) {
   select.append(...values.map((value) => new Option(`${value} %`, value)));
   select.addEventListener('change', () => {
     state[key] = Number(select.value);
@@ -1537,7 +1544,7 @@ function updateAutoZoom() {
   const available = output.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
   const fit = (size, max, min = 100) => Math.min(max, Math.max(min, size && available > size ? Math.floor(available / size * 100) : 100)) / 100;
   autoZoom = fit(state.tableAuto ? text : Math.max(text, ...tables.values()), state.autoMax, mobileWidth.matches ? state.autoMinMobile : state.autoMin);
-  tableZooms = new Map([...tables].map(([table, size]) => [table, state.tableAuto ? fit(size, state.tableMax) : null]));
+  tableZooms = new Map([...tables].map(([table, size]) => [table, state.tableAuto ? fit(size, state.autoMax) : null]));
   showTextSize();
 }
 
@@ -1569,8 +1576,6 @@ function showTextSize() {
   autoMinMobileSelect.closest('tr').hidden = !auto;
   autoMaxSelect.value = state.autoMax;
   autoMaxSelect.closest('tr').hidden = !auto;
-  tableMaxSelect.value = state.tableMax;
-  tableMaxSelect.closest('tr').hidden = !auto || !state.tableAuto;
 }
 
 function cellLines(cell) {
@@ -1633,11 +1638,45 @@ function showScrollJumps(top, bottom) {
 }
 
 let atTextTop = true;
+const scrollButton = document.getElementById('scroll-jump-bar');
+let scrollDown = true;
+let lastScrollY = scrollY;
+let barsY = scrollY;
+
+function showScrollButton(down) {
+  if (down === scrollDown) return;
+  scrollDown = down;
+  const label = down ? 'Aller à la fin du texte' : 'Aller au début du texte';
+  scrollButton.title = label;
+  scrollButton.setAttribute('aria-label', label);
+  scrollButton.innerHTML = icon(down ? 'chevron-down' : 'chevron-up');
+}
+
+function fitScrollButton() {
+  scrollButton.hidden = document.documentElement.scrollHeight - gameBand.offsetHeight <= innerHeight + 1;
+}
+
+const scrollToBottom = () => scrollTo({ top: document.documentElement.scrollHeight });
+
+new ResizeObserver(fitScrollButton).observe(output);
+scrollButton.addEventListener('click', () => (scrollDown ? scrollToBottom() : scrollToText()));
 
 addEventListener('scroll', () => {
   const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 1;
   const awayFromTop = Math.abs(scrollY - gameBand.offsetHeight) > 1;
   atTextTop = !awayFromTop;
+  if (!awayFromTop) showScrollButton(true);
+  else if (atBottom) showScrollButton(false);
+  else if (scrollY !== lastScrollY) showScrollButton(scrollY > lastScrollY);
+  lastScrollY = scrollY;
+  if (scrollY <= gameBand.offsetHeight + topBar.offsetHeight || atBottom) {
+    document.body.classList.remove('bars-hidden');
+    barsY = scrollY;
+  } else if (Math.abs(scrollY - barsY) > 10) {
+    document.body.classList.toggle('bars-hidden', scrollY > barsY);
+    barsY = scrollY;
+  }
+  fitScrollButton();
   showScrollJumps(awayFromTop, !atBottom);
   clearTimeout(scrollIdle);
   scrollIdle = setTimeout(() => showScrollJumps(false, false), 2000);
@@ -1656,7 +1695,7 @@ addEventListener('scrollend', () => {
 });
 
 for (const button of scrollTops) button.addEventListener('click', () => scrollToText());
-for (const button of scrollBottoms) button.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
+for (const button of scrollBottoms) button.addEventListener('click', scrollToBottom);
 
 const CATEGORY_COLORS = { Poésie: 'info', Théâtre: 'warning', Révisions: 'success', Journalisme: 'danger', Droit: 'primary' };
 const libraryItem = (key, label, { work, author } = {}, category, select = () => selectSource(key)) => {
@@ -1707,9 +1746,10 @@ bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['t
 bindReset('reset-blur', 'Réinitialiser les règles de floutage ?', BLUR_RESET, (before) => {
   excludeComments.checked = state.excludeComments;
   excludeHeadings.checked = state.excludeHeadings;
+  excludeMath.checked = state.excludeMath;
   codeLines.checked = state.codeLines;
   showBlurRule();
-  if (state.excludeComments !== before.excludeComments || state.excludeHeadings !== before.excludeHeadings) render();
+  if (['excludeComments', 'excludeHeadings', 'excludeMath'].some((key) => state[key] !== before[key])) render();
   else wordTags.restart();
 });
 
@@ -1718,6 +1758,7 @@ showSource();
 lines.checked = state.lines;
 excludeComments.checked = state.excludeComments;
 excludeHeadings.checked = state.excludeHeadings;
+excludeMath.checked = state.excludeMath;
 codeLines.checked = state.codeLines;
 showScrollSteps();
 showTagGrid();

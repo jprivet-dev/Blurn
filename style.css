@@ -50,6 +50,126 @@
   --blurn-red: #e63946;
 }
 
+:root {
+  --bs-primary: #4f6d9a;
+  --bs-success: #3f9a66;
+  --bs-danger: #c0565f;
+  --bs-warning: #d9b04c;
+  --bs-orange: #e8863a;
+  --bs-info: #5c9fb0;
+  --bs-primary-rgb: 79, 109, 154;
+  --bs-success-rgb: 63, 154, 102;
+  --bs-danger-rgb: 192, 86, 95;
+  --bs-warning-rgb: 217, 176, 76;
+  --bs-info-rgb: 92, 159, 176;
+  --bs-primary-text-emphasis: color-mix(in srgb, var(--bs-primary) 40%, #000);
+  --bs-success-text-emphasis: color-mix(in srgb, var(--bs-success) 40%, #000);
+  --bs-danger-text-emphasis: color-mix(in srgb, var(--bs-danger) 40%, #000);
+  --bs-warning-text-emphasis: color-mix(in srgb, var(--bs-warning) 40%, #000);
+  --bs-info-text-emphasis: color-mix(in srgb, var(--bs-info) 40%, #000);
+  --bs-primary-bg-subtle: color-mix(in srgb, var(--bs-primary) 20%, #fff);
+  --bs-success-bg-subtle: color-mix(in srgb, var(--bs-success) 20%, #fff);
+  --bs-danger-bg-subtle: color-mix(in srgb, var(--bs-danger) 20%, #fff);
+  --bs-warning-bg-subtle: color-mix(in srgb, var(--bs-warning) 20%, #fff);
+  --bs-info-bg-subtle: color-mix(in srgb, var(--bs-info) 20%, #fff);
+  --bs-primary-border-subtle: color-mix(in srgb, var(--bs-primary) 40%, #fff);
+  --bs-success-border-subtle: color-mix(in srgb, var(--bs-success) 40%, #fff);
+  --bs-danger-border-subtle: color-mix(in srgb, var(--bs-danger) 40%, #fff);
+  --bs-warning-border-subtle: color-mix(in srgb, var(--bs-warning) 40%, #fff);
+  --bs-info-border-subtle: color-mix(in srgb, var(--bs-info) 40%, #fff);
+  --bs-link-color: var(--bs-primary);
+  --bs-link-color-rgb: var(--bs-primary-rgb);
+  --bs-link-hover-color: #3f577b;
+  --bs-link-hover-color-rgb: 63, 87, 123;
+  --bs-focus-ring-color: rgba(var(--bs-primary-rgb), 0.25);
+  --bs-form-valid-color: var(--bs-success);
+  --bs-form-valid-border-color: var(--bs-success);
+  --bs-form-invalid-color: var(--bs-danger);
+  --bs-form-invalid-border-color: var(--bs-danger);
+  --blurn-focus-border: color-mix(in srgb, var(--bs-primary) 50%, #fff);
+}
+
+[data-bs-theme="dark"] {
+  --bs-primary-text-emphasis: color-mix(in srgb, var(--bs-primary) 60%, #fff);
+  --bs-success-text-emphasis: color-mix(in srgb, var(--bs-success) 60%, #fff);
+  --bs-danger-text-emphasis: color-mix(in srgb, var(--bs-danger) 60%, #fff);
+  --bs-warning-text-emphasis: color-mix(in srgb, var(--bs-warning) 60%, #fff);
+  --bs-info-text-emphasis: color-mix(in srgb, var(--bs-info) 60%, #fff);
+  --bs-primary-bg-subtle: color-mix(in srgb, var(--bs-primary) 20%, #000);
+  --bs-success-bg-subtle: color-mix(in srgb, var(--bs-success) 20%, #000);
+  --bs-danger-bg-subtle: color-mix(in srgb, var(--bs-danger) 20%, #000);
+  --bs-warning-bg-subtle: color-mix(in srgb, var(--bs-warning) 20%, #000);
+  --bs-info-bg-subtle: color-mix(in srgb, var(--bs-info) 20%, #000);
+  --bs-primary-border-subtle: color-mix(in srgb, var(--bs-primary) 60%, #000);
+  --bs-success-border-subtle: color-mix(in srgb, var(--bs-success) 60%, #000);
+  --bs-danger-border-subtle: color-mix(in srgb, var(--bs-danger) 60%, #000);
+  --bs-warning-border-subtle: color-mix(in srgb, var(--bs-warning) 60%, #000);
+  --bs-info-border-subtle: color-mix(in srgb, var(--bs-info) 60%, #000);
+  --bs-link-color: #95a7c2;
+  --bs-link-color-rgb: 149, 167, 194;
+  --bs-link-hover-color: #aab9ce;
+  --bs-link-hover-color-rgb: 170, 185, 206;
+  --bs-form-valid-color: var(--bs-success-text-emphasis);
+  --bs-form-valid-border-color: var(--bs-success-text-emphasis);
+  --bs-form-invalid-color: var(--bs-danger-text-emphasis);
+  --bs-form-invalid-border-color: var(--bs-danger-text-emphasis);
+}
+
+.btn-outline-primary {
+  --blurn-btn: var(--bs-primary);
+  --blurn-btn-rgb: var(--bs-primary-rgb);
+}
+
+.btn-outline-success {
+  --blurn-btn: var(--bs-success);
+  --blurn-btn-rgb: var(--bs-success-rgb);
+}
+
+.btn-outline-danger {
+  --blurn-btn: var(--bs-danger);
+  --blurn-btn-rgb: var(--bs-danger-rgb);
+}
+
+.btn-primary {
+  --blurn-btn: var(--bs-primary);
+  --blurn-btn-rgb: var(--bs-primary-rgb);
+  --bs-btn-bg: var(--blurn-btn);
+  --bs-btn-border-color: var(--blurn-btn);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--blurn-btn) 85%, #000);
+  --bs-btn-hover-border-color: color-mix(in srgb, var(--blurn-btn) 80%, #000);
+  --bs-btn-focus-shadow-rgb: var(--blurn-btn-rgb);
+  --bs-btn-active-bg: color-mix(in srgb, var(--blurn-btn) 80%, #000);
+  --bs-btn-active-border-color: color-mix(in srgb, var(--blurn-btn) 75%, #000);
+  --bs-btn-disabled-bg: var(--blurn-btn);
+  --bs-btn-disabled-border-color: var(--blurn-btn);
+}
+
+:is(.btn-outline-primary, .btn-outline-success, .btn-outline-danger) {
+  --bs-btn-color: var(--blurn-btn);
+  --bs-btn-border-color: var(--blurn-btn);
+  --bs-btn-hover-bg: var(--blurn-btn);
+  --bs-btn-hover-border-color: var(--blurn-btn);
+  --bs-btn-focus-shadow-rgb: var(--blurn-btn-rgb);
+  --bs-btn-active-bg: var(--blurn-btn);
+  --bs-btn-active-border-color: var(--blurn-btn);
+  --bs-btn-disabled-color: var(--blurn-btn);
+  --bs-btn-disabled-border-color: var(--blurn-btn);
+}
+
+:is(.form-control, .form-select, .form-check-input):focus {
+  border-color: var(--blurn-focus-border);
+  box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+}
+
+.form-check-input:checked {
+  background-color: var(--bs-primary);
+  border-color: var(--bs-primary);
+}
+
+.form-switch .form-check-input:focus:not(:checked) {
+  --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23a7b6cd'/%3e%3c/svg%3e");
+}
+
 :root[data-font="roboto"] {
   --bs-body-font-family: Roboto, var(--bs-font-sans-serif);
 }
@@ -77,6 +197,14 @@ html {
 
 body {
   padding-top: var(--header-height, 0px);
+}
+
+.custom-dot {
+  background: var(--bs-orange);
+}
+
+#source-label {
+  font-size: 0.875em;
 }
 
 #output-frame {
@@ -231,6 +359,36 @@ body:has(#study:not([hidden])) main {
   box-shadow: 0 0.5em 1.5em rgba(0, 0, 0, 0.05), 0 0.125em 0.5em rgba(0, 0, 0, 0.075);
 }
 
+#top-bar,
+#study > .fixed-bottom {
+  transition: transform 0.25s ease;
+}
+
+.bars-hidden #top-bar {
+  transform: translateY(-100%);
+}
+
+.bars-hidden #study > .fixed-bottom:not(:has(.word-tags:not([hidden]))) {
+  transform: translateY(100%);
+}
+
+#scroll-jump-bar {
+  --bs-btn-bg: rgba(var(--bs-body-bg-rgb), 0.6);
+  transition: translate 0.25s ease, color 0.15s, background-color 0.15s, border-color 0.15s;
+}
+
+.bars-hidden #study > .fixed-bottom:not(:has(.word-tags:not([hidden]))) #scroll-jump-bar {
+  translate: 0 calc(-1 * var(--bar-height, 0px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #top-bar,
+  #study > .fixed-bottom,
+  #scroll-jump-bar {
+    transition: none;
+  }
+}
+
 .fixed-bottom:not(:has(.word-tags:not([hidden]))) :is(.tag-action, .tags-progress) {
   display: none;
 }
@@ -281,7 +439,7 @@ body:has(#study:not([hidden])) main {
 .word-list {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(var(--tag-columns), minmax(0, max(3em, calc(var(--tag-chars) * 1.1ch + 2em))));
+  grid-template-columns: repeat(var(--tag-columns), minmax(0, max(5.5em, calc(var(--tag-chars) * 1.1ch + 2em))));
   grid-auto-rows: 1fr;
   justify-content: center;
   gap: 0.5rem;
@@ -725,10 +883,6 @@ body:has(#options.show) {
 
 .scroll-jump.scroll-top {
   bottom: calc(100% + 3.5rem);
-}
-
-#output-frame:has(> #output.playing) ~ .fixed-bottom:not(:has(.word-list.ended)) .scroll-jump {
-  display: none;
 }
 
 .fixed-bottom:has(.word-tags:not([hidden])) .reading-action {

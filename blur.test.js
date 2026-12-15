@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canInvert, firstHeading, fitsLength, masked, shuffle, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstHeading, fitsLength, masked, shuffle, wordSegments } from './blur.js';
 
 test('firstHeading returns the first heading of the highest level, or an empty string', () => {
   assert.equal(firstHeading('# Le Bateau ivre\n\nComme je descendais'), 'Le Bateau ivre');
@@ -22,6 +22,16 @@ test('canInvert needs some words left in clear: no blur all, a margin or an excl
   assert.equal(canInvert({ ...rule, blurLongDigits: 3 }), true);
 });
 
+test('effectiveRule drops the settings without effect: selection under blur all, impossible invert', () => {
+  const rule = {
+    blurAll: false, blurStart: 0, blurEnd: 0, blurFirst: 2, blurLast: 1, blurEvery: 3, blurInvert: true,
+    blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
+  };
+  assert.deepEqual(effectiveRule(rule), rule);
+  assert.deepEqual(effectiveRule({ ...rule, blurAll: true }), { ...rule, blurAll: true, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false });
+  assert.deepEqual(effectiveRule({ ...rule, blurAll: true, blurStart: 1 }), { ...rule, blurAll: true, blurStart: 1, blurFirst: 0, blurLast: 0, blurEvery: 0 });
+});
+
 test('fitsLength excludes the words and numbers up to N or from M characters, each limit off when 0', () => {
   const texts = ['à', 'le', 'chat', 'élève', 'paisiblement', '7', '42', '1789'];
   const none = { blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0 };
@@ -31,6 +41,7 @@ test('fitsLength excludes the words and numbers up to N or from M characters, ea
   assert.deepEqual(fits({ blurShortLetters: 1, blurLongLetters: 6 }), ['le', 'chat', 'élève', '7', '42', '1789']);
   assert.deepEqual(fits({ blurShortDigits: 1, blurLongDigits: 4 }), ['à', 'le', 'chat', 'élève', 'paisiblement', '42']);
   assert.deepEqual(fits({ blurShortLetters: 5, blurLongLetters: 6, blurShortDigits: 4 }), []);
+  assert.deepEqual(['0 × 2', '0×2', '10 × 2'].map((text) => fitsLength(text, { ...none, blurLongDigits: 4 })), [true, true, false]);
 });
 
 test('masked picks the blurred words of a block between its margins, rules adding up, or the others when inverted', () => {
@@ -62,16 +73,39 @@ test('masked picks the blurred words of a block between its margins, rules addin
   assert.equal(masked(texts, { ...rule, blurFirst: 2, blurShortLetters: 2, blurInvert: true }).map(Number).join(''), '10011');
 });
 
-test('wordSegments keeps $, @ and # before a word, hyphenated words and percentages together, text unchanged', () => {
+test('wordSegments keeps $, @, # and ? before a word, hyphenated words and percentages together, text unchanged', () => {
   const words = (text) => wordSegments(text).filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
   const join = (text) => wordSegments(text).map(({ segment }) => segment).join('');
-  const samples = ['$name = $user->id;', '@Override #main # titre', 'peut-être c\'est-à-dire - fin', '50% de 3 % et x%', 'git --oneline -n'];
+  const samples = ['$name = $user->id;', '@Override #main # titre', 'peut-être c\'est-à-dire - fin', '50% de 3 % et x%', 'git --oneline -n', '?Xxx et a?.b, vraiment ?'];
   assert.deepEqual(words(samples[0]), ['$name', '$user', 'id']);
   assert.deepEqual(words(samples[1]), ['@Override', '#main', 'titre']);
   assert.deepEqual(words(samples[2]), ['peut-être', 'c\'est-à-dire', 'fin']);
   assert.deepEqual(words(samples[3]), ['50%', 'de', '3', 'et', 'x']);
   assert.deepEqual(words(samples[4]), ['git', 'oneline', 'n']);
+  assert.deepEqual(words(samples[5]), ['?Xxx', 'et', 'a', 'b', 'vraiment']);
   for (const text of samples) assert.equal(join(text), text);
+});
+
+test('wordSegments joins math expressions into blocks only when math is enabled, text unchanged', () => {
+  const words = (text, math = true) => wordSegments(text, math).filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
+  const join = (text) => wordSegments(text, true).map(({ segment }) => segment).join('');
+  const samples = {
+    'x²+1=y et x² + 1': ['x²+1=y', 'et', 'x² + 1'],
+    'Si a = b alors': ['Si', 'a = b', 'alors'],
+    '0 × 2': ['0 × 2'],
+    'f(x)=√x': ['f', 'x', '=√x'],
+    '(a+b)², ∞': ['a+b', '²', '∞'],
+    '½+¼ et ½ litre': ['½+¼', 'et', '½', 'litre'],
+    'x - 1, 10 - 20, x² - 1, a − b': ['x - 1', '10 - 20', 'x² - 1', 'a − b'],
+    'Paris - Lyon, c\'est-à-dire - fin': ['Paris', 'Lyon', 'c\'est-à-dire', 'fin'],
+    'x → ∞': ['x', '∞'],
+    'x =\ny': ['x =', 'y'],
+  };
+  for (const [text, expected] of Object.entries(samples)) {
+    assert.deepEqual(words(text), expected, text);
+    assert.equal(join(text), text);
+  }
+  assert.deepEqual(words('x² + 1', false), ['x', '1']);
 });
 
 const seed = 42;

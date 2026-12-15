@@ -55,19 +55,6 @@
   </header>
   <div id="game-band" class="bg-dark-subtle"></div>
   <main class="container-fluid pt-2 pb-4">
-    <div id="view-switch" class="mb-3">
-      <div class="input-group" role="group" aria-label="Affichage du texte">
-        <span id="custom-title" class="input-group-text fw-semibold rounded-start-pill"></span>
-        <button id="view-edit" type="button" class="btn btn-outline-primary flex-fill d-flex align-items-center justify-content-center gap-2" aria-pressed="false">
-          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#markdown"/></svg>
-          Markdown
-        </button>
-        <button id="view-study" type="button" class="btn btn-outline-primary flex-fill d-flex align-items-center justify-content-center gap-2" aria-pressed="false">
-          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#eye"/></svg>
-          Rendu
-        </button>
-      </div>
-    </div>
     <div class="offcanvas offcanvas-end" tabindex="-1" id="library" aria-labelledby="library-title">
       <div class="offcanvas-header">
         <h2 class="offcanvas-title h5" id="library-title">Bibliothèque</h2>
@@ -117,11 +104,11 @@
                   <caption class="small text-uppercase text-body-secondary pt-0">Défilement automatique</caption>
                   <tbody>
                     <tr>
-                      <td class="w-100"><label for="scroll-blocks">Défiler de <span class="rule-value">1</span> ligne(s) dans les textes</label></td>
+                      <td class="w-100"><label for="scroll-blocks">Défiler de <span class="rule-value">2</span> ligne(s) dans les textes</label></td>
                       <td><select id="scroll-blocks" class="form-select form-select-sm w-auto"></select></td>
                     </tr>
                     <tr>
-                      <td class="w-100"><label for="scroll-rows">Défiler de <span class="rule-value">3</span> ligne(s) dans les tableaux</label></td>
+                      <td class="w-100"><label for="scroll-rows">Défiler de <span class="rule-value">2</span> ligne(s) dans les tableaux</label></td>
                       <td><select id="scroll-rows" class="form-select form-select-sm w-auto"></select></td>
                     </tr>
                     <tr>
@@ -244,6 +231,14 @@
                         </td>
                       </tr>
                       <tr>
+                        <td class="w-100"><label for="exclude-math">Exclure les caractères mathématiques</label></td>
+                        <td>
+                          <div class="form-check form-switch mb-0">
+                            <input id="exclude-math" class="form-check-input" type="checkbox" role="switch">
+                          </div>
+                        </td>
+                      </tr>
+                      <tr>
                         <td class="w-100"><label for="blur-invert">Inverser le floutage</label></td>
                         <td>
                           <div class="form-check form-switch mb-0">
@@ -330,10 +325,6 @@
                       </td>
                     </tr>
                     <tr>
-                      <td class="w-100"><label for="table-max">Taille des tableaux (max)</label></td>
-                      <td><select id="table-max" class="form-select form-select-sm w-auto"></select></td>
-                    </tr>
-                    <tr>
                       <td class="w-100"><label for="snap-back">Défilement : revenir sur le haut au relâchement</label></td>
                       <td>
                         <div class="form-check form-switch mb-0">
@@ -378,15 +369,12 @@
     </div>
 
     <section id="edit" hidden>
-      <div class="d-flex align-items-center gap-2 mb-3">
-        <div id="custom-bar" class="input-group input-group-sm">
-          <button id="import" type="button" class="btn btn-outline-primary d-flex align-items-center gap-2 text-nowrap" aria-label="Importer un fichier .txt ou .md" title="Importer un fichier .txt ou .md">
-            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#file-arrow-up"/></svg>
-            <span class="d-none d-sm-inline">Importer</span>
-          </button>
-          <label for="import-file" id="source-label" class="form-control text-truncate text-body-secondary"></label>
-        </div>
-        <button id="export" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled ms-auto" aria-label="Exporter en .md" title="Exporter en .md">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <button id="import" type="button" class="btn btn-sm btn-outline-primary btn-round w-auto px-3 rounded-pill gap-2" aria-label="Importer un fichier .txt ou .md" title="Importer un fichier .txt ou .md">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#file-arrow-up"/></svg>
+          <span>Importer</span>
+        </button>
+        <button id="export" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Exporter en .md" title="Exporter en .md">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#file-arrow-down"/></svg>
           <span class="d-none d-sm-inline">Exporter</span>
         </button>
@@ -394,14 +382,26 @@
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clipboard"/></svg>
           <span class="d-none d-sm-inline">Copier</span>
         </button>
-        <button id="clear" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Vider le texte" title="Vider le texte">
+        <button id="clear" type="button" class="btn btn-sm btn-outline-danger btn-round btn-labeled" aria-label="Vider le texte" title="Vider le texte">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#trash-can"/></svg>
           <span class="d-none d-sm-inline">Vider</span>
         </button>
+        <button id="view-study" type="button" class="btn btn-sm btn-outline-success btn-round btn-labeled ms-auto" aria-label="Voir le rendu" title="Voir le rendu">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#eye"/></svg>
+          <span class="d-none d-sm-inline">Rendu</span>
+        </button>
       </div>
       <input id="import-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
-      <div class="mb-3">
-        <div class="form-text">Le texte s'écrit au format <a href="https://fr.wikipedia.org/wiki/Markdown" target="_blank" rel="noopener">Markdown</a>.</div>
+      <div class="form-text d-flex flex-wrap align-items-center gap-2 mt-0 mb-3">
+        <span id="source-file" class="text-truncate">
+          <svg width="16" height="16" fill="currentColor" class="icon me-1" aria-hidden="true"><use href="vendor/icons.svg#file-lines"/></svg>
+          <span id="source-file-name"></span>
+        </span>
+        <span id="source-label" class="badge rounded-pill bg-primary-subtle text-primary-emphasis"></span>
+        <span class="ms-sm-auto d-flex align-items-center gap-1">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#markdown"/></svg>
+          <span>Le texte s'écrit au format <a href="https://fr.wikipedia.org/wiki/Markdown" target="_blank" rel="noopener">Markdown</a>.</span>
+        </span>
       </div>
       <textarea id="text" class="form-control font-monospace" aria-label="Texte à apprendre"></textarea>
       <div class="fixed-bottom">
@@ -416,9 +416,9 @@
 
     <section id="study" hidden>
       <div id="study-top" class="d-flex align-items-center gap-2 mb-3">
-        <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Imprimer" title="Imprimer">
-          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#print"/></svg>
-          <span class="d-none d-sm-inline">Imprimer</span>
+        <button id="edit-copy" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Modifier une copie dans « Mon texte »" title="Modifier une copie dans « Mon texte »">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
+          <span class="d-none d-sm-inline">Modifier</span>
         </button>
         <div id="lines-toggle" class="input-group input-group-sm w-auto me-auto" role="radiogroup" aria-label="Retours à la ligne">
           <span class="input-group-text gap-2 rounded-start-pill" title="Retours à la ligne">
@@ -430,12 +430,13 @@
           <input id="lines-off-mode" class="btn-check" type="radio" name="lines-mode" value="off" autocomplete="off">
           <label for="lines-off-mode" class="btn btn-outline-primary rounded-end-pill" title="Ignorer les retours à la ligne">Sans</label>
         </div>
-        <button id="edit-copy" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Modifier une copie dans « Mon texte »" title="Modifier une copie dans « Mon texte »" hidden>
-          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
-          <span class="d-none d-sm-inline">Modifier</span>
+        <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Imprimer" title="Imprimer">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#print"/></svg>
+          <span class="d-none d-sm-inline">Imprimer</span>
         </button>
       </div>
-      <div id="lines-notice" class="alert alert-info small py-2" role="status" hidden>
+      <div id="blur-all-row" class="d-flex justify-content-end mb-2"></div>
+      <div id="lines-notice" class="alert alert-info small py-2 rounded-pill" role="status" hidden>
         <div class="d-flex flex-wrap align-items-center gap-2">
           <span class="me-auto">Conserver les retours à la ligne&nbsp;?</span>
           <button id="lines-off" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Non, ignorer les retours à la ligne" title="Non, ignorer les retours à la ligne">
@@ -451,7 +452,7 @@
       <div id="empty-state" class="text-center py-5" hidden>
         <svg width="48" height="48" fill="currentColor" class="icon text-body-tertiary mb-3" aria-hidden="true"><use href="vendor/icons.svg#file-lines"/></svg>
         <h2 class="h5">Aucun texte à afficher</h2>
-        <p class="text-body-secondary">Écrire, coller ou importer un texte dans l'onglet Markdown, ou en choisir un dans la bibliothèque.</p>
+        <p class="text-body-secondary">Écrire, coller ou importer un texte en Markdown, ou en choisir un dans la bibliothèque.</p>
         <div class="d-flex flex-wrap justify-content-center gap-2">
           <button id="empty-write" type="button" class="btn btn-sm btn-outline-primary btn-round w-auto px-3 rounded-pill gap-2 text-nowrap">
             <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#markdown"/></svg>
@@ -467,12 +468,6 @@
         <article id="output" class="pe-4"></article>
       </div>
       <div class="fixed-bottom">
-        <button type="button" class="btn btn-sm btn-outline-primary rounded-circle bg-body scroll-jump scroll-top" aria-label="Aller au début du texte" title="Aller au début du texte">
-          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-up"/></svg>
-        </button>
-        <button type="button" class="btn btn-sm btn-outline-primary rounded-circle bg-body scroll-jump scroll-bottom" aria-label="Aller à la fin du texte" title="Aller à la fin du texte">
-          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-down"/></svg>
-        </button>
         <div class="bottom-menu position-relative bg-body bar-separator py-2 py-sm-3">
           <div class="container-fluid bar-inner">
             <div id="controls" class="d-flex align-items-center gap-2">
@@ -492,6 +487,9 @@
                   <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#magnifying-glass-plus"/></svg>
                 </button>
               </div>
+              <button id="scroll-jump-bar" type="button" class="btn btn-sm btn-outline-primary btn-round reading-action" aria-label="Aller à la fin du texte" title="Aller à la fin du texte">
+                <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-down"/></svg>
+              </button>
             </div>
           </div>
         </div>
