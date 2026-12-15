@@ -795,6 +795,10 @@ body:has(#options.show) {
   border-bottom-color: var(--bs-warning);
 }
 
+#blur-presets .btn::before {
+  content: '\200b';
+}
+
 .icon-disc {
   width: 1.25em;
   height: 1.25em;
