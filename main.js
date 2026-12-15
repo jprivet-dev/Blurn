@@ -1317,7 +1317,7 @@ const presetBadge = (index, place = 'translate-middle') => {
 const blurPresets = document.getElementById('blur-presets');
 const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
   const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: `blur-preset-${index}`, className: 'btn-check' });
-  const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-3 d-flex align-items-center justify-content-center position-relative' });
+  const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 d-flex align-items-center justify-content-center position-relative' });
   button.title = label;
   button.append(presetBoxes(masked(PRESET_WORDS, values)), Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: label }));
   if (inCycle(index)) button.append(presetBadge(index, 'm-1'));
@@ -1334,7 +1334,7 @@ const customContent = (underlined) => {
   return content;
 };
 const customInput = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: 'blur-preset-custom', className: 'btn-check' });
-const customLabel = Object.assign(document.createElement('label'), { htmlFor: customInput.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-3 d-flex align-items-center justify-content-center', title: 'Personnalisé' });
+const customLabel = Object.assign(document.createElement('label'), { htmlFor: customInput.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 d-flex align-items-center justify-content-center', title: 'Personnalisé' });
 const customCol = Object.assign(document.createElement('div'), { className: 'col-6 col-md-4' });
 customLabel.append(customContent());
 customCol.append(customInput, customLabel);
