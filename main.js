@@ -366,7 +366,7 @@ const fitTag = (tag) => {
   tag.style.fontSize = `${Math.max(ratio, TAG_FONT_MIN)}em`;
   tag.classList.toggle('wrap', ratio < TAG_FONT_MIN);
 };
-const WORD_STYLE = { '--word-color': 'color', '--word-font': 'fontFamily', '--word-style': 'fontStyle', '--word-weight': 'fontWeight' };
+const WORD_STYLE = { '--word-color': 'color', '--word-font': 'fontFamily', '--word-style': 'fontStyle' };
 const wordStyle = (word) => {
   const style = getComputedStyle(word.parentElement);
   return Object.values(WORD_STYLE).map((key) => style[key]);

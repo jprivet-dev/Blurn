@@ -570,7 +570,6 @@ body:has(#study:not([hidden])) main {
 :where(.word-tags.styled) .word-list .btn {
   --bs-btn-color: var(--word-color, var(--bs-body-color));
   --bs-btn-hover-color: var(--bs-btn-color);
-  --bs-btn-font-weight: var(--word-weight, 600);
   --bs-btn-font-family: var(--word-font);
   font-style: var(--word-style, normal);
 }
