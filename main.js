@@ -1748,7 +1748,7 @@ function showCustomItems() {
     item.toggleAttribute('aria-current', active);
     return item;
   });
-  addText.innerHTML = `${icon('circle-plus')}<span>Ajouter (encore ${MAX_TEXTS - state.texts.length})</span>`;
+  addText.innerHTML = `${icon('circle-plus')}<span>Ajouter</span><span class="badge rounded-pill top-0 bg-primary-subtle text-primary-emphasis" style="font-size: 0.85em">encore ${MAX_TEXTS - state.texts.length}</span>`;
   addText.disabled = state.texts.length >= MAX_TEXTS;
   customList.replaceChildren(...items, addText);
 }
