@@ -6,6 +6,7 @@ import { canInvert, effectiveRule, firstHeading, masked, randomSeed, shuffle, wo
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
+const MAX_TEXTS = 5;
 
 const sourceLabel = document.getElementById('source-label');
 const sourceFile = document.getElementById('source-file');
@@ -60,8 +61,8 @@ const isBoolean = (v) => typeof v === 'boolean';
 
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
-  slot: (v) => [1, 2, 3].includes(v),
-  texts: (v) => Array.isArray(v) && v.length === 3 && v.every((entry) => typeof entry?.text === 'string' && typeof entry.fileName === 'string'),
+  slot: (v) => Number.isInteger(v) && v >= 1 && v <= MAX_TEXTS,
+  texts: (v) => Array.isArray(v) && v.length >= 1 && v.length <= MAX_TEXTS && v.every((entry) => typeof entry?.text === 'string' && typeof entry.fileName === 'string'),
   mode: (v) => v === 'edit' || v === 'study',
   theme: (v) => v === null || v === 'light' || v === 'dark',
   font: (v) => v === 'roboto' || v === 'comic' || v === 'default',
@@ -89,7 +90,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 1, texts: Array.from({ length: 3 }, () => ({ text: '', fileName: '' })), mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollBlocks: 2, scrollRows: 2, wordFollow: 'text', snapBack: true, tagStyle: true,
+  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollBlocks: 2, scrollRows: 2, wordFollow: 'text', snapBack: true, tagStyle: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
@@ -103,11 +104,14 @@ function load() {
     saved = null;
   }
   if (typeof saved?.text === 'string' && !saved.texts) {
-    saved.texts = [{ text: saved.text, fileName: typeof saved.fileName === 'string' ? saved.fileName : '' }, ...DEFAULTS.texts.slice(1)];
+    saved.texts = [{ text: saved.text, fileName: typeof saved.fileName === 'string' ? saved.fileName : '' }];
   }
-  return Object.fromEntries(
+  const loaded = Object.fromEntries(
     Object.entries(DEFAULTS).map(([key, value]) => [key, structuredClone(validators[key](saved?.[key]) ? saved[key] : value)]),
   );
+  while (loaded.texts.length > 1 && !loaded.texts.at(-1).text) loaded.texts.pop();
+  loaded.slot = Math.min(loaded.slot, loaded.texts.length);
+  return loaded;
 }
 
 const state = load();
@@ -159,7 +163,7 @@ function showSource() {
   text.value = currentText();
   fitText();
   const isCustom = state.source === 'custom';
-  showCustomTitles();
+  showCustomItems();
   clearButton.disabled = !custom().text;
   sourceLabel.textContent = customName();
   sourceFileName.textContent = custom().fileName;
@@ -1423,7 +1427,7 @@ text.addEventListener('input', () => {
   fitText();
   custom().text = text.value;
   clearButton.disabled = !custom().text;
-  showCustomTitles();
+  showCustomItems();
   save();
 });
 
@@ -1713,21 +1717,32 @@ const libraryItem = (key, label, { work, author } = {}, category, select = () =>
   item.addEventListener('click', select);
   return item;
 };
-const customHeadings = [1, 2, 3].map((slot) => {
-  const customItem = libraryItem(`custom-${slot}`, `Mon texte ${slot}`, {}, undefined, () => selectSource('custom', slot));
-  customItem.firstElementChild.insertAdjacentHTML('afterbegin', icon('pen-to-square'));
-  customItem.firstElementChild.classList.add('d-flex', 'align-items-center', 'gap-2');
-  const heading = Object.assign(document.createElement('div'), { className: 'small text-body-secondary pe-5' });
-  customItem.firstElementChild.after(heading);
-  libraryList.append(customItem);
-  return heading;
+const customList = Object.assign(document.createElement('div'), { className: 'mb-3' });
+libraryList.append(customList);
+const addText = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-primary btn-round w-auto px-3 rounded-pill gap-2 mb-2' });
+addText.addEventListener('click', () => {
+  state.texts.push({ text: '', fileName: '' });
+  selectSource('custom', state.texts.length);
+  setMode('edit');
 });
 
-function showCustomTitles() {
-  customHeadings.forEach((heading, index) => {
-    heading.textContent = firstHeading(state.texts[index].text);
+function showCustomItems() {
+  const items = state.texts.map(({ text }, index) => {
+    const slot = index + 1;
+    const item = libraryItem(`custom-${slot}`, `Mon texte ${slot}`, {}, undefined, () => selectSource('custom', slot));
+    item.firstElementChild.insertAdjacentHTML('afterbegin', icon('pen-to-square'));
+    item.firstElementChild.classList.add('d-flex', 'align-items-center', 'gap-2');
+    const heading = Object.assign(document.createElement('div'), { className: 'small text-body-secondary pe-5', textContent: firstHeading(text) });
     heading.hidden = !heading.textContent;
+    item.firstElementChild.after(heading);
+    const active = state.source === 'custom' && slot === state.slot;
+    item.querySelector('.library-check').classList.toggle('d-none', !active);
+    item.toggleAttribute('aria-current', active);
+    return item;
   });
+  addText.innerHTML = `${icon('circle-plus')}<span>Ajouter (encore ${MAX_TEXTS - state.texts.length})</span>`;
+  addText.disabled = state.texts.length >= MAX_TEXTS;
+  customList.replaceChildren(...items, addText);
 }
 for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry]) => entry.category).values()].flat()) {
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
