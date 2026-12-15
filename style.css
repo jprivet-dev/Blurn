@@ -820,7 +820,7 @@ body:has(#options.show) {
   height: 2px;
   border-radius: 2px;
   background: var(--bs-warning);
-  animation: follow-underline 3.6s ease-in-out infinite;
+  animation: follow-underline 4.2s ease-in-out infinite;
 }
 
 .follow-anim.slide .follow-line {
@@ -829,20 +829,20 @@ body:has(#options.show) {
 }
 
 .follow-anim.slide .follow-track {
-  animation: follow-slide 1.2s ease-in-out infinite;
+  animation: follow-slide 1.4s ease-in-out infinite;
 }
 
 @keyframes follow-underline {
   0%,
-  25% {
+  21% {
     translate: 0;
   }
   33%,
-  58% {
+  54% {
     translate: var(--follow-step);
   }
   66%,
-  91% {
+  87% {
     translate: calc(2 * var(--follow-step));
   }
   100% {
@@ -852,7 +852,7 @@ body:has(#options.show) {
 
 @keyframes follow-slide {
   0%,
-  70% {
+  60% {
     translate: 0;
   }
   100% {
