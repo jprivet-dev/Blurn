@@ -979,6 +979,10 @@ main,
   padding-right: 5rem;
 }
 
+:is(#copy, #clear) {
+  --bs-btn-bg: var(--bs-body-bg);
+}
+
 .theme-toggle .icon {
   display: none;
 }
