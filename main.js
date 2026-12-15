@@ -1306,12 +1306,21 @@ const updateRule = (changes) => {
   showBlurRule();
   wordTags.restart();
 };
+const presetBadge = (index, place = 'translate-middle') => {
+  const badge = Object.assign(document.createElement('span'), {
+    className: `position-absolute top-0 start-0 ${place} badge rounded-pill text-white preset-badge`,
+    textContent: index + 1,
+  });
+  badge.setAttribute('aria-hidden', 'true');
+  return badge;
+};
 const blurPresets = document.getElementById('blur-presets');
 const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
   const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: `blur-preset-${index}`, className: 'btn-check' });
-  const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-3 d-flex align-items-center justify-content-center' });
+  const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-3 d-flex align-items-center justify-content-center position-relative' });
   button.title = label;
   button.append(presetBoxes(masked(PRESET_WORDS, values)), Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: label }));
+  if (inCycle(index)) button.append(presetBadge(index, 'm-1'));
   const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-4' });
   col.append(input, button);
   blurPresets.append(col);
@@ -1336,7 +1345,7 @@ const presetButton = Object.assign(document.createElement('button'), { type: 'bu
 const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Mots proposés en tags, cliquer pour changer' });
 const followButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2' });
 const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 position-relative', title: 'Options', innerHTML: `${icon('gear')} Options` });
-const customDot = Object.assign(document.createElement('span'), { className: 'custom-dot position-absolute top-0 start-100 translate-middle p-1 rounded-circle border border-2 border-white' });
+const customDot = Object.assign(document.createElement('span'), { className: 'custom-dot position-absolute top-0 start-100 translate-middle rounded-circle' });
 customDot.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: 'Réglage personnalisé' }));
 optionsButton.append(customDot);
 optionsButton.dataset.bsToggle = 'offcanvas';
@@ -1365,10 +1374,7 @@ function showGameSetup(index = currentPreset()) {
   }
   else {
     presetButton.replaceChildren(presetBoxes(flags, playsAll() ? flags.map(() => true) : flags));
-    if (inCycle(index)) presetButton.append(Object.assign(document.createElement('span'), {
-      className: 'position-absolute top-0 start-0 translate-middle badge rounded-pill text-bg-primary border border-2 border-white',
-      textContent: index + 1,
-    }));
+    if (inCycle(index)) presetButton.append(presetBadge(index));
   }
   const box = (blurred) => `<span class="preset-box d-inline-block align-middle me-1${blurred ? ' blurred' : ''}"></span>`;
   tagAllButton.innerHTML = playsAll() ? `${box(false)}${box(true)} Tous` : `${box(true)} Floutés`;

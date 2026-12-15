@@ -201,6 +201,8 @@ body {
 }
 
 .custom-dot {
+  width: 1rem;
+  height: 1rem;
   background: var(--bs-orange);
 }
 
@@ -793,6 +795,10 @@ body:has(#options.show) {
 
 .preset-slot.underlined {
   border-bottom-color: var(--bs-warning);
+}
+
+.preset-badge {
+  background: color-mix(in srgb, var(--bs-primary) 75%, #000);
 }
 
 #blur-presets .btn::before {
