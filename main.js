@@ -36,6 +36,7 @@ const SIZE_STEP = 10;
 const AUTO_MAX_VALUES = range(100, 200, SIZE_STEP);
 const TABLE_MAX_VALUES = range(100, 400, SIZE_STEP);
 const SIZE_RESET = ['autoSize', 'autoMin', 'autoMinMobile', 'autoMax', 'tableAuto', 'tableMax', 'textSize', 'snapBack'];
+const MAX_CELL_LINES = 3;
 const TAG_COUNTS = [6, 8, 10, 12];
 const TAG_FREE = 1;
 const TAG_FONT_MIN = 0.6;
@@ -1531,6 +1532,7 @@ function showTextSize() {
       else element.style.removeProperty('--table-zoom');
     }
   }
+  fitTableLines();
   tableAutoInput.checked = state.tableAuto;
   tableAutoInput.closest('tr').hidden = !auto;
   textSizeValue.textContent = auto ? `${Math.round(autoZoom * 100)} % (auto)` : `${state.textSize} %`;
@@ -1547,6 +1549,25 @@ function showTextSize() {
   autoMaxSelect.closest('tr').hidden = !auto;
   tableMaxSelect.value = state.tableMax;
   tableMaxSelect.closest('tr').hidden = !auto || !state.tableAuto;
+}
+
+function cellLines(cell) {
+  const range = document.createRange();
+  range.selectNodeContents(cell);
+  const tops = [...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => rect.top).sort((a, b) => a - b);
+  return tops.filter((top, index) => index === 0 || top - tops[index - 1] > 2).length;
+}
+
+function fitTableLines() {
+  for (const [wrapper, size] of naturalWidths?.tables ?? []) {
+    const table = wrapper.querySelector('table');
+    table.style.removeProperty('min-width');
+    if (!mobileWidth.matches) continue;
+    const cells = [...table.querySelectorAll('td, th')];
+    for (let step = 1; step <= 10 && cells.some((cell) => cellLines(cell) > MAX_CELL_LINES); step++) {
+      table.style.minWidth = `${size * step / 10}px`;
+    }
+  }
 }
 
 bindSwitch(autoSizeInput, 'autoSize', showTextSize);
