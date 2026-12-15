@@ -11,9 +11,6 @@ const sourceLabel = document.getElementById('source-label');
 const library = document.getElementById('library');
 const libraryList = document.getElementById('library-list');
 const text = document.getElementById('text');
-const viewSwitch = document.getElementById('view-switch');
-const customTitle = document.getElementById('custom-title');
-const viewEdit = document.getElementById('view-edit');
 const viewStudy = document.getElementById('view-study');
 const editCopy = document.getElementById('edit-copy');
 const clearButton = document.getElementById('clear');
@@ -161,13 +158,10 @@ function showSource() {
   text.value = currentText();
   fitText();
   const isCustom = state.source === 'custom';
-  viewSwitch.hidden = !isCustom;
-  customTitle.textContent = customName();
   showCustomTitles();
-  editCopy.hidden = isCustom;
   clearButton.disabled = !custom().text;
   sourceLabel.textContent = custom().fileName || 'Aucun fichier importé';
-  const copyLabel = `Modifier une copie dans « ${customName()} »`;
+  const copyLabel = isCustom ? `Modifier « ${customName()} »` : `Modifier une copie dans « ${customName()} »`;
   editCopy.title = copyLabel;
   editCopy.setAttribute('aria-label', copyLabel);
   if (!studySection.hidden) render();
@@ -740,7 +734,7 @@ new ResizeObserver(() => {
 
 const isBlockBlurred = (entry) => entry.block.classList.contains('blurred-block');
 const blurAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'blur-all' });
-document.getElementById('study-top').append(blurAllButton);
+document.getElementById('blur-all-row').append(blurAllButton);
 
 function showBlurAll() {
   const count = blockEntries.filter(isBlockBlurred).length;
@@ -1117,10 +1111,6 @@ toc.addEventListener('hidden.bs.offcanvas', () => {
 });
 
 function showMode() {
-  for (const [button, mode] of [[viewEdit, 'edit'], [viewStudy, 'study']]) {
-    button.classList.toggle('active', state.mode === mode);
-    button.setAttribute('aria-pressed', state.mode === mode);
-  }
   editSection.hidden = state.mode !== 'edit';
   studySection.hidden = state.mode !== 'study';
   if (state.mode === 'edit') fitText();
@@ -1168,10 +1158,10 @@ document.getElementById('lines-toggle').addEventListener('change', () => {
   lines.dispatchEvent(new Event('change'));
 });
 
-viewEdit.addEventListener('click', () => state.mode !== 'edit' && setMode('edit'));
-viewStudy.addEventListener('click', () => state.mode !== 'study' && setMode('study'));
+viewStudy.addEventListener('click', () => setMode('study'));
 
 editCopy.addEventListener('click', () => {
+  if (state.source === 'custom') return setMode('edit');
   const example = examples[state.source];
   if (custom().text.trim() && !confirm(`Remplacer « ${customName()} » par une copie de « ${example.label} » ?`)) return;
   custom().text = example.text;
