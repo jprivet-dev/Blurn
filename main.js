@@ -501,8 +501,6 @@ function addWordTags(target, getWords) {
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('share', 'Passer au mot suivant');
   const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go', innerHTML: `${icon('rocket')} Go` });
-  const stepGroup = Object.assign(document.createElement('div'), { className: 'btn-group tag-action' });
-  stepGroup.append(undoButton, skipButton);
   const setPeek = (active) => {
     target.classList.toggle('peek-block', active);
     peekButton.setAttribute('aria-pressed', active);
@@ -570,7 +568,7 @@ function addWordTags(target, getWords) {
     skipButton.disabled = alignButton.disabled;
     peekButton.disabled = !started;
     resetButton.disabled = !started;
-    for (const button of [stepGroup, alignButton, peekButton, resetButton]) button.hidden = !started;
+    for (const button of [undoButton, skipButton, alignButton, peekButton, resetButton]) button.hidden = !started;
     list.classList.toggle('locked', !started || words.every(isFound));
     resetButton.classList.toggle('btn-orange', !perfect);
     resetButton.classList.toggle('btn-outline-primary', perfect);
@@ -703,10 +701,10 @@ function addWordTags(target, getWords) {
   const prepare = () => {
     started = false;
   };
-  for (const button of [clearBlur, resetButton, alignButton, undoButton, peekButton]) button.classList.add('tag-action');
+  for (const button of [clearBlur, resetButton, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
   tags.append(presets, list);
   setPeek(false);
-  return { tags, presets, progress, refresh, restart, prepare, fit: () => [...cells, goButton].forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [stepGroup, peekButton] };
+  return { tags, presets, progress, refresh, restart, prepare, fit: () => [...cells, goButton].forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
 const wordTags = addWordTags(output, gameWords);
