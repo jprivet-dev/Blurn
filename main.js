@@ -1650,14 +1650,16 @@ function fitScrollButton() {
   scrollButton.hidden = document.documentElement.scrollHeight - gameBand.offsetHeight <= innerHeight + 1;
 }
 
+const scrollToBottom = () => scrollTo({ top: document.documentElement.scrollHeight });
+
 new ResizeObserver(fitScrollButton).observe(output);
-scrollButton.addEventListener('click', () => (scrollDown ? scrollTo({ top: document.documentElement.scrollHeight }) : scrollToText()));
+scrollButton.addEventListener('click', () => (scrollDown ? scrollToBottom() : scrollToText()));
 
 addEventListener('scroll', () => {
   const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 1;
   const awayFromTop = Math.abs(scrollY - gameBand.offsetHeight) > 1;
   atTextTop = !awayFromTop;
-  if (scrollY <= gameBand.offsetHeight + 1) showScrollButton(true);
+  if (!awayFromTop) showScrollButton(true);
   else if (atBottom) showScrollButton(false);
   else if (scrollY !== lastScrollY) showScrollButton(scrollY > lastScrollY);
   lastScrollY = scrollY;
@@ -1680,7 +1682,7 @@ addEventListener('scrollend', () => {
 });
 
 for (const button of scrollTops) button.addEventListener('click', () => scrollToText());
-for (const button of scrollBottoms) button.addEventListener('click', () => scrollTo({ top: document.documentElement.scrollHeight }));
+for (const button of scrollBottoms) button.addEventListener('click', scrollToBottom);
 
 const CATEGORY_COLORS = { Poésie: 'info', Théâtre: 'warning', Révisions: 'success', Journalisme: 'danger', Droit: 'primary' };
 const libraryItem = (key, label, { work, author } = {}, category, select = () => selectSource(key)) => {

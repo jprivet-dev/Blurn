@@ -727,10 +727,6 @@ body:has(#options.show) {
   bottom: calc(100% + 3.5rem);
 }
 
-#output-frame:has(> #output.playing) ~ .fixed-bottom:not(:has(.word-list.ended)) .scroll-jump {
-  display: none;
-}
-
 .fixed-bottom:has(.word-tags:not([hidden])) .reading-action {
   display: none;
 }
