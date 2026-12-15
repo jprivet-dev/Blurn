@@ -253,7 +253,7 @@ body:has(#study:not([hidden])) main {
 }
 
 #scroll-jump-bar {
-  --bs-btn-bg: rgba(var(--bs-body-bg-rgb), 0.8);
+  --bs-btn-bg: rgba(var(--bs-body-bg-rgb), 0.6);
   transition: translate 0.25s ease, color 0.15s, background-color 0.15s, border-color 0.15s;
 }
 
