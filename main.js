@@ -1664,7 +1664,7 @@ addEventListener('scroll', () => {
   else if (atBottom) showScrollButton(false);
   else if (scrollY !== lastScrollY) showScrollButton(scrollY > lastScrollY);
   lastScrollY = scrollY;
-  if (scrollY <= topBar.offsetHeight || atBottom) {
+  if (scrollY <= gameBand.offsetHeight + topBar.offsetHeight || atBottom) {
     document.body.classList.remove('bars-hidden');
     barsY = scrollY;
   } else if (Math.abs(scrollY - barsY) > 10) {
