@@ -436,7 +436,6 @@ const BLUR_PRESETS = [
   ['1 sur 3, à partir du 3ème', { blurAll: false, blurEvery: 3, blurStart: 2 }],
   ['1 sur 2, à partir du 2ème', { blurAll: false, blurEvery: 2, blurStart: 1 }],
   ['1 sur 2, à partir du 1er', { blurAll: false, blurEvery: 2 }],
-  ['Tout sauf le premier', { blurStart: 1 }],
   ['Tout flou', {}],
 ].map(([label, values]) => [label, Object.fromEntries(BLUR_KEYS.map((key) => [key, values[key] ?? DEFAULTS[key]]))]);
 const currentPreset = () => BLUR_PRESETS.findIndex(([, values]) => BLUR_KEYS.every((key) => state[key] === values[key]));
