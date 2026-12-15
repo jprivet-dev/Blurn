@@ -88,11 +88,13 @@ const validators = {
   blurAll: isBoolean,
   blurInvert: isBoolean,
   ...Object.fromEntries(Object.entries(BLUR_OPTIONS).map(([key, values]) => [key, (v) => values.includes(v)])),
+  customRule: (v) => v === null || (typeof v === 'object' && BLUR_KEYS.every((key) => validators[key](v[key]))),
 };
 
 const DEFAULTS = {
   source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollBlocks: 2, scrollRows: 2, wordFollow: 'underline', snapBack: true, tagStyle: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
+  customRule: null,
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
 const BLUR_RESET = [...BLUR_KEYS, 'excludeComments', 'excludeHeadings', 'excludeMath', 'codeLines'];
@@ -1311,6 +1313,19 @@ const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
   input.addEventListener('change', () => updateRule(values));
   return input;
 });
+const CUSTOM_SAMPLE = [false, true];
+const customContent = (underlined) => {
+  const content = Object.assign(document.createElement('span'), { className: 'd-flex gap-2 justify-content-center align-items-center' });
+  content.append(presetBoxes(CUSTOM_SAMPLE, underlined), 'Personnalisé');
+  return content;
+};
+const customInput = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: 'blur-preset-custom', className: 'btn-check' });
+const customLabel = Object.assign(document.createElement('label'), { htmlFor: customInput.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-3', title: 'Personnalisé' });
+const customCol = Object.assign(document.createElement('div'), { className: 'col-6 col-md-4' });
+customLabel.append(customContent());
+customCol.append(customInput, customLabel);
+blurPresets.append(customCol);
+customInput.addEventListener('change', () => updateRule(state.customRule));
 
 const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 position-relative' });
 const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Mots proposés en tags, cliquer pour changer' });
@@ -1338,10 +1353,7 @@ function showGameSetup(index = currentPreset()) {
   presetButton.setAttribute('aria-label', `Floutage : ${label}, passer au suivant`);
   customDot.hidden = index !== -1;
   if (index === -1) {
-    const content = Object.assign(document.createElement('span'), { className: 'd-flex gap-2 justify-content-center align-items-center' });
-    const sample = [false, true];
-    content.append(presetBoxes(sample, playsAll() ? sample.map(() => true) : sample), 'Personnalisé');
-    presetButton.replaceChildren(content);
+    presetButton.replaceChildren(customContent(playsAll() ? CUSTOM_SAMPLE.map(() => true) : CUSTOM_SAMPLE));
   }
   else {
     presetButton.replaceChildren(presetBoxes(flags, playsAll() ? flags.map(() => true) : flags));
@@ -1357,9 +1369,12 @@ function showGameSetup(index = currentPreset()) {
 
 function showBlurRule() {
   const preset = currentPreset();
+  if (preset === -1) state.customRule = Object.fromEntries(BLUR_KEYS.map((key) => [key, state[key]]));
   presetInputs.forEach((input, position) => {
     input.checked = position === preset;
   });
+  customInput.checked = preset === -1;
+  customInput.disabled = !state.customRule;
   showGameSetup(preset);
   for (const [key, input] of Object.entries(blurSelects)) {
     input.value = state[key];
