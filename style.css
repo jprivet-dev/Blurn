@@ -52,13 +52,13 @@
 
 :root {
   --bs-primary: #4f6d9a;
-  --bs-success: #4f8a68;
+  --bs-success: #3f9a66;
   --bs-danger: #c0565f;
   --bs-warning: #d9b04c;
-  --bs-orange: #d98a4e;
+  --bs-orange: #e8863a;
   --bs-info: #5c9fb0;
   --bs-primary-rgb: 79, 109, 154;
-  --bs-success-rgb: 79, 138, 104;
+  --bs-success-rgb: 63, 154, 102;
   --bs-danger-rgb: 192, 86, 95;
   --bs-warning-rgb: 217, 176, 76;
   --bs-info-rgb: 92, 159, 176;
