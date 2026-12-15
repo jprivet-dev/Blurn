@@ -751,7 +751,7 @@ function showBlurAll() {
   blurAllButton.title = label;
   blurAllButton.setAttribute('aria-label', label);
   blurAllButton.setAttribute('aria-pressed', all ? 'true' : count ? 'mixed' : 'false');
-  blurAllButton.innerHTML = `<span>Tout flouter (${count}/${total})</span>${icon(all ? 'square-check' : count ? 'square-minus' : 'square-regular', 16)}`;
+  blurAllButton.innerHTML = `<span>Tout<span class="d-none d-sm-inline"> flouter</span> (${count}/${total})</span>${icon(all ? 'square-check' : count ? 'square-minus' : 'square-regular', 16)}`;
 }
 
 blurAllButton.addEventListener('click', () => {
