@@ -1336,8 +1336,8 @@ function showGameSetup(index = currentPreset()) {
       textContent: index + 1,
     }));
   }
-  const disc = (blurred) => `<span class="mode-disc d-inline-block align-middle rounded-circle me-1${blurred ? ' blurred' : ''}"></span>`;
-  tagAllButton.innerHTML = playsAll() ? `${disc(false)}${disc(true)} Tous` : `${disc(true)} Floutés`;
+  const box = (blurred) => `<span class="preset-box d-inline-block align-middle me-1${blurred ? ' blurred' : ''}"></span>`;
+  tagAllButton.innerHTML = playsAll() ? `${box(false)}${box(true)} Tous` : `${box(true)} Floutés`;
   tagAllButton.disabled = !canInvert(state) || blursNothing(state);
 }
 

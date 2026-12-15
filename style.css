@@ -893,16 +893,6 @@ body:has(#options.show) {
   color: var(--bs-white);
 }
 
-.mode-disc {
-  width: 1.25em;
-  height: 1.25em;
-  background: currentColor;
-}
-
-.mode-disc.blurred {
-  filter: blur(3px);
-}
-
 .preset-slot {
   display: flex;
   padding-bottom: 0.2rem;
