@@ -447,7 +447,7 @@ const nextPreset = () => {
   const index = currentPreset();
   return index === -1 ? -1 : Math.min(index + 1, BLUR_PRESETS.length - 1);
 };
-const goLabel = (index) => `${icon('rocket')} Go${index === -1 ? '' : ` ${index + 1}`}`;
+const goLabel = (index) => `${icon('rocket')}<span class="go-text">Go</span>${index === -1 ? '' : `<span class="go-number d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-white text-success"><span>${index + 1}</span></span>`}`;
 
 function addWordTags(target, getWords) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });

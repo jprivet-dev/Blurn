@@ -517,6 +517,19 @@ body:has(#study:not([hidden])) main {
   vertical-align: -0.125em;
 }
 
+.go-number {
+  width: 1.6em;
+  height: 1.6em;
+  font-size: 0.75em;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.go-text,
+.go-number > span {
+  text-box: trim-both cap alphabetic;
+}
+
 .word-retry .icon {
   animation: retry-spin 2.5s ease-in-out 0.4s infinite;
 }
@@ -583,6 +596,10 @@ body:has(#study:not([hidden])) main {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
 }
 
 .word-result .word-retry {
