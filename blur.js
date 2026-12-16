@@ -102,10 +102,14 @@ export function wordSegments(text, math = false, code = false) {
   return math ? joinMath(result, code) : result;
 }
 
-export function firstHeading(markdown) {
-  for (let level = 1; level <= 6; level++) {
-    const heading = markdown.match(new RegExp(`^ {0,3}#{${level}}[ \\t]+(.+?)[ \\t#]*$`, 'm'))?.[1];
-    if (heading) return heading;
+export function firstLine(markdown) {
+  for (const raw of markdown.split('\n')) {
+    let line = raw.trim();
+    if (/^(`{3,}|~{3,})/.test(line) || /^[\s|:*_-]*$/.test(line)) continue;
+    if (line.startsWith('|')) line = line.split('|').map((cell) => cell.trim()).filter(Boolean).join(' · ');
+    else line = line.replace(/^(#{1,6}\s+|>\s*|[-*+]\s+|\d+[.)]\s+)+/, '').replace(/\s+#+$/, '');
+    line = line.replace(/[*_]+/g, '').trim();
+    if (line) return line;
   }
   return '';
 }

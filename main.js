@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, effectiveRule, firstHeading, masked, randomSeed, shuffle, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, masked, randomSeed, shuffle, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -171,8 +171,7 @@ function showSource() {
   clearButton.disabled = !custom().text;
   deleteButton.disabled = state.texts.length === 1;
   sourceLabel.textContent = customName();
-  sourceFileName.textContent = custom().fileName;
-  sourceFile.hidden = !custom().fileName;
+  showCustomTitle(sourceFileName, custom().text, sourceFile);
   const copyLabel = isCustom ? `Modifier « ${customName()} »` : `Modifier une copie dans « ${customName()} »`;
   editCopy.title = copyLabel;
   editCopy.setAttribute('aria-label', copyLabel);
@@ -1550,6 +1549,7 @@ text.addEventListener('input', () => {
   custom().text = text.value;
   clearButton.disabled = !custom().text;
   showCustomTitle(customList.querySelectorAll('.custom-title')[state.slot - 1], custom().text);
+  showCustomTitle(sourceFileName, custom().text, sourceFile);
   save();
 });
 
@@ -1848,9 +1848,9 @@ addText.addEventListener('click', () => {
   setMode('edit');
 });
 
-function showCustomTitle(heading, text) {
-  heading.textContent = firstHeading(text);
-  heading.hidden = !heading.textContent;
+function showCustomTitle(heading, text, box = heading) {
+  heading.textContent = firstLine(text);
+  box.hidden = !heading.textContent;
 }
 
 function showCustomItems() {
@@ -1859,7 +1859,7 @@ function showCustomItems() {
     const item = libraryItem(`custom-${slot}`, `Mon texte ${slot}`, {}, undefined, () => selectSource('custom', slot));
     item.firstElementChild.insertAdjacentHTML('afterbegin', icon('pen-to-square'));
     item.firstElementChild.classList.add('d-flex', 'align-items-center', 'gap-2');
-    const heading = Object.assign(document.createElement('div'), { className: 'custom-title small text-body-secondary pe-5' });
+    const heading = Object.assign(document.createElement('div'), { className: 'custom-title small text-body-secondary text-truncate pe-5' });
     showCustomTitle(heading, text);
     item.firstElementChild.after(heading);
     return item;
