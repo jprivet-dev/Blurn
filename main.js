@@ -543,7 +543,11 @@ function addWordTags(target, getWords) {
   };
   const passes = new Map();
   let passScore = [0, 0, 0];
-  const blockOfWord = (word) => word.closest('td, th') ?? zoneOf(word);
+  const blockOfWord = (word) => {
+    const row = word.closest('tr');
+    if (!row) return zoneOf(word);
+    return row.parentElement.rows[Math.floor(row.sectionRowIndex / state.scrollRows) * state.scrollRows];
+  };
   const passesOf = (word) => passes.get(blockOfWord(word)) ?? 0;
   const replayBlock = (word, words) => {
     const block = blockOfWord(word);
