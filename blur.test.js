@@ -90,16 +90,16 @@ test('wordSegments joins math expressions into blocks only when math is enabled,
   const words = (text, math = true) => wordSegments(text, math).filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
   const join = (text) => wordSegments(text, true).map(({ segment }) => segment).join('');
   const samples = {
-    'x²+1=y et x² + 1': ['x²+1=y', 'et', 'x² + 1'],
-    'Si a = b alors': ['Si', 'a = b', 'alors'],
-    '0 × 2': ['0 × 2'],
+    'x²+1=y et x² + 1': ['x²+1=y', 'et', 'x²', '+', '1'],
+    'Si a = b alors': ['Si', 'a', '=', 'b', 'alors'],
+    '0 × 2': ['0', '×', '2'],
     'f(x)=√x': ['f', 'x', '=√x'],
     '(a+b)², ∞': ['a+b', '²', '∞'],
     '½+¼ et ½ litre': ['½+¼', 'et', '½', 'litre'],
-    'x - 1, 10 - 20, x² - 1, a − b': ['x - 1', '10 - 20', 'x² - 1', 'a − b'],
+    'x - 1, 10-20, x² - 1, a − b': ['x', '1', '10-20', 'x²', '1', 'a', '−', 'b'],
     'Paris - Lyon, c\'est-à-dire - fin': ['Paris', 'Lyon', 'c\'est-à-dire', 'fin'],
     'x → ∞': ['x', '∞'],
-    'x =\ny': ['x =', 'y'],
+    'x =\ny': ['x', '=', 'y'],
   };
   for (const [text, expected] of Object.entries(samples)) {
     assert.deepEqual(words(text), expected, text);

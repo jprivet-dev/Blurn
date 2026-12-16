@@ -51,38 +51,24 @@ const PREFIXES = new Set(['$', '@', '#', '?']);
 
 const MATH = /^[\p{Sm}\p{No}]+$/u;
 const ARROWS = /[←-⇿⟰-⟿⤀-⥿]/u;
-const OPERATOR = /\p{Sm}/u;
-const INLINE_SPACE = /^[^\S\n]+$/u;
-
-function mathKind(parts, i) {
-  const { segment } = parts[i];
-  if (segment === '-') {
-    const neighbor = (step) => (INLINE_SPACE.test(parts[i + step]?.segment) ? parts[i + 2 * step] : parts[i + step]);
-    return [neighbor(-1), neighbor(1)].some((part) => part && (part.isWordLike ? /\p{N}/u : MATH).test(part.segment)) ? 'operator' : null;
-  }
-  if (!MATH.test(segment) || ARROWS.test(segment)) return null;
-  return OPERATOR.test(segment) ? 'operator' : 'symbol';
-}
+const isMath = ({ segment }) => MATH.test(segment) && !ARROWS.test(segment);
 
 function joinMath(parts) {
-  const kinds = parts.map((_, i) => mathKind(parts, i));
-  const member = (i) => Boolean(kinds[i] || parts[i]?.isWordLike);
   const result = [];
   let group = [];
   const flush = () => {
-    if (group.some((i) => kinds[i])) result.push({ segment: group.map((i) => parts[i].segment).join(''), isWordLike: true });
-    else result.push(...group.map((i) => parts[i]));
+    if (group.some(isMath)) result.push({ segment: group.map(({ segment }) => segment).join(''), isWordLike: true });
+    else result.push(...group);
     group = [];
   };
-  parts.forEach((part, i) => {
-    const space = INLINE_SPACE.test(part.segment) && member(i - 1) && member(i + 1) && [kinds[i - 1], kinds[i + 1]].includes('operator');
-    if (member(i) || space) {
-      group.push(i);
+  for (const part of parts) {
+    if (part.isWordLike || isMath(part)) {
+      group.push(part);
     } else {
       flush();
       result.push(part);
     }
-  });
+  }
   flush();
   return result;
 }
