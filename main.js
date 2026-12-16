@@ -544,11 +544,20 @@ function addWordTags(target, getWords) {
   let streak = 0;
   let streakPreset = -1;
   const rounds = () => (streakPreset === currentPreset() ? streak : 0);
-  const upcoming = () => (repeatable(currentPreset()) && rounds() < state.repeat ? currentPreset() : nextPreset());
+  const repeating = () => repeatable(currentPreset()) && rounds() < state.repeat;
+  const upcoming = () => (repeating() ? currentPreset() : nextPreset());
   const countRound = () => {
     const preset = currentPreset();
     streak = preset === streakPreset ? streak + 1 : 1;
     streakPreset = preset;
+  };
+  const chainRound = () => {
+    if (!complete) return false;
+    countRound();
+    if (!repeating()) return false;
+    if (flawless()) celebrate(tags);
+    restart(true);
+    return true;
   };
   retryButton.addEventListener('click', () => {
     if (!flawless()) return retry();
@@ -660,6 +669,7 @@ function addWordTags(target, getWords) {
     next.classList.add('found');
     peeks++;
     complete = words.every(isFound);
+    if (chainRound()) return;
     showTags(words);
     showStatus(words);
     applyBlur(words);
@@ -699,7 +709,7 @@ function addWordTags(target, getWords) {
     fadeTag(tag, [1, 0]).finished.then(() => clearCell(tag), () => {});
     showTags(words, cellKey(tag));
     complete = words.every(isFound);
-    if (complete && flawless()) countRound();
+    if (chainRound()) return;
     showStatus(words);
     applyBlur(words);
     alignZone(pending(words)[0], words);
