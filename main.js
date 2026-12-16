@@ -539,33 +539,30 @@ function addWordTags(target, getWords) {
   const retryButton = Object.assign(document.createElement('button'), { type: 'button' });
   const retry = () => {
     started = false;
-    streak = 0;
     restart(true);
   };
-  let streak = 0;
-  let streakPreset = -1;
-  const rounds = () => (streakPreset === currentPreset() ? streak : 0);
-  const repeating = () => repeatable(currentPreset()) && rounds() < state.repeat;
-  const upcoming = () => (repeating() ? currentPreset() : nextPreset());
-  const countRound = () => {
-    const preset = currentPreset();
-    streak = preset === streakPreset ? streak + 1 : 1;
-    streakPreset = preset;
-  };
-  const chainRound = () => {
-    if (!complete) return false;
-    countRound();
-    if (!repeating()) return false;
-    if (flawless()) celebrate(tags);
-    restart(true);
-    return true;
+  const passes = new Map();
+  let passScore = [0, 0, 0];
+  const blockOfWord = (word) => word.closest('td, th') ?? zoneOf(word);
+  const passesOf = (word) => passes.get(blockOfWord(word)) ?? 0;
+  const replayBlock = (word, words) => {
+    const block = blockOfWord(word);
+    const own = words.filter((item) => blockOfWord(item) === block);
+    if (!own.every(isFound)) return;
+    const done = passesOf(word) + 1;
+    if (done >= state.repeat) {
+      passScore = [mistakes, peeks, undos];
+      return;
+    }
+    passes.set(block, done);
+    [mistakes, peeks, undos] = passScore;
+    for (const item of own) item.classList.remove('found', 'missed');
   };
   retryButton.addEventListener('click', () => {
     if (!flawless()) return retry();
     started = true;
-    const next = upcoming();
-    if (next === -1 || next === currentPreset()) return restart(true);
-    streak = 0;
+    const next = nextPreset();
+    if (next === -1) return restart(true);
     updateRule(BLUR_PRESETS[next][1]);
   });
   result.setAttribute('role', 'status');
@@ -580,6 +577,8 @@ function addWordTags(target, getWords) {
     mistakes = 0;
     peeks = 0;
     undos = 0;
+    passes.clear();
+    passScore = [0, 0, 0];
     setPeek(false);
   };
   const showStatus = (words) => {
@@ -598,7 +597,8 @@ function addWordTags(target, getWords) {
     list.classList.toggle('locked', !started || words.every(isFound));
     resetButton.classList.toggle('btn-orange', !perfect);
     resetButton.classList.toggle('btn-outline-primary', perfect);
-    const percent = words.length ? Math.round(words.filter(isFound).length / words.length * 100) : 0;
+    const done = words.reduce((sum, word) => sum + passesOf(word) + (isFound(word) ? 1 : 0), 0);
+    const percent = words.length ? Math.min(100, Math.round(done / (words.length * state.repeat) * 100)) : 0;
     progressBar.style.width = `${percent}%`;
     progress.setAttribute('aria-valuenow', percent);
     progress.classList.toggle('failed', !perfect);
@@ -608,7 +608,7 @@ function addWordTags(target, getWords) {
     result.classList.toggle('failed', !perfect);
     result.innerHTML = `<div class="word-result-text">${perfect ? `${icon('circle-check')} Parfait !` : 'Presque !'}</div>`;
     retryButton.className = perfect ? 'btn word-go' : 'btn word-retry';
-    retryButton.innerHTML = perfect ? goLabel(upcoming()) : `${icon('rotate-left')} Relancer`;
+    retryButton.innerHTML = perfect ? goLabel(nextPreset()) : `${icon('rotate-left')} Relancer`;
     result.append(retryButton);
     if (result.isConnected) return;
     list.append(result);
@@ -669,8 +669,8 @@ function addWordTags(target, getWords) {
     if (!next) return;
     next.classList.add('found');
     peeks++;
+    replayBlock(next, words);
     complete = words.every(isFound);
-    if (chainRound()) return;
     showTags(words);
     showStatus(words);
     applyBlur(words);
@@ -708,9 +708,9 @@ function addWordTags(target, getWords) {
     tag.disabled = true;
     tag.classList.add('right');
     fadeTag(tag, [1, 0]).finished.then(() => clearCell(tag), () => {});
+    replayBlock(next, words);
     showTags(words, cellKey(tag));
     complete = words.every(isFound);
-    if (chainRound()) return;
     showStatus(words);
     applyBlur(words);
     alignZone(pending(words)[0], words);
@@ -731,10 +731,7 @@ function addWordTags(target, getWords) {
   for (const button of [clearBlur, resetButton, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
   tags.append(presets, list);
   setPeek(false);
-  const resetRounds = () => {
-    streak = 0;
-  };
-  return { tags, presets, progress, refresh, restart, prepare, resetRounds, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
+  return { tags, presets, progress, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
 const wordTags = addWordTags(output, gameWords);
@@ -1375,7 +1372,6 @@ optionsButton.setAttribute('aria-controls', 'options');
 wordTags.presets.prepend(presetButton, tagAllButton, followButton, repeatButton, optionsButton);
 followButton.addEventListener('click', () => setWordFollow(state.wordFollow === 'text' ? 'underline' : 'text'));
 presetButton.addEventListener('click', () => {
-  wordTags.resetRounds();
   const next = currentPreset() + 1;
   updateRule(BLUR_PRESETS[inCycle(next) ? next : 0][1]);
 });
