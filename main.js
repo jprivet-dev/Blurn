@@ -43,7 +43,7 @@ const TAG_FONT_MIN = 0.6;
 const TAG_FADE = 400;
 const TAG_ZOOM = 0.6;
 const SCROLL_VALUES = range(1, 10);
-const REPEAT_VALUES = range(1, 5);
+const REPEAT_VALUES = range(1, 3);
 const BLUR_RULE_MAX = 10;
 const ruleValues = (min) => [0, ...range(min, BLUR_RULE_MAX)];
 const marginValues = range(0, BLUR_RULE_MAX - 1);
