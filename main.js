@@ -204,7 +204,7 @@ function wrapWords(root) {
   while (walker.nextNode()) if (!walker.currentNode.parentElement.closest('button, select')) nodes.push(walker.currentNode);
   for (const node of nodes) {
     const fragment = document.createDocumentFragment();
-    for (const { segment, isWordLike } of wordSegments(node.data, !state.excludeMath && !node.parentElement.closest('pre, code'))) {
+    for (const { segment, isWordLike } of wordSegments(node.data, !state.excludeMath)) {
       fragment.append(isWordLike ? Object.assign(document.createElement('span'), { className: 'word', textContent: segment }) : segment);
     }
     node.replaceWith(fragment);
