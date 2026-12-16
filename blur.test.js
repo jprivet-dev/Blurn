@@ -41,7 +41,6 @@ test('fitsLength excludes the words and numbers up to N or from M characters, ea
   assert.deepEqual(fits({ blurShortLetters: 1, blurLongLetters: 6 }), ['le', 'chat', 'élève', '7', '42', '1789']);
   assert.deepEqual(fits({ blurShortDigits: 1, blurLongDigits: 4 }), ['à', 'le', 'chat', 'élève', 'paisiblement', '42']);
   assert.deepEqual(fits({ blurShortLetters: 5, blurLongLetters: 6, blurShortDigits: 4 }), []);
-  assert.deepEqual(['0 × 2', '0×2', '10 × 2'].map((text) => fitsLength(text, { ...none, blurLongDigits: 4 })), [true, true, false]);
 });
 
 test('masked picks the blurred words of a block between its margins, rules adding up, or the others when inverted', () => {

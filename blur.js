@@ -41,7 +41,7 @@ export function masked(texts, rule) {
 }
 
 export function fitsLength(text, { blurShortLetters, blurLongLetters, blurShortDigits, blurLongDigits }) {
-  const length = [...text.replace(/\s/gu, '')].length;
+  const length = [...text].length;
   const [short, long] = /^\p{N}/u.test(text) ? [blurShortDigits, blurLongDigits] : [blurShortLetters, blurLongLetters];
   return length > short && (!long || length < long);
 }
