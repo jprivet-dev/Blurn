@@ -216,6 +216,7 @@ body {
 
 #output {
   position: relative;
+  padding-right: 1.5rem;
   padding-bottom: calc(var(--bar-height, 0px) + 4rem);
 }
 
@@ -254,6 +255,21 @@ body:has(#study:not([hidden])) main {
   background: none;
   color: var(--bs-border-color);
   transition: color 0.15s;
+}
+
+@media (max-width: 575.98px) {
+  #output {
+    padding-right: 2rem;
+  }
+
+  #output .block-blur {
+    width: 1.25rem;
+  }
+
+  :is(#output .block-blur, .blur-all) .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
 }
 
 :is(#output .block-blur, .blur-all):not([aria-pressed="false"]) {
