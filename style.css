@@ -580,7 +580,8 @@ body:has(#study:not([hidden])) main {
   overflow: visible;
 }
 
-.word-setup .btn {
+.word-setup .btn,
+#blur-presets .btn {
   --bs-btn-border-width: 2px;
   --bs-btn-border-radius: 0.75rem;
   border-bottom-width: 4px;
@@ -591,12 +592,14 @@ body:has(#study:not([hidden])) main {
   --bs-btn-font-weight: 600;
 }
 
-.word-setup .btn-outline-primary {
+.word-setup .btn-outline-primary,
+#blur-presets .btn-outline-primary {
   --bs-btn-hover-border-color: color-mix(in srgb, var(--blurn-btn) 70%, #000);
   --bs-btn-active-border-color: var(--bs-btn-hover-border-color);
 }
 
-:is(.word-list .btn, .word-retry, .word-setup .btn):active:not(:disabled) {
+:is(.word-list .btn, .word-retry, .word-setup .btn):active:not(:disabled),
+#blur-presets .btn:active {
   margin-top: 2px;
   border-bottom-width: 2px;
 }
@@ -690,7 +693,8 @@ body:has(#study:not([hidden])) main {
     animation: none;
   }
 
-  :is(.word-list .btn, .word-retry, .word-setup .btn):active:not(:disabled) {
+  :is(.word-list .btn, .word-retry, .word-setup .btn):active:not(:disabled),
+  #blur-presets .btn:active {
     margin-top: 0;
     border-bottom-width: 4px;
   }
@@ -825,6 +829,10 @@ body:has(#options.show) {
 
 .preset-badge {
   background: color-mix(in srgb, var(--bs-primary) 75%, #000);
+}
+
+#blur-presets {
+  font-size: 1.15rem;
 }
 
 #blur-presets .btn::before {
