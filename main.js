@@ -204,7 +204,7 @@ function wrapWords(root) {
   while (walker.nextNode()) if (!walker.currentNode.parentElement.closest('button, select')) nodes.push(walker.currentNode);
   for (const node of nodes) {
     const fragment = document.createDocumentFragment();
-    for (const { segment, isWordLike } of wordSegments(node.data, !state.excludeMath && !node.parentElement.closest('pre, code'))) {
+    for (const { segment, isWordLike } of wordSegments(node.data, !state.excludeMath, Boolean(node.parentElement.closest('pre, code')))) {
       fragment.append(isWordLike ? Object.assign(document.createElement('span'), { className: 'word', textContent: segment }) : segment);
     }
     node.replaceWith(fragment);
@@ -1085,6 +1085,7 @@ function render() {
   showToc();
   showLinesNotice();
   showLinesToggle();
+  showMathToggle();
 }
 
 const linesNotice = document.getElementById('lines-notice');
@@ -1270,6 +1271,15 @@ const excludeHeadings = document.getElementById('exclude-headings');
 bindSwitch(excludeHeadings, 'excludeHeadings', render);
 const excludeMath = document.getElementById('exclude-math');
 bindSwitch(excludeMath, 'excludeMath', render);
+
+const mathToggle = document.getElementById('math-toggle');
+function showMathToggle() {
+  mathToggle.checked = !state.excludeMath;
+}
+mathToggle.addEventListener('change', () => {
+  excludeMath.checked = !mathToggle.checked;
+  excludeMath.dispatchEvent(new Event('change'));
+});
 
 const blurSelects = Object.fromEntries(Object.keys(BLUR_OPTIONS).map((key) => [key, document.getElementById(key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`))]));
 const blurInvert = document.getElementById('blur-invert');

@@ -41,7 +41,7 @@ export function masked(texts, rule) {
 }
 
 export function fitsLength(text, { blurShortLetters, blurLongLetters, blurShortDigits, blurLongDigits }) {
-  const length = [...text.replace(/\s/gu, '')].length;
+  const length = [...text].length;
   const [short, long] = /^\p{N}/u.test(text) ? [blurShortDigits, blurLongDigits] : [blurShortLetters, blurLongLetters];
   return length > short && (!long || length < long);
 }
@@ -49,54 +49,47 @@ export function fitsLength(text, { blurShortLetters, blurLongLetters, blurShortD
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
 const PREFIXES = new Set(['$', '@', '#', '?']);
 
-const MATH = /^[\p{Sm}\p{No}]+$/u;
+const MATH = /^[\p{Sm}\p{No}&]+$/u;
 const ARROWS = /[←-⇿⟰-⟿⤀-⥿]/u;
-const OPERATOR = /\p{Sm}/u;
-const INLINE_SPACE = /^[^\S\n]+$/u;
+const isMath = ({ segment }) => MATH.test(segment) && !ARROWS.test(segment);
 
-function mathKind(parts, i) {
-  const { segment } = parts[i];
-  if (segment === '-') {
-    const neighbor = (step) => (INLINE_SPACE.test(parts[i + step]?.segment) ? parts[i + 2 * step] : parts[i + step]);
-    return [neighbor(-1), neighbor(1)].some((part) => part && (part.isWordLike ? /\p{N}/u : MATH).test(part.segment)) ? 'operator' : null;
-  }
-  if (!MATH.test(segment) || ARROWS.test(segment)) return null;
-  return OPERATOR.test(segment) ? 'operator' : 'symbol';
-}
-
-function joinMath(parts) {
-  const kinds = parts.map((_, i) => mathKind(parts, i));
-  const member = (i) => Boolean(kinds[i] || parts[i]?.isWordLike);
+function joinMath(parts, code) {
+  const mathLike = (part) => isMath(part) || (code && /^-+$/.test(part.segment));
   const result = [];
   let group = [];
   const flush = () => {
-    if (group.some((i) => kinds[i])) result.push({ segment: group.map((i) => parts[i].segment).join(''), isWordLike: true });
-    else result.push(...group.map((i) => parts[i]));
+    if (group.some(mathLike)) result.push({ segment: group.map(({ segment }) => segment).join(''), isWordLike: true });
+    else result.push(...group);
     group = [];
   };
-  parts.forEach((part, i) => {
-    const space = INLINE_SPACE.test(part.segment) && member(i - 1) && member(i + 1) && [kinds[i - 1], kinds[i + 1]].includes('operator');
-    if (member(i) || space) {
-      group.push(i);
+  for (const part of parts) {
+    if (part.isWordLike || mathLike(part)) {
+      group.push(part);
     } else {
       flush();
       result.push(part);
     }
-  });
+  }
   flush();
   return result;
 }
 
-export function wordSegments(text, math = false) {
+export function wordSegments(text, math = false, code = false) {
   const parts = [...segmenter.segment(text)].map(({ segment, isWordLike }) => ({ segment, isWordLike }));
   const result = [];
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i];
     const previous = result.at(-1);
     const next = parts[i + 1];
-    if (PREFIXES.has(part.segment) && next?.isWordLike) {
-      result.push({ segment: part.segment + next.segment, isWordLike: true });
-      i++;
+    let end = i;
+    while (PREFIXES.has(parts[end]?.segment)) end++;
+    const prefix = parts.slice(i, end).map(({ segment }) => segment).join('');
+    if (prefix && parts[end]?.isWordLike) {
+      result.push({ segment: prefix + parts[end].segment, isWordLike: true });
+      i = end;
+    } else if (/^\${2,}$/.test(prefix)) {
+      result.push({ segment: prefix, isWordLike: true });
+      i = end - 1;
     } else if (part.segment === '-' && previous?.isWordLike && next?.isWordLike) {
       previous.segment += part.segment + next.segment;
       i++;
@@ -106,7 +99,7 @@ export function wordSegments(text, math = false) {
       result.push(part);
     }
   }
-  return math ? joinMath(result) : result;
+  return math ? joinMath(result, code) : result;
 }
 
 export function firstHeading(markdown) {
