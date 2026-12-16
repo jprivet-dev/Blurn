@@ -804,6 +804,10 @@ body:has(#options.show) {
   filter: blur(3px);
 }
 
+.preset-grid {
+  grid-template-columns: repeat(3, auto);
+}
+
 .preset-slot {
   display: flex;
   padding-bottom: 0.2rem;
