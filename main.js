@@ -539,6 +539,7 @@ function addWordTags(target, getWords) {
   const retryButton = Object.assign(document.createElement('button'), { type: 'button' });
   const retry = () => {
     started = false;
+    streak = 0;
     restart(true);
   };
   let streak = 0;
