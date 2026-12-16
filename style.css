@@ -489,7 +489,7 @@ body:has(#study:not([hidden])) main {
 }
 
 .word-result .word-retry::after,
-.word-list .word-go::after,
+.word-tags .word-go::after,
 .library-check::after {
   content: "";
   position: absolute;
@@ -509,7 +509,7 @@ body:has(#study:not([hidden])) main {
 
 @media (prefers-reduced-motion: reduce) {
   .word-result .word-retry::after,
-  .word-list .word-go::after,
+  .word-tags .word-go::after,
   .library-check::after {
     animation: none;
   }
@@ -550,7 +550,7 @@ body:has(#study:not([hidden])) main {
   }
 }
 
-:is(.word-list .btn, .word-retry) {
+:is(.word-list .btn, .word-retry, .word-tags .word-go) {
   --bs-btn-font-size: 1em;
   --bs-btn-font-weight: 600;
   --bs-btn-padding-x: 0.75em;
@@ -574,7 +574,7 @@ body:has(#study:not([hidden])) main {
   transition: background-color 0.15s;
 }
 
-:is(.word-list .btn, .word-retry):active:not(:disabled) {
+:is(.word-list .btn, .word-retry, .word-tags .word-go):active:not(:disabled) {
   margin-top: 2px;
   border-bottom-width: 2px;
 }
@@ -590,7 +590,7 @@ body:has(#study:not([hidden])) main {
   font-style: var(--word-style, normal);
 }
 
-.word-list .word-go {
+.word-tags .word-go {
   --bs-btn-color: #fff;
   --bs-btn-bg: var(--bs-success);
   --bs-btn-border-color: color-mix(in srgb, var(--bs-success) 70%, #000);
@@ -668,7 +668,7 @@ body:has(#study:not([hidden])) main {
     animation: none;
   }
 
-  :is(.word-list .btn, .word-retry):active:not(:disabled) {
+  :is(.word-list .btn, .word-retry, .word-tags .word-go):active:not(:disabled) {
     margin-top: 0;
     border-bottom-width: 4px;
   }

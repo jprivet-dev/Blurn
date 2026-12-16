@@ -474,7 +474,7 @@ function addWordTags(target, getWords) {
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
   let cells = [];
-  new ResizeObserver(() => [...cells, goButton].forEach(fitTag)).observe(list);
+  new ResizeObserver(() => cells.forEach(fitTag)).observe(list);
   const tagShown = () => state.tagCount - TAG_FREE;
   const fading = (cell) => cell.classList.contains('right');
   const clearCell = (cell) => {
@@ -518,7 +518,10 @@ function addWordTags(target, getWords) {
   const clearBlur = roundButton('xmark', 'Arrêter et tout afficher');
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('share', 'Passer au mot suivant');
-  const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go', innerHTML: `${icon('rocket')} Go` });
+  const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100' });
+  const goCol = Object.assign(document.createElement('div'), { className: 'col-4 col-md-2' });
+  goCol.append(goButton);
+  presets.append(goCol);
   const setPeek = (active) => {
     target.classList.toggle('peek-block', active);
     peekButton.setAttribute('aria-pressed', active);
@@ -544,24 +547,6 @@ function addWordTags(target, getWords) {
     else updateRule(BLUR_PRESETS[next][1]);
   });
   result.setAttribute('role', 'status');
-  let goCell = null;
-  const hideGo = () => {
-    for (const animation of goButton.getAnimations()) animation.cancel();
-    goButton.remove();
-    if (goCell) goCell.hidden = false;
-    goCell = null;
-  };
-  const placeGo = () => {
-    const wasShown = goButton.isConnected;
-    hideGo();
-    goCell = free()[0];
-    if (!goCell) return;
-    goButton.innerHTML = goLabel(currentPreset());
-    goCell.before(goButton);
-    goCell.hidden = true;
-    fitTag(goButton);
-    if (!wasShown) fadeTag(goButton, [0, 1]);
-  };
   const progress = Object.assign(document.createElement('div'), { className: 'progress tags-progress' });
   const progressBar = Object.assign(document.createElement('div'), { className: 'progress-bar' });
   progress.setAttribute('role', 'progressbar');
@@ -580,7 +565,8 @@ function addWordTags(target, getWords) {
     const perfect = flawless();
     target.classList.toggle('playing', started);
     presets.hidden = started;
-    if (!started) words.length ? placeGo() : hideGo();
+    list.hidden = !started;
+    if (!started) goButton.innerHTML = goLabel(currentPreset());
     undoButton.disabled = !started || !anyFound;
     alignButton.disabled = !started || words.every(isFound);
     skipButton.disabled = alignButton.disabled;
@@ -708,7 +694,6 @@ function addWordTags(target, getWords) {
   });
   goButton.addEventListener('click', () => {
     started = true;
-    fadeTag(goButton, [1, 0]).finished.then(() => started && hideGo(), () => {});
     const words = getWords();
     showTags(words);
     showStatus(words);
@@ -722,7 +707,7 @@ function addWordTags(target, getWords) {
   for (const button of [clearBlur, resetButton, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
   tags.append(presets, list);
   setPeek(false);
-  return { tags, presets, progress, refresh, restart, prepare, fit: () => [...cells, goButton].forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
+  return { tags, presets, progress, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
 const wordTags = addWordTags(output, gameWords);
@@ -1361,8 +1346,8 @@ optionsButton.append(customDot);
 optionsButton.dataset.bsToggle = 'offcanvas';
 optionsButton.dataset.bsTarget = '#options';
 optionsButton.setAttribute('aria-controls', 'options');
-wordTags.presets.append(...[presetButton, tagAllButton, followButton, optionsButton].map((button) => {
-  const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-3' });
+wordTags.presets.prepend(...[presetButton, tagAllButton, followButton, optionsButton].map((button) => {
+  const col = Object.assign(document.createElement('div'), { className: 'col-4 col-md-2' });
   col.append(button);
   return col;
 }));
