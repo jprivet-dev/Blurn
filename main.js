@@ -86,7 +86,7 @@ const validators = {
   wordFollow: (v) => v === 'underline' || v === 'text',
   snapBack: isBoolean,
   tagStyle: isBoolean,
-  repeats: (v) => Array.isArray(v) && v.length === DEFAULTS.repeats.length && v.every((value) => REPEAT_VALUES.includes(value)),
+  repeat: (v) => REPEAT_VALUES.includes(v),
   blurAll: isBoolean,
   blurInvert: isBoolean,
   ...Object.fromEntries(Object.entries(BLUR_OPTIONS).map(([key, values]) => [key, (v) => values.includes(v)])),
@@ -94,7 +94,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollBlocks: 2, scrollRows: 2, wordFollow: 'underline', snapBack: true, tagStyle: true, repeats: [2, 2, 2, 2, 1, 1, 1, 1, 1],
+  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollBlocks: 2, scrollRows: 2, wordFollow: 'underline', snapBack: true, tagStyle: true, repeat: 1,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -468,7 +468,7 @@ const nextPreset = () => {
   return inCycle(index) ? Math.min(index + 1, PRESET_CYCLE - 1) : -1;
 };
 const repeatable = (index) => index >= 0 && index < PRESET_CYCLE - 1;
-const repeatOf = () => state.repeats.at(currentPreset());
+const defaultRepeat = () => (repeatable(currentPreset()) ? 2 : 1);
 const goLabel = (index) => `${icon('rocket')}<span class="go-text">Go</span>${!inCycle(index) ? '' : `<span class="go-number d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-white text-success"><span>${index + 1}</span></span>`}`;
 
 function addWordTags(target, getWords) {
@@ -544,7 +544,7 @@ function addWordTags(target, getWords) {
   let streak = 0;
   let streakPreset = -1;
   const rounds = () => (streakPreset === currentPreset() ? streak : 0);
-  const upcoming = () => (repeatable(currentPreset()) && rounds() < repeatOf() ? currentPreset() : nextPreset());
+  const upcoming = () => (repeatable(currentPreset()) && rounds() < state.repeat ? currentPreset() : nextPreset());
   const countRound = () => {
     const preset = currentPreset();
     streak = preset === streakPreset ? streak + 1 : 1;
@@ -1375,20 +1375,20 @@ tagAllButton.addEventListener('click', () => updateRule({ tagAll: !state.tagAll 
 const repeatSelect = document.getElementById('repeat');
 repeatSelect.append(...REPEAT_VALUES.map((value) => new Option(value)));
 function showRepeat() {
-  repeatSelect.value = repeatOf();
-  const label = `Répétitions : ${repeatOf()} fois, cliquer pour changer`;
+  repeatSelect.value = state.repeat;
+  const label = `Répétitions : ${state.repeat} fois, cliquer pour changer`;
   repeatButton.title = label;
   repeatButton.setAttribute('aria-label', label);
-  repeatButton.textContent = `×${repeatOf()}`;
+  repeatButton.textContent = `×${state.repeat}`;
 }
 const setRepeat = (value) => {
-  state.repeats = state.repeats.with(currentPreset(), value);
+  state.repeat = value;
   save();
   showRepeat();
   wordTags.refresh();
 };
 repeatSelect.addEventListener('change', () => setRepeat(Number(repeatSelect.value)));
-repeatButton.addEventListener('click', () => setRepeat(repeatOf() % REPEAT_VALUES.length + 1));
+repeatButton.addEventListener('click', () => setRepeat(state.repeat % REPEAT_VALUES.length + 1));
 
 function showGameSetup(index = currentPreset()) {
   const flags = masked(PRESET_WORDS, state);
@@ -1414,8 +1414,14 @@ function showGameSetup(index = currentPreset()) {
   showRepeat();
 }
 
+let shownPreset;
 function showBlurRule() {
   const preset = currentPreset();
+  if (shownPreset !== undefined && preset !== shownPreset) {
+    state.repeat = defaultRepeat();
+    save();
+  }
+  shownPreset = preset;
   if (preset === -1) state.customRule = Object.fromEntries(BLUR_KEYS.map((key) => [key, state[key]]));
   presetInputs.forEach((input, position) => {
     input.checked = position === preset;
@@ -1832,7 +1838,9 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
-bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollBlocks', 'scrollRows', 'wordFollow', 'repeats'], () => {
+bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollBlocks', 'scrollRows', 'wordFollow'], () => {
+  state.repeat = defaultRepeat();
+  save();
   tagStyleInput.checked = state.tagStyle;
   showTagStyle();
   showTagGrid();
