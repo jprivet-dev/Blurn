@@ -309,6 +309,10 @@ body:has(#study:not([hidden])) main {
   zoom: var(--table-zoom, var(--text-zoom, 1));
 }
 
+#output > .table-bar {
+  background-color: rgba(var(--bs-emphasis-color-rgb), 0.05);
+}
+
 #output .table {
   width: auto;
   margin-inline: auto;
