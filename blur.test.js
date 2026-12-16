@@ -107,6 +107,9 @@ test('wordSegments joins math expressions into blocks only when math is enabled,
     assert.equal(join(text), text);
   }
   assert.deepEqual(words('x² + 1', false), ['x', '1']);
+  const code = (text) => wordSegments(text, true, true).filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
+  assert.deepEqual(code('$c--; $a - $b; Paris - Lyon'), ['$c--', '$a', '-', '$b', 'Paris', '-', 'Lyon']);
+  assert.deepEqual(code('$user->id'), ['$user->id']);
 });
 
 const seed = 42;

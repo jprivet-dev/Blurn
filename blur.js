@@ -53,16 +53,17 @@ const MATH = /^[\p{Sm}\p{No}&]+$/u;
 const ARROWS = /[←-⇿⟰-⟿⤀-⥿]/u;
 const isMath = ({ segment }) => MATH.test(segment) && !ARROWS.test(segment);
 
-function joinMath(parts) {
+function joinMath(parts, code) {
+  const mathLike = (part) => isMath(part) || (code && /^-+$/.test(part.segment));
   const result = [];
   let group = [];
   const flush = () => {
-    if (group.some(isMath)) result.push({ segment: group.map(({ segment }) => segment).join(''), isWordLike: true });
+    if (group.some(mathLike)) result.push({ segment: group.map(({ segment }) => segment).join(''), isWordLike: true });
     else result.push(...group);
     group = [];
   };
   for (const part of parts) {
-    if (part.isWordLike || isMath(part)) {
+    if (part.isWordLike || mathLike(part)) {
       group.push(part);
     } else {
       flush();
@@ -73,7 +74,7 @@ function joinMath(parts) {
   return result;
 }
 
-export function wordSegments(text, math = false) {
+export function wordSegments(text, math = false, code = false) {
   const parts = [...segmenter.segment(text)].map(({ segment, isWordLike }) => ({ segment, isWordLike }));
   const result = [];
   for (let i = 0; i < parts.length; i++) {
@@ -98,7 +99,7 @@ export function wordSegments(text, math = false) {
       result.push(part);
     }
   }
-  return math ? joinMath(result) : result;
+  return math ? joinMath(result, code) : result;
 }
 
 export function firstHeading(markdown) {
