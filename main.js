@@ -81,8 +81,7 @@ const validators = {
   tableAuto: isBoolean,
   tagCount: (v) => TAG_COUNTS.includes(v),
   tagAll: isBoolean,
-  scrollBlocks: (v) => SCROLL_VALUES.includes(v),
-  scrollRows: (v) => SCROLL_VALUES.includes(v),
+  scrollLines: (v) => SCROLL_VALUES.includes(v),
   wordFollow: (v) => v === 'underline' || v === 'text',
   snapBack: isBoolean,
   tagStyle: isBoolean,
@@ -94,7 +93,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollBlocks: 2, scrollRows: 2, wordFollow: 'underline', snapBack: true, tagStyle: true, repeat: 1,
+  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'underline', snapBack: true, tagStyle: true, repeat: 1,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -406,12 +405,42 @@ const zoneOf = (word) => {
   return block && block !== output ? block : word;
 };
 
+const groupOf = (zone) => {
+  if (zone.matches('tr')) return zone.parentElement;
+  return zone.matches('h1, h2, h3, h4, h5, h6') ? zone : output;
+};
+
+function rowLines(row) {
+  const rects = [...row.querySelectorAll('.word')].map((word) => word.getClientRects()[0]).filter(Boolean).sort((a, b) => a.top - b.top);
+  let lines = 0;
+  let bottom = -Infinity;
+  for (const rect of rects) {
+    if (rect.top < bottom) continue;
+    lines++;
+    bottom = rect.bottom;
+  }
+  return Math.max(1, lines);
+}
+
+function chunkUnits(units, groupOfUnit, linesOf) {
+  const chunks = [];
+  let lines = 0;
+  for (const unit of units) {
+    const chunk = chunks.at(-1);
+    const size = linesOf(unit);
+    if (chunk && lines + size <= state.scrollLines && groupOfUnit(chunk[0]) === groupOfUnit(unit)) {
+      chunk.push(unit);
+      lines += size;
+    } else {
+      chunks.push([unit]);
+      lines = size;
+    }
+  }
+  return chunks;
+}
+
 function alignZone(word, words) {
   if (!word) return;
-  const groupOf = (zone) => {
-    if (zone.matches('tr')) return zone.parentElement;
-    return zone.matches('h1, h2, h3, h4, h5, h6') ? zone : output;
-  };
   const units = [];
   let own = null;
   for (const item of words) {
@@ -429,16 +458,8 @@ function alignZone(word, words) {
     if (item === word) own = units.at(-1);
   }
   if (!own) return scrollToEnd(word);
-  let chunk = [];
-  for (const unit of units) {
-    const step = unit.zone.matches('tr') ? state.scrollRows : state.scrollBlocks;
-    if (chunk.length && (chunk.length >= step || groupOf(chunk[0].zone) !== groupOf(unit.zone))) {
-      if (chunk.includes(own)) break;
-      chunk = [];
-    }
-    chunk.push(unit);
-  }
-  scrollToEnd(chunk.at(-1).target);
+  const chunks = chunkUnits(units, (unit) => groupOf(unit.zone), (unit) => (unit.zone.matches('tr') ? rowLines(unit.zone) : 1));
+  scrollToEnd(chunks.find((chunk) => chunk.includes(own)).at(-1).target);
 }
 
 function scrollToEnd(element) {
@@ -543,17 +564,21 @@ function addWordTags(target, getWords) {
   };
   const passes = new Map();
   let passScore = [0, 0, 0];
-  const blockOfWord = (word) => {
-    const row = word.closest('tr');
-    if (!row) return zoneOf(word);
-    return row.parentElement.rows[Math.floor(row.sectionRowIndex / state.scrollRows) * state.scrollRows];
+  const blocksOf = (words) => {
+    const rows = [...new Set(words.map((word) => word.closest('tr')).filter(Boolean))];
+    const chunks = new Map(chunkUnits(rows, groupOf, rowLines).flatMap((chunk) => chunk.map((row) => [row, chunk[0]])));
+    return (word) => chunks.get(word.closest('tr')) ?? zoneOf(word);
   };
-  const passesOf = (word) => passes.get(blockOfWord(word)) ?? 0;
+  const passesIn = (words) => {
+    const blockOfWord = blocksOf(words);
+    return (word) => passes.get(blockOfWord(word)) ?? 0;
+  };
   const replayBlock = (word, words) => {
+    const blockOfWord = blocksOf(words);
     const block = blockOfWord(word);
     const own = words.filter((item) => blockOfWord(item) === block);
     if (!own.every(isFound)) return;
-    const done = passesOf(word) + 1;
+    const done = (passes.get(block) ?? 0) + 1;
     if (done >= state.repeat) {
       passScore = [mistakes, peeks, undos];
       return;
@@ -602,6 +627,7 @@ function addWordTags(target, getWords) {
     list.classList.toggle('locked', !started || words.every(isFound));
     resetButton.classList.toggle('btn-orange', !perfect);
     resetButton.classList.toggle('btn-outline-primary', perfect);
+    const passesOf = passesIn(words);
     const done = words.reduce((sum, word) => sum + passesOf(word) + (isFound(word) ? 1 : 0), 0);
     const percent = words.length ? Math.min(100, Math.round(done / (words.length * state.repeat) * 100)) : 0;
     progressBar.style.width = `${percent}%`;
@@ -1242,17 +1268,13 @@ tagCount.addEventListener('change', () => {
   wordTags.restart();
 });
 
-const scrollBlocks = document.getElementById('scroll-blocks');
-const scrollRows = document.getElementById('scroll-rows');
-for (const select of [scrollBlocks, scrollRows]) {
-  select.append(...SCROLL_VALUES.map((value) => new Option(value)));
-  select.addEventListener('change', () => {
-    state.scrollBlocks = Number(scrollBlocks.value);
-    state.scrollRows = Number(scrollRows.value);
-    save();
-    showScrollSteps();
-  });
-}
+const scrollLines = document.getElementById('scroll-lines');
+scrollLines.append(...SCROLL_VALUES.map((value) => new Option(value)));
+scrollLines.addEventListener('change', () => {
+  state.scrollLines = Number(scrollLines.value);
+  save();
+  showScrollSteps();
+});
 
 function showRuleValue(select, off = false) {
   const value = select.closest('tr').querySelector('.rule-value');
@@ -1263,10 +1285,8 @@ function showRuleValue(select, off = false) {
 }
 
 function showScrollSteps() {
-  scrollBlocks.value = state.scrollBlocks;
-  scrollRows.value = state.scrollRows;
-  showRuleValue(scrollBlocks);
-  showRuleValue(scrollRows);
+  scrollLines.value = state.scrollLines;
+  showRuleValue(scrollLines);
   wordFollow.value = state.wordFollow;
   const slide = state.wordFollow === 'text';
   const label = `Suivi du mot à trouver : ${slide ? 'Page' : 'Souligné'}, cliquer pour changer`;
@@ -1846,7 +1866,7 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
-bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollBlocks', 'scrollRows', 'wordFollow'], () => {
+bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollLines', 'wordFollow'], () => {
   state.repeat = defaultRepeat();
   save();
   tagStyleInput.checked = state.tagStyle;
