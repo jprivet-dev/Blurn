@@ -1,13 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canInvert, effectiveRule, firstHeading, fitsLength, masked, shuffle, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, fitsLength, masked, shuffle, wordSegments } from './blur.js';
 
-test('firstHeading returns the first heading of the highest level, or an empty string', () => {
-  assert.equal(firstHeading('# Le Bateau ivre\n\nComme je descendais'), 'Le Bateau ivre');
-  assert.equal(firstHeading('Intro\n\n### Partie 1 ##\n## Chapitre\n# Titre'), 'Titre');
-  assert.equal(firstHeading('### Partie 1\n## Chapitre 1\n## Chapitre 2'), 'Chapitre 1');
-  assert.equal(firstHeading('Pas de titre\n#hashtag'), '');
-  assert.equal(firstHeading(''), '');
+test('firstLine returns the first meaningful line without its Markdown marks, or an empty string', () => {
+  assert.equal(firstLine('\n\nComme je descendais des Fleuves impassibles,\nJe ne me sentis plus'), 'Comme je descendais des Fleuves impassibles,');
+  assert.equal(firstLine('# Le Bateau ivre\n\nComme je descendais'), 'Le Bateau ivre');
+  assert.equal(firstLine('### Partie 1 ##\n# Titre'), 'Partie 1');
+  assert.equal(firstLine('> - **Acte I**, scène 2'), 'Acte I, scène 2');
+  assert.equal(firstLine('---\n1. Premier point'), 'Premier point');
+  assert.equal(firstLine('```js\nconst a = 1;\n```'), 'const a = 1;');
+  assert.equal(firstLine('| Base verbale | Prétérit | Participe passé |\n|---|:---:|---|\n| be | was | been |'), 'Base verbale · Prétérit · Participe passé');
+  assert.equal(firstLine('|  |  |\n|---|---|\n| be | was |'), 'be · was');
+  assert.equal(firstLine(''), '');
 });
 
 test('canInvert needs some words left in clear: no blur all, a margin or an exclusion', () => {

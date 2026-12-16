@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, effectiveRule, firstHeading, masked, randomSeed, shuffle, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, masked, randomSeed, shuffle, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -1849,7 +1849,7 @@ addText.addEventListener('click', () => {
 });
 
 function showCustomTitle(heading, text) {
-  heading.textContent = firstHeading(text);
+  heading.textContent = firstLine(text);
   heading.hidden = !heading.textContent;
 }
 
@@ -1859,7 +1859,7 @@ function showCustomItems() {
     const item = libraryItem(`custom-${slot}`, `Mon texte ${slot}`, {}, undefined, () => selectSource('custom', slot));
     item.firstElementChild.insertAdjacentHTML('afterbegin', icon('pen-to-square'));
     item.firstElementChild.classList.add('d-flex', 'align-items-center', 'gap-2');
-    const heading = Object.assign(document.createElement('div'), { className: 'custom-title small text-body-secondary pe-5' });
+    const heading = Object.assign(document.createElement('div'), { className: 'custom-title small text-body-secondary text-truncate pe-5' });
     showCustomTitle(heading, text);
     item.firstElementChild.after(heading);
     return item;
