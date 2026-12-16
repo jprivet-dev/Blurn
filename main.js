@@ -602,7 +602,7 @@ function addWordTags(target, getWords, onOpen) {
   progress.setAttribute('aria-valuemin', 0);
   progress.setAttribute('aria-valuemax', 100);
   progress.append(progressBar);
-  const roundBadge = Object.assign(document.createElement('span'), { className: 'round-badge badge rounded-pill text-white preset-badge align-items-center justify-content-center position-absolute top-50 start-50 translate-middle', hidden: true });
+  const roundBadge = Object.assign(document.createElement('span'), { className: 'round-badge badge rounded-pill bg-warning text-white align-items-center justify-content-center position-absolute top-50 start-50 translate-middle', hidden: true });
   const clearScore = () => {
     mistakes = 0;
     peeks = 0;
