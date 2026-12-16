@@ -309,6 +309,10 @@ body:has(#study:not([hidden])) main {
   zoom: var(--table-zoom, var(--text-zoom, 1));
 }
 
+#output > .table-bar {
+  background-color: rgba(var(--bs-emphasis-color-rgb), 0.05);
+}
+
 #output .table {
   width: auto;
   margin-inline: auto;
@@ -471,6 +475,10 @@ body:has(#study:not([hidden])) main {
   margin-inline: -4px;
   overflow-x: hidden;
   overflow-y: auto;
+}
+
+.word-setup {
+  grid-template-columns: repeat(var(--tag-columns), 8em);
 }
 
 @media (max-width: 575.98px) {
