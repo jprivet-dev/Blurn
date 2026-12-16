@@ -586,6 +586,11 @@ body:has(#study:not([hidden])) main {
   border-bottom-width: 4px;
 }
 
+.word-preset {
+  --bs-btn-font-size: 1em;
+  --bs-btn-font-weight: 600;
+}
+
 .word-setup .btn-outline-primary {
   --bs-btn-hover-border-color: color-mix(in srgb, var(--blurn-btn) 70%, #000);
   --bs-btn-active-border-color: var(--bs-btn-hover-border-color);

@@ -1313,10 +1313,10 @@ const updateRule = (changes) => {
   showBlurRule();
   wordTags.restart();
 };
-const presetBadge = (index, place = '') => {
+const presetBadge = (index, shape) => {
   const badge = Object.assign(document.createElement('span'), {
-    className: `${place} badge rounded-pill text-white preset-badge`,
-    textContent: index + 1,
+    className: `${shape} text-white preset-badge`,
+    innerHTML: `<span>${index + 1}</span>`,
   });
   badge.setAttribute('aria-hidden', 'true');
   return badge;
@@ -1327,7 +1327,7 @@ const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
   const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 d-flex align-items-center justify-content-center position-relative' });
   button.title = label;
   button.append(presetBoxes(masked(PRESET_WORDS, values)), Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: label }));
-  if (inCycle(index)) button.append(presetBadge(index, 'position-absolute top-0 start-0 m-1'));
+  if (inCycle(index)) button.append(presetBadge(index, 'position-absolute top-0 start-0 m-1 badge rounded-pill'));
   const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-4' });
   col.append(input, button);
   blurPresets.append(col);
@@ -1335,9 +1335,9 @@ const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
   return input;
 });
 const CUSTOM_SAMPLE = [false, true];
-const customContent = (underlined) => {
+const customContent = () => {
   const content = Object.assign(document.createElement('span'), { className: 'd-flex gap-2 justify-content-center align-items-center' });
-  content.append(presetBoxes(CUSTOM_SAMPLE, underlined), 'Personnalisé');
+  content.append(presetBoxes(CUSTOM_SAMPLE), 'Personnalisé');
   return content;
 };
 const customInput = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: 'blur-preset-custom', className: 'btn-check' });
@@ -1348,8 +1348,8 @@ customCol.append(customInput, customLabel);
 blurPresets.append(customCol);
 customInput.addEventListener('change', () => updateRule(state.customRule));
 
-const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-0 d-flex align-items-center justify-content-center gap-2' });
-const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2', title: 'Mots proposés en tags, cliquer pour changer' });
+const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary word-preset w-100 h-100 py-0 d-flex align-items-center justify-content-center gap-3' });
+const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2' });
 const followButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2' });
 const repeatButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2' });
 const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2 position-relative', title: 'Options', innerHTML: `${icon('gear')} Options` });
@@ -1393,17 +1393,19 @@ function showGameSetup(index = currentPreset()) {
   presetButton.setAttribute('aria-label', `Floutage : ${label}, passer au suivant`);
   customDot.hidden = index !== -1;
   if (index === -1) {
-    presetButton.replaceChildren(customContent(playsAll() ? CUSTOM_SAMPLE.map(() => true) : CUSTOM_SAMPLE));
+    presetButton.replaceChildren(customContent());
   }
   else {
-    const boxes = presetBoxes(flags, playsAll() ? flags.map(() => true) : flags);
+    const boxes = presetBoxes(flags);
     boxes.classList.replace('d-flex', 'd-grid');
     boxes.classList.add('preset-grid');
     presetButton.replaceChildren(boxes);
-    if (inCycle(index)) presetButton.prepend(presetBadge(index));
+    if (inCycle(index)) presetButton.prepend(presetBadge(index, 'go-number d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle'));
   }
-  const box = (blurred) => `<span class="preset-box d-inline-block align-middle me-1${blurred ? ' blurred' : ''}"></span>`;
-  tagAllButton.innerHTML = playsAll() ? `${box(false)}${box(true)} Tous` : `${box(true)} Floutés`;
+  tagAllButton.replaceChildren(presetBoxes(CUSTOM_SAMPLE, playsAll() ? [true, true] : CUSTOM_SAMPLE));
+  const tagLabel = `Mots proposés en tags : ${playsAll() ? 'tous' : 'floutés'}, cliquer pour changer`;
+  tagAllButton.title = tagLabel;
+  tagAllButton.setAttribute('aria-label', tagLabel);
   tagAllButton.disabled = !canInvert(state) || blursNothing(state);
 }
 
