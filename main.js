@@ -171,8 +171,7 @@ function showSource() {
   clearButton.disabled = !custom().text;
   deleteButton.disabled = state.texts.length === 1;
   sourceLabel.textContent = customName();
-  sourceFileName.textContent = custom().fileName;
-  sourceFile.hidden = !custom().fileName;
+  showCustomTitle(sourceFileName, custom().text, sourceFile);
   const copyLabel = isCustom ? `Modifier « ${customName()} »` : `Modifier une copie dans « ${customName()} »`;
   editCopy.title = copyLabel;
   editCopy.setAttribute('aria-label', copyLabel);
@@ -1550,6 +1549,7 @@ text.addEventListener('input', () => {
   custom().text = text.value;
   clearButton.disabled = !custom().text;
   showCustomTitle(customList.querySelectorAll('.custom-title')[state.slot - 1], custom().text);
+  showCustomTitle(sourceFileName, custom().text, sourceFile);
   save();
 });
 
@@ -1848,9 +1848,9 @@ addText.addEventListener('click', () => {
   setMode('edit');
 });
 
-function showCustomTitle(heading, text) {
+function showCustomTitle(heading, text, box = heading) {
   heading.textContent = firstLine(text);
-  heading.hidden = !heading.textContent;
+  box.hidden = !heading.textContent;
 }
 
 function showCustomItems() {
