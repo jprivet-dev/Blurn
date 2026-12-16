@@ -86,7 +86,7 @@ const validators = {
   wordFollow: (v) => v === 'underline' || v === 'text',
   snapBack: isBoolean,
   tagStyle: isBoolean,
-  repeat: (v) => REPEAT_VALUES.includes(v),
+  repeats: (v) => Array.isArray(v) && v.length === DEFAULTS.repeats.length && v.every((value) => REPEAT_VALUES.includes(value)),
   blurAll: isBoolean,
   blurInvert: isBoolean,
   ...Object.fromEntries(Object.entries(BLUR_OPTIONS).map(([key, values]) => [key, (v) => values.includes(v)])),
@@ -94,7 +94,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollBlocks: 2, scrollRows: 2, wordFollow: 'underline', snapBack: true, tagStyle: true, repeat: 3,
+  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollBlocks: 2, scrollRows: 2, wordFollow: 'underline', snapBack: true, tagStyle: true, repeats: [2, 2, 2, 2, 1, 1, 1, 1, 1],
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -468,6 +468,7 @@ const nextPreset = () => {
   return inCycle(index) ? Math.min(index + 1, PRESET_CYCLE - 1) : -1;
 };
 const repeatable = (index) => index >= 0 && index < PRESET_CYCLE - 1;
+const repeatOf = () => state.repeats.at(currentPreset());
 const goLabel = (index) => `${icon('rocket')}<span class="go-text">Go</span>${!inCycle(index) ? '' : `<span class="go-number d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-white text-success"><span>${index + 1}</span></span>`}`;
 
 function addWordTags(target, getWords) {
@@ -543,7 +544,7 @@ function addWordTags(target, getWords) {
   let streak = 0;
   let streakPreset = -1;
   const rounds = () => (streakPreset === currentPreset() ? streak : 0);
-  const upcoming = () => (repeatable(currentPreset()) && rounds() < state.repeat ? currentPreset() : nextPreset());
+  const upcoming = () => (repeatable(currentPreset()) && rounds() < repeatOf() ? currentPreset() : nextPreset());
   const countRound = () => {
     const preset = currentPreset();
     streak = preset === streakPreset ? streak + 1 : 1;
@@ -719,7 +720,10 @@ function addWordTags(target, getWords) {
   for (const button of [clearBlur, resetButton, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
   tags.append(presets, list);
   setPeek(false);
-  return { tags, presets, progress, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
+  const resetRounds = () => {
+    streak = 0;
+  };
+  return { tags, presets, progress, refresh, restart, prepare, resetRounds, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
 const wordTags = addWordTags(output, gameWords);
@@ -1362,6 +1366,7 @@ optionsButton.setAttribute('aria-controls', 'options');
 wordTags.presets.prepend(presetButton, tagAllButton, followButton, repeatButton, optionsButton);
 followButton.addEventListener('click', () => setWordFollow(state.wordFollow === 'text' ? 'underline' : 'text'));
 presetButton.addEventListener('click', () => {
+  wordTags.resetRounds();
   const next = currentPreset() + 1;
   updateRule(BLUR_PRESETS[inCycle(next) ? next : 0][1]);
 });
@@ -1370,21 +1375,20 @@ tagAllButton.addEventListener('click', () => updateRule({ tagAll: !state.tagAll 
 const repeatSelect = document.getElementById('repeat');
 repeatSelect.append(...REPEAT_VALUES.map((value) => new Option(value)));
 function showRepeat() {
-  repeatSelect.value = state.repeat;
-  showRuleValue(repeatSelect);
-  const label = `Répétition : ${state.repeat} fois, cliquer pour changer`;
+  repeatSelect.value = repeatOf();
+  const label = `Répétitions : ${repeatOf()} fois, cliquer pour changer`;
   repeatButton.title = label;
   repeatButton.setAttribute('aria-label', label);
-  repeatButton.textContent = `×${state.repeat}`;
+  repeatButton.textContent = `×${repeatOf()}`;
 }
 const setRepeat = (value) => {
-  state.repeat = value;
+  state.repeats = state.repeats.with(currentPreset(), value);
   save();
   showRepeat();
   wordTags.refresh();
 };
 repeatSelect.addEventListener('change', () => setRepeat(Number(repeatSelect.value)));
-repeatButton.addEventListener('click', () => setRepeat(state.repeat % REPEAT_VALUES.length + 1));
+repeatButton.addEventListener('click', () => setRepeat(repeatOf() % REPEAT_VALUES.length + 1));
 
 function showGameSetup(index = currentPreset()) {
   const flags = masked(PRESET_WORDS, state);
@@ -1407,6 +1411,7 @@ function showGameSetup(index = currentPreset()) {
   tagAllButton.title = tagLabel;
   tagAllButton.setAttribute('aria-label', tagLabel);
   tagAllButton.disabled = !canInvert(state) || blursNothing(state);
+  showRepeat();
 }
 
 function showBlurRule() {
@@ -1827,9 +1832,8 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
-bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollBlocks', 'scrollRows', 'wordFollow', 'repeat'], () => {
+bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollBlocks', 'scrollRows', 'wordFollow', 'repeats'], () => {
   tagStyleInput.checked = state.tagStyle;
-  showRepeat();
   showTagStyle();
   showTagGrid();
   showScrollSteps();
@@ -1856,7 +1860,6 @@ excludeMath.checked = state.excludeMath;
 codeLines.checked = state.codeLines;
 showScrollSteps();
 showTagGrid();
-showRepeat();
 showBlurRule();
 showSiteSize();
 showTextSize();
