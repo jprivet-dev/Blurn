@@ -492,7 +492,7 @@ const repeatable = (index) => index >= 0 && index < PRESET_CYCLE - 1;
 const defaultRepeat = () => (repeatable(currentPreset()) ? 2 : 1);
 const goLabel = (index) => `${icon('rocket')}<span class="go-text">Go</span>${!inCycle(index) ? '' : `<span class="go-number d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-white text-success"><span>${index + 1}</span></span>`}`;
 
-function addWordTags(target, getWords) {
+function addWordTags(target, getWords, onOpen) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
   const presets = Object.assign(document.createElement('div'), { className: 'word-setup' });
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
@@ -691,11 +691,13 @@ function addWordTags(target, getWords) {
     if (complete && !words.every(isFound)) return restart();
     const current = new Set(words);
     for (const word of output.querySelectorAll('.found, .missed')) if (!current.has(word)) word.classList.remove('found', 'missed');
+    const opening = tags.hidden && words.length > 0;
     tags.hidden = !words.length;
     if (tags.hidden) {
       clearScore();
       started = false;
     }
+    if (opening && onOpen()) return;
     tags.style.setProperty('--tag-chars', Math.max(0, ...words.map((word) => word.textContent.length)));
     showTags(words);
     showStatus(words);
@@ -725,7 +727,6 @@ function addWordTags(target, getWords) {
     for (const element of output.querySelectorAll('.blurred-block, .blurred-column')) element.classList.remove('blurred-block', 'blurred-column');
     for (const th of output.querySelectorAll('.hidden-column')) setColumnHidden(th, false);
     for (const show of blurButtons) show();
-    updateRule(BLUR_PRESETS[0][1]);
     refresh();
     applyBlur();
     if (bandVisible()) scrollToText();
@@ -772,7 +773,7 @@ function addWordTags(target, getWords) {
   return { tags, presets, progress, roundBadge, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
-const wordTags = addWordTags(output, gameWords);
+const wordTags = addWordTags(output, gameWords, openGame);
 const studyBar = studySection.querySelector('.fixed-bottom');
 const controls = document.getElementById('controls');
 const studyMenu = studyBar.querySelector('.bottom-menu');
@@ -1202,14 +1203,9 @@ function setMode(mode) {
 
 const lines = document.getElementById('lines');
 
-const sourceIdentity = () => (state.source === 'custom' ? custom() : state.source);
-let selectedSource = sourceIdentity();
-
 function selectSource(key, slot = state.slot) {
   state.source = key;
   state.slot = slot;
-  if (sourceIdentity() !== selectedSource && currentPreset() > 0 && inCycle(currentPreset())) updateRule(BLUR_PRESETS[0][1]);
-  selectedSource = sourceIdentity();
   if (examples[state.source]) state.lines = examples[state.source].lines;
   lines.checked = state.lines;
   const leaveEdit = key !== 'custom' && state.mode === 'edit';
@@ -1427,6 +1423,16 @@ const setRepeat = (value) => {
 };
 repeatSelect.addEventListener('change', () => setRepeat(Number(repeatSelect.value)));
 repeatButton.addEventListener('click', () => setRepeat(state.repeat % REPEAT_VALUES.length + 1));
+
+function openGame() {
+  const preset = currentPreset();
+  const moved = preset > 0 && inCycle(preset);
+  if (moved) updateRule(BLUR_PRESETS[0][1]);
+  state.repeat = defaultRepeat();
+  save();
+  showRepeat();
+  return moved;
+}
 
 function showGameSetup(index = currentPreset()) {
   const label = BLUR_PRESETS[index]?.[0] ?? 'Personnalisé';
