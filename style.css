@@ -477,6 +477,10 @@ body:has(#study:not([hidden])) main {
   overflow-y: auto;
 }
 
+.word-setup {
+  grid-template-columns: repeat(var(--tag-columns), 8em);
+}
+
 @media (max-width: 575.98px) {
   .word-list,
   .word-setup {
