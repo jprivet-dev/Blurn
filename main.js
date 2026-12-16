@@ -43,6 +43,7 @@ const TAG_FONT_MIN = 0.6;
 const TAG_FADE = 400;
 const TAG_ZOOM = 0.6;
 const SCROLL_VALUES = range(1, 10);
+const REPEAT_VALUES = range(1, 3);
 const BLUR_RULE_MAX = 10;
 const ruleValues = (min) => [0, ...range(min, BLUR_RULE_MAX)];
 const marginValues = range(0, BLUR_RULE_MAX - 1);
@@ -80,11 +81,11 @@ const validators = {
   tableAuto: isBoolean,
   tagCount: (v) => TAG_COUNTS.includes(v),
   tagAll: isBoolean,
-  scrollBlocks: (v) => SCROLL_VALUES.includes(v),
-  scrollRows: (v) => SCROLL_VALUES.includes(v),
+  scrollLines: (v) => SCROLL_VALUES.includes(v),
   wordFollow: (v) => v === 'underline' || v === 'text',
   snapBack: isBoolean,
   tagStyle: isBoolean,
+  repeat: (v) => REPEAT_VALUES.includes(v),
   blurAll: isBoolean,
   blurInvert: isBoolean,
   ...Object.fromEntries(Object.entries(BLUR_OPTIONS).map(([key, values]) => [key, (v) => values.includes(v)])),
@@ -92,7 +93,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollBlocks: 2, scrollRows: 2, wordFollow: 'underline', snapBack: true, tagStyle: true,
+  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'underline', snapBack: true, tagStyle: true, repeat: 1,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -404,12 +405,42 @@ const zoneOf = (word) => {
   return block && block !== output ? block : word;
 };
 
+const groupOf = (zone) => {
+  if (zone.matches('tr')) return zone.parentElement;
+  return zone.matches('h1, h2, h3, h4, h5, h6') ? zone : output;
+};
+
+function rowLines(row) {
+  const rects = [...row.querySelectorAll('.word')].map((word) => word.getClientRects()[0]).filter(Boolean).sort((a, b) => a.top - b.top);
+  let lines = 0;
+  let bottom = -Infinity;
+  for (const rect of rects) {
+    if (rect.top < bottom) continue;
+    lines++;
+    bottom = rect.bottom;
+  }
+  return Math.max(1, lines);
+}
+
+function chunkUnits(units, groupOfUnit, linesOf) {
+  const chunks = [];
+  let lines = 0;
+  for (const unit of units) {
+    const chunk = chunks.at(-1);
+    const size = linesOf(unit);
+    if (chunk && lines + size <= state.scrollLines && groupOfUnit(chunk[0]) === groupOfUnit(unit)) {
+      chunk.push(unit);
+      lines += size;
+    } else {
+      chunks.push([unit]);
+      lines = size;
+    }
+  }
+  return chunks;
+}
+
 function alignZone(word, words) {
   if (!word) return;
-  const groupOf = (zone) => {
-    if (zone.matches('tr')) return zone.parentElement;
-    return zone.matches('h1, h2, h3, h4, h5, h6') ? zone : output;
-  };
   const units = [];
   let own = null;
   for (const item of words) {
@@ -427,16 +458,8 @@ function alignZone(word, words) {
     if (item === word) own = units.at(-1);
   }
   if (!own) return scrollToEnd(word);
-  let chunk = [];
-  for (const unit of units) {
-    const step = unit.zone.matches('tr') ? state.scrollRows : state.scrollBlocks;
-    if (chunk.length && (chunk.length >= step || groupOf(chunk[0].zone) !== groupOf(unit.zone))) {
-      if (chunk.includes(own)) break;
-      chunk = [];
-    }
-    chunk.push(unit);
-  }
-  scrollToEnd(chunk.at(-1).target);
+  const chunks = chunkUnits(units, (unit) => groupOf(unit.zone), (unit) => (unit.zone.matches('tr') ? rowLines(unit.zone) : 1));
+  scrollToEnd(chunks.find((chunk) => chunk.includes(own)).at(-1).target);
 }
 
 function scrollToEnd(element) {
@@ -465,16 +488,18 @@ const nextPreset = () => {
   const index = currentPreset();
   return inCycle(index) ? Math.min(index + 1, PRESET_CYCLE - 1) : -1;
 };
+const repeatable = (index) => index >= 0 && index < PRESET_CYCLE - 1;
+const defaultRepeat = () => (repeatable(currentPreset()) ? 2 : 1);
 const goLabel = (index) => `${icon('rocket')}<span class="go-text">Go</span>${!inCycle(index) ? '' : `<span class="go-number d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-white text-success"><span>${index + 1}</span></span>`}`;
 
-function addWordTags(target, getWords) {
+function addWordTags(target, getWords, onOpen) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
-  const presets = Object.assign(document.createElement('div'), { className: 'row g-2 justify-content-center mb-2' });
+  const presets = Object.assign(document.createElement('div'), { className: 'word-setup' });
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
   let cells = [];
-  new ResizeObserver(() => [...cells, goButton].forEach(fitTag)).observe(list);
+  new ResizeObserver(() => cells.forEach(fitTag)).observe(list);
   const tagShown = () => state.tagCount - TAG_FREE;
   const fading = (cell) => cell.classList.contains('right');
   const clearCell = (cell) => {
@@ -518,7 +543,8 @@ function addWordTags(target, getWords) {
   const clearBlur = roundButton('xmark', 'Arrêter et tout afficher');
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('share', 'Passer au mot suivant');
-  const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go', innerHTML: `${icon('rocket')} Go` });
+  const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100' });
+  presets.append(goButton);
   const setPeek = (active) => {
     target.classList.toggle('peek-block', active);
     peekButton.setAttribute('aria-pressed', active);
@@ -536,32 +562,39 @@ function addWordTags(target, getWords) {
     started = false;
     restart(true);
   };
+  const passes = new Map();
+  let passScore = [0, 0, 0];
+  const blocksOf = (words) => {
+    const rows = [...new Set(words.map((word) => word.closest('tr')).filter(Boolean))];
+    const chunks = new Map(chunkUnits(rows, groupOf, rowLines).flatMap((chunk) => chunk.map((row) => [row, chunk[0]])));
+    return (word) => chunks.get(word.closest('tr')) ?? zoneOf(word);
+  };
+  const passesIn = (words) => {
+    const blockOfWord = blocksOf(words);
+    return (word) => passes.get(blockOfWord(word)) ?? 0;
+  };
+  const replayBlock = (word, words) => {
+    const blockOfWord = blocksOf(words);
+    const block = blockOfWord(word);
+    const own = words.filter((item) => blockOfWord(item) === block);
+    if (!own.every(isFound)) return;
+    const done = (passes.get(block) ?? 0) + 1;
+    if (done >= state.repeat) {
+      passScore = [mistakes, peeks, undos];
+      return;
+    }
+    passes.set(block, done);
+    [mistakes, peeks, undos] = passScore;
+    for (const item of own) item.classList.remove('found', 'missed');
+  };
   retryButton.addEventListener('click', () => {
     if (!flawless()) return retry();
     started = true;
     const next = nextPreset();
-    if (next === -1) restart(true);
-    else updateRule(BLUR_PRESETS[next][1]);
+    if (next === -1) return restart(true);
+    updateRule(BLUR_PRESETS[next][1]);
   });
   result.setAttribute('role', 'status');
-  let goCell = null;
-  const hideGo = () => {
-    for (const animation of goButton.getAnimations()) animation.cancel();
-    goButton.remove();
-    if (goCell) goCell.hidden = false;
-    goCell = null;
-  };
-  const placeGo = () => {
-    const wasShown = goButton.isConnected;
-    hideGo();
-    goCell = free()[0];
-    if (!goCell) return;
-    goButton.innerHTML = goLabel(currentPreset());
-    goCell.before(goButton);
-    goCell.hidden = true;
-    fitTag(goButton);
-    if (!wasShown) fadeTag(goButton, [0, 1]);
-  };
   const progress = Object.assign(document.createElement('div'), { className: 'progress tags-progress' });
   const progressBar = Object.assign(document.createElement('div'), { className: 'progress-bar' });
   progress.setAttribute('role', 'progressbar');
@@ -569,10 +602,13 @@ function addWordTags(target, getWords) {
   progress.setAttribute('aria-valuemin', 0);
   progress.setAttribute('aria-valuemax', 100);
   progress.append(progressBar);
+  const roundBadge = Object.assign(document.createElement('span'), { className: 'round-badge badge rounded-pill text-white preset-badge align-items-center justify-content-center position-absolute top-50 start-50 translate-middle', hidden: true });
   const clearScore = () => {
     mistakes = 0;
     peeks = 0;
     undos = 0;
+    passes.clear();
+    passScore = [0, 0, 0];
     setPeek(false);
   };
   const showStatus = (words) => {
@@ -580,7 +616,8 @@ function addWordTags(target, getWords) {
     const perfect = flawless();
     target.classList.toggle('playing', started);
     presets.hidden = started;
-    if (!started) words.length ? placeGo() : hideGo();
+    list.hidden = !started;
+    if (!started) goButton.innerHTML = goLabel(currentPreset());
     undoButton.disabled = !started || !anyFound;
     alignButton.disabled = !started || words.every(isFound);
     skipButton.disabled = alignButton.disabled;
@@ -590,12 +627,21 @@ function addWordTags(target, getWords) {
     list.classList.toggle('locked', !started || words.every(isFound));
     resetButton.classList.toggle('btn-orange', !perfect);
     resetButton.classList.toggle('btn-outline-primary', perfect);
-    const percent = words.length ? Math.round(words.filter(isFound).length / words.length * 100) : 0;
+    const passesOf = passesIn(words);
+    const done = words.reduce((sum, word) => sum + passesOf(word) + (isFound(word) ? 1 : 0), 0);
+    const percent = words.length ? Math.min(100, Math.round(done / (words.length * state.repeat) * 100)) : 0;
     progressBar.style.width = `${percent}%`;
     progress.setAttribute('aria-valuenow', percent);
     progress.classList.toggle('failed', !perfect);
     const ended = complete && started && words.length > 0;
     list.classList.toggle('ended', ended);
+    const current = pending(words)[0];
+    roundBadge.hidden = !started || !current || state.repeat < 2;
+    if (current) {
+      const pass = passesOf(current) + 1;
+      roundBadge.textContent = `${pass}/${state.repeat}`;
+      roundBadge.setAttribute('aria-label', `Répétition ${pass} sur ${state.repeat}`);
+    }
     if (!ended) return result.remove();
     result.classList.toggle('failed', !perfect);
     result.innerHTML = `<div class="word-result-text">${perfect ? `${icon('circle-check')} Parfait !` : 'Presque !'}</div>`;
@@ -631,7 +677,7 @@ function addWordTags(target, getWords) {
     for (const word of words) word.classList.remove('found', 'missed');
     cells = Array.from({ length: state.tagCount }, tagButton);
     list.replaceChildren(...cells);
-    list.style.setProperty('--tag-columns', state.tagCount / 2);
+    tags.style.setProperty('--tag-columns', state.tagCount / 2);
     clearScore();
     complete = false;
     refresh();
@@ -645,12 +691,14 @@ function addWordTags(target, getWords) {
     if (complete && !words.every(isFound)) return restart();
     const current = new Set(words);
     for (const word of output.querySelectorAll('.found, .missed')) if (!current.has(word)) word.classList.remove('found', 'missed');
+    const opening = tags.hidden && words.length > 0;
     tags.hidden = !words.length;
     if (tags.hidden) {
       clearScore();
       started = false;
     }
-    list.style.setProperty('--tag-chars', Math.max(0, ...words.map((word) => word.textContent.length)));
+    if (opening && onOpen()) return;
+    tags.style.setProperty('--tag-chars', Math.max(0, ...words.map((word) => word.textContent.length)));
     showTags(words);
     showStatus(words);
   };
@@ -661,6 +709,7 @@ function addWordTags(target, getWords) {
     if (!next) return;
     next.classList.add('found');
     peeks++;
+    replayBlock(next, words);
     complete = words.every(isFound);
     showTags(words);
     showStatus(words);
@@ -678,7 +727,6 @@ function addWordTags(target, getWords) {
     for (const element of output.querySelectorAll('.blurred-block, .blurred-column')) element.classList.remove('blurred-block', 'blurred-column');
     for (const th of output.querySelectorAll('.hidden-column')) setColumnHidden(th, false);
     for (const show of blurButtons) show();
-    updateRule(BLUR_PRESETS[0][1]);
     refresh();
     applyBlur();
     if (bandVisible()) scrollToText();
@@ -699,6 +747,7 @@ function addWordTags(target, getWords) {
     tag.disabled = true;
     tag.classList.add('right');
     fadeTag(tag, [1, 0]).finished.then(() => clearCell(tag), () => {});
+    replayBlock(next, words);
     showTags(words, cellKey(tag));
     complete = words.every(isFound);
     showStatus(words);
@@ -708,7 +757,6 @@ function addWordTags(target, getWords) {
   });
   goButton.addEventListener('click', () => {
     started = true;
-    fadeTag(goButton, [1, 0]).finished.then(() => started && hideGo(), () => {});
     const words = getWords();
     showTags(words);
     showStatus(words);
@@ -722,14 +770,15 @@ function addWordTags(target, getWords) {
   for (const button of [clearBlur, resetButton, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
   tags.append(presets, list);
   setPeek(false);
-  return { tags, presets, progress, refresh, restart, prepare, fit: () => [...cells, goButton].forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
+  return { tags, presets, progress, roundBadge, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
-const wordTags = addWordTags(output, gameWords);
+const wordTags = addWordTags(output, gameWords, openGame);
 const studyBar = studySection.querySelector('.fixed-bottom');
 const controls = document.getElementById('controls');
 const studyMenu = studyBar.querySelector('.bottom-menu');
 studyMenu.prepend(wordTags.progress);
+controls.append(wordTags.roundBadge);
 document.getElementById('toc-button').after(...wordTags.left);
 controls.append(...wordTags.right);
 controls.before(wordTags.tags);
@@ -1154,14 +1203,9 @@ function setMode(mode) {
 
 const lines = document.getElementById('lines');
 
-const sourceIdentity = () => (state.source === 'custom' ? custom() : state.source);
-let selectedSource = sourceIdentity();
-
 function selectSource(key, slot = state.slot) {
   state.source = key;
   state.slot = slot;
-  if (sourceIdentity() !== selectedSource && currentPreset() > 0 && inCycle(currentPreset())) updateRule(BLUR_PRESETS[0][1]);
-  selectedSource = sourceIdentity();
   if (examples[state.source]) state.lines = examples[state.source].lines;
   lines.checked = state.lines;
   const leaveEdit = key !== 'custom' && state.mode === 'edit';
@@ -1220,17 +1264,13 @@ tagCount.addEventListener('change', () => {
   wordTags.restart();
 });
 
-const scrollBlocks = document.getElementById('scroll-blocks');
-const scrollRows = document.getElementById('scroll-rows');
-for (const select of [scrollBlocks, scrollRows]) {
-  select.append(...SCROLL_VALUES.map((value) => new Option(value)));
-  select.addEventListener('change', () => {
-    state.scrollBlocks = Number(scrollBlocks.value);
-    state.scrollRows = Number(scrollRows.value);
-    save();
-    showScrollSteps();
-  });
-}
+const scrollLines = document.getElementById('scroll-lines');
+scrollLines.append(...SCROLL_VALUES.map((value) => new Option(value)));
+scrollLines.addEventListener('change', () => {
+  state.scrollLines = Number(scrollLines.value);
+  save();
+  showScrollSteps();
+});
 
 function showRuleValue(select, off = false) {
   const value = select.closest('tr').querySelector('.rule-value');
@@ -1241,10 +1281,8 @@ function showRuleValue(select, off = false) {
 }
 
 function showScrollSteps() {
-  scrollBlocks.value = state.scrollBlocks;
-  scrollRows.value = state.scrollRows;
-  showRuleValue(scrollBlocks);
-  showRuleValue(scrollRows);
+  scrollLines.value = state.scrollLines;
+  showRuleValue(scrollLines);
   wordFollow.value = state.wordFollow;
   const slide = state.wordFollow === 'text';
   const label = `Suivi du mot à trouver : ${slide ? 'Page' : 'Souligné'}, cliquer pour changer`;
@@ -1316,21 +1354,25 @@ const updateRule = (changes) => {
   showBlurRule();
   wordTags.restart();
 };
-const presetBadge = (index, place = 'translate-middle') => {
+const PRESET_CLASS = 'btn btn-outline-primary word-preset w-100 h-100 d-flex align-items-center justify-content-center gap-3';
+const presetContent = (index, flags) => {
+  const boxes = presetBoxes(flags);
+  boxes.classList.replace('d-flex', 'd-grid');
+  boxes.classList.add('preset-grid');
+  if (!inCycle(index)) return [boxes];
   const badge = Object.assign(document.createElement('span'), {
-    className: `position-absolute top-0 start-0 ${place} badge rounded-pill text-white preset-badge`,
-    textContent: index + 1,
+    className: 'go-number d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle text-white preset-badge',
+    innerHTML: `<span>${index + 1}</span>`,
   });
   badge.setAttribute('aria-hidden', 'true');
-  return badge;
+  return [badge, boxes];
 };
 const blurPresets = document.getElementById('blur-presets');
 const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
   const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: `blur-preset-${index}`, className: 'btn-check' });
-  const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 d-flex align-items-center justify-content-center position-relative' });
+  const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: `${PRESET_CLASS} py-2` });
   button.title = label;
-  button.append(presetBoxes(masked(PRESET_WORDS, values)), Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: label }));
-  if (inCycle(index)) button.append(presetBadge(index, 'm-1'));
+  button.append(...presetContent(index, masked(PRESET_WORDS, values)), Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: label }));
   const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-4' });
   col.append(input, button);
   blurPresets.append(col);
@@ -1338,34 +1380,25 @@ const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
   return input;
 });
 const CUSTOM_SAMPLE = [false, true];
-const customContent = (underlined) => {
-  const content = Object.assign(document.createElement('span'), { className: 'd-flex gap-2 justify-content-center align-items-center' });
-  content.append(presetBoxes(CUSTOM_SAMPLE, underlined), 'Personnalisé');
-  return content;
-};
 const customInput = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: 'blur-preset-custom', className: 'btn-check' });
-const customLabel = Object.assign(document.createElement('label'), { htmlFor: customInput.id, className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 d-flex align-items-center justify-content-center', title: 'Personnalisé' });
+const customLabel = Object.assign(document.createElement('label'), { htmlFor: customInput.id, className: `${PRESET_CLASS} py-2`, title: 'Personnalisé', textContent: 'Personnalisé' });
 const customCol = Object.assign(document.createElement('div'), { className: 'col-6 col-md-4' });
-customLabel.append(customContent());
 customCol.append(customInput, customLabel);
 blurPresets.append(customCol);
 customInput.addEventListener('change', () => updateRule(state.customRule));
 
-const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 position-relative' });
-const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Mots proposés en tags, cliquer pour changer' });
-const followButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2' });
-const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 position-relative', title: 'Options', innerHTML: `${icon('gear')} Options` });
+const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: `${PRESET_CLASS} py-0` });
+const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2' });
+const followButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2' });
+const repeatButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2' });
+const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2 position-relative', title: 'Options', innerHTML: `${icon('gear')} Options` });
 const customDot = Object.assign(document.createElement('span'), { className: 'custom-dot position-absolute top-0 start-100 translate-middle rounded-circle' });
 customDot.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: 'Réglage personnalisé' }));
 optionsButton.append(customDot);
 optionsButton.dataset.bsToggle = 'offcanvas';
 optionsButton.dataset.bsTarget = '#options';
 optionsButton.setAttribute('aria-controls', 'options');
-wordTags.presets.append(...[presetButton, tagAllButton, followButton, optionsButton].map((button) => {
-  const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-3' });
-  col.append(button);
-  return col;
-}));
+wordTags.presets.prepend(presetButton, tagAllButton, followButton, repeatButton, optionsButton);
 followButton.addEventListener('click', () => setWordFollow(state.wordFollow === 'text' ? 'underline' : 'text'));
 presetButton.addEventListener('click', () => {
   const next = currentPreset() + 1;
@@ -1373,26 +1406,56 @@ presetButton.addEventListener('click', () => {
 });
 tagAllButton.addEventListener('click', () => updateRule({ tagAll: !state.tagAll }));
 
+const repeatSelect = document.getElementById('repeat');
+repeatSelect.append(...REPEAT_VALUES.map((value) => new Option(value)));
+function showRepeat() {
+  repeatSelect.value = state.repeat;
+  const label = `Répétitions : ${state.repeat} fois, cliquer pour changer`;
+  repeatButton.title = label;
+  repeatButton.setAttribute('aria-label', label);
+  repeatButton.textContent = `×${state.repeat}`;
+}
+const setRepeat = (value) => {
+  state.repeat = value;
+  save();
+  showRepeat();
+  wordTags.refresh();
+};
+repeatSelect.addEventListener('change', () => setRepeat(Number(repeatSelect.value)));
+repeatButton.addEventListener('click', () => setRepeat(state.repeat % REPEAT_VALUES.length + 1));
+
+function openGame() {
+  const preset = currentPreset();
+  const moved = preset > 0 && inCycle(preset);
+  if (moved) updateRule(BLUR_PRESETS[0][1]);
+  state.repeat = defaultRepeat();
+  save();
+  showRepeat();
+  return moved;
+}
+
 function showGameSetup(index = currentPreset()) {
-  const flags = masked(PRESET_WORDS, state);
   const label = BLUR_PRESETS[index]?.[0] ?? 'Personnalisé';
   presetButton.title = `Floutage : ${label}`;
   presetButton.setAttribute('aria-label', `Floutage : ${label}, passer au suivant`);
   customDot.hidden = index !== -1;
-  if (index === -1) {
-    presetButton.replaceChildren(customContent(playsAll() ? CUSTOM_SAMPLE.map(() => true) : CUSTOM_SAMPLE));
-  }
-  else {
-    presetButton.replaceChildren(presetBoxes(flags, playsAll() ? flags.map(() => true) : flags));
-    if (inCycle(index)) presetButton.append(presetBadge(index));
-  }
-  const box = (blurred) => `<span class="preset-box d-inline-block align-middle me-1${blurred ? ' blurred' : ''}"></span>`;
-  tagAllButton.innerHTML = playsAll() ? `${box(false)}${box(true)} Tous` : `${box(true)} Floutés`;
+  presetButton.replaceChildren(...(index === -1 ? ['Personnalisé'] : presetContent(index, masked(PRESET_WORDS, state))));
+  tagAllButton.replaceChildren(presetBoxes(CUSTOM_SAMPLE, playsAll() ? [true, true] : CUSTOM_SAMPLE));
+  const tagLabel = `Mots proposés en tags : ${playsAll() ? 'tous' : 'floutés'}, cliquer pour changer`;
+  tagAllButton.title = tagLabel;
+  tagAllButton.setAttribute('aria-label', tagLabel);
   tagAllButton.disabled = !canInvert(state) || blursNothing(state);
+  showRepeat();
 }
 
+let shownPreset;
 function showBlurRule() {
   const preset = currentPreset();
+  if (shownPreset !== undefined && preset !== shownPreset) {
+    state.repeat = defaultRepeat();
+    save();
+  }
+  shownPreset = preset;
   if (preset === -1) state.customRule = Object.fromEntries(BLUR_KEYS.map((key) => [key, state[key]]));
   presetInputs.forEach((input, position) => {
     input.checked = position === preset;
@@ -1809,7 +1872,9 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
-bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollBlocks', 'scrollRows', 'wordFollow'], () => {
+bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollLines', 'wordFollow'], () => {
+  state.repeat = defaultRepeat();
+  save();
   tagStyleInput.checked = state.tagStyle;
   showTagStyle();
   showTagGrid();

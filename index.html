@@ -101,15 +101,20 @@
                   </tbody>
                 </table>
                 <table class="table table-sm align-middle caption-top mb-0">
+                  <caption class="small text-uppercase text-body-secondary pt-0">Répétition</caption>
+                  <tbody>
+                    <tr>
+                      <td class="w-100"><label for="repeat">Répétitions</label></td>
+                      <td><select id="repeat" class="form-select form-select-sm w-auto"></select></td>
+                    </tr>
+                  </tbody>
+                </table>
+                <table class="table table-sm align-middle caption-top mb-0">
                   <caption class="small text-uppercase text-body-secondary pt-0">Défilement automatique</caption>
                   <tbody>
                     <tr>
-                      <td class="w-100"><label for="scroll-blocks">Défiler de <span class="rule-value">2</span> ligne(s) dans les textes</label></td>
-                      <td><select id="scroll-blocks" class="form-select form-select-sm w-auto"></select></td>
-                    </tr>
-                    <tr>
-                      <td class="w-100"><label for="scroll-rows">Défiler de <span class="rule-value">2</span> ligne(s) dans les tableaux</label></td>
-                      <td><select id="scroll-rows" class="form-select form-select-sm w-auto"></select></td>
+                      <td class="w-100"><label for="scroll-lines">Défiler de <span class="rule-value">3</span> ligne(s)</label></td>
+                      <td><select id="scroll-lines" class="form-select form-select-sm w-auto"></select></td>
                     </tr>
                     <tr>
                       <td class="w-100"><label for="word-follow">Suivre le mot à trouver en déplaçant</label></td>
@@ -471,12 +476,12 @@
         </div>
       </div>
       <div id="output-frame">
-        <article id="output" class="pe-4"></article>
+        <article id="output"></article>
       </div>
       <div class="fixed-bottom">
         <div class="bottom-menu position-relative bg-body bar-separator py-2 py-sm-3">
           <div class="container-fluid bar-inner">
-            <div id="controls" class="d-flex align-items-center gap-2">
+            <div id="controls" class="d-flex align-items-center gap-2 position-relative">
               <button id="toc-button" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled reading-action" data-bs-toggle="offcanvas" data-bs-target="#toc" aria-controls="toc" aria-label="Sommaire" title="Sommaire" hidden>
                 <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#list-ul"/></svg>
                 <span class="d-none d-sm-inline">Sommaire</span>
