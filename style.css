@@ -439,7 +439,8 @@ body:has(#study:not([hidden])) main {
   margin-bottom: 0.5rem;
 }
 
-.word-list {
+.word-list,
+.word-setup {
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--tag-columns), minmax(0, max(5.5em, calc(var(--tag-chars) * 1.1ch + 2em))));
@@ -457,7 +458,8 @@ body:has(#study:not([hidden])) main {
 }
 
 @media (max-width: 575.98px) {
-  .word-list {
+  .word-list,
+  .word-setup {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -575,8 +577,7 @@ body:has(#study:not([hidden])) main {
 }
 
 .word-setup {
-  max-width: 720px;
-  margin-inline: auto;
+  overflow: visible;
 }
 
 .word-setup .btn {

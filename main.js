@@ -472,7 +472,7 @@ const goLabel = (index) => `${icon('rocket')}<span class="go-text">Go</span>${!i
 
 function addWordTags(target, getWords) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
-  const presets = Object.assign(document.createElement('div'), { className: 'word-setup row g-2 justify-content-center mb-2' });
+  const presets = Object.assign(document.createElement('div'), { className: 'word-setup' });
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
@@ -522,9 +522,7 @@ function addWordTags(target, getWords) {
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('share', 'Passer au mot suivant');
   const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100' });
-  const goCol = Object.assign(document.createElement('div'), { className: 'col-4' });
-  goCol.append(goButton);
-  presets.append(goCol);
+  presets.append(goButton);
   const setPeek = (active) => {
     target.classList.toggle('peek-block', active);
     peekButton.setAttribute('aria-pressed', active);
@@ -630,7 +628,7 @@ function addWordTags(target, getWords) {
     for (const word of words) word.classList.remove('found', 'missed');
     cells = Array.from({ length: state.tagCount }, tagButton);
     list.replaceChildren(...cells);
-    list.style.setProperty('--tag-columns', state.tagCount / 2);
+    tags.style.setProperty('--tag-columns', state.tagCount / 2);
     clearScore();
     complete = false;
     refresh();
@@ -649,7 +647,7 @@ function addWordTags(target, getWords) {
       clearScore();
       started = false;
     }
-    list.style.setProperty('--tag-chars', Math.max(0, ...words.map((word) => word.textContent.length)));
+    tags.style.setProperty('--tag-chars', Math.max(0, ...words.map((word) => word.textContent.length)));
     showTags(words);
     showStatus(words);
   };
@@ -1361,11 +1359,7 @@ optionsButton.append(customDot);
 optionsButton.dataset.bsToggle = 'offcanvas';
 optionsButton.dataset.bsTarget = '#options';
 optionsButton.setAttribute('aria-controls', 'options');
-wordTags.presets.prepend(...[presetButton, tagAllButton, followButton, repeatButton, optionsButton].map((button) => {
-  const col = Object.assign(document.createElement('div'), { className: 'col-4' });
-  col.append(button);
-  return col;
-}));
+wordTags.presets.prepend(presetButton, tagAllButton, followButton, repeatButton, optionsButton);
 followButton.addEventListener('click', () => setWordFollow(state.wordFollow === 'text' ? 'underline' : 'text'));
 presetButton.addEventListener('click', () => {
   const next = currentPreset() + 1;
