@@ -959,6 +959,13 @@ body:has(#options.show) {
   font-size: 0.875em;
 }
 
+.round-badge {
+  display: inline-flex;
+  min-width: 2rem;
+  height: 2rem;
+  font-size: 0.875rem;
+}
+
 .btn-round {
   display: inline-flex;
   flex-shrink: 0;

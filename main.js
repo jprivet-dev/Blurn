@@ -577,6 +577,7 @@ function addWordTags(target, getWords) {
   progress.setAttribute('aria-valuemin', 0);
   progress.setAttribute('aria-valuemax', 100);
   progress.append(progressBar);
+  const roundBadge = Object.assign(document.createElement('span'), { className: 'round-badge badge rounded-pill text-white preset-badge align-items-center justify-content-center position-absolute top-50 start-50 translate-middle', hidden: true });
   const clearScore = () => {
     mistakes = 0;
     peeks = 0;
@@ -608,6 +609,13 @@ function addWordTags(target, getWords) {
     progress.classList.toggle('failed', !perfect);
     const ended = complete && started && words.length > 0;
     list.classList.toggle('ended', ended);
+    const current = pending(words)[0];
+    roundBadge.hidden = !started || !current || state.repeat < 2;
+    if (current) {
+      const pass = passesOf(current) + 1;
+      roundBadge.textContent = `${pass}/${state.repeat}`;
+      roundBadge.setAttribute('aria-label', `Répétition ${pass} sur ${state.repeat}`);
+    }
     if (!ended) return result.remove();
     result.classList.toggle('failed', !perfect);
     result.innerHTML = `<div class="word-result-text">${perfect ? `${icon('circle-check')} Parfait !` : 'Presque !'}</div>`;
@@ -735,7 +743,7 @@ function addWordTags(target, getWords) {
   for (const button of [clearBlur, resetButton, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
   tags.append(presets, list);
   setPeek(false);
-  return { tags, presets, progress, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
+  return { tags, presets, progress, roundBadge, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
 const wordTags = addWordTags(output, gameWords);
@@ -743,6 +751,7 @@ const studyBar = studySection.querySelector('.fixed-bottom');
 const controls = document.getElementById('controls');
 const studyMenu = studyBar.querySelector('.bottom-menu');
 studyMenu.prepend(wordTags.progress);
+controls.append(wordTags.roundBadge);
 document.getElementById('toc-button').after(...wordTags.left);
 controls.append(...wordTags.right);
 controls.before(wordTags.tags);
