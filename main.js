@@ -565,7 +565,9 @@ function addWordTags(target, getWords, onOpen) {
   let passScore = [0, 0, 0];
   const blocksOf = (words) => {
     const rows = [...new Set(words.map((word) => word.closest('tr')).filter(Boolean))];
-    const chunks = new Map(chunkUnits(rows, groupOf, rowLines).flatMap((chunk) => chunk.map((row) => [row, chunk[0]])));
+    const perRow = (row) => row.closest('table').querySelectorAll('th.blurred-column').length >= 2;
+    const chunks = new Map(chunkUnits(rows.filter((row) => !perRow(row)), groupOf, rowLines).flatMap((chunk) => chunk.map((row) => [row, chunk[0]])));
+    for (const row of rows.filter(perRow)) chunks.set(row, row);
     return (word) => chunks.get(word.closest('tr')) ?? zoneOf(word);
   };
   const passesIn = (words) => {
