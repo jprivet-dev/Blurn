@@ -49,7 +49,7 @@ export function fitsLength(text, { blurShortLetters, blurLongLetters, blurShortD
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
 const PREFIXES = new Set(['$', '@', '#', '?']);
 
-const MATH = /^[\p{Sm}\p{No}]+$/u;
+const MATH = /^[\p{Sm}\p{No}&]+$/u;
 const ARROWS = /[←-⇿⟰-⟿⤀-⥿]/u;
 const isMath = ({ segment }) => MATH.test(segment) && !ARROWS.test(segment);
 
@@ -80,9 +80,15 @@ export function wordSegments(text, math = false) {
     const part = parts[i];
     const previous = result.at(-1);
     const next = parts[i + 1];
-    if (PREFIXES.has(part.segment) && next?.isWordLike) {
-      result.push({ segment: part.segment + next.segment, isWordLike: true });
-      i++;
+    let end = i;
+    while (PREFIXES.has(parts[end]?.segment)) end++;
+    const prefix = parts.slice(i, end).map(({ segment }) => segment).join('');
+    if (prefix && parts[end]?.isWordLike) {
+      result.push({ segment: prefix + parts[end].segment, isWordLike: true });
+      i = end;
+    } else if (/^\${2,}$/.test(prefix)) {
+      result.push({ segment: prefix, isWordLike: true });
+      i = end - 1;
     } else if (part.segment === '-' && previous?.isWordLike && next?.isWordLike) {
       previous.segment += part.segment + next.segment;
       i++;

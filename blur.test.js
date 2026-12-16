@@ -75,13 +75,14 @@ test('masked picks the blurred words of a block between its margins, rules addin
 test('wordSegments keeps $, @, # and ? before a word, hyphenated words and percentages together, text unchanged', () => {
   const words = (text) => wordSegments(text).filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
   const join = (text) => wordSegments(text).map(({ segment }) => segment).join('');
-  const samples = ['$name = $user->id;', '@Override #main # titre', 'peut-être c\'est-à-dire - fin', '50% de 3 % et x%', 'git --oneline -n', '?Xxx et a?.b, vraiment ?'];
+  const samples = ['$name = $user->id;', '@Override #main # titre', 'peut-être c\'est-à-dire - fin', '50% de 3 % et x%', 'git --oneline -n', '?Xxx et a?.b, vraiment ?', '($$) : $$b et $b = \'a\''];
   assert.deepEqual(words(samples[0]), ['$name', '$user', 'id']);
   assert.deepEqual(words(samples[1]), ['@Override', '#main', 'titre']);
   assert.deepEqual(words(samples[2]), ['peut-être', 'c\'est-à-dire', 'fin']);
   assert.deepEqual(words(samples[3]), ['50%', 'de', '3', 'et', 'x']);
   assert.deepEqual(words(samples[4]), ['git', 'oneline', 'n']);
   assert.deepEqual(words(samples[5]), ['?Xxx', 'et', 'a', 'b', 'vraiment']);
+  assert.deepEqual(words(samples[6]), ['$$', '$$b', 'et', '$b', 'a']);
   for (const text of samples) assert.equal(join(text), text);
 });
 
@@ -99,6 +100,7 @@ test('wordSegments joins math expressions into blocks only when math is enabled,
     'Paris - Lyon, c\'est-à-dire - fin': ['Paris', 'Lyon', 'c\'est-à-dire', 'fin'],
     'x → ∞': ['x', '∞'],
     'x =\ny': ['x', '=', 'y'],
+    '$c = &$a; $c++ (&)': ['$c', '=', '&$a', '$c++', '&'],
   };
   for (const [text, expected] of Object.entries(samples)) {
     assert.deepEqual(words(text), expected, text);
