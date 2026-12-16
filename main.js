@@ -469,7 +469,7 @@ const goLabel = (index) => `${icon('rocket')}<span class="go-text">Go</span>${!i
 
 function addWordTags(target, getWords) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
-  const presets = Object.assign(document.createElement('div'), { className: 'row g-2 justify-content-center mb-2' });
+  const presets = Object.assign(document.createElement('div'), { className: 'word-setup row g-2 justify-content-center mb-2' });
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Mots à cliquer dans l\'ordre du texte');
@@ -519,7 +519,7 @@ function addWordTags(target, getWords) {
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('share', 'Passer au mot suivant');
   const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100' });
-  const goCol = Object.assign(document.createElement('div'), { className: 'col-4 col-md-2' });
+  const goCol = Object.assign(document.createElement('div'), { className: 'col-4' });
   goCol.append(goButton);
   presets.append(goCol);
   const setPeek = (active) => {
@@ -1336,10 +1336,10 @@ customCol.append(customInput, customLabel);
 blurPresets.append(customCol);
 customInput.addEventListener('change', () => updateRule(state.customRule));
 
-const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 position-relative' });
-const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2', title: 'Mots proposés en tags, cliquer pour changer' });
-const followButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2' });
-const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary rounded-3 w-100 h-100 py-2 position-relative', title: 'Options', innerHTML: `${icon('gear')} Options` });
+const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2 position-relative' });
+const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2', title: 'Mots proposés en tags, cliquer pour changer' });
+const followButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2' });
+const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2 position-relative', title: 'Options', innerHTML: `${icon('gear')} Options` });
 const customDot = Object.assign(document.createElement('span'), { className: 'custom-dot position-absolute top-0 start-100 translate-middle rounded-circle' });
 customDot.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: 'Réglage personnalisé' }));
 optionsButton.append(customDot);
@@ -1347,7 +1347,7 @@ optionsButton.dataset.bsToggle = 'offcanvas';
 optionsButton.dataset.bsTarget = '#options';
 optionsButton.setAttribute('aria-controls', 'options');
 wordTags.presets.prepend(...[presetButton, tagAllButton, followButton, optionsButton].map((button) => {
-  const col = Object.assign(document.createElement('div'), { className: 'col-4 col-md-2' });
+  const col = Object.assign(document.createElement('div'), { className: 'col-4' });
   col.append(button);
   return col;
 }));

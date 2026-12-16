@@ -574,7 +574,18 @@ body:has(#study:not([hidden])) main {
   transition: background-color 0.15s;
 }
 
-:is(.word-list .btn, .word-retry, .word-tags .word-go):active:not(:disabled) {
+.word-setup {
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+.word-setup .btn {
+  --bs-btn-border-width: 2px;
+  --bs-btn-border-radius: 0.75rem;
+  border-bottom-width: 4px;
+}
+
+:is(.word-list .btn, .word-retry, .word-setup .btn):active:not(:disabled) {
   margin-top: 2px;
   border-bottom-width: 2px;
 }
@@ -668,7 +679,7 @@ body:has(#study:not([hidden])) main {
     animation: none;
   }
 
-  :is(.word-list .btn, .word-retry, .word-tags .word-go):active:not(:disabled) {
+  :is(.word-list .btn, .word-retry, .word-setup .btn):active:not(:disabled) {
     margin-top: 0;
     border-bottom-width: 4px;
   }
