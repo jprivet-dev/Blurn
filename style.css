@@ -284,7 +284,7 @@ body:has(#study:not([hidden])) main {
   color: color-mix(in srgb, var(--bs-primary) 80%, #000);
 }
 
-#output > * {
+:is(#output, .game-text) > * {
   zoom: var(--text-zoom, 1);
 }
 
@@ -326,14 +326,14 @@ body:has(#study:not([hidden])) main {
   width: max-content;
 }
 
-#output .word.blurred,
+:is(#output, .game-text) .word.blurred,
 #blur-preview .blurred {
   user-select: none;
   filter: blur(0.3em);
   transition: filter 0.15s ease-out;
 }
 
-#output > .word-underline {
+:is(#output, .game-text) > .word-underline {
   position: absolute;
   top: 0;
   left: 0;
@@ -346,17 +346,17 @@ body:has(#study:not([hidden])) main {
   transition: opacity 0.25s ease-out;
 }
 
-#output > .word-underline.shown {
+:is(#output, .game-text) > .word-underline.shown {
   opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #output > .word-underline {
+  :is(#output, .game-text) > .word-underline {
     transition-duration: 0s;
   }
 }
 
-#output .word.missed {
+:is(#output, .game-text) .word.missed {
   color: var(--bs-danger);
 }
 
@@ -461,6 +461,26 @@ body:has(#study:not([hidden])) main {
 
 .word-tags {
   margin-bottom: 0.5rem;
+}
+
+.game-window {
+  max-height: 33vh;
+  margin-bottom: 1rem;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--bs-body-bg);
+}
+
+.game-text {
+  position: relative;
+  padding: 0.25rem 1rem;
+}
+
+.game-text > :nth-last-child(2) {
+  margin-bottom: 0;
 }
 
 .word-list,
