@@ -631,7 +631,7 @@ function addWordTags(target, getWords, onOpen) {
     const ended = complete && started && words.length > 0;
     list.classList.toggle('ended', ended);
     const current = pending(words)[0];
-    repeatDots.hidden = !started || state.repeat < 2;
+    repeatDots.hidden = state.repeat < 2;
     repeatDots.classList.toggle('invisible', !current);
     if (current) {
       const pass = passesOf(current) + 1;
@@ -764,7 +764,7 @@ function addWordTags(target, getWords, onOpen) {
     started = false;
   };
   for (const button of [clearBlur, resetButton, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
-  tags.append(presets, repeatDots, list);
+  tags.append(repeatDots, presets, list);
   setPeek(false);
   return { tags, presets, progress, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
 }
