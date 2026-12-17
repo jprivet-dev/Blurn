@@ -95,7 +95,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 1,
+  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto',
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -1563,9 +1563,6 @@ repeatButton.addEventListener('click', () => setRepeat(REPEAT_VALUES[(REPEAT_VAL
 function openGame() {
   const preset = currentPreset();
   const moved = preset > 0 && inCycle(preset);
-  state.repeat = DEFAULTS.repeat;
-  save();
-  showRepeat();
   if (moved) updateRule(BLUR_PRESETS[0][1]);
   return moved;
 }
@@ -2006,9 +2003,7 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
-bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollLines', 'wordFollow'], () => {
-  state.repeat = DEFAULTS.repeat;
-  save();
+bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollLines', 'wordFollow', 'repeat'], () => {
   tagStyleInput.checked = state.tagStyle;
   showTagStyle();
   showTagGrid();
