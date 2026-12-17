@@ -85,6 +85,7 @@ const validators = {
   wordFollow: (v) => v === 'underline' || v === 'text',
   snapBack: isBoolean,
   tagStyle: isBoolean,
+  wordZoom: isBoolean,
   repeat: (v) => REPEAT_VALUES.includes(v),
   blurAll: isBoolean,
   blurInvert: isBoolean,
@@ -93,7 +94,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'underline', snapBack: true, tagStyle: true, repeat: 1,
+  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'underline', wordZoom: true, snapBack: true, tagStyle: true, repeat: 1,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -292,62 +293,51 @@ function applyBlur(game = gameWords()) {
   }
   revealInBox(current);
   placeUnderline();
-  showWindow();
+  showZoom();
 }
 
-const gameWindow = Object.assign(document.createElement('div'), { className: 'game-window', hidden: true, tabIndex: 0 });
-gameWindow.setAttribute('role', 'region');
-gameWindow.setAttribute('aria-label', 'Texte en cours');
-const windowText = Object.assign(document.createElement('div'), { className: 'game-text' });
-const windowLine = Object.assign(document.createElement('div'), { className: 'word-underline' });
-gameWindow.append(windowText);
-new ResizeObserver(placeWindow).observe(windowText);
-let windowWords = [];
+const zoomFrame = Object.assign(document.createElement('div'), { className: 'word-zoom fs-3 mb-3', hidden: true });
+zoomFrame.setAttribute('aria-hidden', 'true');
+const zoomTrack = zoomFrame.appendChild(Object.assign(document.createElement('div'), { className: 'zoom-track' }));
+let zoomWord = null;
 
-function fillWindow(game) {
-  const copy = output.cloneNode(true);
-  for (const button of copy.querySelectorAll('button, .column-actions')) button.remove();
-  for (const list of copy.querySelectorAll('ol')) {
-    [...list.children].forEach((item, index) => {
-      item.value = list.start + index;
-    });
-  }
-  const clones = copy.querySelectorAll('.word');
-  const pairs = [...output.querySelectorAll('.word')].map((word, index) => [word, clones[index]]);
-  const played = new Set(game);
-  const kept = new Set();
-  for (const [word, clone] of pairs) {
-    if (!played.has(word)) continue;
-    for (let node = clone; node && !kept.has(node); node = node.parentElement) kept.add(node);
-  }
-  for (const element of copy.querySelectorAll(`:scope > *, .line, ${BLOCK_SELECTOR}`)) {
-    if (kept.has(element) || element.closest('thead')) continue;
-    if (element.matches('.line') && element.nextSibling?.nodeName === 'BR') element.nextSibling.remove();
-    element.remove();
-  }
-  windowWords = pairs.filter(([, clone]) => copy.contains(clone));
-  windowText.replaceChildren(...copy.childNodes, windowLine);
+function zoomGap(from, to) {
+  if (from.closest('td') !== to.closest('td')) return ' | ';
+  const range = document.createRange();
+  range.setStartAfter(from);
+  range.setEndBefore(to);
+  return range.toString().replace(/\s+/g, ' ');
 }
 
-function showWindow() {
-  for (const [word, clone] of windowWords) clone.className = word.className;
-  placeWindow();
-}
-
-function placeWindow() {
-  const bands = gameWindow.hidden ? [] : lineBands(windowWords.map(([, clone]) => clone));
-  if (!bands.length) return;
-  const spans = bands.map(({ top }, index) => bands[Math.min(index + state.scrollLines, bands.length) - 1].bottom - top);
-  const padding = parseFloat(getComputedStyle(windowText).paddingTop);
-  gameWindow.style.height = `${Math.max(...spans) + 2 * padding + gameWindow.offsetHeight - gameWindow.clientHeight}px`;
-  const rect = windowText.querySelector('.word.current')?.getClientRects()[0];
-  windowLine.classList.toggle('shown', Boolean(rect));
-  if (!rect) return;
-  const box = windowText.getBoundingClientRect();
-  windowLine.style.transform = `translate(${rect.left - box.left}px, ${rect.bottom - box.top}px)`;
-  windowLine.style.width = `${rect.width}px`;
-  const { top } = bands.findLast((band) => band.top <= rect.top);
-  gameWindow.scrollTo({ top: top - box.top - padding, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+function showZoom() {
+  zoomFrame.hidden = !state.wordZoom || !output.classList.contains('playing');
+  const previous = zoomWord;
+  zoomWord = zoomFrame.hidden ? null : output.querySelector('.word.current') ?? zoomWord;
+  if (!zoomWord) return zoomTrack.replaceChildren();
+  const visible = words.filter((word) => !word.closest('.hidden-cell'));
+  const index = visible.indexOf(zoomWord);
+  const [before, after] = [visible[index - 1], visible[index + 1]]
+    .map((word) => (word && zoneOf(word) === zoneOf(zoomWord) && codeLineOf.get(word) === codeLineOf.get(zoomWord) ? word : null));
+  const span = (className, textContent) => Object.assign(document.createElement('span'), { className, textContent });
+  const cell = (...items) => {
+    const element = document.createElement('div');
+    element.append(...items);
+    return element;
+  };
+  const center = span(zoomWord.className, zoomWord.textContent);
+  const start = before ? span(before.className, before.textContent) : null;
+  const end = after ? span(after.className, after.textContent) : null;
+  const from = zoomTrack.children[1]?.getBoundingClientRect().left;
+  for (const animation of zoomTrack.getAnimations()) animation.cancel();
+  zoomTrack.replaceChildren(
+    cell(...(start ? [start, span('', zoomGap(before, zoomWord))] : [])),
+    cell(center),
+    cell(...(end ? [span('', zoomGap(zoomWord, after)), end] : [])),
+  );
+  if (!previous || previous === zoomWord || reducedMotion.matches) return;
+  const moved = previous === before ? start : previous === after ? end : null;
+  const frames = moved ? { translate: [`${from - moved.getBoundingClientRect().left}px`, '0px'] } : { opacity: [0, 1] };
+  zoomTrack.animate(frames, { duration: 250, easing: 'ease-out' });
 }
 
 let boxScroll = null;
@@ -472,17 +462,16 @@ const groupOf = (zone) => {
   return zone.matches('h1, h2, h3, h4, h5, h6') ? zone : output;
 };
 
-function lineBands(items) {
-  const rects = items.map((word) => word.getClientRects()[0]).filter(Boolean).sort((a, b) => a.top - b.top);
-  const bands = [];
-  for (const { top, bottom } of rects) {
-    if (!bands.length || top >= bands.at(-1).bottom) bands.push({ top, bottom });
-  }
-  return bands;
-}
-
 function rowLines(row) {
-  return Math.max(1, lineBands([...row.querySelectorAll('.word')]).length);
+  const rects = [...row.querySelectorAll('.word')].map((word) => word.getClientRects()[0]).filter(Boolean).sort((a, b) => a.top - b.top);
+  let lines = 0;
+  let bottom = -Infinity;
+  for (const rect of rects) {
+    if (rect.top < bottom) continue;
+    lines++;
+    bottom = rect.bottom;
+  }
+  return Math.max(1, lines);
 }
 
 function chunkUnits(units, groupOfUnit, linesOf) {
@@ -670,7 +659,6 @@ function addWordTags(target, getWords, onOpen) {
     target.classList.toggle('playing', started);
     presets.hidden = started;
     list.hidden = !started;
-    gameWindow.hidden = !started;
     if (!started) goButton.innerHTML = goLabel(currentPreset());
     undoButton.disabled = !started || !anyFound;
     alignButton.disabled = !started || words.every(isFound);
@@ -755,9 +743,6 @@ function addWordTags(target, getWords, onOpen) {
     tags.style.setProperty('--tag-chars', Math.max(0, ...words.map((word) => word.textContent.length)));
     showTags(words);
     showStatus(words);
-    if (!started) return;
-    fillWindow(words);
-    placeWindow();
   };
   resetButton.addEventListener('click', retry);
   skipButton.addEventListener('click', () => {
@@ -778,7 +763,6 @@ function addWordTags(target, getWords, onOpen) {
     const next = pending(words)[0];
     revealInBox(next);
     placeUnderline();
-    placeWindow();
     alignZone(next, words);
   });
   clearBlur.addEventListener('click', () => {
@@ -797,7 +781,7 @@ function addWordTags(target, getWords, onOpen) {
     if (!next || cellKey(tag) !== tagKey(next)) {
       mistakes++;
       next?.classList.add('missed');
-      showWindow();
+      showZoom();
       showStatus(words);
       tag.classList.add('wrong');
       return;
@@ -819,7 +803,6 @@ function addWordTags(target, getWords, onOpen) {
     const words = getWords();
     showTags(words);
     showStatus(words);
-    fillWindow(words);
     applyBlur(words);
     fitBar();
     alignZone(pending(words)[0], words);
@@ -828,7 +811,7 @@ function addWordTags(target, getWords, onOpen) {
     started = false;
   };
   for (const button of [clearBlur, resetButton, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
-  tags.append(gameWindow, repeatDots, presets, list);
+  tags.append(zoomFrame, repeatDots, presets, list);
   setPeek(false);
   return { tags, presets, progress, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
 }
@@ -850,6 +833,10 @@ bindSwitch(tagStyleInput, 'tagStyle', () => {
 });
 tagStyleInput.checked = state.tagStyle;
 showTagStyle();
+
+const wordZoomInput = document.getElementById('word-zoom');
+bindSwitch(wordZoomInput, 'wordZoom', showZoom);
+wordZoomInput.checked = state.wordZoom;
 
 function fitBar() {
   document.documentElement.style.setProperty('--bar-height', `${studyBar.offsetHeight}px`);
@@ -1350,7 +1337,6 @@ function showRuleValue(select, off = false) {
 function showScrollSteps() {
   scrollLines.value = state.scrollLines;
   showRuleValue(scrollLines);
-  placeWindow();
   wordFollow.value = state.wordFollow;
   const slide = state.wordFollow === 'text';
   const label = `Suivi du mot à trouver : ${slide ? 'Page' : 'Souligné'}, cliquer pour changer`;
@@ -1739,7 +1725,7 @@ function updateAutoZoom() {
 function showTextSize() {
   const auto = state.autoSize;
   const zoom = auto ? autoZoom : state.textSize / 100;
-  for (const element of [output, blurAllButton, windowText]) element.style.setProperty('--text-zoom', zoom);
+  for (const element of [output, blurAllButton]) element.style.setProperty('--text-zoom', zoom);
   for (const [table, zoom] of tableZooms) {
     const bar = table.previousElementSibling?.matches('.table-bar') ? [table.previousElementSibling] : [];
     for (const element of [table, ...bar]) {
@@ -1935,10 +1921,11 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
-bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollLines', 'wordFollow'], () => {
+bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollLines', 'wordFollow', 'wordZoom'], () => {
   state.repeat = DEFAULTS.repeat;
   save();
   tagStyleInput.checked = state.tagStyle;
+  wordZoomInput.checked = state.wordZoom;
   showTagStyle();
   showTagGrid();
   showScrollSteps();

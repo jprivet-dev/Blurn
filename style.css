@@ -284,7 +284,7 @@ body:has(#study:not([hidden])) main {
   color: color-mix(in srgb, var(--bs-primary) 80%, #000);
 }
 
-:is(#output, .game-text) > * {
+#output > * {
   zoom: var(--text-zoom, 1);
 }
 
@@ -326,14 +326,14 @@ body:has(#study:not([hidden])) main {
   width: max-content;
 }
 
-:is(#output, .game-text) .word.blurred,
+:is(#output, .word-zoom) .word.blurred,
 #blur-preview .blurred {
   user-select: none;
   filter: blur(0.3em);
   transition: filter 0.15s ease-out;
 }
 
-:is(#output, .game-text) > .word-underline {
+#output > .word-underline {
   position: absolute;
   top: 0;
   left: 0;
@@ -346,17 +346,17 @@ body:has(#study:not([hidden])) main {
   transition: opacity 0.25s ease-out;
 }
 
-:is(#output, .game-text) > .word-underline.shown {
+#output > .word-underline.shown {
   opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(#output, .game-text) > .word-underline {
+  #output > .word-underline {
     transition-duration: 0s;
   }
 }
 
-:is(#output, .game-text) .word.missed {
+:is(#output, .word-zoom) .word.missed {
   color: var(--bs-danger);
 }
 
@@ -463,24 +463,39 @@ body:has(#study:not([hidden])) main {
   margin-bottom: 0.5rem;
 }
 
-.game-window {
-  max-height: 33vh;
-  margin-bottom: 1rem;
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  border: var(--bs-border-width) solid var(--bs-border-color);
-  border-radius: var(--bs-border-radius-lg);
-  background: var(--bs-body-bg);
+.word-zoom {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
 }
 
-.game-text {
-  position: relative;
-  padding: 0.25rem 1rem;
+.zoom-track {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(100%) minmax(0, 1fr);
+  min-height: calc(1lh + 2px);
+  white-space: pre;
 }
 
-.game-text > :nth-last-child(2) {
-  margin-bottom: 0;
+.zoom-track > div {
+  display: flex;
+}
+
+.zoom-track > div > span {
+  flex-shrink: 0;
+}
+
+.zoom-track > :first-child {
+  justify-content: flex-end;
+}
+
+.zoom-track > :has(> .current) {
+  border-bottom: 2px solid var(--bs-warning);
+}
+
+.zoom-track > :nth-child(2) > .word {
+  flex-shrink: 1;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .word-list,
