@@ -1092,6 +1092,12 @@ body:has(#options.show) {
   scale: 1.2;
 }
 
+.repeat-dots > .auto {
+  width: auto;
+  padding-inline: 0.5rem;
+  border-radius: 1rem;
+}
+
 .btn-round {
   display: inline-flex;
   flex-shrink: 0;

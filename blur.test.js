@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canInvert, effectiveRule, firstLine, fitsLength, masked, scoreLabel, shuffle, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, fitsLength, masked, needsReplay, scoreLabel, shuffle, wordSegments } from './blur.js';
 
 test('firstLine returns the first meaningful line without its Markdown marks, or an empty string', () => {
   assert.equal(firstLine('\n\nComme je descendais des Fleuves impassibles,\nJe ne me sentis plus'), 'Comme je descendais des Fleuves impassibles,');
@@ -157,6 +157,15 @@ test('scoreLabel lists only the counts above 0, in the plural from 2', () => {
   assert.equal(scoreLabel(1, 0, 3), '1 erreur, 3 retours');
   assert.equal(scoreLabel(0, 2, 0), '2 aides');
   assert.equal(scoreLabel(0, 0, 0), '');
+});
+
+test('needsReplay counts the passes, or waits for a flawless one in auto', () => {
+  assert.equal(needsReplay(1, 1, 2), false);
+  assert.equal(needsReplay(3, 2, 0), true);
+  assert.equal(needsReplay(3, 3, 1), false);
+  assert.equal(needsReplay('auto', 1, 1), true);
+  assert.equal(needsReplay('auto', 8, 1), true);
+  assert.equal(needsReplay('auto', 1, 0), false);
 });
 
 const seed = 42;

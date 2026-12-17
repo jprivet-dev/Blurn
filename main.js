@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, effectiveRule, firstLine, masked, randomSeed, scoreLabel, shuffle, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, masked, needsReplay, randomSeed, scoreLabel, shuffle, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -43,7 +43,7 @@ const TAG_FONT_MIN = 0.6;
 const TAG_FADE = 400;
 const TAG_ZOOM = 0.6;
 const SCROLL_VALUES = range(1, 10);
-const REPEAT_VALUES = range(1, 3);
+const REPEAT_VALUES = [...range(1, 3), 'auto'];
 const FOLLOW_LABELS = { underline: 'Souligné', text: 'Page', zoom: 'Zoom' };
 const NEXT_FOLLOW = { underline: 'text', text: 'zoom', zoom: 'underline' };
 const BLUR_RULE_MAX = 10;
@@ -673,10 +673,13 @@ function addWordTags(target, getWords, onOpen) {
     const own = words.filter((item) => zoneOf(item) === block);
     if (!own.every(isFound)) return;
     const done = passesOf(word) + 1;
-    if (done >= state.repeat) {
-      passScore = [mistakes, peeks, undos];
+    const score = [mistakes, peeks, undos];
+    const faults = score.reduce((sum, count, index) => sum + count - passScore[index], 0);
+    if (!needsReplay(state.repeat, done, faults)) {
+      passScore = score;
       return;
     }
+    if (state.repeat === 'auto') setPeek(false);
     passes.set(block, done);
     [mistakes, peeks, undos] = passScore;
     for (const item of own) item.classList.remove('found', 'missed');
@@ -722,20 +725,22 @@ function addWordTags(target, getWords, onOpen) {
     list.classList.toggle('locked', !started || words.every(isFound));
     resetButton.classList.toggle('btn-orange', !perfect);
     resetButton.classList.toggle('btn-outline-primary', perfect);
-    const done = words.reduce((sum, word) => sum + passesOf(word) + (isFound(word) ? 1 : 0), 0);
-    const percent = words.length ? Math.min(100, Math.round(done / (words.length * state.repeat) * 100)) : 0;
+    const auto = state.repeat === 'auto';
+    const rounds = auto ? 1 : state.repeat;
+    const done = words.reduce((sum, word) => sum + (auto ? 0 : passesOf(word)) + (isFound(word) ? 1 : 0), 0);
+    const percent = words.length ? Math.min(100, Math.round(done / (words.length * rounds) * 100)) : 0;
     progressBar.style.width = `${percent}%`;
     progress.setAttribute('aria-valuenow', percent);
     progress.classList.toggle('failed', !perfect);
     const ended = complete && started && words.length > 0;
     list.classList.toggle('ended', ended);
     const current = pending(words)[0];
-    repeatDots.hidden = state.repeat < 2;
+    repeatDots.hidden = state.repeat === 1;
     repeatDots.classList.toggle('invisible', !current);
     if (current) {
       const pass = passesOf(current) + 1;
-      repeatDots.replaceChildren(...range(1, state.repeat).map((value) => Object.assign(document.createElement('span'), { className: value === pass ? 'active' : '', textContent: value })));
-      repeatDots.setAttribute('aria-label', `Répétition ${pass} sur ${state.repeat}`);
+      repeatDots.replaceChildren(...(auto ? ['×AUTO'] : range(1, rounds)).map((value) => Object.assign(document.createElement('span'), { className: auto ? 'active auto' : value === pass ? 'active' : '', textContent: value })));
+      repeatDots.setAttribute('aria-label', auto ? `Essai ${pass}` : `Répétition ${pass} sur ${rounds}`);
     }
     if (!ended) return result.remove();
     result.classList.toggle('failed', !perfect);
@@ -1537,13 +1542,14 @@ presetButton.addEventListener('click', () => {
 tagAllButton.addEventListener('click', () => updateRule({ tagAll: !state.tagAll }));
 
 const repeatSelect = document.getElementById('repeat');
-repeatSelect.append(...REPEAT_VALUES.map((value) => new Option(value)));
+const repeatLabel = (value) => (value === 'auto' ? 'AUTO' : value);
+repeatSelect.append(...REPEAT_VALUES.map((value) => new Option(repeatLabel(value), value)));
 function showRepeat() {
   repeatSelect.value = state.repeat;
-  const label = `Répétitions : ${state.repeat} fois, cliquer pour changer`;
+  const label = `Répétitions : ${state.repeat === 'auto' ? 'jusqu\'à une ligne sans faute' : `${state.repeat} fois`}, cliquer pour changer`;
   repeatButton.title = label;
   repeatButton.setAttribute('aria-label', label);
-  repeatButton.textContent = `×${state.repeat}`;
+  repeatButton.textContent = `×${repeatLabel(state.repeat)}`;
 }
 const setRepeat = (value) => {
   state.repeat = value;
@@ -1551,8 +1557,8 @@ const setRepeat = (value) => {
   showRepeat();
   wordTags.refresh();
 };
-repeatSelect.addEventListener('change', () => setRepeat(Number(repeatSelect.value)));
-repeatButton.addEventListener('click', () => setRepeat(state.repeat % REPEAT_VALUES.length + 1));
+repeatSelect.addEventListener('change', () => setRepeat(REPEAT_VALUES[repeatSelect.selectedIndex]));
+repeatButton.addEventListener('click', () => setRepeat(REPEAT_VALUES[(REPEAT_VALUES.indexOf(state.repeat) + 1) % REPEAT_VALUES.length]));
 
 function openGame() {
   const preset = currentPreset();

@@ -150,6 +150,10 @@ export function scoreLabel(mistakes, peeks, undos) {
     .join(', ');
 }
 
+export function needsReplay(repeat, done, faults) {
+  return repeat === 'auto' ? faults > 0 : done < repeat;
+}
+
 export function shuffle(items, seed) {
   const result = [...items];
   const random = mulberry32(seed);
