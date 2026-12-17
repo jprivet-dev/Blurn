@@ -44,6 +44,8 @@ const TAG_FADE = 400;
 const TAG_ZOOM = 0.6;
 const SCROLL_VALUES = range(1, 10);
 const REPEAT_VALUES = [...range(1, 3), 'auto'];
+const REPEAT_GRAY = ['rgba(var(--bs-emphasis-color-rgb), 0.1)', 'var(--bs-secondary-color)'];
+const REPEAT_BLINK = [REPEAT_GRAY, ['var(--bs-warning)', '#000'], REPEAT_GRAY, ['var(--bs-warning)', '#000']];
 const FOLLOW_LABELS = { underline: 'Souligné', text: 'Page', zoom: 'Zoom' };
 const NEXT_FOLLOW = { underline: 'text', text: 'zoom', zoom: 'underline' };
 const BLUR_RULE_MAX = 10;
@@ -668,6 +670,7 @@ function addWordTags(target, getWords, onOpen) {
   };
   const passes = new Map();
   let passScore = [0, 0, 0];
+  let replayShown = false;
   const passFaults = () => [mistakes, peeks, undos].reduce((sum, count, index) => sum + count - passScore[index], 0);
   const passesOf = (word) => passes.get(zoneOf(word)) ?? 0;
   const replayBlock = (word, words) => {
@@ -740,6 +743,8 @@ function addWordTags(target, getWords, onOpen) {
       const replay = auto && passFaults() > 0;
       repeatDots.replaceChildren(...(auto ? ['×auto'] : range(1, rounds)).map((value) => Object.assign(document.createElement('span'), { className: auto ? `auto${replay ? ' active' : ''}` : value === pass ? 'active' : '', textContent: value })));
       repeatDots.setAttribute('aria-label', auto ? `Essai ${pass}${replay ? ', ligne à reprendre' : ''}` : `Répétition ${pass} sur ${rounds}`);
+      if (replay && !replayShown && !reducedMotion.matches) repeatDots.firstElementChild.animate({ backgroundColor: REPEAT_BLINK.map(([background]) => background), color: REPEAT_BLINK.map(([, color]) => color), easing: 'step-end' }, 600);
+      replayShown = replay;
     }
     if (!ended) return result.remove();
     result.classList.toggle('failed', !perfect);
