@@ -494,8 +494,6 @@ const nextPreset = () => {
   const index = currentPreset();
   return inCycle(index) ? Math.min(index + 1, PRESET_CYCLE - 1) : -1;
 };
-const repeatable = (index) => index >= 0 && index < PRESET_CYCLE - 1;
-const defaultRepeat = () => (repeatable(currentPreset()) ? 2 : 1);
 const goLabel = (index) => `${icon('rocket')}<span class="go-text">Go</span>${!inCycle(index) ? '' : `<span class="go-number d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-white text-success"><span>${index + 1}</span></span>`}`;
 
 function addWordTags(target, getWords, onOpen) {
@@ -570,23 +568,12 @@ function addWordTags(target, getWords, onOpen) {
   };
   const passes = new Map();
   let passScore = [0, 0, 0];
-  const blocksOf = (words) => {
-    const rows = [...new Set(words.map((word) => word.closest('tr')).filter(Boolean))];
-    const perRow = (row) => row.closest('table').querySelectorAll('th.blurred-column').length >= 2;
-    const chunks = new Map(chunkUnits(rows.filter((row) => !perRow(row)), groupOf, rowLines).flatMap((chunk) => chunk.map((row) => [row, chunk[0]])));
-    for (const row of rows.filter(perRow)) chunks.set(row, row);
-    return (word) => chunks.get(word.closest('tr')) ?? zoneOf(word);
-  };
-  const passesIn = (words) => {
-    const blockOfWord = blocksOf(words);
-    return (word) => passes.get(blockOfWord(word)) ?? 0;
-  };
+  const passesOf = (word) => passes.get(zoneOf(word)) ?? 0;
   const replayBlock = (word, words) => {
-    const blockOfWord = blocksOf(words);
-    const block = blockOfWord(word);
-    const own = words.filter((item) => blockOfWord(item) === block);
+    const block = zoneOf(word);
+    const own = words.filter((item) => zoneOf(item) === block);
     if (!own.every(isFound)) return;
-    const done = (passes.get(block) ?? 0) + 1;
+    const done = passesOf(word) + 1;
     if (done >= state.repeat) {
       passScore = [mistakes, peeks, undos];
       return;
@@ -636,7 +623,6 @@ function addWordTags(target, getWords, onOpen) {
     list.classList.toggle('locked', !started || words.every(isFound));
     resetButton.classList.toggle('btn-orange', !perfect);
     resetButton.classList.toggle('btn-outline-primary', perfect);
-    const passesOf = passesIn(words);
     const done = words.reduce((sum, word) => sum + passesOf(word) + (isFound(word) ? 1 : 0), 0);
     const percent = words.length ? Math.min(100, Math.round(done / (words.length * state.repeat) * 100)) : 0;
     progressBar.style.width = `${percent}%`;
@@ -1444,10 +1430,10 @@ repeatButton.addEventListener('click', () => setRepeat(state.repeat % REPEAT_VAL
 function openGame() {
   const preset = currentPreset();
   const moved = preset > 0 && inCycle(preset);
-  if (moved) updateRule(BLUR_PRESETS[0][1]);
-  state.repeat = defaultRepeat();
+  state.repeat = DEFAULTS.repeat;
   save();
   showRepeat();
+  if (moved) updateRule(BLUR_PRESETS[0][1]);
   return moved;
 }
 
@@ -1465,14 +1451,8 @@ function showGameSetup(index = currentPreset()) {
   showRepeat();
 }
 
-let shownPreset;
 function showBlurRule() {
   const preset = currentPreset();
-  if (shownPreset !== undefined && preset !== shownPreset) {
-    state.repeat = defaultRepeat();
-    save();
-  }
-  shownPreset = preset;
   if (preset === -1) state.customRule = Object.fromEntries(BLUR_KEYS.map((key) => [key, state[key]]));
   presetInputs.forEach((input, position) => {
     input.checked = position === preset;
@@ -1891,7 +1871,7 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
 }
 
 bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollLines', 'wordFollow'], () => {
-  state.repeat = defaultRepeat();
+  state.repeat = DEFAULTS.repeat;
   save();
   tagStyleInput.checked = state.tagStyle;
   showTagStyle();
