@@ -489,6 +489,10 @@ body:has(#study:not([hidden])) main {
   transition: translate 0.15s ease-out;
 }
 
+.zoom-divider {
+  margin-inline: 0.6em;
+}
+
 .zoom-target {
   border-bottom: 2px solid var(--bs-warning);
 }

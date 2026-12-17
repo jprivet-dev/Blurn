@@ -326,7 +326,7 @@ function zoomLine(word) {
     const own = source.closest('td, th');
     if (row && !own) continue;
     if (own?.matches('.hidden-cell') && !own.contains(word)) continue;
-    if (cell && own !== cell) lines.at(-1).push({ source: zone, text: ' | ' });
+    if (cell && own !== cell) lines.at(-1).push({ source: null });
     cell = own;
     const texts = zone.matches('pre') ? data.split('\n') : [data.replace(/\s+/g, ' ')];
     texts.forEach((text, index) => {
@@ -342,8 +342,13 @@ function fillZoom() {
   phrase.style.zoom = parseFloat(getComputedStyle(zoomFrame).fontSize) / parseFloat(phrase.style.fontSize);
   zoomSpans = new Map();
   for (const { source, text } of zoomLine(zoomWord)) {
+    const holder = phrase.appendChild(document.createElement('span'));
+    if (!source) {
+      holder.className = 'zoom-divider border-start border-secondary';
+      continue;
+    }
     const span = copyStyle(Object.assign(document.createElement('span'), { textContent: text }), source);
-    phrase.appendChild(document.createElement('span')).append(span);
+    holder.append(span);
     if (!source.matches('.word')) continue;
     span.className = source.className;
     zoomSpans.set(source, span);
