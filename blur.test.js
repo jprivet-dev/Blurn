@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canInvert, effectiveRule, firstLine, fitsLength, masked, shuffle, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, fitsLength, masked, scoreLabel, shuffle, wordSegments } from './blur.js';
 
 test('firstLine returns the first meaningful line without its Markdown marks, or an empty string', () => {
   assert.equal(firstLine('\n\nComme je descendais des Fleuves impassibles,\nJe ne me sentis plus'), 'Comme je descendais des Fleuves impassibles,');
@@ -114,6 +114,13 @@ test('wordSegments joins math expressions into blocks only when math is enabled,
   const code = (text) => wordSegments(text, true, true).filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
   assert.deepEqual(code('$c--; $a - $b; Paris - Lyon'), ['$c--', '$a', '-', '$b', 'Paris', '-', 'Lyon']);
   assert.deepEqual(code('$user->id'), ['$user->id']);
+});
+
+test('scoreLabel lists only the counts above 0, in the plural from 2', () => {
+  assert.equal(scoreLabel(2, 1, 0), '2 erreurs, 1 aide');
+  assert.equal(scoreLabel(1, 0, 3), '1 erreur, 3 retours');
+  assert.equal(scoreLabel(0, 2, 0), '2 aides');
+  assert.equal(scoreLabel(0, 0, 0), '');
 });
 
 const seed = 42;

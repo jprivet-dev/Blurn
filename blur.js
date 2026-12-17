@@ -114,6 +114,13 @@ export function firstLine(markdown) {
   return '';
 }
 
+export function scoreLabel(mistakes, peeks, undos) {
+  return [[mistakes, 'erreur'], [peeks, 'aide'], [undos, 'retour']]
+    .filter(([count]) => count)
+    .map(([count, name]) => `${count} ${name}${count > 1 ? 's' : ''}`)
+    .join(', ');
+}
+
 export function shuffle(items, seed) {
   const result = [...items];
   const random = mulberry32(seed);

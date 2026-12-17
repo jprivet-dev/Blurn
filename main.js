@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, effectiveRule, firstLine, masked, randomSeed, shuffle, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, masked, randomSeed, scoreLabel, shuffle, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -654,7 +654,7 @@ function addWordTags(target, getWords, onOpen) {
     }
     if (!ended) return result.remove();
     result.classList.toggle('failed', !perfect);
-    result.innerHTML = `<div class="word-result-text">${perfect ? `${icon('circle-check')} Parfait !` : 'Presque !'}</div>`;
+    result.innerHTML = `<div class="word-result-text">${perfect ? `${icon('circle-check')} Parfait !` : scoreLabel(mistakes, peeks, undos)}</div>`;
     retryButton.className = perfect ? 'btn word-go' : 'btn word-retry';
     retryButton.innerHTML = perfect ? goLabel(nextPreset()) : `${icon('rotate-left')} Relancer`;
     result.append(retryButton);
