@@ -377,17 +377,21 @@ body:has(#study:not([hidden])) main {
 }
 
 .bar-separator {
-  --bs-bg-opacity: 0.85;
+  --bs-bg-opacity: 0.95;
   backdrop-filter: blur(8px);
   border-top: var(--bs-border-width) solid rgba(0, 0, 0, 0.15);
   box-shadow: 0 -0.5em 1.5em rgba(0, 0, 0, 0.05), 0 -0.125em 0.5em rgba(0, 0, 0, 0.075);
 }
 
 #top-bar {
-  --bs-bg-opacity: 0.85;
+  --bs-bg-opacity: 0.95;
   backdrop-filter: blur(8px);
   border-bottom: var(--bs-border-width) solid rgba(0, 0, 0, 0.15);
   box-shadow: 0 0.5em 1.5em rgba(0, 0, 0, 0.05), 0 0.125em 0.5em rgba(0, 0, 0, 0.075);
+}
+
+[data-bs-theme="dark"] :is(.bar-separator, #top-bar) {
+  --bs-bg-opacity: 0.85;
 }
 
 #top-bar,
