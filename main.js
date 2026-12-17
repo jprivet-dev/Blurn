@@ -591,9 +591,9 @@ const currentPreset = () => {
 };
 const nextPreset = () => {
   const index = currentPreset();
-  return inCycle(index) ? Math.min(index + 1, PRESET_CYCLE - 1) : -1;
+  return inCycle(index) ? Math.min(index + 1, PRESET_CYCLE - 1) : index;
 };
-const goLabel = (index) => `${icon('rocket')}<span class="go-text">Go</span>${!inCycle(index) ? '' : `<span class="go-number d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-white text-success"><span>${index + 1}</span></span>`}`;
+const goLabel = (index) => `${icon('rocket')}<span class="go-text">Go</span>${index === -1 ? '' : `<span class="go-number d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-white text-success"><span>${index + 1}</span></span>`}`;
 
 function addWordTags(target, getWords, onOpen) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
@@ -1494,7 +1494,6 @@ const presetContent = (index, flags) => {
   const boxes = presetBoxes(flags);
   boxes.classList.replace('d-flex', 'd-grid');
   boxes.classList.add('preset-grid');
-  if (!inCycle(index)) return [boxes];
   const badge = Object.assign(document.createElement('span'), {
     className: 'go-number d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle text-white preset-badge',
     innerHTML: `<span>${index + 1}</span>`,
@@ -1536,8 +1535,7 @@ optionsButton.setAttribute('aria-controls', 'options');
 wordTags.presets.prepend(presetButton, tagAllButton, followButton, repeatButton, optionsButton);
 followButton.addEventListener('click', () => setWordFollow(NEXT_FOLLOW[state.wordFollow]));
 presetButton.addEventListener('click', () => {
-  const next = currentPreset() + 1;
-  updateRule(BLUR_PRESETS[inCycle(next) ? next : 0][1]);
+  updateRule(BLUR_PRESETS[(currentPreset() + 1) % BLUR_PRESETS.length][1]);
 });
 tagAllButton.addEventListener('click', () => updateRule({ tagAll: !state.tagAll }));
 
