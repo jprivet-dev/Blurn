@@ -672,10 +672,11 @@ function addWordTags(target, getWords, onOpen) {
   let passScore = [0, 0, 0];
   let replayShown = false;
   const passFaults = () => [mistakes, peeks, undos].reduce((sum, count, index) => sum + count - passScore[index], 0);
-  const passesOf = (word) => passes.get(zoneOf(word)) ?? 0;
+  const unitOf = (word) => codeLineOf.get(word) ?? zoneOf(word);
+  const passesOf = (word) => passes.get(unitOf(word)) ?? 0;
   const replayBlock = (word, words) => {
-    const block = zoneOf(word);
-    const own = words.filter((item) => zoneOf(item) === block);
+    const block = unitOf(word);
+    const own = words.filter((item) => unitOf(item) === block);
     if (!own.every(isFound)) return;
     const done = passesOf(word) + 1;
     if (!needsReplay(state.repeat, done, passFaults())) {
