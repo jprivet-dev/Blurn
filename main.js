@@ -610,7 +610,8 @@ function addWordTags(target, getWords, onOpen) {
   progress.setAttribute('aria-valuemin', 0);
   progress.setAttribute('aria-valuemax', 100);
   progress.append(progressBar);
-  const roundBadge = Object.assign(document.createElement('span'), { className: 'round-badge badge rounded-pill bg-warning text-white align-items-center justify-content-center position-absolute top-50 start-50 translate-middle', hidden: true });
+  const repeatDots = Object.assign(document.createElement('div'), { className: 'repeat-dots', hidden: true });
+  repeatDots.setAttribute('role', 'img');
   const clearScore = () => {
     mistakes = 0;
     peeks = 0;
@@ -644,11 +645,12 @@ function addWordTags(target, getWords, onOpen) {
     const ended = complete && started && words.length > 0;
     list.classList.toggle('ended', ended);
     const current = pending(words)[0];
-    roundBadge.hidden = !started || !current || state.repeat < 2;
+    repeatDots.hidden = !started || state.repeat < 2;
+    repeatDots.classList.toggle('invisible', !current);
     if (current) {
       const pass = passesOf(current) + 1;
-      roundBadge.textContent = `${pass}/${state.repeat}`;
-      roundBadge.setAttribute('aria-label', `Répétition ${pass} sur ${state.repeat}`);
+      repeatDots.replaceChildren(...range(1, state.repeat).map((value) => Object.assign(document.createElement('span'), { className: value === pass ? 'active' : '', textContent: value })));
+      repeatDots.setAttribute('aria-label', `Répétition ${pass} sur ${state.repeat}`);
     }
     if (!ended) return result.remove();
     result.classList.toggle('failed', !perfect);
@@ -776,9 +778,9 @@ function addWordTags(target, getWords, onOpen) {
     started = false;
   };
   for (const button of [clearBlur, resetButton, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
-  tags.append(presets, list);
+  tags.append(presets, repeatDots, list);
   setPeek(false);
-  return { tags, presets, progress, roundBadge, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
+  return { tags, presets, progress, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
 const wordTags = addWordTags(output, gameWords, openGame);
@@ -786,7 +788,6 @@ const studyBar = studySection.querySelector('.fixed-bottom');
 const controls = document.getElementById('controls');
 const studyMenu = studyBar.querySelector('.bottom-menu');
 studyMenu.prepend(wordTags.progress);
-controls.append(wordTags.roundBadge);
 document.getElementById('toc-button').after(...wordTags.left);
 controls.append(...wordTags.right);
 controls.before(wordTags.tags);
