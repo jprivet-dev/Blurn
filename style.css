@@ -313,6 +313,10 @@ body:has(#study:not([hidden])) main {
   background-color: rgba(var(--bs-emphasis-color-rgb), 0.05);
 }
 
+.blur-scope {
+  min-width: 12em;
+}
+
 #output .table {
   width: auto;
   margin-inline: auto;
@@ -322,7 +326,7 @@ body:has(#study:not([hidden])) main {
   width: max-content;
 }
 
-#output .word.blurred,
+:is(#output, .word-zoom) .word.blurred,
 #blur-preview .blurred {
   user-select: none;
   filter: blur(0.3em);
@@ -346,13 +350,17 @@ body:has(#study:not([hidden])) main {
   opacity: 1;
 }
 
+#output.zoomed > .word-underline {
+  background: var(--bs-tertiary-color);
+}
+
 @media (prefers-reduced-motion: reduce) {
   #output > .word-underline {
     transition-duration: 0s;
   }
 }
 
-#output .word.missed {
+:is(#output, .word-zoom) .word.missed {
   color: var(--bs-danger);
 }
 
@@ -459,17 +467,54 @@ body:has(#study:not([hidden])) main {
   margin-bottom: 0.5rem;
 }
 
+.word-zoom {
+  max-width: 40rem;
+  font-size: 1.625em;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 4rem, #000 calc(100% - 4rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 4rem, #000 calc(100% - 4rem), transparent);
+}
+
+@media (min-width: 576px) {
+  .word-zoom {
+    margin-top: -0.5rem;
+    font-size: 1.875em;
+  }
+}
+
+.zoom-track {
+  position: relative;
+  left: 50%;
+  width: max-content;
+  white-space: pre;
+  transition: translate 0.15s ease-out;
+}
+
+.zoom-divider {
+  margin-inline: 0.6em;
+}
+
+.zoom-target {
+  border-bottom: 0.1em solid var(--bs-warning);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zoom-track {
+    transition: none;
+  }
+}
+
 .word-list,
 .word-setup {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(var(--tag-columns), minmax(0, max(5.5em, calc(var(--tag-chars) * 1.1ch + 2em))));
-  grid-auto-rows: calc(2.7em + 6px);
+  grid-template-columns: repeat(var(--tag-columns), minmax(0, max(5em, calc(var(--tag-chars) * 1ch + 1.5em))));
+  grid-auto-rows: calc(3.1rem + 6px);
   justify-content: center;
   gap: 0.5rem;
-  font-size: 1.15em;
+  font-size: 1.3em;
   text-align: center;
-  min-height: calc(2.7em + 6px + 0.25rem);
+  min-height: calc(3.35rem + 6px);
   max-height: 33vh;
   padding-inline: 4px;
   margin-inline: -4px;
@@ -479,6 +524,7 @@ body:has(#study:not([hidden])) main {
 
 .word-setup {
   grid-template-columns: repeat(var(--tag-columns), 8em);
+  font-size: 1.15em;
 }
 
 @media (max-width: 575.98px) {
@@ -499,6 +545,7 @@ body:has(#study:not([hidden])) main {
   display: grid;
   grid-template-rows: 1fr 1fr;
   place-items: center;
+  font-size: 1.15rem;
 }
 
 .word-result.failed {
@@ -630,6 +677,11 @@ body:has(#study:not([hidden])) main {
 
 .word-list .btn {
   --bs-btn-padding-y: 0.6em;
+}
+
+.word-list > .btn {
+  --bs-btn-padding-x: 0.5em;
+  --bs-btn-padding-y: 0.4em;
 }
 
 :where(.word-tags.styled) .word-list .btn {
@@ -912,6 +964,22 @@ body:has(#options.show) {
   animation: follow-slide 1.4s ease-in-out infinite;
 }
 
+.follow-anim.zoom {
+  padding-block: 0.3rem;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent);
+}
+
+.follow-anim.zoom .follow-line {
+  top: 0;
+  left: -0.25rem;
+  width: 1.75rem;
+  height: auto;
+  border: 2px solid var(--bs-warning);
+  border-radius: 0.4rem;
+  background: none;
+}
+
 @keyframes follow-underline {
   0%,
   21% {
@@ -983,11 +1051,36 @@ body:has(#options.show) {
   font-size: 0.875em;
 }
 
-.round-badge {
-  display: inline-flex;
-  min-width: 2rem;
-  height: 2rem;
-  font-size: 0.875rem;
+.repeat-dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.625rem;
+  margin-bottom: 0.5rem;
+}
+
+@media (min-width: 576px) {
+  .repeat-dots {
+    margin-top: -0.5rem;
+  }
+}
+
+.repeat-dots > span {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background-color: rgba(var(--bs-emphasis-color-rgb), 0.1);
+  color: var(--bs-secondary-color);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.repeat-dots > .active {
+  background-color: var(--bs-warning);
+  color: #000;
+  scale: 1.2;
 }
 
 .btn-round {

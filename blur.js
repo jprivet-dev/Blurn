@@ -51,7 +51,8 @@ const PREFIXES = new Set(['$', '@', '#', '?']);
 
 const MATH = /^[\p{Sm}\p{No}&]+$/u;
 const ARROWS = /[←-⇿⟰-⟿⤀-⥿]/u;
-const isMath = ({ segment }) => MATH.test(segment) && !ARROWS.test(segment);
+const CODE_ARROW = /^[-=]>$/;
+const isMath = ({ segment }) => MATH.test(segment) && !ARROWS.test(segment) && !CODE_ARROW.test(segment);
 
 function joinMath(parts, code) {
   const mathLike = (part) => isMath(part) || (code && /^-+$/.test(part.segment));
@@ -74,8 +75,35 @@ function joinMath(parts, code) {
   return result;
 }
 
+const NUMBER = String.raw`(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)|\d+)(?:[.,]\d+)*%?`;
+const OPERATION = new RegExp(String.raw`${NUMBER}(?:[^\S\n]*[+\-−×÷*/][^\S\n]*${NUMBER})*`, 'gu');
+
+function joinOperations(parts) {
+  const starts = [0];
+  for (const { segment } of parts) starts.push(starts.at(-1) + segment.length);
+  const bounds = new Set(starts);
+  const operations = parts.map(({ segment }) => segment).join('').matchAll(OPERATION);
+  const endOf = new Map([...operations].map(({ index, 0: match }) => [index, index + match.length]));
+  const result = [];
+  let blockEnd = 0;
+  parts.forEach((part, index) => {
+    const start = starts[index];
+    if (start < blockEnd) {
+      result.at(-1).segment += part.segment;
+    } else if (bounds.has(endOf.get(start))) {
+      blockEnd = endOf.get(start);
+      result.push({ segment: part.segment, isWordLike: true });
+    } else {
+      result.push(part);
+    }
+  });
+  return result;
+}
+
 export function wordSegments(text, math = false, code = false) {
-  const parts = [...segmenter.segment(text)].map(({ segment, isWordLike }) => ({ segment, isWordLike }));
+  const parts = text.split(/([-=<]+>)/).flatMap((piece) => (CODE_ARROW.test(piece)
+    ? { segment: piece, isWordLike: false }
+    : [...segmenter.segment(piece)].map(({ segment, isWordLike }) => ({ segment, isWordLike }))));
   const result = [];
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i];
@@ -99,7 +127,8 @@ export function wordSegments(text, math = false, code = false) {
       result.push(part);
     }
   }
-  return math ? joinMath(result, code) : result;
+  if (!math) return result;
+  return code ? joinMath(result, code) : joinOperations(joinMath(result, code));
 }
 
 export function firstLine(markdown) {
@@ -112,6 +141,13 @@ export function firstLine(markdown) {
     if (line) return line;
   }
   return '';
+}
+
+export function scoreLabel(mistakes, peeks, undos) {
+  return [[mistakes, 'erreur'], [peeks, 'aide'], [undos, 'retour']]
+    .filter(([count]) => count)
+    .map(([count, name]) => `${count} ${name}${count > 1 ? 's' : ''}`)
+    .join(', ');
 }
 
 export function shuffle(items, seed) {
