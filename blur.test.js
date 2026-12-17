@@ -96,7 +96,6 @@ test('wordSegments joins math expressions into blocks only when math is enabled,
   const samples = {
     'x²+1=y et x² + 1': ['x²+1=y', 'et', 'x²', '+', '1'],
     'Si a = b alors': ['Si', 'a', '=', 'b', 'alors'],
-    '0 × 2': ['0', '×', '2'],
     'f(x)=√x': ['f', 'x', '=√x'],
     '(a+b)², ∞': ['a+b', '²', '∞'],
     '½+¼ et ½ litre': ['½+¼', 'et', '½', 'litre'],
@@ -114,6 +113,36 @@ test('wordSegments joins math expressions into blocks only when math is enabled,
   const code = (text) => wordSegments(text, true, true).filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
   assert.deepEqual(code('$c--; $a - $b; Paris - Lyon'), ['$c--', '$a', '-', '$b', 'Paris', '-', 'Lyon']);
   assert.deepEqual(code('$user->id'), ['$user->id']);
+});
+
+test('wordSegments joins operations made only of numbers and basic operators, spaces included, when math is enabled outside code', () => {
+  const words = (text, math = true, code = false) => wordSegments(text, math, code).filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
+  const samples = {
+    '7 × 8': ['7 × 8'],
+    '7×8': ['7×8'],
+    '7 × 8 = 56': ['7 × 8', '=', '56'],
+    'Soit 12 + 3 - 5 pommes': ['Soit', '12 + 3 - 5', 'pommes'],
+    '16 ÷ 4, 8 / 2, 3 * 2, 9 − 1': ['16 ÷ 4', '8 / 2', '3 * 2', '9 − 1'],
+    '2,5 + 50 %, 10% × 3': ['2,5 + 50', '10% × 3'],
+    '2020 - 2024 et 12/05/2026': ['2020 - 2024', 'et', '12/05/2026'],
+    '(2 + 3) × 4': ['2 + 3', '×', '4'],
+    '7 x 8': ['7', 'x', '8'],
+    '5 × 3 + y': ['5 × 3', '+', 'y'],
+    'y + 5 × 3': ['y', '+', '5 × 3'],
+    '12 + 3x': ['12', '+', '3x'],
+    '1 000 + 5 = 1 005': ['1 000 + 5', '=', '1 005'],
+    '10 000 000 × 2,5': ['10 000 000 × 2,5'],
+    '1\u202f000 + 5': ['1\u202f000 + 5'],
+    'En 2020 300 personnes': ['En', '2020', '300', 'personnes'],
+    '7 ×\n8': ['7', '×', '8'],
+    'Exercice - 7 × 8': ['Exercice', '7 × 8'],
+  };
+  for (const [text, expected] of Object.entries(samples)) {
+    assert.deepEqual(words(text), expected, text);
+    assert.equal(wordSegments(text, true).map(({ segment }) => segment).join(''), text);
+  }
+  assert.deepEqual(words('7 × 8 = 56', false), ['7', '8', '56']);
+  assert.deepEqual(words('5 + 3', true, true), ['5', '+', '3']);
 });
 
 test('scoreLabel lists only the counts above 0, in the plural from 2', () => {
