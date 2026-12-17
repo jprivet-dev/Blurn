@@ -353,8 +353,8 @@ function fillZoom() {
 }
 
 function slideZoom(smooth) {
-  const { left, width } = zoomSpans.get(zoomWord).getBoundingClientRect();
   if (!smooth) zoomTrack.style.transition = 'none';
+  const { left, width } = zoomSpans.get(zoomWord).getBoundingClientRect();
   zoomTrack.style.translate = `${zoomTrack.getBoundingClientRect().left - left - width / 2}px`;
   if (smooth) return;
   zoomTrack.getBoundingClientRect();
