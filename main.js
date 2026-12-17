@@ -239,6 +239,12 @@ function columnOf(cell) {
   return cell?.closest('table').tHead?.rows[0]?.cells[cell.cellIndex];
 }
 
+function tableZone(cell) {
+  const { blurScope } = cell.closest('table').dataset;
+  if (blurScope === 'row') return cell.parentElement;
+  return (blurScope === 'column' && columnOf(cell)) || cell;
+}
+
 function inBlur(word) {
   const cell = word.closest('td');
   const table = cell?.closest('table');
@@ -256,8 +262,7 @@ function blurredWords() {
   const zoned = zonedWords();
   const blocks = Map.groupBy(zoned, (word) => {
     const cell = word.closest('td');
-    return (state.codeLines && codeLineOf.get(word))
-      || (cell?.closest('table').dataset.blurScope === 'column' && columnOf(cell)) || cell || blockOf.get(word);
+    return (state.codeLines && codeLineOf.get(word)) || (cell ? tableZone(cell) : blockOf.get(word));
   });
   const hidden = new Set([...blocks.values()].flatMap((block) => {
     const flags = masked(block.map((word) => word.textContent), state);
@@ -1026,8 +1031,8 @@ function makeSortable(table, wrapper) {
     setRange(Math.min(fromSelect.value, toSelect.value), toSelect.value);
     reblur();
   });
-  const scopeSelect = tableSelect('Effet de flou', [new Option('Flou par cellule', 'cell'), new Option('Flou par colonne', 'column')]);
-  table.dataset.blurScope = scopeSelect.value = 'column';
+  const scopeSelect = tableSelect('Effet de flou', [new Option('Flou sens colonne', 'column'), new Option('Flou sens ligne', 'row'), new Option('Flou par cellule', 'cell')]);
+  table.dataset.blurScope = scopeSelect.value = 'cell';
   scopeSelect.addEventListener('change', () => {
     table.dataset.blurScope = scopeSelect.value;
     reblur();
@@ -1051,7 +1056,7 @@ function makeSortable(table, wrapper) {
     sorted = { column: -1, direction: 'none' };
     show(original);
     setRange(1, original.length);
-    table.dataset.blurScope = scopeSelect.value = 'column';
+    table.dataset.blurScope = scopeSelect.value = 'cell';
     for (const th of headers) {
       th.classList.remove('blurred-column');
       setColumnHidden(th, false);
