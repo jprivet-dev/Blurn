@@ -725,6 +725,9 @@ body:has(#study:not([hidden])) main {
   --bs-btn-hover-color: #fff;
   --bs-btn-hover-bg: color-mix(in srgb, var(--result-color) 90%, #fff);
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
 }
 
 .word-list.locked .btn:not(.word-go, .word-retry, .right) {

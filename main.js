@@ -593,7 +593,8 @@ const nextPreset = () => {
   const index = currentPreset();
   return inCycle(index) ? Math.min(index + 1, PRESET_CYCLE - 1) : index;
 };
-const goLabel = (index) => `${icon('rocket')}<span class="go-text">Go</span>${index === -1 ? '' : `<span class="go-number d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-white text-success"><span>${index + 1}</span></span>`}`;
+const presetNumber = (index) => (index === -1 ? '' : `<span class="go-number d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-white text-success"><span>${index + 1}</span></span>`);
+const goLabel = (index) => `${icon('rocket')}<span class="go-text">Go</span>${presetNumber(index)}`;
 
 function addWordTags(target, getWords, onOpen) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
@@ -684,10 +685,8 @@ function addWordTags(target, getWords, onOpen) {
     for (const item of own) item.classList.remove('found', 'missed');
   };
   retryButton.addEventListener('click', () => {
-    if (!flawless()) return retry();
-    started = true;
     const next = nextPreset();
-    if (next === -1) return restart(true);
+    if (!flawless() || next === currentPreset()) return retry();
     updateRule(BLUR_PRESETS[next][1]);
   });
   result.setAttribute('role', 'status');
@@ -745,8 +744,10 @@ function addWordTags(target, getWords, onOpen) {
     if (!ended) return result.remove();
     result.classList.toggle('failed', !perfect);
     result.innerHTML = `<div class="word-result-text">${perfect ? `${icon('circle-check')} Parfait !` : scoreLabel(mistakes, peeks, undos)}</div>`;
-    retryButton.className = perfect ? 'btn word-go' : 'btn word-retry';
-    retryButton.innerHTML = perfect ? goLabel(nextPreset()) : `${icon('rotate-left')} Relancer`;
+    const next = nextPreset();
+    const advances = perfect && next !== currentPreset();
+    retryButton.className = advances ? 'btn word-go' : 'btn word-retry';
+    retryButton.innerHTML = advances ? goLabel(next) : `${icon('rotate-left')}<span>Relancer</span>${perfect ? presetNumber(next) : ''}`;
     result.append(retryButton);
     if (result.isConnected) return;
     list.append(result);
