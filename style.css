@@ -495,7 +495,12 @@ body:has(#study:not([hidden])) main {
 }
 
 .zoom-target {
-  border-bottom: 0.1em solid var(--bs-warning);
+  padding-bottom: 0.17em;
+  border-bottom: 0.07em solid var(--bs-warning);
+}
+
+.zoom-track > div > span:not(.zoom-target) {
+  opacity: 0.4;
 }
 
 @media (prefers-reduced-motion: reduce) {
