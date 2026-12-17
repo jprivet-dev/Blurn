@@ -478,15 +478,19 @@ const wordStyle = (word) => {
 const tagKey = (word) => (state.tagStyle ? JSON.stringify([word.textContent, ...wordStyle(word)]) : word.textContent);
 const tagWords = new WeakMap();
 const cellKey = (tag) => tagWords.get(tag) && tagKey(tagWords.get(tag));
+const styleTag = (tag) => {
+  const word = tagWords.get(tag);
+  const style = word ? wordStyle(word) : [];
+  Object.keys(WORD_STYLE).forEach((name, index) => tag.style.setProperty(name, style[index] ?? ''));
+  fitTag(tag);
+};
 const setTag = (tag, word) => {
   for (const animation of tag.getAnimations()) animation.cancel();
   const text = word?.textContent ?? '';
-  const style = word ? wordStyle(word) : [];
-  Object.keys(WORD_STYLE).forEach((name, index) => tag.style.setProperty(name, style[index] ?? ''));
   tagWords.set(tag, word);
   tag.textContent = text;
   tag.disabled = !text;
-  fitTag(tag);
+  styleTag(tag);
   if (text) fadeTag(tag, [0, 1]);
 };
 
@@ -851,7 +855,7 @@ function addWordTags(target, getWords, onOpen) {
   for (const button of [clearBlur, resetButton, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
   tags.append(zoomFrame, repeatDots, presets, list);
   setPeek(false);
-  return { tags, presets, progress, refresh, restart, prepare, fit: () => cells.forEach(fitTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
+  return { tags, presets, progress, refresh, restart, prepare, restyle: () => cells.forEach(styleTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
 const wordTags = addWordTags(output, gameWords, openGame);
@@ -1660,6 +1664,7 @@ function showTheme() {
     button.title = THEME_LABELS[mode];
     button.setAttribute('aria-label', THEME_LABELS[mode]);
   }
+  wordTags.restyle();
   showZoom(true);
 }
 
@@ -1678,7 +1683,7 @@ document.getElementById('print').addEventListener('click', () => print());
 const fontSelect = document.getElementById('font');
 const relayout = () => {
   updateAutoZoom();
-  wordTags.fit();
+  wordTags.restyle();
 };
 
 function showFont() {
