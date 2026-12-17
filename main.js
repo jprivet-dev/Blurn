@@ -319,9 +319,9 @@ function zoomLine(word) {
   while (walker.nextNode()) {
     const { data, parentElement: source } = walker.currentNode;
     if (zone !== word && source.closest(`.line, pre, ${BLOCK_SELECTOR}`) !== zone) continue;
-    const own = row && source.closest('td, th');
-    const hiddenCell = source.closest('.hidden-cell');
-    if (own === null || (hiddenCell && !hiddenCell.contains(word))) continue;
+    const own = source.closest('td, th');
+    if (row && !own) continue;
+    if (own?.matches('.hidden-cell') && !own.contains(word)) continue;
     if (cell && own !== cell) lines.at(-1).push({ source: zone, text: ' | ' });
     cell = own;
     const texts = zone.matches('pre') ? data.split('\n') : [data.replace(/\s+/g, ' ')];
@@ -348,6 +348,15 @@ function fillZoom() {
   zoomTrack.replaceChildren(phrase);
 }
 
+function slideZoom(smooth) {
+  const { left, width } = zoomSpans.get(zoomWord).getBoundingClientRect();
+  if (!smooth) zoomTrack.style.transition = 'none';
+  zoomTrack.style.translate = `${zoomTrack.getBoundingClientRect().left - left - width / 2}px`;
+  if (smooth) return;
+  zoomTrack.getBoundingClientRect();
+  zoomTrack.style.transition = '';
+}
+
 function showZoom(restyle = false) {
   zoomFrame.hidden = !state.wordZoom || !output.classList.contains('playing');
   const previous = zoomWord;
@@ -365,13 +374,8 @@ function showZoom(restyle = false) {
       copyStyle(span, word);
     }
   }
-  const target = zoomSpans.get(zoomWord).getBoundingClientRect();
-  if (!slides) zoomTrack.style.transition = 'none';
-  zoomTrack.style.translate = `${zoomTrack.getBoundingClientRect().left - target.left - target.width / 2}px`;
-  if (slides) return;
-  zoomTrack.getBoundingClientRect();
-  zoomTrack.style.transition = '';
-  if (previous && !reducedMotion.matches) zoomTrack.animate({ opacity: [0, 1] }, { duration: 250, easing: 'ease-out' });
+  slideZoom(slides);
+  if (previous && !slides && !reducedMotion.matches) zoomTrack.animate({ opacity: [0, 1] }, { duration: 250, easing: 'ease-out' });
 }
 
 let boxScroll = null;
