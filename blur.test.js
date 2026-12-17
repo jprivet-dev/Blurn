@@ -112,7 +112,14 @@ test('wordSegments joins math expressions into blocks only when math is enabled,
   assert.deepEqual(words('x² + 1', false), ['x', '1']);
   const code = (text) => wordSegments(text, true, true).filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
   assert.deepEqual(code('$c--; $a - $b; Paris - Lyon'), ['$c--', '$a', '-', '$b', 'Paris', '-', 'Lyon']);
-  assert.deepEqual(code('$user->id'), ['$user->id']);
+  assert.deepEqual(code('$this->headers->get(\'a\')'), ['$this', 'headers', 'get', 'a']);
+  assert.deepEqual(code('->headers->'), ['headers']);
+  assert.deepEqual(code('$a?->b, [\'k\' => 1, $x=>$y]'), ['$a', 'b', 'k', '1', '$x', '$y']);
+  assert.deepEqual(code('$a <=> $b; $a >= 2'), ['$a', '<=>', '$b', '$a', '>=', '2']);
+  assert.deepEqual(words('x => x² -> y'), ['x', 'x²', 'y']);
+  for (const text of ['$this->headers->get(\'a\')', '$a?->b => $c <=> $d-->']) {
+    assert.equal(wordSegments(text, true, true).map(({ segment }) => segment).join(''), text);
+  }
 });
 
 test('wordSegments joins operations made only of numbers and basic operators, spaces included, when math is enabled outside code', () => {

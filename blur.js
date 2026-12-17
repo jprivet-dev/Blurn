@@ -51,7 +51,8 @@ const PREFIXES = new Set(['$', '@', '#', '?']);
 
 const MATH = /^[\p{Sm}\p{No}&]+$/u;
 const ARROWS = /[←-⇿⟰-⟿⤀-⥿]/u;
-const isMath = ({ segment }) => MATH.test(segment) && !ARROWS.test(segment);
+const CODE_ARROW = /^[-=]>$/;
+const isMath = ({ segment }) => MATH.test(segment) && !ARROWS.test(segment) && !CODE_ARROW.test(segment);
 
 function joinMath(parts, code) {
   const mathLike = (part) => isMath(part) || (code && /^-+$/.test(part.segment));
@@ -100,7 +101,9 @@ function joinOperations(parts) {
 }
 
 export function wordSegments(text, math = false, code = false) {
-  const parts = [...segmenter.segment(text)].map(({ segment, isWordLike }) => ({ segment, isWordLike }));
+  const parts = text.split(/([-=<]+>)/).flatMap((piece) => (CODE_ARROW.test(piece)
+    ? { segment: piece, isWordLike: false }
+    : [...segmenter.segment(piece)].map(({ segment, isWordLike }) => ({ segment, isWordLike }))));
   const result = [];
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i];
