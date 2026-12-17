@@ -296,17 +296,39 @@ function applyBlur(game = gameWords()) {
   showZoom();
 }
 
-const zoomFrame = Object.assign(document.createElement('div'), { className: 'word-zoom fs-3 mb-3', hidden: true });
+const zoomFrame = Object.assign(document.createElement('div'), { className: 'word-zoom mx-auto mb-3', hidden: true });
 zoomFrame.setAttribute('aria-hidden', 'true');
 const zoomTrack = zoomFrame.appendChild(Object.assign(document.createElement('div'), { className: 'zoom-track' }));
 let zoomWord = null;
 
-function zoomGap(from, to) {
-  if (from.closest('td') !== to.closest('td')) return ' | ';
-  const range = document.createRange();
-  range.setStartAfter(from);
-  range.setEndBefore(to);
-  return range.toString().replace(/\s+/g, ' ');
+const ZOOM_STYLE = ['color', 'fontFamily', 'fontSize', 'fontStyle', 'fontWeight'];
+
+function copyStyle(element, source) {
+  const style = getComputedStyle(source);
+  for (const key of ZOOM_STYLE) element.style[key] = style[key];
+  return element;
+}
+
+function zoomLine(word) {
+  const zone = zoneOf(word);
+  const row = zone.matches('tr');
+  const lines = [[]];
+  let cell = null;
+  const walker = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const { data, parentElement: source } = walker.currentNode;
+    if (zone !== word && source.closest(`.line, pre, ${BLOCK_SELECTOR}`) !== zone) continue;
+    const own = row && source.closest('td, th');
+    if (own === null || source.closest('.hidden-cell')) continue;
+    if (cell && own !== cell) lines.at(-1).push({ source: zone, text: ' | ' });
+    cell = own;
+    const texts = zone.matches('pre') ? data.split('\n') : [data.replace(/\s+/g, ' ')];
+    texts.forEach((text, index) => {
+      if (index) lines.push([]);
+      lines.at(-1).push({ source, text });
+    });
+  }
+  return lines.find((line) => line.some(({ source }) => source === word));
 }
 
 function showZoom() {
@@ -314,30 +336,25 @@ function showZoom() {
   const previous = zoomWord;
   zoomWord = zoomFrame.hidden ? null : output.querySelector('.word.current') ?? zoomWord;
   if (!zoomWord) return zoomTrack.replaceChildren();
-  const visible = words.filter((word) => !word.closest('.hidden-cell'));
-  const index = visible.indexOf(zoomWord);
-  const [before, after] = [visible[index - 1], visible[index + 1]]
-    .map((word) => (word && zoneOf(word) === zoneOf(zoomWord) && codeLineOf.get(word) === codeLineOf.get(zoomWord) ? word : null));
-  const span = (className, textContent) => Object.assign(document.createElement('span'), { className, textContent });
-  const cell = (...items) => {
-    const element = document.createElement('div');
-    element.append(...items);
-    return element;
-  };
-  const center = span(zoomWord.className, zoomWord.textContent);
-  const start = before ? span(before.className, before.textContent) : null;
-  const end = after ? span(after.className, after.textContent) : null;
-  const from = zoomTrack.children[1]?.getBoundingClientRect().left;
-  for (const animation of zoomTrack.getAnimations()) animation.cancel();
-  zoomTrack.replaceChildren(
-    cell(...(start ? [start, span('', zoomGap(before, zoomWord))] : [])),
-    cell(center),
-    cell(...(end ? [span('', zoomGap(zoomWord, after)), end] : [])),
-  );
-  if (!previous || previous === zoomWord || reducedMotion.matches) return;
-  const moved = previous === before ? start : previous === after ? end : null;
-  const frames = moved ? { translate: [`${from - moved.getBoundingClientRect().left}px`, '0px'] } : { opacity: [0, 1] };
-  zoomTrack.animate(frames, { duration: 250, easing: 'ease-out' });
+  const line = zoomLine(zoomWord);
+  const style = getComputedStyle(zoomWord);
+  const phrase = copyStyle(document.createElement('div'), zoneOf(zoomWord));
+  phrase.style.zoom = style.getPropertyValue('--table-zoom') || style.getPropertyValue('--text-zoom');
+  phrase.append(...line.map(({ source, text }) => {
+    const span = document.createElement('span');
+    const className = source.matches('.word') ? source.className : '';
+    span.append(copyStyle(Object.assign(document.createElement('span'), { className, textContent: text }), source));
+    return span;
+  }));
+  zoomTrack.replaceChildren(phrase);
+  const target = phrase.children[line.findIndex(({ source }) => source === zoomWord)].getBoundingClientRect();
+  const slides = line.some(({ source }) => source === previous);
+  if (!slides) zoomTrack.style.transition = 'none';
+  zoomTrack.style.translate = `${zoomTrack.getBoundingClientRect().left - target.left - target.width / 2}px`;
+  if (slides) return;
+  zoomTrack.getBoundingClientRect();
+  zoomTrack.style.transition = '';
+  if (previous && !reducedMotion.matches) zoomTrack.animate({ opacity: [0, 1] }, { duration: 250, easing: 'ease-out' });
 }
 
 let boxScroll = null;
@@ -1621,6 +1638,7 @@ function showTheme() {
     button.title = THEME_LABELS[mode];
     button.setAttribute('aria-label', THEME_LABELS[mode]);
   }
+  showZoom();
 }
 
 for (const button of themeButtons) {
@@ -1740,6 +1758,7 @@ function showTextSize() {
   autoSizeInput.checked = auto;
   barAutoSizeInput.checked = auto;
   placeUnderline();
+  showZoom();
   const size = auto ? Math.round(autoZoom * 100) : state.textSize;
   barTextSize.textContent = `${size} %`;
   for (const button of [textSmaller, barTextSmaller]) button.disabled = size <= SIZE_LIMITS.textSize[0];
