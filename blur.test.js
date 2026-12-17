@@ -94,16 +94,17 @@ test('wordSegments joins math expressions into blocks only when math is enabled,
   const words = (text, math = true) => wordSegments(text, math).filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
   const join = (text) => wordSegments(text, true).map(({ segment }) => segment).join('');
   const samples = {
-    'x²+1=y et x² + 1': ['x²+1=y', 'et', 'x²', '+', '1'],
-    'Si a = b alors': ['Si', 'a', '=', 'b', 'alors'],
-    'f(x)=√x': ['f', 'x', '=√x'],
+    'x²+1=y et x² + 1': ['x²+1', 'y', 'et', 'x²', '+', '1'],
+    'Si a = b alors': ['Si', 'a', 'b', 'alors'],
+    'f(x)=√x': ['f', 'x', '√x'],
     '(a+b)², ∞': ['a+b', '²', '∞'],
     '½+¼ et ½ litre': ['½+¼', 'et', '½', 'litre'],
     'x - 1, 10-20, x² - 1, a − b': ['x', '1', '10-20', 'x²', '1', 'a', '−', 'b'],
     'Paris - Lyon, c\'est-à-dire - fin': ['Paris', 'Lyon', 'c\'est-à-dire', 'fin'],
     'x → ∞': ['x', '∞'],
-    'x =\ny': ['x', '=', 'y'],
-    '$c = &$a; $c++ (&)': ['$c', '=', '&$a', '$c++', '&'],
+    'x =\ny': ['x', 'y'],
+    '$c = &$a; $c++ (&)': ['$c', '&$a', '$c++', '&'],
+    '<html>...</html>, a < b, c>d, a=b': ['html', 'html', 'a', 'b', 'c', 'd', 'a', 'b'],
   };
   for (const [text, expected] of Object.entries(samples)) {
     assert.deepEqual(words(text), expected, text);
@@ -115,7 +116,7 @@ test('wordSegments joins math expressions into blocks only when math is enabled,
   assert.deepEqual(code('$this->headers->get(\'a\')'), ['$this', 'headers', 'get', 'a']);
   assert.deepEqual(code('->headers->'), ['headers']);
   assert.deepEqual(code('$a?->b, [\'k\' => 1, $x=>$y]'), ['$a', 'b', 'k', '1', '$x', '$y']);
-  assert.deepEqual(code('$a <=> $b; $a >= 2'), ['$a', '<=>', '$b', '$a', '>=', '2']);
+  assert.deepEqual(code('$a <=> $b; $a >= 2'), ['$a', '$b', '$a', '2']);
   assert.deepEqual(words('x => x² -> y'), ['x', 'x²', 'y']);
   for (const text of ['$this->headers->get(\'a\')', '$a?->b => $c <=> $d-->']) {
     assert.equal(wordSegments(text, true, true).map(({ segment }) => segment).join(''), text);
@@ -127,7 +128,7 @@ test('wordSegments joins operations made only of numbers and basic operators, sp
   const samples = {
     '7 × 8': ['7 × 8'],
     '7×8': ['7×8'],
-    '7 × 8 = 56': ['7 × 8', '=', '56'],
+    '7 × 8 = 56': ['7 × 8', '56'],
     'Soit 12 + 3 - 5 pommes': ['Soit', '12 + 3 - 5', 'pommes'],
     '16 ÷ 4, 8 / 2, 3 * 2, 9 − 1': ['16 ÷ 4', '8 / 2', '3 * 2', '9 − 1'],
     '2,5 + 50 %, 10% × 3': ['2,5 + 50', '10% × 3'],
@@ -137,7 +138,7 @@ test('wordSegments joins operations made only of numbers and basic operators, sp
     '5 × 3 + y': ['5 × 3', '+', 'y'],
     'y + 5 × 3': ['y', '+', '5 × 3'],
     '12 + 3x': ['12', '+', '3x'],
-    '1 000 + 5 = 1 005': ['1 000 + 5', '=', '1 005'],
+    '1 000 + 5 = 1 005': ['1 000 + 5', '1 005'],
     '10 000 000 × 2,5': ['10 000 000 × 2,5'],
     '1\u202f000 + 5': ['1\u202f000 + 5'],
     'En 2020 300 personnes': ['En', '2020', '300', 'personnes'],

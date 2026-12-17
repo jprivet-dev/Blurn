@@ -52,14 +52,14 @@ const PREFIXES = new Set(['$', '@', '#', '?']);
 const MATH = /^[\p{Sm}\p{No}&]+$/u;
 const ARROWS = /[←-⇿⟰-⟿⤀-⥿]/u;
 const CODE_ARROW = /^[-=]>$/;
-const isMath = ({ segment }) => MATH.test(segment) && !ARROWS.test(segment) && !CODE_ARROW.test(segment);
+const isMath = ({ segment }) => MATH.test(segment) && !ARROWS.test(segment) && !CODE_ARROW.test(segment) && !segment.includes('=');
 
 function joinMath(parts, code) {
   const mathLike = (part) => isMath(part) || (code && /^-+$/.test(part.segment));
   const result = [];
   let group = [];
   const flush = () => {
-    if (group.some(mathLike)) result.push({ segment: group.map(({ segment }) => segment).join(''), isWordLike: true });
+    if (group.some((part) => mathLike(part) && !/^[<>]+$/.test(part.segment))) result.push({ segment: group.map(({ segment }) => segment).join(''), isWordLike: true });
     else result.push(...group);
     group = [];
   };
