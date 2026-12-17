@@ -494,7 +494,7 @@ body:has(#study:not([hidden])) main {
 }
 
 .zoom-target {
-  border-bottom: 2px solid var(--bs-warning);
+  border-bottom: 0.1em solid var(--bs-warning);
 }
 
 @media (prefers-reduced-motion: reduce) {
