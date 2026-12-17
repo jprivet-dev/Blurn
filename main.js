@@ -910,7 +910,7 @@ new ResizeObserver(() => {
 
 const isBlockBlurred = (entry) => entry.block.classList.contains('blurred-block');
 const blurAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'blur-all' });
-document.getElementById('blur-all-row').append(blurAllButton);
+document.getElementById('study-top').append(blurAllButton);
 
 function showBlurAll() {
   const count = blockEntries.filter(isBlockBlurred).length;
