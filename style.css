@@ -350,6 +350,10 @@ body:has(#study:not([hidden])) main {
   opacity: 1;
 }
 
+#output.zoomed > .word-underline {
+  background: var(--bs-tertiary-color);
+}
+
 @media (prefers-reduced-motion: reduce) {
   #output > .word-underline {
     transition-duration: 0s;
@@ -475,10 +479,10 @@ body:has(#study:not([hidden])) main {
   left: 50%;
   width: max-content;
   white-space: pre;
-  transition: translate 0.4s ease-out;
+  transition: translate 0.3s ease-out;
 }
 
-.zoom-track span:has(> .current) {
+.zoom-target {
   border-bottom: 2px solid var(--bs-warning);
 }
 
@@ -939,6 +943,22 @@ body:has(#options.show) {
 
 .follow-anim.slide .follow-track {
   animation: follow-slide 1.4s ease-in-out infinite;
+}
+
+.follow-anim.zoom {
+  padding-block: 0.3rem;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent);
+}
+
+.follow-anim.zoom .follow-line {
+  top: 0;
+  left: -0.25rem;
+  width: 1.75rem;
+  height: auto;
+  border: 2px solid var(--bs-warning);
+  border-radius: 0.4rem;
+  background: none;
 }
 
 @keyframes follow-underline {

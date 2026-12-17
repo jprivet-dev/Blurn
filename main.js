@@ -44,6 +44,8 @@ const TAG_FADE = 400;
 const TAG_ZOOM = 0.6;
 const SCROLL_VALUES = range(1, 10);
 const REPEAT_VALUES = range(1, 3);
+const FOLLOW_LABELS = { underline: 'Souligné', text: 'Page', zoom: 'Zoom' };
+const NEXT_FOLLOW = { underline: 'text', text: 'zoom', zoom: 'underline' };
 const BLUR_RULE_MAX = 10;
 const ruleValues = (min) => [0, ...range(min, BLUR_RULE_MAX)];
 const marginValues = range(0, BLUR_RULE_MAX - 1);
@@ -82,10 +84,9 @@ const validators = {
   tagCount: (v) => TAG_COUNTS.includes(v),
   tagAll: isBoolean,
   scrollLines: (v) => SCROLL_VALUES.includes(v),
-  wordFollow: (v) => v === 'underline' || v === 'text',
+  wordFollow: (v) => Object.hasOwn(FOLLOW_LABELS, v),
   snapBack: isBoolean,
   tagStyle: isBoolean,
-  wordZoom: isBoolean,
   repeat: (v) => REPEAT_VALUES.includes(v),
   blurAll: isBoolean,
   blurInvert: isBoolean,
@@ -94,7 +95,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'underline', wordZoom: true, snapBack: true, tagStyle: true, repeat: 1,
+  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 1,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -286,7 +287,9 @@ function gameWords() {
 
 function applyBlur(game = gameWords()) {
   const hidden = new Set(playsAll() ? blurredWords() : game);
-  const current = output.classList.contains('playing') && game.find((word) => !isFound(word));
+  const playing = output.classList.contains('playing');
+  const current = playing && game.find((word) => !isFound(word));
+  nextWord = playing ? current : game[0];
   for (const word of words) {
     word.classList.toggle('blurred', hidden.has(word) && !word.closest('.peek-block') && !isFound(word));
     word.classList.toggle('current', word === current);
@@ -299,6 +302,7 @@ function applyBlur(game = gameWords()) {
 const zoomFrame = Object.assign(document.createElement('div'), { className: 'word-zoom mx-auto mb-3', hidden: true });
 zoomFrame.setAttribute('aria-hidden', 'true');
 const zoomTrack = zoomFrame.appendChild(Object.assign(document.createElement('div'), { className: 'zoom-track' }));
+let nextWord = null;
 let zoomWord = null;
 let zoomSpans = new Map();
 
@@ -318,7 +322,7 @@ function zoomLine(word) {
   const walker = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const { data, parentElement: source } = walker.currentNode;
-    if (zone !== word && source.closest(`.line, pre, ${BLOCK_SELECTOR}`) !== zone) continue;
+    if (zone !== word && (source.closest('.line, pre') ?? source.closest(BLOCK_SELECTOR)) !== zone) continue;
     const own = source.closest('td, th');
     if (row && !own) continue;
     if (own?.matches('.hidden-cell') && !own.contains(word)) continue;
@@ -358,9 +362,10 @@ function slideZoom(smooth) {
 }
 
 function showZoom(restyle = false) {
-  zoomFrame.hidden = !state.wordZoom || !output.classList.contains('playing');
+  zoomFrame.hidden = state.wordFollow !== 'zoom';
   const previous = zoomWord;
-  zoomWord = zoomFrame.hidden ? null : output.querySelector('.word.current') ?? zoomWord;
+  const last = output.classList.contains('playing') ? previous : null;
+  zoomWord = zoomFrame.clientWidth ? nextWord ?? last : null;
   if (!zoomWord) {
     zoomSpans.clear();
     return zoomTrack.replaceChildren();
@@ -374,6 +379,8 @@ function showZoom(restyle = false) {
       copyStyle(span, word);
     }
   }
+  zoomTrack.querySelector('.zoom-target')?.classList.remove('zoom-target');
+  zoomSpans.get(zoomWord).parentElement.classList.toggle('zoom-target', !isFound(zoomWord));
   slideZoom(slides);
   if (previous && !slides && !reducedMotion.matches) zoomTrack.animate({ opacity: [0, 1] }, { duration: 250, easing: 'ease-out' });
 }
@@ -876,10 +883,6 @@ bindSwitch(tagStyleInput, 'tagStyle', () => {
 tagStyleInput.checked = state.tagStyle;
 showTagStyle();
 
-const wordZoomInput = document.getElementById('word-zoom');
-bindSwitch(wordZoomInput, 'wordZoom', showZoom);
-wordZoomInput.checked = state.wordZoom;
-
 function fitBar() {
   document.documentElement.style.setProperty('--bar-height', `${studyBar.offsetHeight}px`);
 }
@@ -1381,13 +1384,16 @@ function showScrollSteps() {
   scrollLines.value = state.scrollLines;
   showRuleValue(scrollLines);
   wordFollow.value = state.wordFollow;
-  const slide = state.wordFollow === 'text';
-  const label = `Suivi du mot à trouver : ${slide ? 'Page' : 'Souligné'}, cliquer pour changer`;
+  const zoom = state.wordFollow === 'zoom';
+  const slide = zoom || state.wordFollow === 'text';
+  const label = `Suivi du mot à trouver : ${FOLLOW_LABELS[state.wordFollow]}, cliquer pour changer`;
   followButton.title = label;
   followButton.setAttribute('aria-label', label);
-  followButton.innerHTML = `<span class="follow-anim${slide ? ' slide' : ''}" aria-hidden="true"><span class="follow-track">${'<span class="preset-box"></span>'.repeat(slide ? 4 : 3)}</span><span class="follow-line"></span></span>`;
+  followButton.innerHTML = `<span class="follow-anim${slide ? ' slide' : ''}${zoom ? ' zoom' : ''}" aria-hidden="true"><span class="follow-track">${'<span class="preset-box"></span>'.repeat(slide ? 4 : 3)}</span><span class="follow-line"></span></span>`;
   output.classList.toggle('slide', state.wordFollow === 'text');
+  output.classList.toggle('zoomed', zoom);
   placeUnderline();
+  showZoom();
 }
 
 const setWordFollow = (value) => {
@@ -1496,7 +1502,7 @@ optionsButton.dataset.bsToggle = 'offcanvas';
 optionsButton.dataset.bsTarget = '#options';
 optionsButton.setAttribute('aria-controls', 'options');
 wordTags.presets.prepend(presetButton, tagAllButton, followButton, repeatButton, optionsButton);
-followButton.addEventListener('click', () => setWordFollow(state.wordFollow === 'text' ? 'underline' : 'text'));
+followButton.addEventListener('click', () => setWordFollow(NEXT_FOLLOW[state.wordFollow]));
 presetButton.addEventListener('click', () => {
   const next = currentPreset() + 1;
   updateRule(BLUR_PRESETS[inCycle(next) ? next : 0][1]);
@@ -1967,11 +1973,10 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
-bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollLines', 'wordFollow', 'wordZoom'], () => {
+bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollLines', 'wordFollow'], () => {
   state.repeat = DEFAULTS.repeat;
   save();
   tagStyleInput.checked = state.tagStyle;
-  wordZoomInput.checked = state.wordZoom;
   showTagStyle();
   showTagGrid();
   showScrollSteps();
