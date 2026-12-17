@@ -477,7 +477,7 @@ body:has(#study:not([hidden])) main {
 
 @media (min-width: 576px) {
   .word-zoom {
-    font-size: 2em;
+    font-size: 1.875em;
   }
 }
 
