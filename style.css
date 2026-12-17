@@ -718,6 +718,17 @@ body:has(#study:not([hidden])) main {
   gap: 0.35em;
 }
 
+.word-tags .word-go:disabled,
+.word-setup .tag-all:disabled {
+  --bs-btn-disabled-color: var(--bs-secondary);
+  --bs-btn-disabled-border-color: var(--bs-secondary);
+  opacity: 0.5;
+}
+
+.word-tags .word-go:disabled::after {
+  animation: none;
+}
+
 .word-result .word-retry {
   --bs-btn-color: #fff;
   --bs-btn-bg: var(--result-color);
@@ -1104,6 +1115,18 @@ body:has(#options.show) {
   background-color: var(--bs-warning);
   color: #000;
   scale: 1.2;
+}
+
+.repeat-dots > .repeat-error {
+  width: auto;
+  background: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.word-tags:has(.repeat-error) .tag-all {
+  --blurn-btn: var(--bs-danger);
+  --blurn-btn-rgb: var(--bs-danger-rgb);
 }
 
 .repeat-dots > .auto {

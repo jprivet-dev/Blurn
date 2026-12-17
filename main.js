@@ -469,6 +469,7 @@ function celebrate(element) {
 const isFound = (word) => word.classList.contains('found');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
+const NO_WORD = 'Aucun mot flouté avec ce réglage';
 const tagButton = () => Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-secondary', disabled: true });
 const fadeTag = (tag, opacity) => {
   const frames = reducedMotion.matches ? [1, 1] : opacity;
@@ -598,7 +599,7 @@ const nextPreset = () => {
 const presetNumber = (index) => (index === -1 ? '' : `<span class="go-number d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-white text-success"><span>${index + 1}</span></span>`);
 const goLabel = (index) => `${icon('rocket')}<span class="go-text">Go</span>${presetNumber(index)}`;
 
-function addWordTags(target, getWords, onOpen) {
+function addWordTags(target, getWords, getZoned, onOpen) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
   const presets = Object.assign(document.createElement('div'), { className: 'word-setup' });
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
@@ -718,6 +719,8 @@ function addWordTags(target, getWords, onOpen) {
     presets.hidden = started;
     list.hidden = !started;
     if (!started) goButton.innerHTML = goLabel(currentPreset());
+    goButton.disabled = !words.length;
+    goButton.title = words.length ? '' : NO_WORD;
     undoButton.disabled = !started || !anyFound;
     alignButton.disabled = !started || words.every(isFound);
     skipButton.disabled = alignButton.disabled;
@@ -737,9 +740,12 @@ function addWordTags(target, getWords, onOpen) {
     const ended = complete && started && words.length > 0;
     list.classList.toggle('ended', ended);
     const current = pending(words)[0];
-    repeatDots.hidden = state.repeat === 1;
-    repeatDots.classList.toggle('invisible', !current);
-    if (current) {
+    repeatDots.hidden = state.repeat === 1 && words.length > 0;
+    repeatDots.classList.toggle('invisible', !current && words.length > 0);
+    if (!words.length) {
+      repeatDots.replaceChildren(Object.assign(document.createElement('span'), { className: 'repeat-error text-danger', textContent: NO_WORD }));
+      repeatDots.setAttribute('aria-label', NO_WORD);
+    } else if (current) {
       const pass = passesOf(current) + 1;
       const replay = auto && passFaults() > 0;
       repeatDots.replaceChildren(...(auto ? ['×auto'] : range(1, rounds)).map((value) => Object.assign(document.createElement('span'), { className: auto ? `auto${replay ? ' active' : ''}` : value === pass ? 'active' : '', textContent: value })));
@@ -798,9 +804,10 @@ function addWordTags(target, getWords, onOpen) {
     if (complete && !words.every(isFound)) return restart();
     const current = new Set(words);
     for (const word of output.querySelectorAll('.found, .missed')) if (!current.has(word)) word.classList.remove('found', 'missed');
-    const opening = tags.hidden && words.length > 0;
-    tags.hidden = !words.length;
-    if (tags.hidden) {
+    const zoned = getZoned().length > 0;
+    const opening = tags.hidden && zoned;
+    tags.hidden = !zoned;
+    if (!words.length) {
       clearScore();
       started = false;
     }
@@ -881,7 +888,7 @@ function addWordTags(target, getWords, onOpen) {
   return { tags, presets, progress, refresh, restart, prepare, running: () => started && !complete, restyle: () => cells.forEach(styleTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
-const wordTags = addWordTags(output, gameWords, openGame);
+const wordTags = addWordTags(output, gameWords, zonedWords, openGame);
 const studyBar = studySection.querySelector('.fixed-bottom');
 const controls = document.getElementById('controls');
 const studyMenu = studyBar.querySelector('.bottom-menu');
@@ -1529,7 +1536,7 @@ blurPresets.append(customCol);
 customInput.addEventListener('change', () => updateRule(state.customRule));
 
 const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: `${PRESET_CLASS} py-0` });
-const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2' });
+const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary tag-all w-100 h-100 py-2' });
 const followButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2' });
 const repeatButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2' });
 const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2 position-relative', title: 'Options', innerHTML: `${icon('gear')} Options` });
