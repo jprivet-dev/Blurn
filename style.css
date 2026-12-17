@@ -467,11 +467,17 @@ body:has(#study:not([hidden])) main {
   margin-bottom: 0.5rem;
 }
 
+.word-zoom,
+.word-list,
+.word-setup {
+  font-size: 1.15em;
+}
+
 .word-zoom {
   max-width: 30rem;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 35%, #000 65%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 35%, #000 65%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 4rem, #000 calc(100% - 4rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 4rem, #000 calc(100% - 4rem), transparent);
 }
 
 .zoom-track {
@@ -500,7 +506,6 @@ body:has(#study:not([hidden])) main {
   grid-auto-rows: calc(2.7em + 6px);
   justify-content: center;
   gap: 0.5rem;
-  font-size: 1.15em;
   text-align: center;
   min-height: calc(2.7em + 6px + 0.25rem);
   max-height: 33vh;

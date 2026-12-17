@@ -338,9 +338,8 @@ function zoomLine(word) {
 }
 
 function fillZoom() {
-  const style = getComputedStyle(zoomWord);
   const phrase = copyStyle(document.createElement('div'), zoneOf(zoomWord));
-  phrase.style.zoom = style.getPropertyValue('--table-zoom') || style.getPropertyValue('--text-zoom');
+  phrase.style.zoom = parseFloat(getComputedStyle(zoomFrame).fontSize) / parseFloat(phrase.style.fontSize);
   zoomSpans = new Map();
   for (const { source, text } of zoomLine(zoomWord)) {
     const span = copyStyle(Object.assign(document.createElement('span'), { textContent: text }), source);
