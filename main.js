@@ -1130,7 +1130,7 @@ function makeSortable(table, wrapper) {
     table.dataset.blurScope = scope;
     scopeButton.innerHTML = `${icon(`blur-${scope}`)}${SCOPE_LABELS[scope]}`;
   };
-  setScope('cell');
+  setScope('row');
   scopeButton.addEventListener('click', () => {
     setScope(NEXT_SCOPE[table.dataset.blurScope]);
     reblur();
@@ -1154,7 +1154,7 @@ function makeSortable(table, wrapper) {
     sorted = { column: -1, direction: 'none' };
     show(original);
     setRange(1, original.length);
-    setScope('cell');
+    setScope('row');
     for (const th of headers) {
       th.classList.remove('blurred-column');
       setColumnHidden(th, false);
