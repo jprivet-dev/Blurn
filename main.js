@@ -299,7 +299,7 @@ function applyBlur(game = gameWords()) {
   showZoom();
 }
 
-const zoomFrame = Object.assign(document.createElement('div'), { className: 'word-zoom mx-auto mb-2 py-3', hidden: true });
+const zoomFrame = Object.assign(document.createElement('div'), { className: 'word-zoom mb-2', hidden: true });
 zoomFrame.setAttribute('aria-hidden', 'true');
 const zoomTrack = zoomFrame.appendChild(Object.assign(document.createElement('div'), { className: 'zoom-track' }));
 let nextWord = null;
