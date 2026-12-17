@@ -866,7 +866,7 @@ function addWordTags(target, getWords, onOpen) {
   for (const button of [clearBlur, resetButton, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
   tags.append(repeatDots, zoomFrame, presets, list);
   setPeek(false);
-  return { tags, presets, progress, refresh, restart, prepare, restyle: () => cells.forEach(styleTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
+  return { tags, presets, progress, refresh, restart, prepare, running: () => started && !complete, restyle: () => cells.forEach(styleTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
 const wordTags = addWordTags(output, gameWords, openGame);
@@ -933,6 +933,29 @@ function blockBlurDone() {
   wordTags.refresh();
   applyBlur();
 }
+
+const GAME_CHANGES = ':is(.blur-all, .block-blur, .column-action, .table-bar button, .table-bar select):not(.keeps-game)';
+const stopGame = () => {
+  wordTags.prepare();
+  wordTags.restart();
+};
+
+function guardGame(event) {
+  const control = event.target.closest(GAME_CHANGES);
+  if (!control || !output.classList.contains('playing')) return;
+  const isSelect = control.matches('select');
+  if (isSelect !== (event.type === 'change')) return;
+  if (!wordTags.running()) return stopGame();
+  if (!isSelect) event.preventDefault();
+  if (event.type === 'pointerdown') return event.stopPropagation();
+  const accepted = confirm('Arrêter le jeu ? La progression sera perdue.');
+  if (accepted) stopGame();
+  if (isSelect && accepted) return;
+  event.stopPropagation();
+  if (isSelect) control.value = control.dataset.value;
+  else if (accepted) control.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+}
+for (const type of ['pointerdown', 'click', 'change']) studySection.addEventListener(type, guardGame, true);
 
 function entryAt(x, y) {
   let element = document.elementFromPoint(x, y);
@@ -1079,7 +1102,7 @@ function makeSortable(table, wrapper) {
         toggle: () => setColumnHidden(th),
       }),
     );
-    group.lastElementChild.classList.add('rounded-end-pill');
+    group.lastElementChild.classList.add('rounded-end-pill', 'keeps-game');
     th.append(group);
     button.addEventListener('click', () => {
       const direction = sorted.column === column ? NEXT_DIRECTION[sorted.direction] : 'asc';
@@ -1110,8 +1133,8 @@ function makeSortable(table, wrapper) {
   const fromSelect = rowSelect('Première ligne floutée');
   const toSelect = rowSelect('Dernière ligne floutée');
   const setRange = (from, to) => {
-    table.dataset.blurFrom = fromSelect.value = from;
-    table.dataset.blurTo = toSelect.value = to;
+    table.dataset.blurFrom = fromSelect.dataset.value = fromSelect.value = from;
+    table.dataset.blurTo = toSelect.dataset.value = toSelect.value = to;
   };
   fromSelect.addEventListener('change', () => {
     setRange(fromSelect.value, Math.max(fromSelect.value, toSelect.value));
@@ -1135,7 +1158,7 @@ function makeSortable(table, wrapper) {
     setScope(NEXT_SCOPE[table.dataset.blurScope]);
     reblur();
   });
-  const numberButton = tableButton('hashtag', 'Numéroter les lignes', 'btn-outline-secondary rounded-start-pill');
+  const numberButton = tableButton('hashtag', 'Numéroter les lignes', 'btn-outline-secondary rounded-start-pill keeps-game');
   numberButton.setAttribute('aria-pressed', false);
   numberButton.addEventListener('click', () => {
     const numbered = table.classList.toggle('numbered');
