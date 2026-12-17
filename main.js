@@ -859,7 +859,7 @@ function addWordTags(target, getWords, onOpen) {
     started = false;
   };
   for (const button of [clearBlur, resetButton, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
-  tags.append(zoomFrame, repeatDots, presets, list);
+  tags.append(repeatDots, zoomFrame, presets, list);
   setPeek(false);
   return { tags, presets, progress, refresh, restart, prepare, restyle: () => cells.forEach(styleTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
 }
