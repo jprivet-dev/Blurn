@@ -1096,6 +1096,7 @@ body:has(#options.show) {
   width: auto;
   padding-inline: 0.5rem;
   border-radius: 1rem;
+  scale: 1.2;
 }
 
 .btn-round {

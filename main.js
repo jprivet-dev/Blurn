@@ -667,16 +667,15 @@ function addWordTags(target, getWords, onOpen) {
   };
   const passes = new Map();
   let passScore = [0, 0, 0];
+  const passFaults = () => [mistakes, peeks, undos].reduce((sum, count, index) => sum + count - passScore[index], 0);
   const passesOf = (word) => passes.get(zoneOf(word)) ?? 0;
   const replayBlock = (word, words) => {
     const block = zoneOf(word);
     const own = words.filter((item) => zoneOf(item) === block);
     if (!own.every(isFound)) return;
     const done = passesOf(word) + 1;
-    const score = [mistakes, peeks, undos];
-    const faults = score.reduce((sum, count, index) => sum + count - passScore[index], 0);
-    if (!needsReplay(state.repeat, done, faults)) {
-      passScore = score;
+    if (!needsReplay(state.repeat, done, passFaults())) {
+      passScore = [mistakes, peeks, undos];
       return;
     }
     if (state.repeat === 'auto') setPeek(false);
@@ -739,8 +738,9 @@ function addWordTags(target, getWords, onOpen) {
     repeatDots.classList.toggle('invisible', !current);
     if (current) {
       const pass = passesOf(current) + 1;
-      repeatDots.replaceChildren(...(auto ? ['×AUTO'] : range(1, rounds)).map((value) => Object.assign(document.createElement('span'), { className: auto ? 'active auto' : value === pass ? 'active' : '', textContent: value })));
-      repeatDots.setAttribute('aria-label', auto ? `Essai ${pass}` : `Répétition ${pass} sur ${rounds}`);
+      const replay = auto && passFaults() > 0;
+      repeatDots.replaceChildren(...(auto ? ['×auto'] : range(1, rounds)).map((value) => Object.assign(document.createElement('span'), { className: auto ? `auto${replay ? ' active' : ''}` : value === pass ? 'active' : '', textContent: value })));
+      repeatDots.setAttribute('aria-label', auto ? `Essai ${pass}${replay ? ', ligne à reprendre' : ''}` : `Répétition ${pass} sur ${rounds}`);
     }
     if (!ended) return result.remove();
     result.classList.toggle('failed', !perfect);
@@ -1542,14 +1542,13 @@ presetButton.addEventListener('click', () => {
 tagAllButton.addEventListener('click', () => updateRule({ tagAll: !state.tagAll }));
 
 const repeatSelect = document.getElementById('repeat');
-const repeatLabel = (value) => (value === 'auto' ? 'AUTO' : value);
-repeatSelect.append(...REPEAT_VALUES.map((value) => new Option(repeatLabel(value), value)));
+repeatSelect.append(...REPEAT_VALUES.map((value) => new Option(value)));
 function showRepeat() {
   repeatSelect.value = state.repeat;
   const label = `Répétitions : ${state.repeat === 'auto' ? 'jusqu\'à une ligne sans faute' : `${state.repeat} fois`}, cliquer pour changer`;
   repeatButton.title = label;
   repeatButton.setAttribute('aria-label', label);
-  repeatButton.textContent = `×${repeatLabel(state.repeat)}`;
+  repeatButton.textContent = state.repeat === 'auto' ? '×auto' : `×${state.repeat}`;
 }
 const setRepeat = (value) => {
   state.repeat = value;
