@@ -1067,18 +1067,20 @@ body:has(#options.show) {
   display: flex;
   justify-content: center;
   gap: 0.625rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.875rem;
+}
+
+.repeat-dots:has(+ .word-zoom:not([hidden])) {
+  margin-bottom: 0;
 }
 
 @media (min-width: 576px) {
   .repeat-dots {
     margin-top: -0.5rem;
   }
-}
 
-@media (max-width: 575.98px) {
   .repeat-dots:has(+ .word-zoom:not([hidden])) {
-    margin-bottom: 0;
+    margin-bottom: 0.5rem;
   }
 }
 
