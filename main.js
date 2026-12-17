@@ -350,6 +350,8 @@ function placeUnderline() {
 const collator = new Intl.Collator('fr', { numeric: true });
 const SORT_ICONS = { none: 'sort', asc: 'arrow-down-a-z', desc: 'arrow-down-z-a' };
 const NEXT_DIRECTION = { none: 'asc', asc: 'desc', desc: 'none' };
+const SCOPE_LABELS = { cell: 'Flou par cellule', column: 'Flou sens colonne', row: 'Flou sens ligne' };
+const NEXT_SCOPE = { cell: 'column', column: 'row', row: 'cell' };
 const icon = (name, size = 16) =>
   `<svg width="${size}" height="${size}" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#${name}"/></svg>`;
 
@@ -1031,10 +1033,18 @@ function makeSortable(table, wrapper) {
     setRange(Math.min(fromSelect.value, toSelect.value), toSelect.value);
     reblur();
   });
-  const scopeSelect = tableSelect('Effet de flou', [new Option('Flou sens colonne', 'column'), new Option('Flou sens ligne', 'row'), new Option('Flou par cellule', 'cell')]);
-  table.dataset.blurScope = scopeSelect.value = 'cell';
-  scopeSelect.addEventListener('change', () => {
-    table.dataset.blurScope = scopeSelect.value;
+  const scopeButton = Object.assign(document.createElement('button'), {
+    type: 'button',
+    className: 'btn btn-outline-secondary rounded-pill blur-scope d-flex align-items-center justify-content-center gap-2',
+    title: 'Changer l\'effet de flou',
+  });
+  const setScope = (scope) => {
+    table.dataset.blurScope = scope;
+    scopeButton.innerHTML = `${icon(`blur-${scope}`)}${SCOPE_LABELS[scope]}`;
+  };
+  setScope('cell');
+  scopeButton.addEventListener('click', () => {
+    setScope(NEXT_SCOPE[table.dataset.blurScope]);
     reblur();
   });
   const numberButton = tableButton('hashtag', 'Numéroter les lignes', 'btn-outline-secondary rounded-start-pill');
@@ -1056,7 +1066,7 @@ function makeSortable(table, wrapper) {
     sorted = { column: -1, direction: 'none' };
     show(original);
     setRange(1, original.length);
-    table.dataset.blurScope = scopeSelect.value = 'cell';
+    setScope('cell');
     for (const th of headers) {
       th.classList.remove('blurred-column');
       setColumnHidden(th, false);
@@ -1071,7 +1081,7 @@ function makeSortable(table, wrapper) {
     return group;
   };
   const bar = Object.assign(document.createElement('div'), { className: 'table-bar d-flex flex-wrap justify-content-center gap-2 mb-2 p-2 rounded' });
-  bar.append(inputGroup(numberButton, fromSelect, toSelect), inputGroup(scopeSelect), inputGroup(shuffleButton, resetButton));
+  bar.append(inputGroup(numberButton, fromSelect, toSelect), inputGroup(scopeButton), inputGroup(shuffleButton, resetButton));
   wrapper.before(bar);
   setRange(1, original.length);
   blurButtons.push(() => setRange(1, original.length));

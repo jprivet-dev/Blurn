@@ -313,6 +313,10 @@ body:has(#study:not([hidden])) main {
   background-color: rgba(var(--bs-emphasis-color-rgb), 0.05);
 }
 
+.blur-scope {
+  min-width: 12em;
+}
+
 #output .table {
   width: auto;
   margin-inline: auto;
