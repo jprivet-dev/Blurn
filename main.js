@@ -1203,7 +1203,7 @@ function makeSortable(table, wrapper) {
     group.append(...items);
     return group;
   };
-  const bar = Object.assign(document.createElement('div'), { className: 'table-bar d-flex flex-wrap justify-content-center gap-2 mb-2 p-2 rounded' });
+  const bar = Object.assign(document.createElement('div'), { className: 'table-bar d-flex flex-wrap justify-content-center gap-2 mb-2 p-2 rounded-3' });
   bar.append(inputGroup(numberButton, fromSelect, toSelect), inputGroup(scopeButton), inputGroup(shuffleButton, resetButton));
   wrapper.before(bar);
   setRange(1, original.length);
