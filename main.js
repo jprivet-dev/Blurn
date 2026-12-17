@@ -300,6 +300,7 @@ const zoomFrame = Object.assign(document.createElement('div'), { className: 'wor
 zoomFrame.setAttribute('aria-hidden', 'true');
 const zoomTrack = zoomFrame.appendChild(Object.assign(document.createElement('div'), { className: 'zoom-track' }));
 let zoomWord = null;
+let zoomSpans = new Map();
 
 const ZOOM_STYLE = ['color', 'fontFamily', 'fontSize', 'fontStyle', 'fontWeight'];
 
@@ -319,7 +320,8 @@ function zoomLine(word) {
     const { data, parentElement: source } = walker.currentNode;
     if (zone !== word && source.closest(`.line, pre, ${BLOCK_SELECTOR}`) !== zone) continue;
     const own = row && source.closest('td, th');
-    if (own === null || source.closest('.hidden-cell')) continue;
+    const hiddenCell = source.closest('.hidden-cell');
+    if (own === null || (hiddenCell && !hiddenCell.contains(word))) continue;
     if (cell && own !== cell) lines.at(-1).push({ source: zone, text: ' | ' });
     cell = own;
     const texts = zone.matches('pre') ? data.split('\n') : [data.replace(/\s+/g, ' ')];
@@ -331,24 +333,39 @@ function zoomLine(word) {
   return lines.find((line) => line.some(({ source }) => source === word));
 }
 
-function showZoom() {
-  zoomFrame.hidden = !state.wordZoom || !output.classList.contains('playing');
-  const previous = zoomWord;
-  zoomWord = zoomFrame.hidden ? null : output.querySelector('.word.current') ?? zoomWord;
-  if (!zoomWord) return zoomTrack.replaceChildren();
-  const line = zoomLine(zoomWord);
+function fillZoom() {
   const style = getComputedStyle(zoomWord);
   const phrase = copyStyle(document.createElement('div'), zoneOf(zoomWord));
   phrase.style.zoom = style.getPropertyValue('--table-zoom') || style.getPropertyValue('--text-zoom');
-  phrase.append(...line.map(({ source, text }) => {
-    const span = document.createElement('span');
-    const className = source.matches('.word') ? source.className : '';
-    span.append(copyStyle(Object.assign(document.createElement('span'), { className, textContent: text }), source));
-    return span;
-  }));
+  zoomSpans = new Map();
+  for (const { source, text } of zoomLine(zoomWord)) {
+    const span = copyStyle(Object.assign(document.createElement('span'), { textContent: text }), source);
+    phrase.appendChild(document.createElement('span')).append(span);
+    if (!source.matches('.word')) continue;
+    span.className = source.className;
+    zoomSpans.set(source, span);
+  }
   zoomTrack.replaceChildren(phrase);
-  const target = phrase.children[line.findIndex(({ source }) => source === zoomWord)].getBoundingClientRect();
-  const slides = line.some(({ source }) => source === previous);
+}
+
+function showZoom(restyle = false) {
+  zoomFrame.hidden = !state.wordZoom || !output.classList.contains('playing');
+  const previous = zoomWord;
+  zoomWord = zoomFrame.hidden ? null : output.querySelector('.word.current') ?? zoomWord;
+  if (!zoomWord) {
+    zoomSpans.clear();
+    return zoomTrack.replaceChildren();
+  }
+  const slides = zoomSpans.has(previous) && zoomSpans.has(zoomWord);
+  if (restyle || !zoomSpans.has(zoomWord)) fillZoom();
+  else {
+    for (const [word, span] of zoomSpans) {
+      if (span.className === word.className) continue;
+      span.className = word.className;
+      copyStyle(span, word);
+    }
+  }
+  const target = zoomSpans.get(zoomWord).getBoundingClientRect();
   if (!slides) zoomTrack.style.transition = 'none';
   zoomTrack.style.translate = `${zoomTrack.getBoundingClientRect().left - target.left - target.width / 2}px`;
   if (slides) return;
@@ -962,6 +979,7 @@ function addBlockBlurButton(block) {
 function setColumnHidden(th, hidden) {
   const isHidden = th.classList.toggle('hidden-column', hidden);
   for (const row of th.closest('table').tBodies[0].rows) row.cells[th.cellIndex]?.classList.toggle('hidden-cell', isHidden);
+  showZoom(true);
 }
 
 function addColumnButton(group, onToggle, { icons, label, active, locked, toggle }) {
@@ -1638,7 +1656,7 @@ function showTheme() {
     button.title = THEME_LABELS[mode];
     button.setAttribute('aria-label', THEME_LABELS[mode]);
   }
-  showZoom();
+  showZoom(true);
 }
 
 for (const button of themeButtons) {
@@ -1758,7 +1776,7 @@ function showTextSize() {
   autoSizeInput.checked = auto;
   barAutoSizeInput.checked = auto;
   placeUnderline();
-  showZoom();
+  showZoom(true);
   const size = auto ? Math.round(autoZoom * 100) : state.textSize;
   barTextSize.textContent = `${size} %`;
   for (const button of [textSmaller, barTextSmaller]) button.disabled = size <= SIZE_LIMITS.textSize[0];
