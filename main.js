@@ -602,7 +602,7 @@ const nextPreset = (index = currentPreset()) => {
   return state.customRule ? -1 : 0;
 };
 const presetLabel = (index) => BLUR_PRESETS[index]?.[0] ?? 'Personnalisé';
-const goLabel = (text) => `${icon('rocket')}<span class="go-text">${text}</span>`;
+const GO_LABEL = `${icon('rocket')}<span class="go-text">Go</span>`;
 
 function addWordTags(target, getWords, getZoned, onOpen) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
@@ -655,7 +655,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   const clearBlur = roundButton('xmark', 'Arrêter et tout afficher');
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('share', 'Passer au mot suivant');
-  const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100' });
+  const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100', innerHTML: GO_LABEL });
   presets.append(goButton);
   const setPeek = (active) => {
     target.classList.toggle('peek-block', active);
@@ -669,10 +669,10 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   let complete = false;
   const flawless = () => !mistakes && !peeks && !undos;
   const result = Object.assign(document.createElement('div'), { className: 'word-result' });
-  const retryButton = Object.assign(document.createElement('button'), { type: 'button' });
+  const resultGo = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100', innerHTML: GO_LABEL });
   const targetButton = Object.assign(document.createElement('button'), { type: 'button' });
-  const actions = Object.assign(document.createElement('div'), { className: 'd-flex gap-2 align-items-stretch' });
-  actions.append(targetButton, retryButton);
+  const actions = Object.assign(document.createElement('div'), { className: 'word-result-actions' });
+  actions.append(targetButton, resultGo);
   let choice = -1;
   const retry = () => {
     started = false;
@@ -698,7 +698,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     [mistakes, peeks, undos] = passScore;
     for (const item of own) item.classList.remove('found', 'missed');
   };
-  retryButton.addEventListener('click', () => {
+  resultGo.addEventListener('click', () => {
     if (choice === currentPreset()) return retry();
     applyPreset(choice);
   });
@@ -731,7 +731,6 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     target.classList.toggle('playing', started);
     presets.hidden = started;
     list.hidden = !started;
-    if (!started) goButton.innerHTML = goLabel('Go');
     goButton.disabled = !words.length;
     goButton.title = words.length ? '' : NO_WORD;
     undoButton.disabled = !started || !anyFound;
@@ -770,10 +769,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     result.classList.toggle('failed', !perfect);
     result.innerHTML = `<div class="word-result-text">${perfect ? `${icon('circle-check')} Parfait !` : scoreLabel(mistakes, peeks, undos)}</div>`;
     if (!result.isConnected) choice = perfect ? nextPreset() : currentPreset();
-    const advances = choice !== currentPreset();
-    retryButton.className = advances ? 'btn word-go' : 'btn word-retry';
-    retryButton.innerHTML = advances ? goLabel('Suivant') : `${icon('rotate-left')}<span>Relancer</span>`;
-    targetButton.className = 'btn btn-outline-primary word-preset word-target d-flex align-items-center gap-3 py-0';
+    targetButton.className = `${PRESET_CLASS} word-target py-0`;
     targetButton.title = `Floutage : ${presetLabel(choice)}`;
     targetButton.setAttribute('aria-label', `Floutage : ${presetLabel(choice)}, passer au suivant`);
     targetButton.replaceChildren(...presetFace(choice));
