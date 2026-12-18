@@ -628,7 +628,7 @@ body:has(#study:not([hidden])) main {
   text-box: trim-both cap alphabetic;
 }
 
-:is(.word-list .btn:where(:not(.word-target)), .word-tags .word-go) {
+:is(.word-list .btn:where(:not(.word-result *)), .word-tags .word-go) {
   --bs-btn-font-size: 1em;
   --bs-btn-font-weight: 600;
   --bs-btn-padding-x: 0.75em;
@@ -670,7 +670,7 @@ body:has(#study:not([hidden])) main {
 }
 
 .word-setup .btn-outline-primary,
-.word-result .word-target,
+.word-result-actions .btn-outline-primary,
 #blur-presets .btn-outline-primary {
   --bs-btn-hover-border-color: color-mix(in srgb, var(--blurn-btn) 70%, #000);
   --bs-btn-active-border-color: var(--bs-btn-hover-border-color);
@@ -682,7 +682,7 @@ body:has(#study:not([hidden])) main {
   border-bottom-width: 2px;
 }
 
-.word-list .btn:not(.word-result-actions *) {
+.word-list .btn:where(:not(.word-result *)) {
   --bs-btn-padding-y: 0.6em;
 }
 
@@ -691,7 +691,7 @@ body:has(#study:not([hidden])) main {
   --bs-btn-padding-y: 0.4em;
 }
 
-:where(.word-tags.styled) .word-list .btn:not(.word-result-actions *) {
+:where(.word-tags.styled) .word-list .btn:where(:not(.word-result *)) {
   --bs-btn-color: var(--word-color, var(--bs-body-color));
   --bs-btn-hover-color: var(--bs-btn-color);
   --bs-btn-font-family: var(--word-font);
@@ -724,7 +724,7 @@ body:has(#study:not([hidden])) main {
   animation: none;
 }
 
-.word-list.locked .btn:not(.word-go, .word-target, .right) {
+.word-list.locked .btn:where(:not(.word-result *)):not(.right) {
   --bs-btn-color: var(--bs-secondary-color);
   --bs-btn-bg: var(--bs-tertiary-bg);
   filter: opacity(0.4);
