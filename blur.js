@@ -154,6 +154,21 @@ export function needsReplay(repeat, done, faults) {
   return repeat === 'auto' ? faults > 0 : done < repeat;
 }
 
+export function sentenceGroups(counts, min) {
+  const groups = [];
+  let group = 0;
+  let size = 0;
+  for (const count of counts) {
+    if (size >= min) {
+      group++;
+      size = 0;
+    }
+    groups.push(group);
+    size += count;
+  }
+  return size < min && group > 0 ? groups.map((value) => Math.min(value, group - 1)) : groups;
+}
+
 export function shuffle(items, seed) {
   const result = [...items];
   const random = mulberry32(seed);
