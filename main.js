@@ -583,15 +583,15 @@ function scrollToEnd(element) {
 
 const BLUR_PRESETS = [
   ['Tout clair', { blurAll: false }],
-  ['1 sur 3, à partir du 3ème', { blurAll: false, blurEvery: 3, blurStart: 2 }],
   ['1 sur 2, à partir du 2ème', { blurAll: false, blurEvery: 2, blurStart: 1 }],
   ['1 sur 2, à partir du 1er', { blurAll: false, blurEvery: 2 }],
   ['Tout flou', {}],
   ['Tous floutés sauf le premier', { blurStart: 1 }],
   ['Premier flouté', { blurAll: false, blurFirst: 1 }],
+  ['Dernier flouté', { blurAll: false, blurLast: 1 }],
   ['Premier et dernier floutés', { blurAll: false, blurFirst: 1, blurLast: 1 }],
 ].map(([label, values]) => [label, Object.fromEntries(BLUR_KEYS.map((key) => [key, values[key] ?? DEFAULTS[key]]))]);
-const PRESET_CYCLE = 5;
+const PRESET_CYCLE = 4;
 const inCycle = (index) => index >= 0 && index < PRESET_CYCLE;
 const currentPreset = () => {
   const rule = effectiveRule(state);
