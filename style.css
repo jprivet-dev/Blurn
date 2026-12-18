@@ -433,7 +433,7 @@ body:has(#study:not([hidden])) main {
   bottom: 0;
   right: 0;
   left: 0;
-  --bs-progress-height: 0.1875rem;
+  --bs-progress-height: 0.375rem;
   --bs-progress-bar-bg: var(--bs-success);
   --bs-progress-bar-transition: width 0.25s ease-out;
 }
