@@ -591,18 +591,18 @@ const BLUR_PRESETS = [
   ['Dernier flouté', { blurAll: false, blurLast: 1 }],
   ['Premier et dernier floutés', { blurAll: false, blurFirst: 1, blurLast: 1 }],
 ].map(([label, values]) => [label, Object.fromEntries(BLUR_KEYS.map((key) => [key, values[key] ?? DEFAULTS[key]]))]);
-const PRESET_CYCLE = 4;
-const inCycle = (index) => index >= 0 && index < PRESET_CYCLE;
+const WORK_PRESETS = 4;
 const currentPreset = () => {
   const rule = effectiveRule(state);
   return BLUR_PRESETS.findIndex(([, values]) => BLUR_KEYS.every((key) => rule[key] === values[key]));
 };
-const nextPreset = () => {
-  const index = currentPreset();
-  return inCycle(index) ? Math.min(index + 1, PRESET_CYCLE - 1) : index;
+const nextPreset = (index = currentPreset()) => {
+  if (index === -1) return 0;
+  if (index + 1 < BLUR_PRESETS.length) return index + 1;
+  return state.customRule ? -1 : 0;
 };
-const presetNumber = (index) => (index === -1 ? '' : `<span class="go-number d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-white text-success"><span>${index + 1}</span></span>`);
-const goLabel = (index) => `${icon('rocket')}<span class="go-text">Go</span>${presetNumber(index)}`;
+const presetLabel = (index) => BLUR_PRESETS[index]?.[0] ?? 'Personnalisé';
+const goLabel = (text) => `${icon('rocket')}<span class="go-text">${text}</span>`;
 
 function addWordTags(target, getWords, getZoned, onOpen) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
@@ -670,6 +670,10 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   const flawless = () => !mistakes && !peeks && !undos;
   const result = Object.assign(document.createElement('div'), { className: 'word-result' });
   const retryButton = Object.assign(document.createElement('button'), { type: 'button' });
+  const targetButton = Object.assign(document.createElement('button'), { type: 'button' });
+  const actions = Object.assign(document.createElement('div'), { className: 'd-flex gap-2 align-items-stretch' });
+  actions.append(targetButton, retryButton);
+  let choice = -1;
   const retry = () => {
     started = false;
     restart(true);
@@ -695,9 +699,13 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     for (const item of own) item.classList.remove('found', 'missed');
   };
   retryButton.addEventListener('click', () => {
-    const next = nextPreset();
-    if (!flawless() || next === currentPreset()) return retry();
-    updateRule(BLUR_PRESETS[next][1]);
+    if (choice === currentPreset()) return retry();
+    applyPreset(choice);
+  });
+  targetButton.addEventListener('click', () => {
+    choice = nextPreset(choice);
+    showStatus(getWords());
+    targetButton.focus();
   });
   result.setAttribute('role', 'status');
   const progress = Object.assign(document.createElement('div'), { className: 'progress tags-progress' });
@@ -723,7 +731,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     target.classList.toggle('playing', started);
     presets.hidden = started;
     list.hidden = !started;
-    if (!started) goButton.innerHTML = goLabel(currentPreset());
+    if (!started) goButton.innerHTML = goLabel('Go');
     goButton.disabled = !words.length;
     goButton.title = words.length ? '' : NO_WORD;
     undoButton.disabled = !started || !anyFound;
@@ -761,11 +769,15 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     if (!ended) return result.remove();
     result.classList.toggle('failed', !perfect);
     result.innerHTML = `<div class="word-result-text">${perfect ? `${icon('circle-check')} Parfait !` : scoreLabel(mistakes, peeks, undos)}</div>`;
-    const next = nextPreset();
-    const advances = perfect && next !== currentPreset();
+    if (!result.isConnected) choice = perfect ? nextPreset() : currentPreset();
+    const advances = choice !== currentPreset();
     retryButton.className = advances ? 'btn word-go' : 'btn word-retry';
-    retryButton.innerHTML = advances ? goLabel(next) : `${icon('rotate-left')}<span>Relancer</span>${perfect ? presetNumber(next) : ''}`;
-    result.append(retryButton);
+    retryButton.innerHTML = advances ? goLabel('Suivant') : `${icon('rotate-left')}<span>Relancer</span>`;
+    targetButton.className = 'btn btn-outline-primary word-preset word-target d-flex align-items-center gap-3 py-0';
+    targetButton.title = `Floutage : ${presetLabel(choice)}`;
+    targetButton.setAttribute('aria-label', `Floutage : ${presetLabel(choice)}, passer au suivant`);
+    targetButton.replaceChildren(...presetFace(choice));
+    result.append(actions);
     if (result.isConnected) return;
     list.append(result);
     if (!reducedMotion.matches) result.animate({ opacity: [0, 1] }, { duration: TAG_FADE, easing: 'ease-out' });
@@ -1545,6 +1557,8 @@ const presetContent = (index, flags) => {
   badge.setAttribute('aria-hidden', 'true');
   return [badge, boxes];
 };
+const presetFace = (index) => (index === -1 ? ['Personnalisé'] : presetContent(index, masked(PRESET_WORDS, BLUR_PRESETS[index][1])));
+const applyPreset = (index) => updateRule(index === -1 ? state.customRule : BLUR_PRESETS[index][1]);
 const blurPresets = document.getElementById('blur-presets');
 const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
   const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: `blur-preset-${index}`, className: 'btn-check' });
@@ -1578,9 +1592,7 @@ optionsButton.dataset.bsTarget = '#options';
 optionsButton.setAttribute('aria-controls', 'options');
 wordTags.presets.prepend(presetButton, tagAllButton, followButton, repeatButton, optionsButton);
 followButton.addEventListener('click', () => setWordFollow(NEXT_FOLLOW[state.wordFollow]));
-presetButton.addEventListener('click', () => {
-  updateRule(BLUR_PRESETS[(currentPreset() + 1) % BLUR_PRESETS.length][1]);
-});
+presetButton.addEventListener('click', () => applyPreset(nextPreset()));
 tagAllButton.addEventListener('click', () => updateRule({ tagAll: !state.tagAll }));
 
 const repeatSelect = document.getElementById('repeat');
@@ -1605,17 +1617,16 @@ bindSwitch(sentencesInput, 'sentences', wordTags.restart);
 
 function openGame() {
   const preset = currentPreset();
-  const moved = preset > 0 && inCycle(preset);
+  const moved = preset > 0 && preset < WORK_PRESETS;
   if (moved) updateRule(BLUR_PRESETS[0][1]);
   return moved;
 }
 
 function showGameSetup(index = currentPreset()) {
-  const label = BLUR_PRESETS[index]?.[0] ?? 'Personnalisé';
-  presetButton.title = `Floutage : ${label}`;
-  presetButton.setAttribute('aria-label', `Floutage : ${label}, passer au suivant`);
+  presetButton.title = `Floutage : ${presetLabel(index)}`;
+  presetButton.setAttribute('aria-label', `Floutage : ${presetLabel(index)}, passer au suivant`);
   customDot.hidden = index !== -1;
-  presetButton.replaceChildren(...(index === -1 ? ['Personnalisé'] : presetContent(index, masked(PRESET_WORDS, state))));
+  presetButton.replaceChildren(...presetFace(index));
   tagAllButton.replaceChildren(presetBoxes(CUSTOM_SAMPLE, playsAll() ? [true, true] : CUSTOM_SAMPLE));
   const tagLabel = `Mots proposés en tags : ${playsAll() ? 'tous' : 'floutés'}, cliquer pour changer`;
   tagAllButton.title = tagLabel;

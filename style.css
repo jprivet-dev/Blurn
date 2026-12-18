@@ -664,6 +664,7 @@ body:has(#study:not([hidden])) main {
 }
 
 .word-setup .btn,
+.word-result .word-target,
 #blur-presets .btn {
   --bs-btn-border-width: 2px;
   --bs-btn-border-radius: 0.75rem;
@@ -676,6 +677,7 @@ body:has(#study:not([hidden])) main {
 }
 
 .word-setup .btn-outline-primary,
+.word-result .word-target,
 #blur-presets .btn-outline-primary {
   --bs-btn-hover-border-color: color-mix(in srgb, var(--blurn-btn) 70%, #000);
   --bs-btn-active-border-color: var(--bs-btn-hover-border-color);
@@ -696,7 +698,7 @@ body:has(#study:not([hidden])) main {
   --bs-btn-padding-y: 0.4em;
 }
 
-:where(.word-tags.styled) .word-list .btn {
+:where(.word-tags.styled) .word-list .btn:not(.word-target) {
   --bs-btn-color: var(--word-color, var(--bs-body-color));
   --bs-btn-hover-color: var(--bs-btn-color);
   --bs-btn-font-family: var(--word-font);
@@ -741,7 +743,7 @@ body:has(#study:not([hidden])) main {
   gap: 0.35em;
 }
 
-.word-list.locked .btn:not(.word-go, .word-retry, .right) {
+.word-list.locked .btn:not(.word-go, .word-retry, .word-target, .right) {
   --bs-btn-color: var(--bs-secondary-color);
   --bs-btn-bg: var(--bs-tertiary-bg);
   filter: opacity(0.4);
