@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canInvert, effectiveRule, firstLine, fitsLength, masked, needsReplay, scoreLabel, shuffle, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, fitsLength, masked, needsReplay, scoreLabel, sentenceGroups, shuffle, wordSegments } from './blur.js';
 
 test('firstLine returns the first meaningful line without its Markdown marks, or an empty string', () => {
   assert.equal(firstLine('\n\nComme je descendais des Fleuves impassibles,\nJe ne me sentis plus'), 'Comme je descendais des Fleuves impassibles,');
@@ -167,6 +167,15 @@ test('needsReplay counts the passes, or waits for a flawless one in auto', () =>
   assert.equal(needsReplay('auto', 1, 1), true);
   assert.equal(needsReplay('auto', 8, 1), true);
   assert.equal(needsReplay('auto', 1, 0), false);
+});
+
+test('sentenceGroups joins sentences until a group reaches the minimum, a short last group going to the previous one', () => {
+  assert.deepEqual(sentenceGroups([], 7), []);
+  assert.deepEqual(sentenceGroups([3], 7), [0]);
+  assert.deepEqual(sentenceGroups([7, 7, 7], 7), [0, 1, 2]);
+  assert.deepEqual(sentenceGroups([2, 12, 3, 4], 7), [0, 0, 1, 1]);
+  assert.deepEqual(sentenceGroups([8, 2], 7), [0, 0]);
+  assert.deepEqual(sentenceGroups([1, 1, 9, 2, 3], 7), [0, 0, 0, 0, 0]);
 });
 
 const seed = 42;
