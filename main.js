@@ -601,7 +601,7 @@ const nextPreset = (index = currentPreset()) => {
   if (index + 1 < BLUR_PRESETS.length) return index + 1;
   return state.customRule ? -1 : 0;
 };
-const presetLabel = (index) => BLUR_PRESETS[index]?.[0] ?? 'Personnalisé';
+const PRESET_CLASS = 'btn btn-outline-primary word-preset w-100 h-100 d-flex align-items-center justify-content-center gap-3';
 const GO_LABEL = `${icon('rocket')}<span class="go-text">Go</span>`;
 
 function addWordTags(target, getWords, getZoned, onOpen) {
@@ -670,7 +670,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   const flawless = () => !mistakes && !peeks && !undos;
   const result = Object.assign(document.createElement('div'), { className: 'word-result' });
   const resultGo = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100', innerHTML: GO_LABEL });
-  const targetButton = Object.assign(document.createElement('button'), { type: 'button' });
+  const targetButton = Object.assign(document.createElement('button'), { type: 'button', className: `${PRESET_CLASS} py-0` });
   const actions = Object.assign(document.createElement('div'), { className: 'word-result-actions' });
   actions.append(targetButton, resultGo);
   let choice = -1;
@@ -769,10 +769,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     result.classList.toggle('failed', !perfect);
     result.innerHTML = `<div class="word-result-text">${perfect ? `${icon('circle-check')} Parfait !` : scoreLabel(mistakes, peeks, undos)}</div>`;
     if (!result.isConnected) choice = perfect ? nextPreset() : currentPreset();
-    targetButton.className = `${PRESET_CLASS} word-target py-0`;
-    targetButton.title = `Floutage : ${presetLabel(choice)}`;
-    targetButton.setAttribute('aria-label', `Floutage : ${presetLabel(choice)}, passer au suivant`);
-    targetButton.replaceChildren(...presetFace(choice));
+    showPresetButton(targetButton, choice);
     result.append(actions);
     if (result.isConnected) return;
     list.append(result);
@@ -1541,19 +1538,23 @@ const updateRule = (changes) => {
   showBlurRule();
   wordTags.restart();
 };
-const PRESET_CLASS = 'btn btn-outline-primary word-preset w-100 h-100 d-flex align-items-center justify-content-center gap-3';
 const presetContent = (index, flags) => {
   const boxes = presetBoxes(flags);
   boxes.classList.replace('d-flex', 'd-grid');
   boxes.classList.add('preset-grid');
   const badge = Object.assign(document.createElement('span'), {
-    className: 'go-number d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle text-white preset-badge',
+    className: 'preset-badge d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle text-white',
     innerHTML: `<span>${index + 1}</span>`,
   });
   badge.setAttribute('aria-hidden', 'true');
   return [badge, boxes];
 };
-const presetFace = (index) => (index === -1 ? ['Personnalisé'] : presetContent(index, masked(PRESET_WORDS, BLUR_PRESETS[index][1])));
+const showPresetButton = (button, index) => {
+  const label = BLUR_PRESETS[index]?.[0] ?? 'Personnalisé';
+  button.title = `Floutage : ${label}`;
+  button.setAttribute('aria-label', `Floutage : ${label}, passer au suivant`);
+  button.replaceChildren(...(index === -1 ? ['Personnalisé'] : presetContent(index, masked(PRESET_WORDS, BLUR_PRESETS[index][1]))));
+};
 const applyPreset = (index) => updateRule(index === -1 ? state.customRule : BLUR_PRESETS[index][1]);
 const blurPresets = document.getElementById('blur-presets');
 const presetInputs = BLUR_PRESETS.map(([label, values], index) => {
@@ -1619,10 +1620,8 @@ function openGame() {
 }
 
 function showGameSetup(index = currentPreset()) {
-  presetButton.title = `Floutage : ${presetLabel(index)}`;
-  presetButton.setAttribute('aria-label', `Floutage : ${presetLabel(index)}, passer au suivant`);
+  showPresetButton(presetButton, index);
   customDot.hidden = index !== -1;
-  presetButton.replaceChildren(...presetFace(index));
   tagAllButton.replaceChildren(presetBoxes(CUSTOM_SAMPLE, playsAll() ? [true, true] : CUSTOM_SAMPLE));
   const tagLabel = `Mots proposés en tags : ${playsAll() ? 'tous' : 'floutés'}, cliquer pour changer`;
   tagAllButton.title = tagLabel;

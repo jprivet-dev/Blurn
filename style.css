@@ -615,16 +615,8 @@ body:has(#study:not([hidden])) main {
   vertical-align: -0.125em;
 }
 
-.go-number {
-  width: 1.6em;
-  height: 1.6em;
-  font-size: 0.75em;
-  letter-spacing: 0;
-  line-height: 1;
-}
-
 .go-text,
-.go-number > span {
+.preset-badge > span {
   text-box: trim-both cap alphabetic;
 }
 
@@ -913,6 +905,11 @@ body:has(#options.show) {
 }
 
 .preset-badge {
+  width: 1.6em;
+  height: 1.6em;
+  font-size: 0.75em;
+  letter-spacing: 0;
+  line-height: 1;
   background: color-mix(in srgb, var(--bs-primary) 75%, #000);
 }
 
