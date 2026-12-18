@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, effectiveRule, firstLine, masked, needsReplay, randomSeed, scoreLabel, shuffle, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, masked, needsReplay, randomSeed, scoreLabel, sentenceGroups, shuffle, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -30,6 +30,9 @@ const BLOCK_SELECTOR = [
   'dt', 'dd', 'caption', 'figcaption', 'summary', 'legend',
   'blockquote', 'div', 'section', 'article', 'aside', 'details', 'figure', 'address',
 ].join(', ');
+const SENTENCE_UNITS = 'p, li, .line';
+const SENTENCE_END = /[.!?…]["'»)\]]*\s/;
+const SENTENCE_MIN_WORDS = 7;
 
 const range = (from, to, step = 1) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, index) => from + index * step);
 const SIZE_LIMITS = { textSize: [80, 200], siteSize: [80, 150] };
@@ -77,6 +80,7 @@ const validators = {
   excludeHeadings: isBoolean,
   excludeMath: isBoolean,
   codeLines: isBoolean,
+  sentences: isBoolean,
   ...Object.fromEntries(Object.entries(SIZE_LIMITS).map(([key, [min, max]]) => [key, (v) => Number.isInteger(v) && v >= min && v <= max])),
   autoSize: isBoolean,
   autoMin: (v) => AUTO_MAX_VALUES.includes(v),
@@ -97,7 +101,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto',
+  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -234,6 +238,7 @@ let words = [];
 let wordSet = new Set();
 let blockOf = new Map();
 let codeLineOf = new Map();
+let sentenceOf = new Map();
 let blurButtons = [];
 let blockEntries = [];
 let entryOf = new Map();
@@ -673,7 +678,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   let passScore = [0, 0, 0];
   let replayShown = false;
   const passFaults = () => [mistakes, peeks, undos].reduce((sum, count, index) => sum + count - passScore[index], 0);
-  const unitOf = (word) => codeLineOf.get(word) ?? zoneOf(word);
+  const unitOf = (word) => codeLineOf.get(word) ?? ((state.sentences && sentenceOf.get(word)) || zoneOf(word));
   const passesOf = (word) => passes.get(unitOf(word)) ?? 0;
   const replayBlock = (word, words) => {
     const block = unitOf(word);
@@ -1269,6 +1274,31 @@ function render() {
     }
   }
   blockOf =new Map(words.map((word) => [word, word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)]));
+  sentenceOf = new Map();
+  for (const block of new Set(blockOf.values())) {
+    if (!block?.matches(SENTENCE_UNITS) || block.closest('table')) continue;
+    const sentences = [[]];
+    let gap = '';
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (node.parentElement.closest(SENTENCE_UNITS) !== block) continue;
+      const word = node.parentElement.closest('.word');
+      if (!word) {
+        gap += node.data;
+        continue;
+      }
+      if (SENTENCE_END.test(gap) && sentences.at(-1).length) sentences.push([]);
+      gap = '';
+      sentences.at(-1).push(word);
+    }
+    const groups = sentenceGroups(sentences.map((sentence) => sentence.length), SENTENCE_MIN_WORDS);
+    const firsts = new Map();
+    sentences.forEach((sentence, index) => {
+      if (!firsts.has(groups[index])) firsts.set(groups[index], sentence[0]);
+      for (const word of sentence) sentenceOf.set(word, firsts.get(groups[index]));
+    });
+  }
   for (const block of new Set(blockOf.values())) {
     if (block && block !== output && !block.closest('table')) addBlockBlurButton(block);
   }
@@ -1570,6 +1600,8 @@ const setRepeat = (value) => {
 };
 repeatSelect.addEventListener('change', () => setRepeat(REPEAT_VALUES[repeatSelect.selectedIndex]));
 repeatButton.addEventListener('click', () => setRepeat(REPEAT_VALUES[(REPEAT_VALUES.indexOf(state.repeat) + 1) % REPEAT_VALUES.length]));
+const sentencesInput = document.getElementById('sentences');
+bindSwitch(sentencesInput, 'sentences', wordTags.restart);
 
 function openGame() {
   const preset = currentPreset();
@@ -2014,8 +2046,9 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
-bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollLines', 'wordFollow', 'repeat'], () => {
+bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollLines', 'wordFollow', 'repeat', 'sentences'], () => {
   tagStyleInput.checked = state.tagStyle;
+  sentencesInput.checked = state.sentences;
   showTagStyle();
   showTagGrid();
   showScrollSteps();
@@ -2040,6 +2073,7 @@ excludeComments.checked = state.excludeComments;
 excludeHeadings.checked = state.excludeHeadings;
 excludeMath.checked = state.excludeMath;
 codeLines.checked = state.codeLines;
+sentencesInput.checked = state.sentences;
 showScrollSteps();
 showTagGrid();
 showBlurRule();
