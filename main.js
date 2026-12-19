@@ -762,7 +762,14 @@ function addWordTags(target, getWords, getZoned, onOpen) {
       const replay = auto && passFaults() > 0;
       repeatDots.replaceChildren(...(auto ? ['×auto'] : range(1, rounds)).map((value) => Object.assign(document.createElement('span'), { className: auto ? `auto${replay ? ' active' : ''}` : value === pass ? 'active' : '', textContent: value })));
       repeatDots.setAttribute('aria-label', auto ? `Essai ${pass}${replay ? ', ligne à reprendre' : ''}` : `Répétition ${pass} sur ${rounds}`);
-      if (replay && !replayShown && !reducedMotion.matches) repeatDots.firstElementChild.animate({ backgroundColor: REPEAT_BLINK.map(([background]) => background), color: REPEAT_BLINK.map(([, color]) => color), easing: 'step-end' }, 600);
+      if (replay && !replayShown && !reducedMotion.matches) {
+        repeatDots.firstElementChild.animate({ backgroundColor: REPEAT_BLINK.map(([background]) => background), color: REPEAT_BLINK.map(([, color]) => color), easing: 'step-end' }, 600);
+        for (const cell of cells.filter((cell) => cell.textContent && !cell.matches('.wrong, .right'))) {
+          const border = getComputedStyle(cell).borderColor;
+          const tint = 'var(--bs-warning)';
+          cell.animate({ borderColor: [tint, border, tint, border], easing: 'step-end' }, 600);
+        }
+      }
       replayShown = replay;
     }
     if (!ended) return result.remove();
@@ -864,8 +871,8 @@ function addWordTags(target, getWords, getZoned, onOpen) {
       mistakes++;
       next?.classList.add('missed');
       showZoom();
-      showStatus(words);
       tag.classList.add('wrong');
+      showStatus(words);
       return;
     }
     next.classList.add('found');
