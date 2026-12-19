@@ -260,7 +260,10 @@ function inBlur(word) {
   const column = columnOf(cell);
   const row = cell?.parentElement.sectionRowIndex + 1;
   const inRange = row >= Number(table?.dataset.blurFrom) && row <= Number(table?.dataset.blurTo);
-  return Boolean((column?.classList.contains('blurred-column') && inRange) || word.closest('.blurred-block'));
+  const block = word.closest('.blurred-block');
+  const line = codeLineOf.get(word) - Number(block?.dataset.lineOffset);
+  const inLines = !block?.matches('pre') || (line >= Number(block.dataset.blurFrom) && line <= Number(block.dataset.blurTo));
+  return Boolean((column?.classList.contains('blurred-column') && inRange) || (block && inLines));
 }
 
 function zonedWords() {
@@ -970,7 +973,7 @@ function blockBlurDone() {
   applyBlur();
 }
 
-const GAME_CHANGES = ':is(.blur-all, .block-blur, .column-action, .table-bar button, .table-bar select):not(.keeps-game)';
+const GAME_CHANGES = ':is(.blur-all, .block-blur, .column-action, .table-bar button, .table-bar select, .code-bar button, .code-bar select):not(.keeps-game)';
 const stopGame = () => {
   wordTags.prepare();
   wordTags.restart();
@@ -1090,8 +1093,13 @@ function makeSortable(table, wrapper) {
   let sorted = { column: -1, direction: 'none' };
   let shuffled = false;
 
+  const showRange = () => {
+    const [from, to] = [Number(table.dataset.blurFrom), Number(table.dataset.blurTo)];
+    [...body.rows].forEach((row, index) => row.classList.toggle('out-of-range', index + 1 < from || index + 1 > to));
+  };
   const show = (rows, isShuffled = false) => {
     body.append(...rows);
+    showRange();
     shuffled = isShuffled;
     shuffleButton.classList.toggle('btn-outline-secondary', !shuffled);
     shuffleButton.classList.toggle('btn-primary', shuffled);
@@ -1151,35 +1159,11 @@ function makeSortable(table, wrapper) {
   });
 
   const withinRange = (reorder) => {
-    const [from, to] = [fromSelect.value - 1, Number(toSelect.value)];
+    const [from, to] = [table.dataset.blurFrom - 1, Number(table.dataset.blurTo)];
     return [...original.slice(0, from), ...reorder(original.slice(from, to)), ...original.slice(to)];
   };
-  const reblur = () => {
-    wordTags.refresh();
-    applyBlur();
-  };
   const tableButton = (iconName, label, className = '') => roundButton(iconName, label, `d-flex align-items-center ${className}`);
-  const tableSelect = (label, options) => {
-    const select = Object.assign(document.createElement('select'), { className: 'form-select w-auto flex-grow-0', title: label });
-    select.setAttribute('aria-label', label);
-    select.append(...options);
-    return select;
-  };
-  const rowSelect = (label) => tableSelect(label, original.map((_, index) => new Option(index + 1)));
-  const fromSelect = rowSelect('Première ligne floutée');
-  const toSelect = rowSelect('Dernière ligne floutée');
-  const setRange = (from, to) => {
-    table.dataset.blurFrom = fromSelect.dataset.value = fromSelect.value = from;
-    table.dataset.blurTo = toSelect.dataset.value = toSelect.value = to;
-  };
-  fromSelect.addEventListener('change', () => {
-    setRange(fromSelect.value, Math.max(fromSelect.value, toSelect.value));
-    reblur();
-  });
-  toSelect.addEventListener('change', () => {
-    setRange(Math.min(fromSelect.value, toSelect.value), toSelect.value);
-    reblur();
-  });
+  const lineRange = addLineRange(table, original.length, showRange);
   const scopeButton = Object.assign(document.createElement('button'), {
     type: 'button',
     className: 'btn btn-outline-secondary rounded-pill blur-scope d-flex align-items-center justify-content-center gap-2',
@@ -1194,14 +1178,6 @@ function makeSortable(table, wrapper) {
     setScope(NEXT_SCOPE[table.dataset.blurScope]);
     reblur();
   });
-  const numberButton = tableButton('hashtag', 'Numéroter les lignes', 'btn-outline-secondary rounded-start-pill keeps-game');
-  numberButton.setAttribute('aria-pressed', false);
-  numberButton.addEventListener('click', () => {
-    const numbered = table.classList.toggle('numbered');
-    numberButton.classList.toggle('btn-outline-secondary', !numbered);
-    numberButton.classList.toggle('btn-primary', numbered);
-    numberButton.setAttribute('aria-pressed', numbered);
-  });
   const shuffleButton = tableButton('shuffle', 'Mélanger le tableau', 'rounded-start-pill');
   shuffleButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
@@ -1212,7 +1188,7 @@ function makeSortable(table, wrapper) {
   resetButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
     show(original);
-    setRange(1, original.length);
+    lineRange.reset();
     setScope('row');
     for (const th of headers) {
       th.classList.remove('blurred-column');
@@ -1221,18 +1197,71 @@ function makeSortable(table, wrapper) {
     showColumns();
     reblur();
   });
-  const inputGroup = (...items) => {
-    const group = Object.assign(document.createElement('div'), { className: 'input-group input-group-sm w-auto' });
-    group.setAttribute('role', 'group');
-    group.append(...items);
-    return group;
-  };
   const bar = Object.assign(document.createElement('div'), { className: 'table-bar d-flex flex-wrap justify-content-center gap-2 mb-2 p-2 rounded-3' });
-  bar.append(inputGroup(numberButton, fromSelect, toSelect), inputGroup(scopeButton), inputGroup(shuffleButton, resetButton));
+  bar.append(lineRange.group, inputGroup(scopeButton), inputGroup(shuffleButton, resetButton));
   wrapper.before(bar);
-  setRange(1, original.length);
-  blurButtons.push(() => setRange(1, original.length));
   show(original);
+}
+
+function reblur() {
+  wordTags.refresh();
+  applyBlur();
+}
+
+function inputGroup(...items) {
+  const group = Object.assign(document.createElement('div'), { className: 'input-group input-group-sm w-auto' });
+  group.setAttribute('role', 'group');
+  group.append(...items);
+  return group;
+}
+
+function addLineRange(element, count, showRange) {
+  const lineSelect = (label) => {
+    const select = Object.assign(document.createElement('select'), { className: 'form-select w-auto flex-grow-0', title: label });
+    select.setAttribute('aria-label', label);
+    select.append(...range(1, count).map((value) => new Option(value)));
+    return select;
+  };
+  const fromSelect = lineSelect('Première ligne floutée');
+  const toSelect = lineSelect('Dernière ligne floutée');
+  const setRange = (from, to) => {
+    element.dataset.blurFrom = fromSelect.dataset.value = fromSelect.value = from;
+    element.dataset.blurTo = toSelect.dataset.value = toSelect.value = to;
+    showRange();
+  };
+  fromSelect.addEventListener('change', () => {
+    setRange(fromSelect.value, Math.max(fromSelect.value, toSelect.value));
+    reblur();
+  });
+  toSelect.addEventListener('change', () => {
+    setRange(Math.min(fromSelect.value, toSelect.value), toSelect.value);
+    reblur();
+  });
+  const numberButton = roundButton('hashtag', 'Numéroter les lignes', 'd-flex align-items-center btn-outline-secondary rounded-start-pill keeps-game');
+  numberButton.setAttribute('aria-pressed', false);
+  numberButton.addEventListener('click', () => {
+    const numbered = element.classList.toggle('numbered');
+    numberButton.classList.toggle('btn-outline-secondary', !numbered);
+    numberButton.classList.toggle('btn-primary', numbered);
+    numberButton.setAttribute('aria-pressed', numbered);
+  });
+  const reset = () => setRange(1, count);
+  reset();
+  blurButtons.push(reset);
+  return { group: inputGroup(numberButton, fromSelect, toSelect), reset };
+}
+
+function addCodeBar(pre) {
+  const count = pre.textContent.replace(/\n$/, '').split('\n').length;
+  pre.dataset.numbers = range(1, count).join('\n');
+  const showRange = () => {
+    pre.style.setProperty('--from', pre.dataset.blurFrom - 1);
+    pre.style.setProperty('--to', pre.dataset.blurTo);
+    pre.classList.toggle('partial', pre.dataset.blurFrom > 1 || pre.dataset.blurTo < count);
+  };
+  const bar = Object.assign(document.createElement('div'), { className: 'code-bar d-flex justify-content-center mb-2 p-2 rounded-3' });
+  bar.append(addLineRange(pre, count, showRange).group);
+  pre.before(bar);
 }
 
 function renderMarkdown(target) {
@@ -1264,6 +1293,7 @@ function render() {
   entryOf = new Map();
   lastEntry = null;
   for (const table of output.querySelectorAll('table')) makeSortable(table, table.parentElement);
+  for (const pre of output.querySelectorAll('pre')) addCodeBar(pre);
   wrapWords(output);
   if (state.lines) wrapLines(output);
   const reference = sourceReference();
@@ -1278,6 +1308,7 @@ function render() {
   let codeLine = 0;
   for (const pre of output.querySelectorAll('pre')) {
     codeLine++;
+    pre.dataset.lineOffset = codeLine - 1;
     const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const word = walker.currentNode.parentElement.closest('.word');

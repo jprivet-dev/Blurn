@@ -309,8 +309,47 @@ body:has(#study:not([hidden])) main {
   zoom: var(--table-zoom, var(--text-zoom, 1));
 }
 
-#output > .table-bar {
+#output > .table-bar,
+#output .code-bar {
   background-color: rgba(var(--bs-emphasis-color-rgb), 0.05);
+}
+
+#output tr.out-of-range {
+  opacity: 0.4;
+}
+
+#output pre {
+  --pad: 0px;
+}
+
+#output pre:has(> code.hljs) {
+  --pad: 1em;
+}
+
+#output pre.numbered {
+  display: flex;
+}
+
+#output pre.numbered::before {
+  content: attr(data-numbers);
+  padding-block: var(--pad);
+  padding-right: 0.75em;
+  color: var(--bs-secondary-color);
+  text-align: right;
+  user-select: none;
+}
+
+#output pre.numbered > code {
+  flex: 1;
+  min-width: 0;
+}
+
+#output pre.partial {
+  --dim: rgb(0 0 0 / 0.4);
+  --top: calc(var(--pad) + var(--from) * 1lh);
+  --bottom: calc(var(--pad) + var(--to) * 1lh);
+  -webkit-mask-image: linear-gradient(var(--dim) var(--top), #000 var(--top), #000 var(--bottom), var(--dim) var(--bottom));
+  mask-image: linear-gradient(var(--dim) var(--top), #000 var(--top), #000 var(--bottom), var(--dim) var(--bottom));
 }
 
 .blur-scope {
