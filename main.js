@@ -1247,7 +1247,6 @@ function addLineRange(element, count, showRange) {
   });
   const reset = () => setRange(1, count);
   reset();
-  blurButtons.push(reset);
   return { group: inputGroup(numberButton, fromSelect, toSelect), reset };
 }
 
@@ -1259,8 +1258,14 @@ function addCodeBar(pre) {
     pre.style.setProperty('--to', pre.dataset.blurTo);
     pre.classList.toggle('partial', pre.dataset.blurFrom > 1 || pre.dataset.blurTo < count);
   };
-  const bar = Object.assign(document.createElement('div'), { className: 'code-bar d-flex justify-content-center mb-2 p-2 rounded-3' });
-  bar.append(addLineRange(pre, count, showRange).group);
+  const bar = Object.assign(document.createElement('div'), { className: 'code-bar d-flex flex-wrap justify-content-center gap-2 mb-2 p-2 rounded-3' });
+  const lineRange = addLineRange(pre, count, showRange);
+  const resetButton = roundButton('rotate-left', 'Réinitialiser', 'd-flex align-items-center btn-outline-secondary rounded-pill');
+  resetButton.addEventListener('click', () => {
+    lineRange.reset();
+    reblur();
+  });
+  bar.append(lineRange.group, inputGroup(resetButton));
   pre.before(bar);
 }
 
