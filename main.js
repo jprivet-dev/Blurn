@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, effectiveRule, firstLine, masked, needsReplay, randomSeed, scoreLabel, sentenceGroups, shuffle, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, masked, needsReplay, scoreLabel, sentenceGroups, shuffle, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -1181,7 +1181,7 @@ function makeSortable(table, wrapper) {
   const shuffleButton = barButton('shuffle', 'Mélanger le tableau', 'rounded-start-pill');
   shuffleButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
-    show(withinRange((rows) => shuffle(rows, randomSeed())), true);
+    show(withinRange(shuffle), true);
     reblur();
   });
   const resetButton = barButton('rotate-left', 'Réinitialiser', 'btn-outline-secondary rounded-end-pill');
