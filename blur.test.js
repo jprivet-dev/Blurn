@@ -105,6 +105,7 @@ test('wordSegments joins math expressions into blocks only when math is enabled,
     'x =\ny': ['x', 'y'],
     '$c = &$a; $c++ (&)': ['$c', '&$a', '$c++', '&'],
     '<html>...</html>, a < b, c>d, a=b': ['html', 'html', 'a', 'b', 'c', 'd', 'a', 'b'],
+    'a || b, x|y': ['a', 'b', 'x', 'y'],
   };
   for (const [text, expected] of Object.entries(samples)) {
     assert.deepEqual(words(text), expected, text);
@@ -178,13 +179,9 @@ test('sentenceGroups joins sentences until a group reaches the minimum, a short 
   assert.deepEqual(sentenceGroups([1, 1, 9, 2, 3], 7), [0, 0, 0, 0, 0]);
 });
 
-const seed = 42;
-
-test('shuffle keeps every item, depends on the seed and leaves the input untouched', () => {
+test('shuffle keeps every item and leaves the input untouched', () => {
   const items = Array.from({ length: 20 }, (_, i) => i);
-  const result = shuffle(items, seed);
+  const result = shuffle(items);
   assert.deepEqual([...result].sort((a, b) => a - b), items);
-  assert.deepEqual(shuffle(items, seed), result);
-  assert.notDeepEqual(shuffle(items, seed + 1), result);
   assert.deepEqual(items, Array.from({ length: 20 }, (_, i) => i));
 });

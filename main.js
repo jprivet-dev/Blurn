@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, effectiveRule, firstLine, masked, needsReplay, randomSeed, scoreLabel, sentenceGroups, shuffle, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, masked, needsReplay, scoreLabel, sentenceGroups, shuffle, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -142,7 +142,11 @@ function save() {
   }
 }
 
+const switches = [];
+
 function bindSwitch(input, key, after) {
+  input.checked = state[key];
+  switches.push([input, key]);
   input.addEventListener('change', () => {
     state[key] = input.checked;
     save();
@@ -156,6 +160,7 @@ function bindReset(id, message, keys, after) {
     const before = { ...state };
     for (const key of keys) state[key] = DEFAULTS[key];
     save();
+    for (const [input, key] of switches) input.checked = state[key];
     after(before);
   });
 }
@@ -260,7 +265,10 @@ function inBlur(word) {
   const column = columnOf(cell);
   const row = cell?.parentElement.sectionRowIndex + 1;
   const inRange = row >= Number(table?.dataset.blurFrom) && row <= Number(table?.dataset.blurTo);
-  return Boolean((column?.classList.contains('blurred-column') && inRange) || word.closest('.blurred-block'));
+  const block = word.closest('.blurred-block');
+  const line = codeLineOf.get(word) - Number(block?.dataset.lineOffset);
+  const inLines = !block?.matches('pre') || (line >= Number(block.dataset.blurFrom) && line <= Number(block.dataset.blurTo));
+  return Boolean((column?.classList.contains('blurred-column') && inRange) || (block && inLines));
 }
 
 function zonedWords() {
@@ -627,7 +635,8 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     for (const cell of cells) cell.classList.remove('wrong');
     const left = pending(words);
     const wanted = left.slice(0, tagShown()).map((word) => [tagKey(word), word]);
-    const found = new Map(words.filter(isFound).map((word) => [tagKey(word), word]));
+    const leftTexts = new Set(left.map((word) => word.textContent));
+    const found = new Map(words.filter((word) => isFound(word) && !leftTexts.has(word.textContent)).map((word) => [tagKey(word), word]));
     const shown = new Set([avoid]);
     const decoys = [];
     for (const cell of cells) {
@@ -762,7 +771,14 @@ function addWordTags(target, getWords, getZoned, onOpen) {
       const replay = auto && passFaults() > 0;
       repeatDots.replaceChildren(...(auto ? ['×auto'] : range(1, rounds)).map((value) => Object.assign(document.createElement('span'), { className: auto ? `auto${replay ? ' active' : ''}` : value === pass ? 'active' : '', textContent: value })));
       repeatDots.setAttribute('aria-label', auto ? `Essai ${pass}${replay ? ', ligne à reprendre' : ''}` : `Répétition ${pass} sur ${rounds}`);
-      if (replay && !replayShown && !reducedMotion.matches) repeatDots.firstElementChild.animate({ backgroundColor: REPEAT_BLINK.map(([background]) => background), color: REPEAT_BLINK.map(([, color]) => color), easing: 'step-end' }, 600);
+      if (replay && !replayShown && !reducedMotion.matches) {
+        repeatDots.firstElementChild.animate({ backgroundColor: REPEAT_BLINK.map(([background]) => background), color: REPEAT_BLINK.map(([, color]) => color), easing: 'step-end' }, 600);
+        const tint = 'var(--bs-warning)';
+        for (const cell of cells.filter((cell) => cell.textContent && !cell.matches('.wrong, .right'))) {
+          const border = getComputedStyle(cell).borderColor;
+          cell.animate({ borderColor: [tint, border, tint, border], easing: 'step-end' }, 600);
+        }
+      }
       replayShown = replay;
     }
     if (!ended) return result.remove();
@@ -864,8 +880,8 @@ function addWordTags(target, getWords, getZoned, onOpen) {
       mistakes++;
       next?.classList.add('missed');
       showZoom();
-      showStatus(words);
       tag.classList.add('wrong');
+      showStatus(words);
       return;
     }
     next.classList.add('found');
@@ -907,13 +923,11 @@ document.getElementById('toc-button').after(...wordTags.left);
 controls.append(...wordTags.right);
 controls.before(wordTags.tags);
 
-const tagStyleInput = document.getElementById('tag-style');
 const showTagStyle = () => wordTags.tags.classList.toggle('styled', state.tagStyle);
-bindSwitch(tagStyleInput, 'tagStyle', () => {
+bindSwitch(document.getElementById('tag-style'), 'tagStyle', () => {
   showTagStyle();
   wordTags.refresh();
 });
-tagStyleInput.checked = state.tagStyle;
 showTagStyle();
 
 function fitBar() {
@@ -963,7 +977,7 @@ function blockBlurDone() {
   applyBlur();
 }
 
-const GAME_CHANGES = ':is(.blur-all, .block-blur, .column-action, .table-bar button, .table-bar select):not(.keeps-game)';
+const GAME_CHANGES = ':is(.blur-all, .block-blur, .column-action, :is(.table-bar, .code-bar) :is(button, select)):not(.keeps-game)';
 const stopGame = () => {
   wordTags.prepare();
   wordTags.restart();
@@ -1083,8 +1097,13 @@ function makeSortable(table, wrapper) {
   let sorted = { column: -1, direction: 'none' };
   let shuffled = false;
 
+  const showRange = () => {
+    const [from, to] = [Number(table.dataset.blurFrom), Number(table.dataset.blurTo)];
+    [...body.rows].forEach((row, index) => row.classList.toggle('out-of-range', index + 1 < from || index + 1 > to));
+  };
   const show = (rows, isShuffled = false) => {
     body.append(...rows);
+    showRange();
     shuffled = isShuffled;
     shuffleButton.classList.toggle('btn-outline-secondary', !shuffled);
     shuffleButton.classList.toggle('btn-primary', shuffled);
@@ -1144,35 +1163,10 @@ function makeSortable(table, wrapper) {
   });
 
   const withinRange = (reorder) => {
-    const [from, to] = [fromSelect.value - 1, Number(toSelect.value)];
+    const [from, to] = [table.dataset.blurFrom - 1, Number(table.dataset.blurTo)];
     return [...original.slice(0, from), ...reorder(original.slice(from, to)), ...original.slice(to)];
   };
-  const reblur = () => {
-    wordTags.refresh();
-    applyBlur();
-  };
-  const tableButton = (iconName, label, className = '') => roundButton(iconName, label, `d-flex align-items-center ${className}`);
-  const tableSelect = (label, options) => {
-    const select = Object.assign(document.createElement('select'), { className: 'form-select w-auto flex-grow-0', title: label });
-    select.setAttribute('aria-label', label);
-    select.append(...options);
-    return select;
-  };
-  const rowSelect = (label) => tableSelect(label, original.map((_, index) => new Option(index + 1)));
-  const fromSelect = rowSelect('Première ligne floutée');
-  const toSelect = rowSelect('Dernière ligne floutée');
-  const setRange = (from, to) => {
-    table.dataset.blurFrom = fromSelect.dataset.value = fromSelect.value = from;
-    table.dataset.blurTo = toSelect.dataset.value = toSelect.value = to;
-  };
-  fromSelect.addEventListener('change', () => {
-    setRange(fromSelect.value, Math.max(fromSelect.value, toSelect.value));
-    reblur();
-  });
-  toSelect.addEventListener('change', () => {
-    setRange(Math.min(fromSelect.value, toSelect.value), toSelect.value);
-    reblur();
-  });
+  const lineRange = addLineRange(table, original.length, showRange);
   const scopeButton = Object.assign(document.createElement('button'), {
     type: 'button',
     className: 'btn btn-outline-secondary rounded-pill blur-scope d-flex align-items-center justify-content-center gap-2',
@@ -1187,25 +1181,17 @@ function makeSortable(table, wrapper) {
     setScope(NEXT_SCOPE[table.dataset.blurScope]);
     reblur();
   });
-  const numberButton = tableButton('hashtag', 'Numéroter les lignes', 'btn-outline-secondary rounded-start-pill keeps-game');
-  numberButton.setAttribute('aria-pressed', false);
-  numberButton.addEventListener('click', () => {
-    const numbered = table.classList.toggle('numbered');
-    numberButton.classList.toggle('btn-outline-secondary', !numbered);
-    numberButton.classList.toggle('btn-primary', numbered);
-    numberButton.setAttribute('aria-pressed', numbered);
-  });
-  const shuffleButton = tableButton('shuffle', 'Mélanger le tableau', 'rounded-start-pill');
+  const shuffleButton = barButton('shuffle', 'Mélanger le tableau', 'rounded-start-pill');
   shuffleButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
-    show(withinRange((rows) => shuffle(rows, randomSeed())), true);
+    show(withinRange(shuffle), true);
     reblur();
   });
-  const resetButton = tableButton('rotate-left', 'Réinitialiser', 'btn-outline-secondary rounded-end-pill');
+  const resetButton = barButton('rotate-left', 'Réinitialiser', 'btn-outline-secondary rounded-end-pill');
   resetButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
     show(original);
-    setRange(1, original.length);
+    lineRange.reset();
     setScope('row');
     for (const th of headers) {
       th.classList.remove('blurred-column');
@@ -1214,18 +1200,82 @@ function makeSortable(table, wrapper) {
     showColumns();
     reblur();
   });
-  const inputGroup = (...items) => {
-    const group = Object.assign(document.createElement('div'), { className: 'input-group input-group-sm w-auto' });
-    group.setAttribute('role', 'group');
-    group.append(...items);
-    return group;
-  };
-  const bar = Object.assign(document.createElement('div'), { className: 'table-bar d-flex flex-wrap justify-content-center gap-2 mb-2 p-2 rounded-3' });
-  bar.append(inputGroup(numberButton, fromSelect, toSelect), inputGroup(scopeButton), inputGroup(shuffleButton, resetButton));
-  wrapper.before(bar);
-  setRange(1, original.length);
-  blurButtons.push(() => setRange(1, original.length));
+  addBar('table-bar', wrapper, lineRange.group, inputGroup(scopeButton), inputGroup(shuffleButton, resetButton));
   show(original);
+}
+
+function reblur() {
+  wordTags.refresh();
+  applyBlur();
+}
+
+function barButton(iconName, label, className) {
+  return roundButton(iconName, label, `d-flex align-items-center ${className}`);
+}
+
+function addBar(className, before, ...groups) {
+  const bar = Object.assign(document.createElement('div'), { className: `${className} d-flex flex-wrap justify-content-center gap-2 mb-2 p-2 rounded-3` });
+  bar.append(...groups);
+  before.before(bar);
+}
+
+function inputGroup(...items) {
+  const group = Object.assign(document.createElement('div'), { className: 'input-group input-group-sm w-auto' });
+  group.setAttribute('role', 'group');
+  group.append(...items);
+  return group;
+}
+
+function addLineRange(element, count, showRange) {
+  const lineSelect = (label) => {
+    const select = Object.assign(document.createElement('select'), { className: 'form-select w-auto flex-grow-0', title: label });
+    select.setAttribute('aria-label', label);
+    select.append(...range(1, count).map((value) => new Option(value)));
+    return select;
+  };
+  const fromSelect = lineSelect('Première ligne floutée');
+  const toSelect = lineSelect('Dernière ligne floutée');
+  const setRange = (from, to) => {
+    element.dataset.blurFrom = fromSelect.dataset.value = fromSelect.value = from;
+    element.dataset.blurTo = toSelect.dataset.value = toSelect.value = to;
+    showRange();
+  };
+  fromSelect.addEventListener('change', () => {
+    setRange(fromSelect.value, Math.max(fromSelect.value, toSelect.value));
+    reblur();
+  });
+  toSelect.addEventListener('change', () => {
+    setRange(Math.min(fromSelect.value, toSelect.value), toSelect.value);
+    reblur();
+  });
+  const numberButton = barButton('hashtag', 'Numéroter les lignes', 'btn-outline-secondary rounded-start-pill keeps-game');
+  numberButton.setAttribute('aria-pressed', false);
+  numberButton.addEventListener('click', () => {
+    const numbered = element.classList.toggle('numbered');
+    numberButton.classList.toggle('btn-outline-secondary', !numbered);
+    numberButton.classList.toggle('btn-primary', numbered);
+    numberButton.setAttribute('aria-pressed', numbered);
+  });
+  const reset = () => setRange(1, count);
+  reset();
+  return { group: inputGroup(numberButton, fromSelect, toSelect), reset };
+}
+
+function addCodeBar(pre) {
+  const count = pre.textContent.replace(/\n$/, '').split('\n').length;
+  pre.dataset.numbers = range(1, count).join('\n');
+  const showRange = () => {
+    pre.style.setProperty('--from', pre.dataset.blurFrom - 1);
+    pre.style.setProperty('--to', pre.dataset.blurTo);
+    pre.classList.toggle('partial', pre.dataset.blurFrom > 1 || pre.dataset.blurTo < count);
+  };
+  const lineRange = addLineRange(pre, count, showRange);
+  const resetButton = barButton('rotate-left', 'Réinitialiser', 'btn-outline-secondary rounded-pill');
+  resetButton.addEventListener('click', () => {
+    lineRange.reset();
+    reblur();
+  });
+  addBar('code-bar', pre, lineRange.group, inputGroup(resetButton));
 }
 
 function renderMarkdown(target) {
@@ -1257,6 +1307,7 @@ function render() {
   entryOf = new Map();
   lastEntry = null;
   for (const table of output.querySelectorAll('table')) makeSortable(table, table.parentElement);
+  for (const pre of output.querySelectorAll('pre')) addCodeBar(pre);
   wrapWords(output);
   if (state.lines) wrapLines(output);
   const reference = sourceReference();
@@ -1271,6 +1322,7 @@ function render() {
   let codeLine = 0;
   for (const pre of output.querySelectorAll('pre')) {
     codeLine++;
+    pre.dataset.lineOffset = codeLine - 1;
     const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const word = walker.currentNode.parentElement.closest('.word');
@@ -1485,12 +1537,9 @@ const setWordFollow = (value) => {
 const wordFollow = document.getElementById('word-follow');
 wordFollow.addEventListener('change', () => setWordFollow(wordFollow.value));
 
-const excludeComments = document.getElementById('exclude-comments');
-bindSwitch(excludeComments, 'excludeComments', render);
-const codeLines = document.getElementById('code-lines');
-bindSwitch(codeLines, 'codeLines', wordTags.restart);
-const excludeHeadings = document.getElementById('exclude-headings');
-bindSwitch(excludeHeadings, 'excludeHeadings', render);
+bindSwitch(document.getElementById('exclude-comments'), 'excludeComments', render);
+bindSwitch(document.getElementById('code-lines'), 'codeLines', wordTags.restart);
+bindSwitch(document.getElementById('exclude-headings'), 'excludeHeadings', render);
 const excludeMath = document.getElementById('exclude-math');
 bindSwitch(excludeMath, 'excludeMath', render);
 
@@ -1609,8 +1658,7 @@ const setRepeat = (value) => {
 };
 repeatSelect.addEventListener('change', () => setRepeat(REPEAT_VALUES[repeatSelect.selectedIndex]));
 repeatButton.addEventListener('click', () => setRepeat(REPEAT_VALUES[(REPEAT_VALUES.indexOf(state.repeat) + 1) % REPEAT_VALUES.length]));
-const sentencesInput = document.getElementById('sentences');
-bindSwitch(sentencesInput, 'sentences', wordTags.restart);
+bindSwitch(document.getElementById('sentences'), 'sentences', wordTags.restart);
 
 function openGame() {
   const preset = currentPreset();
@@ -1718,7 +1766,6 @@ copyButton.addEventListener('click', async () => {
   copyDone = setTimeout(() => copyIcon.setAttribute('href', 'vendor/icons.svg#clipboard'), 1500);
 });
 
-addEventListener('resize', () => (state.mode === 'edit' ? fitText() : updateAutoZoom()));
 output.addEventListener('scroll', () => placeUnderline(), true);
 
 text.addEventListener('input', () => {
@@ -1816,10 +1863,7 @@ for (const [select, key, values] of [[autoMinSelect, 'autoMin', AUTO_MAX_VALUES]
   });
 }
 
-bindReset('reset-sizes', 'Réinitialiser les réglages du rendu ?', SIZE_RESET, () => {
-  snapBackInput.checked = state.snapBack;
-  relayout();
-});
+bindReset('reset-sizes', 'Réinitialiser les réglages du rendu ?', SIZE_RESET, relayout);
 
 let autoZoom = 1;
 
@@ -1987,11 +2031,11 @@ addEventListener('scroll', () => {
   scrollIdle = setTimeout(() => showScrollJumps(false, false), 2000);
 });
 
-const snapBackInput = document.getElementById('snap-back');
-snapBackInput.checked = state.snapBack;
-bindSwitch(snapBackInput, 'snapBack', () => {});
+bindSwitch(document.getElementById('snap-back'), 'snapBack', () => {});
 
 addEventListener('resize', () => {
+  if (state.mode === 'edit') fitText();
+  else updateAutoZoom();
   if (!studySection.hidden && !output.classList.contains('playing') && (atTextTop || (state.snapBack && bandVisible()))) scrollToText('instant');
 });
 
@@ -2053,8 +2097,6 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
 }
 
 bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollLines', 'wordFollow', 'repeat', 'sentences'], () => {
-  tagStyleInput.checked = state.tagStyle;
-  sentencesInput.checked = state.sentences;
   showTagStyle();
   showTagGrid();
   showScrollSteps();
@@ -2063,10 +2105,6 @@ bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['t
 });
 
 bindReset('reset-blur', 'Réinitialiser les règles de floutage ?', BLUR_RESET, (before) => {
-  excludeComments.checked = state.excludeComments;
-  excludeHeadings.checked = state.excludeHeadings;
-  excludeMath.checked = state.excludeMath;
-  codeLines.checked = state.codeLines;
   showBlurRule();
   if (['excludeComments', 'excludeHeadings', 'excludeMath'].some((key) => state[key] !== before[key])) render();
   else wordTags.restart();
@@ -2074,12 +2112,6 @@ bindReset('reset-blur', 'Réinitialiser les règles de floutage ?', BLUR_RESET, 
 
 if (state.source !== 'custom') state.mode = 'study';
 showSource();
-lines.checked = state.lines;
-excludeComments.checked = state.excludeComments;
-excludeHeadings.checked = state.excludeHeadings;
-excludeMath.checked = state.excludeMath;
-codeLines.checked = state.codeLines;
-sentencesInput.checked = state.sentences;
 showScrollSteps();
 showTagGrid();
 showBlurRule();
