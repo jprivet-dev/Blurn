@@ -1766,7 +1766,6 @@ copyButton.addEventListener('click', async () => {
   copyDone = setTimeout(() => copyIcon.setAttribute('href', 'vendor/icons.svg#clipboard'), 1500);
 });
 
-addEventListener('resize', () => (state.mode === 'edit' ? fitText() : updateAutoZoom()));
 output.addEventListener('scroll', () => placeUnderline(), true);
 
 text.addEventListener('input', () => {
@@ -2035,6 +2034,8 @@ addEventListener('scroll', () => {
 bindSwitch(document.getElementById('snap-back'), 'snapBack', () => {});
 
 addEventListener('resize', () => {
+  if (state.mode === 'edit') fitText();
+  else updateAutoZoom();
   if (!studySection.hidden && !output.classList.contains('playing') && (atTextTop || (state.snapBack && bandVisible()))) scrollToText('instant');
 });
 
