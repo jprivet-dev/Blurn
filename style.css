@@ -316,7 +316,7 @@ body:has(#study:not([hidden])) main {
 }
 
 #output tr.out-of-range {
-  opacity: 0.4;
+  opacity: 0.3;
 }
 
 #output pre {
@@ -346,7 +346,7 @@ body:has(#study:not([hidden])) main {
 }
 
 #output pre.partial {
-  --dim: rgb(0 0 0 / 0.4);
+  --dim: rgb(0 0 0 / 0.3);
   --top: calc(var(--pad) + var(--from) * 1lh);
   --bottom: calc(var(--pad) + var(--to) * 1lh);
   -webkit-mask-image: linear-gradient(var(--dim) var(--top), #000 var(--top), #000 var(--bottom), var(--dim) var(--bottom));
