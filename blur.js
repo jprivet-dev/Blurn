@@ -52,7 +52,7 @@ const PREFIXES = new Set(['$', '@', '#', '?']);
 const MATH = /^[\p{Sm}\p{No}&]+$/u;
 const ARROWS = /[←-⇿⟰-⟿⤀-⥿]/u;
 const CODE_ARROW = /^[-=]>$/;
-const isMath = ({ segment }) => MATH.test(segment) && !ARROWS.test(segment) && !CODE_ARROW.test(segment) && !segment.includes('=');
+const isMath = ({ segment }) => MATH.test(segment) && !ARROWS.test(segment) && !CODE_ARROW.test(segment) && !segment.includes('=') && !segment.includes('|');
 
 function joinMath(parts, code) {
   const mathLike = (part) => isMath(part) || (code && /^-+$/.test(part.segment));

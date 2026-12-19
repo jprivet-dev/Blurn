@@ -105,6 +105,7 @@ test('wordSegments joins math expressions into blocks only when math is enabled,
     'x =\ny': ['x', 'y'],
     '$c = &$a; $c++ (&)': ['$c', '&$a', '$c++', '&'],
     '<html>...</html>, a < b, c>d, a=b': ['html', 'html', 'a', 'b', 'c', 'd', 'a', 'b'],
+    'a || b, x|y': ['a', 'b', 'x', 'y'],
   };
   for (const [text, expected] of Object.entries(samples)) {
     assert.deepEqual(words(text), expected, text);
