@@ -142,7 +142,11 @@ function save() {
   }
 }
 
+const switches = [];
+
 function bindSwitch(input, key, after) {
+  input.checked = state[key];
+  switches.push([input, key]);
   input.addEventListener('change', () => {
     state[key] = input.checked;
     save();
@@ -156,6 +160,7 @@ function bindReset(id, message, keys, after) {
     const before = { ...state };
     for (const key of keys) state[key] = DEFAULTS[key];
     save();
+    for (const [input, key] of switches) input.checked = state[key];
     after(before);
   });
 }
@@ -918,13 +923,11 @@ document.getElementById('toc-button').after(...wordTags.left);
 controls.append(...wordTags.right);
 controls.before(wordTags.tags);
 
-const tagStyleInput = document.getElementById('tag-style');
 const showTagStyle = () => wordTags.tags.classList.toggle('styled', state.tagStyle);
-bindSwitch(tagStyleInput, 'tagStyle', () => {
+bindSwitch(document.getElementById('tag-style'), 'tagStyle', () => {
   showTagStyle();
   wordTags.refresh();
 });
-tagStyleInput.checked = state.tagStyle;
 showTagStyle();
 
 function fitBar() {
@@ -1534,12 +1537,9 @@ const setWordFollow = (value) => {
 const wordFollow = document.getElementById('word-follow');
 wordFollow.addEventListener('change', () => setWordFollow(wordFollow.value));
 
-const excludeComments = document.getElementById('exclude-comments');
-bindSwitch(excludeComments, 'excludeComments', render);
-const codeLines = document.getElementById('code-lines');
-bindSwitch(codeLines, 'codeLines', wordTags.restart);
-const excludeHeadings = document.getElementById('exclude-headings');
-bindSwitch(excludeHeadings, 'excludeHeadings', render);
+bindSwitch(document.getElementById('exclude-comments'), 'excludeComments', render);
+bindSwitch(document.getElementById('code-lines'), 'codeLines', wordTags.restart);
+bindSwitch(document.getElementById('exclude-headings'), 'excludeHeadings', render);
 const excludeMath = document.getElementById('exclude-math');
 bindSwitch(excludeMath, 'excludeMath', render);
 
@@ -1658,8 +1658,7 @@ const setRepeat = (value) => {
 };
 repeatSelect.addEventListener('change', () => setRepeat(REPEAT_VALUES[repeatSelect.selectedIndex]));
 repeatButton.addEventListener('click', () => setRepeat(REPEAT_VALUES[(REPEAT_VALUES.indexOf(state.repeat) + 1) % REPEAT_VALUES.length]));
-const sentencesInput = document.getElementById('sentences');
-bindSwitch(sentencesInput, 'sentences', wordTags.restart);
+bindSwitch(document.getElementById('sentences'), 'sentences', wordTags.restart);
 
 function openGame() {
   const preset = currentPreset();
@@ -1865,10 +1864,7 @@ for (const [select, key, values] of [[autoMinSelect, 'autoMin', AUTO_MAX_VALUES]
   });
 }
 
-bindReset('reset-sizes', 'Réinitialiser les réglages du rendu ?', SIZE_RESET, () => {
-  snapBackInput.checked = state.snapBack;
-  relayout();
-});
+bindReset('reset-sizes', 'Réinitialiser les réglages du rendu ?', SIZE_RESET, relayout);
 
 let autoZoom = 1;
 
@@ -2036,9 +2032,7 @@ addEventListener('scroll', () => {
   scrollIdle = setTimeout(() => showScrollJumps(false, false), 2000);
 });
 
-const snapBackInput = document.getElementById('snap-back');
-snapBackInput.checked = state.snapBack;
-bindSwitch(snapBackInput, 'snapBack', () => {});
+bindSwitch(document.getElementById('snap-back'), 'snapBack', () => {});
 
 addEventListener('resize', () => {
   if (!studySection.hidden && !output.classList.contains('playing') && (atTextTop || (state.snapBack && bandVisible()))) scrollToText('instant');
@@ -2102,8 +2096,6 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
 }
 
 bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollLines', 'wordFollow', 'repeat', 'sentences'], () => {
-  tagStyleInput.checked = state.tagStyle;
-  sentencesInput.checked = state.sentences;
   showTagStyle();
   showTagGrid();
   showScrollSteps();
@@ -2112,10 +2104,6 @@ bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['t
 });
 
 bindReset('reset-blur', 'Réinitialiser les règles de floutage ?', BLUR_RESET, (before) => {
-  excludeComments.checked = state.excludeComments;
-  excludeHeadings.checked = state.excludeHeadings;
-  excludeMath.checked = state.excludeMath;
-  codeLines.checked = state.codeLines;
   showBlurRule();
   if (['excludeComments', 'excludeHeadings', 'excludeMath'].some((key) => state[key] !== before[key])) render();
   else wordTags.restart();
@@ -2123,12 +2111,6 @@ bindReset('reset-blur', 'Réinitialiser les règles de floutage ?', BLUR_RESET, 
 
 if (state.source !== 'custom') state.mode = 'study';
 showSource();
-lines.checked = state.lines;
-excludeComments.checked = state.excludeComments;
-excludeHeadings.checked = state.excludeHeadings;
-excludeMath.checked = state.excludeMath;
-codeLines.checked = state.codeLines;
-sentencesInput.checked = state.sentences;
 showScrollSteps();
 showTagGrid();
 showBlurRule();
