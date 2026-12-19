@@ -630,7 +630,8 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     for (const cell of cells) cell.classList.remove('wrong');
     const left = pending(words);
     const wanted = left.slice(0, tagShown()).map((word) => [tagKey(word), word]);
-    const found = new Map(words.filter(isFound).map((word) => [tagKey(word), word]));
+    const leftTexts = new Set(left.map((word) => word.textContent));
+    const found = new Map(words.filter((word) => isFound(word) && !leftTexts.has(word.textContent)).map((word) => [tagKey(word), word]));
     const shown = new Set([avoid]);
     const decoys = [];
     for (const cell of cells) {
