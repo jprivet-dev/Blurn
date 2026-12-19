@@ -768,9 +768,9 @@ function addWordTags(target, getWords, getZoned, onOpen) {
       repeatDots.setAttribute('aria-label', auto ? `Essai ${pass}${replay ? ', ligne à reprendre' : ''}` : `Répétition ${pass} sur ${rounds}`);
       if (replay && !replayShown && !reducedMotion.matches) {
         repeatDots.firstElementChild.animate({ backgroundColor: REPEAT_BLINK.map(([background]) => background), color: REPEAT_BLINK.map(([, color]) => color), easing: 'step-end' }, 600);
+        const tint = 'var(--bs-warning)';
         for (const cell of cells.filter((cell) => cell.textContent && !cell.matches('.wrong, .right'))) {
           const border = getComputedStyle(cell).borderColor;
-          const tint = 'var(--bs-warning)';
           cell.animate({ borderColor: [tint, border, tint, border], easing: 'step-end' }, 600);
         }
       }
@@ -974,7 +974,7 @@ function blockBlurDone() {
   applyBlur();
 }
 
-const GAME_CHANGES = ':is(.blur-all, .block-blur, .column-action, .table-bar button, .table-bar select, .code-bar button, .code-bar select):not(.keeps-game)';
+const GAME_CHANGES = ':is(.blur-all, .block-blur, .column-action, :is(.table-bar, .code-bar) :is(button, select)):not(.keeps-game)';
 const stopGame = () => {
   wordTags.prepare();
   wordTags.restart();
@@ -1163,7 +1163,6 @@ function makeSortable(table, wrapper) {
     const [from, to] = [table.dataset.blurFrom - 1, Number(table.dataset.blurTo)];
     return [...original.slice(0, from), ...reorder(original.slice(from, to)), ...original.slice(to)];
   };
-  const tableButton = (iconName, label, className = '') => roundButton(iconName, label, `d-flex align-items-center ${className}`);
   const lineRange = addLineRange(table, original.length, showRange);
   const scopeButton = Object.assign(document.createElement('button'), {
     type: 'button',
@@ -1179,13 +1178,13 @@ function makeSortable(table, wrapper) {
     setScope(NEXT_SCOPE[table.dataset.blurScope]);
     reblur();
   });
-  const shuffleButton = tableButton('shuffle', 'Mélanger le tableau', 'rounded-start-pill');
+  const shuffleButton = barButton('shuffle', 'Mélanger le tableau', 'rounded-start-pill');
   shuffleButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
     show(withinRange((rows) => shuffle(rows, randomSeed())), true);
     reblur();
   });
-  const resetButton = tableButton('rotate-left', 'Réinitialiser', 'btn-outline-secondary rounded-end-pill');
+  const resetButton = barButton('rotate-left', 'Réinitialiser', 'btn-outline-secondary rounded-end-pill');
   resetButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
     show(original);
@@ -1198,15 +1197,23 @@ function makeSortable(table, wrapper) {
     showColumns();
     reblur();
   });
-  const bar = Object.assign(document.createElement('div'), { className: 'table-bar d-flex flex-wrap justify-content-center gap-2 mb-2 p-2 rounded-3' });
-  bar.append(lineRange.group, inputGroup(scopeButton), inputGroup(shuffleButton, resetButton));
-  wrapper.before(bar);
+  addBar('table-bar', wrapper, lineRange.group, inputGroup(scopeButton), inputGroup(shuffleButton, resetButton));
   show(original);
 }
 
 function reblur() {
   wordTags.refresh();
   applyBlur();
+}
+
+function barButton(iconName, label, className) {
+  return roundButton(iconName, label, `d-flex align-items-center ${className}`);
+}
+
+function addBar(className, before, ...groups) {
+  const bar = Object.assign(document.createElement('div'), { className: `${className} d-flex flex-wrap justify-content-center gap-2 mb-2 p-2 rounded-3` });
+  bar.append(...groups);
+  before.before(bar);
 }
 
 function inputGroup(...items) {
@@ -1238,7 +1245,7 @@ function addLineRange(element, count, showRange) {
     setRange(Math.min(fromSelect.value, toSelect.value), toSelect.value);
     reblur();
   });
-  const numberButton = roundButton('hashtag', 'Numéroter les lignes', 'd-flex align-items-center btn-outline-secondary rounded-start-pill keeps-game');
+  const numberButton = barButton('hashtag', 'Numéroter les lignes', 'btn-outline-secondary rounded-start-pill keeps-game');
   numberButton.setAttribute('aria-pressed', false);
   numberButton.addEventListener('click', () => {
     const numbered = element.classList.toggle('numbered');
@@ -1259,15 +1266,13 @@ function addCodeBar(pre) {
     pre.style.setProperty('--to', pre.dataset.blurTo);
     pre.classList.toggle('partial', pre.dataset.blurFrom > 1 || pre.dataset.blurTo < count);
   };
-  const bar = Object.assign(document.createElement('div'), { className: 'code-bar d-flex flex-wrap justify-content-center gap-2 mb-2 p-2 rounded-3' });
   const lineRange = addLineRange(pre, count, showRange);
-  const resetButton = roundButton('rotate-left', 'Réinitialiser', 'd-flex align-items-center btn-outline-secondary rounded-pill');
+  const resetButton = barButton('rotate-left', 'Réinitialiser', 'btn-outline-secondary rounded-pill');
   resetButton.addEventListener('click', () => {
     lineRange.reset();
     reblur();
   });
-  bar.append(lineRange.group, inputGroup(resetButton));
-  pre.before(bar);
+  addBar('code-bar', pre, lineRange.group, inputGroup(resetButton));
 }
 
 function renderMarkdown(target) {
