@@ -12,7 +12,6 @@ const MAX_TEXTS = 8;
 const SILENT_READING = 250;
 const ALOUD_READING = 100;
 
-const sourceLabel = document.querySelector('#source-label > span');
 const sourceFile = document.getElementById('source-file');
 const sourceFileName = document.getElementById('source-file-name');
 const library = document.getElementById('library');
@@ -204,7 +203,7 @@ function showSource() {
 function showSlots() {
   const isCustom = state.source === 'custom';
   for (const slot of SLOTS) showCustomItem(slot);
-  sourceLabel.textContent = customName();
+  showTextInfo();
   const copyLabel = isCustom ? `Modifier « ${customName()} »` : 'Modifier une copie';
   editCopy.title = copyLabel;
   editCopy.setAttribute('aria-label', copyLabel);
@@ -1357,7 +1356,7 @@ const renderKey = () => JSON.stringify([currentText(), state.source, state.lines
 
 const emptyState = document.getElementById('empty-state');
 const studyTop = document.getElementById('study-top');
-const textInfo = document.getElementById('text-info');
+const textInfos = document.querySelectorAll('.text-info-tags');
 const CATEGORY_STYLES = {
   Poésie: ['info', 'feather'],
   Théâtre: ['warning', 'masks-theater'],
@@ -1416,8 +1415,7 @@ function render() {
   const empty = !currentText().trim();
   emptyState.hidden = !empty;
   output.hidden = empty;
-  studyTop.classList.toggle('d-none', empty);
-  showTextInfo();
+  for (const element of [studyTop, studyTop.nextElementSibling]) element.classList.toggle('d-none', empty);
   renderMarkdown(output);
   blurButtons = [];
   blockEntries = [];
@@ -1895,6 +1893,7 @@ text.addEventListener('input', () => {
   copyButton.disabled = clearButton.disabled;
   showCustomItem(state.slot);
   showSourceTitle();
+  showTextInfo();
   save();
 });
 
@@ -2210,13 +2209,16 @@ const wordsTag = (count) => infoTag(count > 1 ? 'Mots' : 'Mot', count.toLocaleSt
 
 function showTextInfo() {
   const count = wordCount(currentText());
-  textInfo.classList.toggle('d-none', !count);
-  textInfo.replaceChildren(
-    wordsTag(count),
-    infoTag('Lecture silencieuse', readingTime(count, SILENT_READING)),
-    infoTag('Lecture voix haute', readingTime(count, ALOUD_READING)),
-    state.source === 'custom' ? categoryBadge(customName(), CUSTOM_STYLE) : categoryBadge(examples[state.source].category),
-  );
+  for (const info of textInfos) {
+    info.replaceChildren(
+      ...(count ? [
+        wordsTag(count),
+        infoTag('Lecture silencieuse', readingTime(count, SILENT_READING)),
+        infoTag('Lecture voix haute', readingTime(count, ALOUD_READING)),
+      ] : []),
+      state.source === 'custom' ? categoryBadge(customName(), CUSTOM_STYLE) : categoryBadge(examples[state.source].category),
+    );
+  }
 }
 
 function showWordCount(item, text) {
@@ -2283,7 +2285,6 @@ function moveSlot(slot, step) {
   if (last) last.slot = follow(last.slot);
   save();
   showSlots();
-  showTextInfo();
   showResume();
   return target;
 }

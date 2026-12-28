@@ -438,20 +438,17 @@
         </button>
       </div>
       <input id="import-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
-      <div class="form-text d-flex flex-wrap align-items-center gap-2 mt-0 mb-3">
+      <div class="form-text d-flex flex-wrap align-items-center gap-2 mt-0 mb-2">
         <span id="source-file" class="text-truncate">
           <svg width="16" height="16" fill="currentColor" class="icon me-1" aria-hidden="true"><use href="vendor/icons.svg#file-lines"/></svg>
           <span id="source-file-name"></span>
-        </span>
-        <span id="source-label" class="badge rounded-pill bg-purple-subtle text-purple-emphasis d-inline-flex align-items-center gap-1">
-          <svg width="12" height="12" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
-          <span></span>
         </span>
         <span class="ms-sm-auto d-flex align-items-center gap-1">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#markdown"/></svg>
           <span>Le texte s'écrit au format <a href="https://fr.wikipedia.org/wiki/Markdown" target="_blank" rel="noopener">Markdown</a>.</span>
         </span>
       </div>
+      <div class="text-info-tags d-flex flex-wrap gap-2 mb-3"></div>
       <div class="position-relative">
         <textarea id="text" class="form-control font-monospace" aria-label="Texte à apprendre"></textarea>
         <div class="position-absolute top-0 end-0 d-flex gap-1 m-2">
@@ -498,7 +495,7 @@
           <span class="d-none d-sm-inline">Imprimer</span>
         </button>
       </div>
-      <div id="text-info" class="d-flex flex-wrap gap-2 mb-3"></div>
+      <div class="text-info-tags d-flex flex-wrap gap-2 mb-3"></div>
       <div id="lines-notice" class="alert alert-info small py-2 rounded-pill" role="status" hidden>
         <div class="d-flex flex-wrap align-items-center gap-2">
           <span class="me-auto">Conserver les retours à la ligne&nbsp;?</span>

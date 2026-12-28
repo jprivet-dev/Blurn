@@ -214,10 +214,6 @@ body {
   background: var(--bs-orange);
 }
 
-#source-label {
-  font-size: 0.875em;
-}
-
 #output-frame {
   margin-right: calc(var(--bs-gutter-x) * -0.5);
 }
@@ -1283,7 +1279,7 @@ main,
   .fixed-bottom,
   #top-bar,
   #study-top,
-  #text-info,
+  .text-info-tags,
   #game-band,
   #toc,
   .scroll-jump,
