@@ -2091,8 +2091,7 @@ const customItem = (slot, select) => {
   updateCustomItem(item, slot);
   return item;
 };
-const customList = Object.assign(document.createElement('div'), { className: 'mb-3' });
-libraryList.append(customList);
+const customList = document.getElementById('library-custom');
 customList.append(...SLOTS.map((slot) => customItem(slot, () => {
   selectSource('custom', slot);
   if (isSlotEmpty()) setMode('edit');
@@ -2140,8 +2139,9 @@ function showSourceTitle() {
   sourceFile.hidden = !sourceFileName.textContent;
 }
 
+const exampleList = document.getElementById('library-examples');
 for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry]) => entry.category).values()].flat()) {
-  libraryList.append(libraryItem(key, example.label, example.source, example.category));
+  exampleList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
 bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollLines', 'wordFollow', 'repeat', 'sentences'], () => {
