@@ -1743,6 +1743,12 @@ const IMPORT_MAX_SIZE = 1024 * 1024;
 const importFile = document.getElementById('import-file');
 document.getElementById('import').addEventListener('click', () => importFile.click());
 document.getElementById('empty-write').addEventListener('click', () => setMode('edit'));
+document.getElementById('home').addEventListener('click', () => {
+  const slot = SLOTS.find((candidate) => isSlotEmpty(candidate));
+  if (!slot) return bootstrap.Offcanvas.getOrCreateInstance(library).show();
+  selectSource('custom', slot);
+  setMode('study');
+});
 importFile.addEventListener('change', async () => {
   const [file] = importFile.files;
   importFile.value = '';
