@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, effectiveRule, firstLine, masked, needsReplay, scoreLabel, sentenceGroups, shuffle, splitElision, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, masked, needsReplay, scoreLabel, sentenceGroups, shuffle, splitElision, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -2169,10 +2169,13 @@ const libraryItem = (key, label, { work, author } = {}, category, select = () =>
   item.append(heading);
   for (const line of [work, author].filter(Boolean)) item.append(Object.assign(document.createElement('div'), { className: 'small text-body-secondary', textContent: line }));
   if (category) {
-    const badge = Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis align-self-end d-inline-flex align-items-center gap-1`, textContent: category });
+    const badge = Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis d-inline-flex align-items-center gap-1 ms-auto`, textContent: category });
     badge.insertAdjacentHTML('afterbegin', icon(iconName, 12));
-    badge.style.margin = '0.5rem -0.5rem -0.5rem 0';
-    item.append(badge);
+    const count = Object.assign(document.createElement('span'), { className: 'word-count badge rounded-pill bg-body-secondary text-body-secondary' });
+    const tags = Object.assign(document.createElement('div'), { className: 'd-flex align-items-center' });
+    tags.style.margin = '0.5rem -0.5rem -0.5rem';
+    tags.append(count, badge);
+    item.append(tags);
     item.style.borderLeft = `3px solid var(--bs-${color})`;
   }
   const check = Object.assign(document.createElement('span'), { className: 'library-check d-none d-inline-flex align-items-center justify-content-center rounded-circle text-white position-absolute top-0 end-0 m-2', innerHTML: icon('check', 14) });
@@ -2182,6 +2185,13 @@ const libraryItem = (key, label, { work, author } = {}, category, select = () =>
   item.addEventListener('click', select);
   return item;
 };
+function showWordCount(item, text) {
+  const count = wordCount(text);
+  const tag = item.querySelector('.word-count');
+  tag.textContent = `${count.toLocaleString('fr')} mot${count > 1 ? 's' : ''}`;
+  tag.hidden = !count;
+}
+
 const customItem = (slot, select) => {
   const item = libraryItem(`custom-${slot}`, '', {}, customName(slot), select, ['purple', 'pen-to-square']);
   const heading = item.firstElementChild;
@@ -2253,6 +2263,7 @@ function updateCustomItem(item, slot) {
   const title = item.querySelector('.custom-title');
   title.textContent = firstLine(text) || (empty ? 'Vide' : customName(slot));
   title.classList.toggle('text-body-secondary', empty);
+  showWordCount(item, text);
   const file = item.querySelector('.custom-file');
   file.textContent = fileName;
   file.hidden = empty || !fileName || Object.values(examples).some(({ label }) => label === fileName);
@@ -2289,7 +2300,9 @@ function showSourceTitle() {
 
 const exampleList = document.getElementById('library-examples');
 for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry]) => entry.category).values()].flat()) {
-  exampleList.append(libraryItem(key, example.label, example.source, example.category));
+  const item = libraryItem(key, example.label, example.source, example.category);
+  showWordCount(item, example.text);
+  exampleList.append(item);
 }
 
 const reorderButton = document.getElementById('reorder');
