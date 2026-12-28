@@ -593,6 +593,12 @@ body:has(#study:not([hidden])) main {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .word-list {
+    --tag-rows: var(--tag-columns);
+    grid-auto-rows: clamp(2.25rem, calc((45svh - (var(--tag-rows) - 1) * 0.5rem) / var(--tag-rows)), calc(3.1rem + 6px));
+    max-height: none;
+  }
+
   .word-result-actions {
     justify-self: stretch;
   }
@@ -721,6 +727,13 @@ body:has(#study:not([hidden])) main {
 .word-list > .btn {
   --bs-btn-padding-x: 0.5em;
   --bs-btn-padding-y: 0.4em;
+}
+
+@media (max-width: 575.98px) {
+  .word-list > .btn {
+    --bs-btn-padding-y: 0;
+    --bs-btn-line-height: 1.2;
+  }
 }
 
 :where(.word-tags.styled) .word-list .btn:where(:not(.word-result *)) {
