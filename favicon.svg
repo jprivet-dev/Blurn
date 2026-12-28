@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <filter id="blur" x="-60%" y="-60%" width="220%" height="220%">
+    <feGaussianBlur stdDeviation="3.4"/>
+  </filter>
+  <circle cx="16" cy="16" r="9" fill="#e63946" filter="url(#blur)"/>
+</svg>
