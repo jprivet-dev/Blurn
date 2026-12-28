@@ -127,6 +127,9 @@ function load() {
 }
 
 const state = load();
+const linkedSlug = new URLSearchParams(location.search).get('ex');
+const linkedSource = Object.keys(examples).find((key) => examples[key].slug === linkedSlug);
+if (linkedSource && linkedSource !== state.source) Object.assign(state, { source: linkedSource, lines: examples[linkedSource].lines });
 const custom = () => state.texts[state.slot - 1];
 const customName = (slot = state.slot) => `Mon texte ${slot}`;
 const isSlotEmpty = (slot = state.slot) => !state.texts[slot - 1].text.trim();
