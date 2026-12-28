@@ -57,6 +57,9 @@
   --bs-warning: #d9b04c;
   --bs-orange: #e8863a;
   --bs-info: #5c9fb0;
+  --bs-purple: #8a6bb0;
+  --bs-purple-text-emphasis: color-mix(in srgb, var(--bs-purple) 40%, #000);
+  --bs-purple-bg-subtle: color-mix(in srgb, var(--bs-purple) 20%, #fff);
   --bs-primary-rgb: 79, 109, 154;
   --bs-success-rgb: 63, 154, 102;
   --bs-danger-rgb: 192, 86, 95;
@@ -90,6 +93,8 @@
 }
 
 [data-bs-theme="dark"] {
+  --bs-purple-text-emphasis: color-mix(in srgb, var(--bs-purple) 60%, #fff);
+  --bs-purple-bg-subtle: color-mix(in srgb, var(--bs-purple) 20%, #000);
   --bs-primary-text-emphasis: color-mix(in srgb, var(--bs-primary) 60%, #fff);
   --bs-success-text-emphasis: color-mix(in srgb, var(--bs-success) 60%, #fff);
   --bs-danger-text-emphasis: color-mix(in srgb, var(--bs-danger) 60%, #fff);
@@ -113,6 +118,14 @@
   --bs-form-valid-border-color: var(--bs-success-text-emphasis);
   --bs-form-invalid-color: var(--bs-danger-text-emphasis);
   --bs-form-invalid-border-color: var(--bs-danger-text-emphasis);
+}
+
+.bg-purple-subtle {
+  background-color: var(--bs-purple-bg-subtle);
+}
+
+.text-purple-emphasis {
+  color: var(--bs-purple-text-emphasis);
 }
 
 .btn-outline-primary {

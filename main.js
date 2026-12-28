@@ -8,7 +8,7 @@ import { examples } from './examples.js';
 const STORAGE_KEY = 'blurn';
 const MAX_TEXTS = 8;
 
-const sourceLabel = document.getElementById('source-label');
+const sourceLabel = document.querySelector('#source-label > span');
 const sourceFile = document.getElementById('source-file');
 const sourceFileName = document.getElementById('source-file-name');
 const library = document.getElementById('library');
@@ -127,7 +127,7 @@ function load() {
 
 const state = load();
 const custom = () => state.texts[state.slot - 1];
-const customName = (slot = state.slot) => `Texte ${slot}`;
+const customName = (slot = state.slot) => `Mon texte ${slot}`;
 
 let saveFailed = false;
 function save() {
@@ -2065,14 +2065,20 @@ addEventListener('scrollend', () => {
 for (const button of scrollTops) button.addEventListener('click', () => scrollToText());
 for (const button of scrollBottoms) button.addEventListener('click', scrollToBottom);
 
-const CATEGORY_COLORS = { Poésie: 'info', Théâtre: 'warning', Révisions: 'success', Journalisme: 'danger', Droit: 'primary' };
-const libraryItem = (key, label, { work, author } = {}, category, select = () => selectSource(key)) => {
-  const color = CATEGORY_COLORS[category] ?? 'secondary';
+const CATEGORY_STYLES = {
+  Poésie: ['info', 'feather'],
+  Théâtre: ['warning', 'masks-theater'],
+  Révisions: ['success', 'graduation-cap'],
+  Journalisme: ['danger', 'newspaper'],
+  Droit: ['primary', 'scale-balanced'],
+};
+const libraryItem = (key, label, { work, author } = {}, category, select = () => selectSource(key), [color, iconName] = CATEGORY_STYLES[category] ?? ['secondary', 'book']) => {
   const item = Object.assign(document.createElement('button'), { type: 'button', className: 'card card-body w-100 mb-2 text-start' });
   item.append(Object.assign(document.createElement('div'), { className: 'fw-semibold pe-5', textContent: label }));
   for (const line of [work, author].filter(Boolean)) item.append(Object.assign(document.createElement('div'), { className: 'small text-body-secondary', textContent: line }));
   if (category) {
-    const badge = Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis align-self-end`, textContent: category });
+    const badge = Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis align-self-end d-inline-flex align-items-center gap-1`, textContent: category });
+    badge.insertAdjacentHTML('afterbegin', icon(iconName, 12));
     badge.style.margin = '0.5rem -0.5rem -0.5rem 0';
     item.append(badge);
     item.style.borderLeft = `3px solid var(--bs-${color})`;
@@ -2086,14 +2092,12 @@ const customList = Object.assign(document.createElement('div'), { className: 'mb
 libraryList.append(customList);
 customList.append(...state.texts.map((_, index) => {
   const slot = index + 1;
-  const item = libraryItem(`custom-${slot}`, '', {}, undefined, () => {
+  const item = libraryItem(`custom-${slot}`, '', {}, customName(slot), () => {
     selectSource('custom', slot);
     if (!custom().text.trim()) setMode('edit');
-  });
+  }, ['purple', 'pen-to-square']);
   const heading = item.firstElementChild;
-  heading.classList.add('d-flex', 'align-items-center', 'gap-2');
-  heading.innerHTML = `${icon('pen-to-square')}<span class="custom-title text-truncate"></span>`;
-  heading.firstElementChild.classList.add('flex-shrink-0');
+  heading.classList.add('custom-title', 'text-truncate');
   heading.after(Object.assign(document.createElement('div'), { className: 'custom-file small text-body-secondary text-truncate pe-5' }));
   return item;
 }));
@@ -2102,7 +2106,9 @@ function showCustomItem(slot) {
   const { text, fileName } = state.texts[slot - 1];
   const item = customList.children[slot - 1];
   const empty = !text.trim();
-  item.querySelector('.custom-title').textContent = firstLine(text) || `${customName(slot)}${empty ? ' (vide)' : ''}`;
+  const title = item.querySelector('.custom-title');
+  title.textContent = firstLine(text) || (empty ? 'Vide' : customName(slot));
+  title.classList.toggle('text-body-secondary', empty);
   const file = item.querySelector('.custom-file');
   file.textContent = fileName;
   file.hidden = empty || !fileName;
