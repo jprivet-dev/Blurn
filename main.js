@@ -1759,7 +1759,6 @@ for (const input of [...Object.values(blurSelects), blurInvert, blurAll]) {
 const IMPORT_MAX_SIZE = 1024 * 1024;
 const importFile = document.getElementById('import-file');
 document.getElementById('import').addEventListener('click', () => importFile.click());
-document.getElementById('empty-write').addEventListener('click', () => setMode('edit'));
 document.getElementById('home').addEventListener('click', () => {
   const slot = SLOTS.find((candidate) => isSlotEmpty(candidate));
   if (!slot) return bootstrap.Offcanvas.getOrCreateInstance(library).show();
@@ -2196,9 +2195,10 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
   exampleList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
-library.addEventListener('show.bs.offcanvas', () => {
+library.addEventListener('show.bs.offcanvas', ({ relatedTarget }) => {
   const showCustom = state.source === 'custom' && SLOTS.some((slot) => !isSlotEmpty(slot));
-  bootstrap.Tab.getOrCreateInstance(document.getElementById(showCustom ? 'library-custom-tab' : 'library-examples-tab')).show();
+  const tab = relatedTarget?.dataset.libraryTab ?? (showCustom ? 'library-custom-tab' : 'library-examples-tab');
+  bootstrap.Tab.getOrCreateInstance(document.getElementById(tab)).show();
   libraryList.querySelector('[aria-current]').scrollIntoView({ block: 'center', behavior: 'instant' });
 });
 
