@@ -2053,9 +2053,15 @@ addEventListener('scroll', () => {
 
 bindSwitch(document.getElementById('snap-back'), 'snapBack', () => {});
 
+let layoutWidth = document.documentElement.clientWidth;
+
 addEventListener('resize', () => {
-  if (state.mode === 'edit') fitText();
-  else updateAutoZoom();
+  const { clientWidth } = document.documentElement;
+  if (clientWidth !== layoutWidth) {
+    layoutWidth = clientWidth;
+    if (state.mode === 'edit') fitText();
+    else updateAutoZoom();
+  }
   if (!studySection.hidden && !output.classList.contains('playing') && (atTextTop || (state.snapBack && bandVisible()))) scrollToText('instant');
 });
 
