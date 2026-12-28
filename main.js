@@ -193,9 +193,7 @@ function showSource() {
   const isCustom = state.source === 'custom';
   history.replaceState(null, '', isCustom ? location.pathname : `?ex=${examples[state.source].slug}`);
   shareButton.hidden = isCustom;
-  clearButton.disabled = !custom().text;
-  copyButton.disabled = clearButton.disabled;
-  showSourceTitle();
+  showEditor();
   showSlots();
   if (!studySection.hidden) render();
 }
@@ -977,11 +975,12 @@ const isTableWrapper = (block) => block.matches('.table-responsive');
 const blurClass = (block) => (isTableWrapper(block) ? 'blurred-column' : 'blurred-block');
 const blurTargets = (block) => (isTableWrapper(block) ? [...block.querySelectorAll('thead th:not(.hidden-column)')] : [block]);
 
-function blurState({ block }) {
-  const targets = blurTargets(block);
-  const count = targets.filter((target) => target.classList.contains(blurClass(block))).length;
-  return count === 0 ? 'false' : count === targets.length ? 'true' : 'mixed';
+function commonState(states) {
+  const [first = 'false', ...others] = new Set(states);
+  return others.length ? 'mixed' : first;
 }
+
+const blurState = ({ block }) => commonState(blurTargets(block).map((target) => String(target.classList.contains(blurClass(block)))));
 
 const isBlockBlurred = (entry) => blurState(entry) === 'true';
 const BLUR_ICONS = { true: 'square-check', mixed: 'square-minus', false: 'square-regular' };
@@ -989,17 +988,19 @@ const activeEntries = () => blockEntries.filter(({ button }) => !button.disabled
 const blurAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'blur-all' });
 document.getElementById('study-top').append(blurAllButton);
 
+function showPressed(button, pressed, label) {
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  button.setAttribute('aria-pressed', pressed);
+}
+
 function showBlurAll() {
-  const entries = activeEntries();
-  const total = entries.length;
-  const count = entries.filter(isBlockBlurred).length;
-  const all = count > 0 && count === total;
-  const pressed = all ? 'true' : entries.some((entry) => blurState(entry) !== 'false') ? 'mixed' : 'false';
+  const states = activeEntries().map(blurState);
+  const pressed = commonState(states);
+  const total = states.length;
+  const count = states.filter((state) => state === 'true').length;
   blurAllButton.hidden = !total;
-  const label = `${all ? 'Afficher tous les blocs en clair' : 'Flouter tous les blocs'} (${count} sur ${total} floutés)`;
-  blurAllButton.title = label;
-  blurAllButton.setAttribute('aria-label', label);
-  blurAllButton.setAttribute('aria-pressed', pressed);
+  showPressed(blurAllButton, pressed, `${pressed === 'true' ? 'Afficher tous les blocs en clair' : 'Flouter tous les blocs'} (${count} sur ${total} floutés)`);
   blurAllButton.innerHTML = `<span>Tout<span class="d-none d-sm-inline"> flouter</span> (${count}/${total})</span>${icon(BLUR_ICONS[pressed], 16)}`;
 }
 
@@ -1061,10 +1062,7 @@ function addBlockBlurButton(block) {
   const name = isTableWrapper(block) ? 'tableau' : 'bloc';
   const show = () => {
     const pressed = blurState({ block });
-    const label = pressed === 'true' ? `Afficher le ${name} en clair` : `Flouter le ${name}`;
-    button.title = label;
-    button.setAttribute('aria-label', label);
-    button.setAttribute('aria-pressed', pressed);
+    showPressed(button, pressed, pressed === 'true' ? `Afficher le ${name} en clair` : `Flouter le ${name}`);
     button.innerHTML = icon(BLUR_ICONS[pressed], 16);
     button.disabled = !blurTargets(block).length;
   };
@@ -1355,24 +1353,7 @@ let renderedKey;
 const renderKey = () => JSON.stringify([currentText(), state.source, state.lines, state.excludeComments, state.excludeHeadings, state.excludeMath]);
 
 const emptyState = document.getElementById('empty-state');
-const studyTop = document.getElementById('study-top');
-const textInfos = document.querySelectorAll('.text-info-tags');
-const CATEGORY_STYLES = {
-  Poésie: ['info', 'feather'],
-  Théâtre: ['warning', 'masks-theater'],
-  Révisions: ['success', 'graduation-cap'],
-  Journalisme: ['danger', 'newspaper'],
-  Droit: ['primary', 'scale-balanced'],
-};
-const CUSTOM_STYLE = ['purple', 'pen-to-square'];
-const categoryStyle = (category) => CATEGORY_STYLES[category] ?? ['secondary', 'book'];
-
-function categoryBadge(category, [color, iconName] = categoryStyle(category)) {
-  const badge = Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis d-inline-flex align-items-center gap-1`, textContent: category });
-  badge.insertAdjacentHTML('afterbegin', icon(iconName, 12));
-  return badge;
-}
-
+const studyHead = [document.getElementById('study-top'), studySection.querySelector('.text-info-tags')];
 const blurDemo = document.getElementById('blur-demo');
 const DEMO_ORDER = ['Flouter', 'poèmes', 'chansons', 'Leçons', 'retrouver', 'mémoriser'];
 const demoWords = [...blurDemo.querySelectorAll('span')].sort((a, b) => DEMO_ORDER.indexOf(a.textContent) - DEMO_ORDER.indexOf(b.textContent));
@@ -1415,7 +1396,7 @@ function render() {
   const empty = !currentText().trim();
   emptyState.hidden = !empty;
   output.hidden = empty;
-  for (const element of [studyTop, studyTop.nextElementSibling]) element.classList.toggle('d-none', empty);
+  for (const element of studyHead) element.classList.toggle('d-none', empty);
   renderMarkdown(output);
   blurButtons = [];
   blockEntries = [];
@@ -1889,10 +1870,8 @@ text.addEventListener('input', () => {
   fitText();
   custom().text = text.value;
   if (!custom().text) custom().fileName = '';
-  clearButton.disabled = !custom().text;
-  copyButton.disabled = clearButton.disabled;
+  showEditor();
   showCustomItem(state.slot);
-  showSourceTitle();
   showTextInfo();
   save();
 });
@@ -2174,6 +2153,31 @@ addEventListener('scrollend', () => {
 for (const button of scrollTops) button.addEventListener('click', () => scrollToText());
 for (const button of scrollBottoms) button.addEventListener('click', scrollToBottom);
 
+const CATEGORY_STYLES = {
+  Poésie: ['info', 'feather'],
+  Théâtre: ['warning', 'masks-theater'],
+  Révisions: ['success', 'graduation-cap'],
+  Journalisme: ['danger', 'newspaper'],
+  Droit: ['primary', 'scale-balanced'],
+};
+const CUSTOM_STYLE = ['purple', 'pen-to-square'];
+const categoryStyle = (category) => CATEGORY_STYLES[category] ?? ['secondary', 'book'];
+
+function categoryBadge(category, [color, iconName] = categoryStyle(category)) {
+  const badge = Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis d-inline-flex align-items-center gap-1`, textContent: category });
+  badge.insertAdjacentHTML('afterbegin', icon(iconName, 12));
+  return badge;
+}
+
+function infoTag(label, value) {
+  const tag = Object.assign(document.createElement('span'), { className: 'badge rounded-pill d-inline-flex p-0 overflow-hidden' });
+  const part = (textContent, className) => Object.assign(document.createElement('span'), { className: `px-2 py-1 ${className}`, textContent });
+  tag.append(part(label, 'bg-body-secondary text-body-secondary'), ' ', part(value, 'bg-primary-subtle text-primary-emphasis'));
+  return tag;
+}
+
+const wordsTag = (count) => infoTag(count > 1 ? 'Mots' : 'Mot', count.toLocaleString('fr'));
+
 const libraryItem = (key, label, { work, author } = {}, category, select = () => selectSource(key), style = categoryStyle(category)) => {
   const [color] = style;
   const item = Object.assign(document.createElement('button'), { type: 'button', className: 'card card-body w-100 mb-2 text-start' });
@@ -2198,14 +2202,8 @@ const libraryItem = (key, label, { work, author } = {}, category, select = () =>
   item.addEventListener('click', select);
   return item;
 };
-function infoTag(label, value) {
-  const tag = Object.assign(document.createElement('span'), { className: 'badge rounded-pill d-inline-flex p-0 overflow-hidden' });
-  const part = (textContent, className) => Object.assign(document.createElement('span'), { className: `px-2 py-1 ${className}`, textContent });
-  tag.append(part(label, 'bg-body-secondary text-body-secondary'), ' ', part(value, 'bg-primary-subtle text-primary-emphasis'));
-  return tag;
-}
 
-const wordsTag = (count) => infoTag(count > 1 ? 'Mots' : 'Mot', count.toLocaleString('fr'));
+const textInfos = document.querySelectorAll('.text-info-tags');
 
 function showTextInfo() {
   const count = wordCount(currentText());
@@ -2327,7 +2325,8 @@ function copyExample(slot) {
   setMode('edit');
 }
 
-function showSourceTitle() {
+function showEditor() {
+  for (const button of [copyButton, clearButton]) button.disabled = !custom().text;
   sourceFileName.textContent = firstLine(custom().text);
   sourceFile.hidden = !sourceFileName.textContent;
 }
