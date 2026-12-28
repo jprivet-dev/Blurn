@@ -186,6 +186,7 @@ function showSource() {
   text.value = currentText();
   fitText();
   const isCustom = state.source === 'custom';
+  history.replaceState(null, '', isCustom ? location.pathname : `?ex=${examples[state.source].slug}`);
   for (const slot of SLOTS) showCustomItem(slot);
   clearButton.disabled = !custom().text;
   sourceLabel.textContent = customName();
