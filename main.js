@@ -193,6 +193,7 @@ function showSource() {
   history.replaceState(null, '', isCustom ? location.pathname : `?ex=${examples[state.source].slug}`);
   shareButton.hidden = isCustom;
   clearButton.disabled = !custom().text;
+  copyButton.disabled = clearButton.disabled;
   showSourceTitle();
   showSlots();
   if (!studySection.hidden) render();
@@ -1848,6 +1849,7 @@ text.addEventListener('input', () => {
   custom().text = text.value;
   if (!custom().text) custom().fileName = '';
   clearButton.disabled = !custom().text;
+  copyButton.disabled = clearButton.disabled;
   showCustomItem(state.slot);
   showSourceTitle();
   save();
