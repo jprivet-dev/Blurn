@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, effectiveRule, firstLine, masked, needsReplay, scoreLabel, sentenceGroups, shuffle, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, masked, needsReplay, scoreLabel, sentenceGroups, shuffle, splitElision, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -211,10 +211,25 @@ function sourceReference() {
   return [cite, author ? `, ${author}` : '', details ? ` — ${details}` : '', ' — ', link];
 }
 
+function joinElisions(nodes) {
+  const unit = (node) => node.parentElement.closest(`td, th, ${BLOCK_SELECTOR}`);
+  nodes.slice(1).forEach((next, index) => {
+    const node = nodes[index];
+    const follower = node.nextSibling ?? node.parentElement.nextSibling;
+    if (follower?.nodeName === 'BR' || unit(node) !== unit(next)) return;
+    if ([node, next].some(({ parentElement }) => parentElement.closest('pre, code'))) return;
+    const elision = splitElision(node.data, next.data);
+    if (!elision) return;
+    node.data = node.data.slice(0, -elision.length);
+    next.data = elision + next.data;
+  });
+}
+
 function wrapWords(root) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
   while (walker.nextNode()) if (!walker.currentNode.parentElement.closest('button, select')) nodes.push(walker.currentNode);
+  joinElisions(nodes);
   for (const node of nodes) {
     const fragment = document.createDocumentFragment();
     for (const { segment, isWordLike } of wordSegments(node.data, !state.excludeMath, Boolean(node.parentElement.closest('pre, code')))) {

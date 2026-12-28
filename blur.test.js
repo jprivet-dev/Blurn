@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canInvert, effectiveRule, firstLine, fitsLength, masked, needsReplay, scoreLabel, sentenceGroups, shuffle, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, fitsLength, masked, needsReplay, scoreLabel, sentenceGroups, shuffle, splitElision, wordSegments } from './blur.js';
 
 test('firstLine returns the first meaningful line without its Markdown marks, or an empty string', () => {
   assert.equal(firstLine('\n\nComme je descendais des Fleuves impassibles,\nJe ne me sentis plus'), 'Comme je descendais des Fleuves impassibles,');
@@ -88,6 +88,42 @@ test('wordSegments keeps $, @, # and ? before a word, hyphenated words and perce
   assert.deepEqual(words(samples[5]), ['?Xxx', 'et', 'a', 'b', 'vraiment']);
   assert.deepEqual(words(samples[6]), ['$$', '$$b', 'et', '$b', 'a']);
   for (const text of samples) assert.equal(join(text), text);
+});
+
+test('wordSegments keeps an elision with its word, whatever the apostrophe or a stray space, outside code, text unchanged', () => {
+  const words = (text, code = false) => wordSegments(text, true, code).filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
+  const samples = {
+    'l\'imparfait et l’imparfait': ['l\'imparfait', 'et', 'l’imparfait'],
+    'l‘imparfait, l´imparfait, l`imparfait, l′imparfait': ['l‘imparfait', 'l´imparfait', 'l`imparfait', 'l′imparfait'],
+    'l\' imparfait, l’ imparfait, l’\u00a0imparfait': ['l\' imparfait', 'l’ imparfait', 'l’\u00a0imparfait'],
+    'L´Imparfait, QU´IL': ['L´Imparfait', 'QU´IL'],
+    'jusqu´à aujourd´hui, quelqu´un': ['jusqu´à', 'aujourd´hui', 'quelqu´un'],
+    'c´est-à-dire l´arc-en-ciel': ['c´est-à-dire', 'l´arc-en-ciel'],
+    'la lettre \'l\' est là': ['la', 'lettre', 'l', 'est', 'là'],
+    'le \'mot\' cité': ['le', 'mot', 'cité'],
+    'l\'\nimparfait': ['l', 'imparfait'],
+    'l\' et \'c\'': ['l\' et', 'c'],
+    'l\'': ['l'],
+  };
+  for (const [text, expected] of Object.entries(samples)) {
+    assert.deepEqual(words(text), expected, text);
+    assert.equal(wordSegments(text, true).map(({ segment }) => segment).join(''), text);
+  }
+  assert.deepEqual(words('l´x n\' b', true), ['l', 'x', 'n', 'b']);
+});
+
+test('splitElision returns the elision ending a text when the next text completes the word', () => {
+  assert.equal(splitElision('Conjuguer à l\'', 'imparfait'), 'l\'');
+  assert.equal(splitElision('l’', 'imparfait'), 'l’');
+  assert.equal(splitElision('Avec l\' ', 'imparfait'), 'l\' ');
+  assert.equal(splitElision('Avec l\'', ' imparfait'), 'l\'');
+  assert.equal(splitElision('Avec l', '\'imparfait'), 'l');
+  assert.equal(splitElision('Jusqu’', 'ici'), 'Jusqu’');
+  assert.equal(splitElision('Avec l', 'imparfait'), '');
+  assert.equal(splitElision('Avec l\'', ', puis'), '');
+  assert.equal(splitElision('la lettre \'l\' ', 'est'), '');
+  assert.equal(splitElision('le bol\'', 'imparfait'), '');
+  assert.equal(splitElision('', 'imparfait'), '');
 });
 
 test('wordSegments joins math expressions into blocks only when math is enabled, text unchanged', () => {

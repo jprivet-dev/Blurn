@@ -86,6 +86,19 @@ function joinOperations(parts) {
   return result;
 }
 
+const ELISIONS = '(?:[ldjmtsnc]|qu|jusqu|lorsqu|puisqu|quoiqu|quelqu|presqu|aujourd)';
+const APOSTROPHES = '[\'’‘´`′]';
+const ELISION = new RegExp(`^${ELISIONS}$`, 'iu');
+const APOSTROPHE = new RegExp(`^${APOSTROPHES}$`, 'u');
+const SPACE = /^[^\S\n]$/;
+const ELISION_END = new RegExp(String.raw`(?<![\p{L}\p{N}]|${APOSTROPHES})${ELISIONS}(?:${APOSTROPHES}[^\S\n]?)?$`, 'iu');
+const ELIDED_WORD = new RegExp(String.raw`^${ELISIONS}${APOSTROPHES}[^\S\n]?[\p{L}\p{N}]`, 'iu');
+
+export function splitElision(before, after) {
+  const elision = before.match(ELISION_END)?.[0] ?? '';
+  return ELIDED_WORD.test(elision + after) ? elision : '';
+}
+
 export function wordSegments(text, math = false, code = false) {
   const parts = text.split(/([-=<]+>)/).flatMap((piece) => (CODE_ARROW.test(piece)
     ? { segment: piece, isWordLike: false }
@@ -95,6 +108,15 @@ export function wordSegments(text, math = false, code = false) {
     const part = parts[i];
     const previous = result.at(-1);
     const next = parts[i + 1];
+    if (!code && ELISION.test(part.segment) && APOSTROPHE.test(next?.segment)) {
+      const spaced = SPACE.test(parts[i + 2]?.segment) && !APOSTROPHE.test(parts[i - 1]?.segment);
+      const last = i + (spaced ? 3 : 2);
+      if (parts[last]?.isWordLike) {
+        result.push({ segment: parts.slice(i, last + 1).map(({ segment }) => segment).join(''), isWordLike: true });
+        i = last;
+        continue;
+      }
+    }
     let end = i;
     while (PREFIXES.has(parts[end]?.segment)) end++;
     const prefix = parts.slice(i, end).map(({ segment }) => segment).join('');
