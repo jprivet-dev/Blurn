@@ -135,7 +135,7 @@ function load() {
 
 const state = load();
 const custom = () => state.texts[state.slot - 1];
-const customName = (slot = state.slot) => `Mon texte ${slot}`;
+const customName = (slot = state.slot) => `Ma fiche ${slot}`;
 const isSlotEmpty = (slot = state.slot) => !state.texts[slot - 1].text.trim();
 const fillSlot = (slot, text = '', fileName = '') => Object.assign(state.texts[slot - 1], { text, fileName });
 const confirmReplace = (slot, content) => isSlotEmpty(slot) || confirm(`Remplacer « ${customName(slot)} » par ${content} ?`);
@@ -1810,7 +1810,7 @@ document.getElementById('export').addEventListener('click', () => {
 });
 
 clearButton.addEventListener('click', () => {
-  if (!confirm(`Vider « ${customName()} » ? Le texte sera perdu.`)) return;
+  if (!confirm(`Vider « ${customName()} » ? Son contenu sera perdu.`)) return;
   fillSlot(state.slot);
   save();
   showSource();
@@ -1941,7 +1941,7 @@ for (const [select, key, values] of [[autoMinSelect, 'autoMin', AUTO_MAX_VALUES]
   });
 }
 
-bindReset('reset-sizes', 'Réinitialiser les réglages du rendu ?', SIZE_RESET, relayout);
+bindReset('reset-sizes', 'Réinitialiser les réglages de taille du texte ?', SIZE_RESET, relayout);
 
 let autoZoom = 1;
 
