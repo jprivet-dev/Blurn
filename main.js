@@ -124,13 +124,13 @@ function load() {
   );
   while (loaded.texts.length < MAX_TEXTS) loaded.texts.push({ text: '', fileName: '' });
   loaded.slot = Math.min(loaded.slot, loaded.texts.length);
+  const slug = new URLSearchParams(location.search).get('ex');
+  const source = Object.keys(examples).find((key) => examples[key].slug === slug);
+  if (source && source !== loaded.source) Object.assign(loaded, { source, lines: examples[source].lines });
   return loaded;
 }
 
 const state = load();
-const linkedSlug = new URLSearchParams(location.search).get('ex');
-const linkedSource = Object.keys(examples).find((key) => examples[key].slug === linkedSlug);
-if (linkedSource && linkedSource !== state.source) Object.assign(state, { source: linkedSource, lines: examples[linkedSource].lines });
 const custom = () => state.texts[state.slot - 1];
 const customName = (slot = state.slot) => `Mon texte ${slot}`;
 const isSlotEmpty = (slot = state.slot) => !state.texts[slot - 1].text.trim();
@@ -1780,13 +1780,12 @@ copyButton.addEventListener('click', () => copyWithToast(currentText(), 'Texte c
 
 shareButton.addEventListener('click', async () => {
   const url = location.href;
-  const copyLink = () => copyWithToast(url, 'Lien copié', 'Impossible de copier le lien.');
-  if (!navigator.share) return copyLink();
   try {
-    await navigator.share({ title: sourceName(), url });
+    if (navigator.share) return await navigator.share({ title: sourceName(), url });
   } catch (error) {
-    if (error.name !== 'AbortError') await copyLink();
+    if (error.name === 'AbortError') return;
   }
+  await copyWithToast(url, 'Lien copié', 'Impossible de copier le lien.');
 });
 
 output.addEventListener('scroll', () => placeUnderline(), true);
