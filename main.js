@@ -2144,6 +2144,11 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
   exampleList.append(libraryItem(key, example.label, example.source, example.category));
 }
 
+library.addEventListener('show.bs.offcanvas', () => {
+  const showCustom = state.source === 'custom' && SLOTS.some((slot) => !isSlotEmpty(slot));
+  bootstrap.Tab.getOrCreateInstance(document.getElementById(showCustom ? 'library-custom-tab' : 'library-examples-tab')).show();
+});
+
 bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollLines', 'wordFollow', 'repeat', 'sentences'], () => {
   showTagStyle();
   showTagGrid();
