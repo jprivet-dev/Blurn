@@ -1326,6 +1326,7 @@ let renderedKey;
 const renderKey = () => JSON.stringify([currentText(), state.source, state.lines, state.excludeComments, state.excludeHeadings, state.excludeMath]);
 
 const emptyState = document.getElementById('empty-state');
+const studyTop = document.getElementById('study-top');
 const blurDemo = document.getElementById('blur-demo');
 const DEMO_ORDER = ['Flouter', 'poèmes', 'chansons', 'Leçons', 'retrouver', 'mémoriser'];
 const demoWords = [...blurDemo.querySelectorAll('span')].sort((a, b) => DEMO_ORDER.indexOf(a.textContent) - DEMO_ORDER.indexOf(b.textContent));
@@ -1361,6 +1362,7 @@ function render() {
   const empty = !currentText().trim();
   emptyState.hidden = !empty;
   output.hidden = empty;
+  studyTop.classList.toggle('d-none', empty);
   renderMarkdown(output);
   blurButtons = [];
   blockEntries = [];
