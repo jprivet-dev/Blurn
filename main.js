@@ -1199,7 +1199,8 @@ function makeSortable(table, wrapper) {
     setScope(NEXT_SCOPE[table.dataset.blurScope]);
     reblur();
   });
-  const shuffleButton = barButton('shuffle', 'Mélanger le tableau', 'rounded-start-pill');
+  const shuffleButton = barButton('shuffle', 'Mélanger le tableau', 'gap-2 rounded-start-pill');
+  shuffleButton.append('Mélanger');
   shuffleButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
     show(withinRange(shuffle), true);
