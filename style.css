@@ -138,11 +138,6 @@
   --blurn-btn-rgb: var(--bs-success-rgb);
 }
 
-.btn-outline-danger {
-  --blurn-btn: var(--bs-danger);
-  --blurn-btn-rgb: var(--bs-danger-rgb);
-}
-
 .btn-primary {
   --blurn-btn: var(--bs-primary);
   --blurn-btn-rgb: var(--bs-primary-rgb);
@@ -157,7 +152,7 @@
   --bs-btn-disabled-border-color: var(--blurn-btn);
 }
 
-:is(.btn-outline-primary, .btn-outline-success, .btn-outline-danger) {
+:is(.btn-outline-primary, .btn-outline-success) {
   --bs-btn-color: var(--blurn-btn);
   --bs-btn-border-color: var(--blurn-btn);
   --bs-btn-hover-bg: var(--blurn-btn);
