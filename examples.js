@@ -66,7 +66,8 @@ export const examples = {
 };
 
 await Promise.all(Object.entries(examples).map(async ([key, example]) => {
-  const file = `examples/${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}.md`;
+  example.slug = key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+  const file = `examples/${example.slug}.md`;
   const response = await fetch(new URL(file, import.meta.url));
   if (!response.ok) throw new Error(`${file}: ${response.status}`);
   example.text = await response.text();

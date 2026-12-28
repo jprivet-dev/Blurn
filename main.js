@@ -6,6 +6,8 @@ import { canInvert, effectiveRule, firstLine, masked, needsReplay, scoreLabel, s
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
+const ACTIVITY_KEY = 'blurn-activity';
+const IDLE_LIMIT = 60 * 60 * 1000;
 const MAX_TEXTS = 8;
 
 const sourceLabel = document.querySelector('#source-label > span');
@@ -18,6 +20,7 @@ const viewStudy = document.getElementById('view-study');
 const editCopy = document.getElementById('edit-copy');
 const clearButton = document.getElementById('clear');
 const copyButton = document.getElementById('copy');
+const shareButton = document.getElementById('share');
 const output = document.getElementById('output');
 const editSection = document.getElementById('edit');
 const studySection = document.getElementById('study');
@@ -71,6 +74,7 @@ const isBoolean = (v) => typeof v === 'boolean';
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
   slot: (v) => Number.isInteger(v) && v >= 1,
+  last: (v) => v === null || (SLOTS.includes(v?.slot) && validators.source(v.source)),
   texts: (v) => Array.isArray(v) && v.length >= 1 && v.length <= MAX_TEXTS && v.every((entry) => typeof entry?.text === 'string' && typeof entry.fileName === 'string'),
   mode: (v) => v === 'edit' || v === 'study',
   theme: (v) => v === null || v === 'light' || v === 'dark',
@@ -101,7 +105,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
+  source: 'custom', slot: 1, last: null, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -123,6 +127,9 @@ function load() {
   );
   while (loaded.texts.length < MAX_TEXTS) loaded.texts.push({ text: '', fileName: '' });
   loaded.slot = Math.min(loaded.slot, loaded.texts.length);
+  const slug = new URLSearchParams(location.search).get('ex');
+  const source = Object.keys(examples).find((key) => examples[key].slug === slug);
+  if (source && source !== loaded.source) Object.assign(loaded, { source, lines: examples[source].lines });
   return loaded;
 }
 
@@ -183,6 +190,8 @@ function showSource() {
   text.value = currentText();
   fitText();
   const isCustom = state.source === 'custom';
+  history.replaceState(null, '', isCustom ? location.pathname : `?ex=${examples[state.source].slug}`);
+  shareButton.hidden = isCustom;
   for (const slot of SLOTS) showCustomItem(slot);
   clearButton.disabled = !custom().text;
   sourceLabel.textContent = customName();
@@ -627,7 +636,7 @@ const nextPreset = (index = currentPreset()) => {
   return state.customRule ? -1 : 0;
 };
 const PRESET_CLASS = 'btn btn-outline-primary word-preset w-100 h-100 d-flex align-items-center justify-content-center gap-3';
-const GO_LABEL = `${icon('rocket')}<span class="go-text">Go</span>`;
+const GO_LABEL = `${icon('rocket', 20)}<span class="go-text">Go</span>`;
 
 function addWordTags(target, getWords, getZoned, onOpen) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
@@ -681,7 +690,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   const clearBlur = roundButton('xmark', 'Arrêter et tout afficher');
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('share', 'Passer au mot suivant');
-  const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100', innerHTML: GO_LABEL });
+  const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100 fs-4 lh-1', innerHTML: GO_LABEL });
   presets.append(goButton);
   const setPeek = (active) => {
     target.classList.toggle('peek-block', active);
@@ -695,7 +704,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   let complete = false;
   const flawless = () => !mistakes && !peeks && !undos;
   const result = Object.assign(document.createElement('div'), { className: 'word-result' });
-  const resultGo = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100', innerHTML: GO_LABEL });
+  const resultGo = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100 fs-4 lh-1', innerHTML: GO_LABEL });
   const targetButton = Object.assign(document.createElement('button'), { type: 'button', className: `${PRESET_CLASS} py-0` });
   const actions = Object.assign(document.createElement('div'), { className: 'word-result-actions' });
   actions.append(targetButton, resultGo);
@@ -786,7 +795,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     } else if (current) {
       const pass = passesOf(current) + 1;
       const replay = auto && passFaults() > 0;
-      repeatDots.replaceChildren(...(auto ? ['×auto'] : range(1, rounds)).map((value) => Object.assign(document.createElement('span'), { className: auto ? `auto${replay ? ' active' : ''}` : value === pass ? 'active' : '', textContent: value })));
+      repeatDots.replaceChildren(...(auto ? ['×Auto'] : range(1, rounds)).map((value) => Object.assign(document.createElement('span'), { className: auto ? `auto${replay ? ' active' : ''}` : value === pass ? 'active' : '', textContent: value })));
       repeatDots.setAttribute('aria-label', auto ? `Essai ${pass}${replay ? ', ligne à reprendre' : ''}` : `Répétition ${pass} sur ${rounds}`);
       if (replay && !replayShown && !reducedMotion.matches) {
         repeatDots.firstElementChild.animate({ backgroundColor: REPEAT_BLINK.map(([background]) => background), color: REPEAT_BLINK.map(([, color]) => color), easing: 'step-end' }, 600);
@@ -1317,8 +1326,36 @@ let renderedKey;
 const renderKey = () => JSON.stringify([currentText(), state.source, state.lines, state.excludeComments, state.excludeHeadings, state.excludeMath]);
 
 const emptyState = document.getElementById('empty-state');
+const blurDemo = document.getElementById('blur-demo');
+const DEMO_ORDER = ['Flouter', 'poèmes', 'chansons', 'Leçons', 'retrouver', 'mémoriser'];
+const demoWords = [...blurDemo.querySelectorAll('span')].sort((a, b) => DEMO_ORDER.indexOf(a.textContent) - DEMO_ORDER.indexOf(b.textContent));
+const DEMO_WORD_DELAY = 1500;
+const DEMO_CLEAR_DELAY = 3500;
+
+function stepDemo() {
+  const next = blurDemo.checkVisibility() && demoWords.find((word) => !word.classList.contains('blurred'));
+  if (next) next.classList.add('blurred');
+  else for (const word of demoWords) word.classList.remove('blurred');
+  setTimeout(stepDemo, next ? DEMO_WORD_DELAY : DEMO_CLEAR_DELAY);
+}
+
+setTimeout(stepDemo, DEMO_CLEAR_DELAY);
+
+const resume = document.getElementById('resume');
+const resumeTitle = document.getElementById('resume-title');
+
+function showResume() {
+  const { source, slot } = state.last ?? {};
+  resume.hidden = !source || (source === 'custom' && isSlotEmpty(slot));
+  if (resume.hidden) return;
+  resumeTitle.textContent = examples[source]?.label ?? (firstLine(state.texts[slot - 1].text) || customName(slot));
+  resumeTitle.title = resumeTitle.textContent;
+}
+
+resume.querySelector('button').addEventListener('click', () => selectSource(state.last.source, state.last.slot));
 
 function render() {
+  showResume();
   renderedKey = renderKey();
   naturalWidths = null;
   const empty = !currentText().trim();
@@ -1444,6 +1481,7 @@ function showMode() {
   if (state.mode === 'edit') fitText();
   else if (renderKey() !== renderedKey) render();
   else {
+    showResume();
     updateAutoZoom();
     wordTags.prepare();
     wordTags.restart();
@@ -1460,6 +1498,7 @@ function setMode(mode) {
 const lines = document.getElementById('lines');
 
 function selectSource(key, slot = state.slot) {
+  if (currentText().trim()) state.last = { source: state.source, slot: state.slot };
   state.source = key;
   state.slot = slot;
   if (examples[state.source]) state.lines = examples[state.source].lines;
@@ -1640,8 +1679,8 @@ customInput.addEventListener('change', () => updateRule(state.customRule));
 const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: `${PRESET_CLASS} py-0` });
 const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary tag-all w-100 h-100 py-2' });
 const followButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2' });
-const repeatButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2' });
-const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2 position-relative', title: 'Options', innerHTML: `${icon('gear')} Options` });
+const repeatButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2 fs-5 lh-1' });
+const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2 fs-5 lh-1 position-relative', title: 'Options', innerHTML: `${icon('gear', 20)} Options` });
 const customDot = Object.assign(document.createElement('span'), { className: 'custom-dot position-absolute top-0 start-100 translate-middle rounded-circle' });
 customDot.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: 'Réglage personnalisé' }));
 optionsButton.append(customDot);
@@ -1660,7 +1699,7 @@ function showRepeat() {
   const label = `Répétitions : ${state.repeat === 'auto' ? 'jusqu\'à une ligne sans faute' : `${state.repeat} fois`}, cliquer pour changer`;
   repeatButton.title = label;
   repeatButton.setAttribute('aria-label', label);
-  repeatButton.textContent = state.repeat === 'auto' ? '×auto' : `×${state.repeat}`;
+  repeatButton.textContent = state.repeat === 'auto' ? '×Auto' : `×${state.repeat}`;
 }
 const setRepeat = (value) => {
   state.repeat = value;
@@ -1728,7 +1767,12 @@ for (const input of [...Object.values(blurSelects), blurInvert, blurAll]) {
 const IMPORT_MAX_SIZE = 1024 * 1024;
 const importFile = document.getElementById('import-file');
 document.getElementById('import').addEventListener('click', () => importFile.click());
-document.getElementById('empty-write').addEventListener('click', () => setMode('edit'));
+document.getElementById('home').addEventListener('click', () => {
+  const slot = SLOTS.find((candidate) => isSlotEmpty(candidate));
+  if (!slot) return bootstrap.Offcanvas.getOrCreateInstance(library).show();
+  selectSource('custom', slot);
+  setMode('study');
+});
 importFile.addEventListener('change', async () => {
   const [file] = importFile.files;
   importFile.value = '';
@@ -1757,18 +1801,29 @@ clearButton.addEventListener('click', () => {
   showSource();
 });
 
-const copyIcon = copyButton.querySelector('use');
-let copyDone;
-copyButton.addEventListener('click', async () => {
+const toast = document.getElementById('toast');
+const toastMessage = document.getElementById('toast-message');
+async function copyWithToast(content, success, failure) {
   try {
-    await navigator.clipboard.writeText(currentText());
+    await navigator.clipboard.writeText(content);
   } catch {
-    alert('Impossible de copier le texte.');
+    alert(failure);
     return;
   }
-  copyIcon.setAttribute('href', 'vendor/icons.svg#check');
-  clearTimeout(copyDone);
-  copyDone = setTimeout(() => copyIcon.setAttribute('href', 'vendor/icons.svg#clipboard'), 1500);
+  toastMessage.textContent = success;
+  bootstrap.Toast.getOrCreateInstance(toast).show();
+}
+
+copyButton.addEventListener('click', () => copyWithToast(currentText(), 'Texte copié', 'Impossible de copier le texte.'));
+
+shareButton.addEventListener('click', async () => {
+  const url = location.href;
+  try {
+    if (navigator.share) return await navigator.share({ title: sourceName(), url });
+  } catch (error) {
+    if (error.name === 'AbortError') return;
+  }
+  await copyWithToast(url, 'Lien copié', 'Impossible de copier le lien.');
 });
 
 output.addEventListener('scroll', () => placeUnderline(), true);
@@ -1788,10 +1843,12 @@ const THEME_LABELS = { auto: 'Thème : automatique', dark: 'Thème : sombre', li
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
 const themeButtons = document.querySelectorAll('.theme-toggle');
 const codeDark = document.getElementById('code-dark');
+const themeColor = document.querySelector('meta[name="theme-color"]');
 
 function setColorTheme(theme) {
   document.documentElement.dataset.bsTheme = theme;
   codeDark.disabled = theme !== 'dark';
+  themeColor.content = getComputedStyle(document.documentElement).getPropertyValue('--bs-body-bg').trim();
 }
 
 function showTheme() {
@@ -2067,7 +2124,9 @@ const CATEGORY_STYLES = {
 };
 const libraryItem = (key, label, { work, author } = {}, category, select = () => selectSource(key), [color, iconName] = CATEGORY_STYLES[category] ?? ['secondary', 'book']) => {
   const item = Object.assign(document.createElement('button'), { type: 'button', className: 'card card-body w-100 mb-2 text-start' });
-  item.append(Object.assign(document.createElement('div'), { className: 'fw-semibold pe-5', textContent: label }));
+  const heading = Object.assign(document.createElement('div'), { className: 'fw-semibold pe-5', textContent: label });
+  heading.style.color = `var(--bs-${color})`;
+  item.append(heading);
   for (const line of [work, author].filter(Boolean)) item.append(Object.assign(document.createElement('div'), { className: 'small text-body-secondary', textContent: line }));
   if (category) {
     const badge = Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis align-self-end d-inline-flex align-items-center gap-1`, textContent: category });
@@ -2076,7 +2135,9 @@ const libraryItem = (key, label, { work, author } = {}, category, select = () =>
     item.append(badge);
     item.style.borderLeft = `3px solid var(--bs-${color})`;
   }
-  item.append(Object.assign(document.createElement('span'), { className: 'library-check d-none icon-disc d-inline-flex align-items-center justify-content-center rounded-circle text-primary position-absolute top-0 end-0 m-2', innerHTML: icon('check', 14) }));
+  const check = Object.assign(document.createElement('span'), { className: 'library-check d-none d-inline-flex align-items-center justify-content-center rounded-circle text-white position-absolute top-0 end-0 m-2', innerHTML: icon('check', 14) });
+  check.style.backgroundColor = `var(--bs-${color})`;
+  item.append(check);
   item.dataset.source = key;
   item.addEventListener('click', select);
   return item;
@@ -2089,8 +2150,7 @@ const customItem = (slot, select) => {
   updateCustomItem(item, slot);
   return item;
 };
-const customList = Object.assign(document.createElement('div'), { className: 'mb-3' });
-libraryList.append(customList);
+const customList = document.getElementById('library-custom');
 customList.append(...SLOTS.map((slot) => customItem(slot, () => {
   selectSource('custom', slot);
   if (isSlotEmpty()) setMode('edit');
@@ -2138,9 +2198,17 @@ function showSourceTitle() {
   sourceFile.hidden = !sourceFileName.textContent;
 }
 
+const exampleList = document.getElementById('library-examples');
 for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry]) => entry.category).values()].flat()) {
-  libraryList.append(libraryItem(key, example.label, example.source, example.category));
+  exampleList.append(libraryItem(key, example.label, example.source, example.category));
 }
+
+library.addEventListener('show.bs.offcanvas', ({ relatedTarget }) => {
+  const showCustom = state.source === 'custom' && SLOTS.some((slot) => !isSlotEmpty(slot));
+  const tab = relatedTarget?.dataset.libraryTab ?? (showCustom ? 'library-custom-tab' : 'library-examples-tab');
+  bootstrap.Tab.getOrCreateInstance(document.getElementById(tab)).show();
+  libraryList.querySelector('[aria-current]').scrollIntoView({ block: 'center', behavior: 'instant' });
+});
 
 bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollLines', 'wordFollow', 'repeat', 'sentences'], () => {
   showTagStyle();
@@ -2156,6 +2224,31 @@ bindReset('reset-blur', 'Réinitialiser les règles de floutage ?', BLUR_RESET, 
   else wordTags.restart();
 });
 
+function saveActivity() {
+  try {
+    localStorage.setItem(ACTIVITY_KEY, Date.now());
+  } catch {}
+}
+
+function wasIdle() {
+  const [navigation] = performance.getEntriesByType('navigation');
+  if (navigation?.type === 'navigate' && new URLSearchParams(location.search).has('ex')) return false;
+  try {
+    const last = Number(localStorage.getItem(ACTIVITY_KEY));
+    return last > 0 && Date.now() - last > IDLE_LIMIT;
+  } catch {
+    return false;
+  }
+}
+
+const homeSlot = wasIdle() && SLOTS.find((slot) => isSlotEmpty(slot));
+if (homeSlot) {
+  state.mode = 'study';
+  selectSource('custom', homeSlot);
+}
+saveActivity();
+for (const type of ['click', 'input', 'scrollend']) addEventListener(type, saveActivity, true);
+
 if (state.source !== 'custom') state.mode = 'study';
 showSource();
 showScrollSteps();
@@ -2166,3 +2259,5 @@ showTextSize();
 showTheme();
 showFont();
 showMode();
+
+navigator.serviceWorker?.register('sw.js');
