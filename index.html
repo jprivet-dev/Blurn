@@ -500,17 +500,19 @@
       <div id="empty-state" class="text-center py-5" hidden>
         <p id="blur-demo" class="fs-3 col-lg-8 mx-auto mb-5">Leçons, poèmes, chansons…
           Flouter, retrouver, mémoriser.</p>
-        <h2 class="h5">Aucun texte à afficher</h2>
-        <p class="text-body-secondary">Écrire, coller ou importer un texte en Markdown, ou en choisir un dans la bibliothèque.</p>
-        <div class="d-flex flex-wrap justify-content-center gap-2">
-          <button id="empty-write" type="button" class="btn btn-sm btn-outline-primary btn-round w-auto px-3 rounded-pill gap-2 text-nowrap">
-            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#markdown"/></svg>
-            Aller au Markdown
-          </button>
-          <button type="button" class="btn btn-sm btn-outline-primary btn-round w-auto px-3 rounded-pill gap-2 text-nowrap" data-bs-toggle="offcanvas" data-bs-target="#library" aria-controls="library">
-            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#book"/></svg>
-            Choisir un texte
-          </button>
+        <div class="row g-3 justify-content-center">
+          <div class="col-6 col-sm-4 col-lg-3">
+            <button id="empty-write" type="button" class="btn btn-outline-primary rounded-4 w-100 h-100 d-flex flex-column align-items-center gap-2 p-3">
+              <svg width="32" height="32" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
+              Écrire le texte
+            </button>
+          </div>
+          <div class="col-6 col-sm-4 col-lg-3">
+            <button type="button" class="btn btn-outline-primary rounded-4 w-100 h-100 d-flex flex-column align-items-center gap-2 p-3" data-bs-toggle="offcanvas" data-bs-target="#library" aria-controls="library">
+              <svg width="32" height="32" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#book"/></svg>
+              Choisir un texte
+            </button>
+          </div>
         </div>
       </div>
       <div id="output-frame">
