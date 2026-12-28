@@ -1323,6 +1323,14 @@ let renderedKey;
 const renderKey = () => JSON.stringify([currentText(), state.source, state.lines, state.excludeComments, state.excludeHeadings, state.excludeMath]);
 
 const emptyState = document.getElementById('empty-state');
+const blurDemo = document.getElementById('blur-demo');
+let demoRank = 0;
+blurDemo.replaceChildren(...wordSegments(blurDemo.textContent).map(({ segment, isWordLike }) => {
+  if (!isWordLike) return segment;
+  const word = Object.assign(document.createElement('span'), { textContent: segment });
+  word.style.setProperty('--rank', demoRank++);
+  return word;
+}));
 
 function render() {
   renderedKey = renderKey();
