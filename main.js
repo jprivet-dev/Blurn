@@ -1327,13 +1327,19 @@ const renderKey = () => JSON.stringify([currentText(), state.source, state.lines
 
 const emptyState = document.getElementById('empty-state');
 const blurDemo = document.getElementById('blur-demo');
-let demoRank = 0;
-blurDemo.replaceChildren(...wordSegments(blurDemo.textContent).map(({ segment, isWordLike }) => {
-  if (!isWordLike) return segment;
-  const word = Object.assign(document.createElement('span'), { textContent: segment });
-  word.style.setProperty('--rank', demoRank++);
-  return word;
-}));
+const DEMO_ORDER = ['Flouter', 'poèmes', 'chansons', 'Leçons', 'retrouver', 'mémoriser'];
+const demoWords = [...blurDemo.querySelectorAll('span')].sort((a, b) => DEMO_ORDER.indexOf(a.textContent) - DEMO_ORDER.indexOf(b.textContent));
+const DEMO_WORD_DELAY = 1500;
+const DEMO_CLEAR_DELAY = 3500;
+
+function stepDemo() {
+  const next = blurDemo.checkVisibility() && demoWords.find((word) => !word.classList.contains('blurred'));
+  if (next) next.classList.add('blurred');
+  else for (const word of demoWords) word.classList.remove('blurred');
+  setTimeout(stepDemo, next ? DEMO_WORD_DELAY : DEMO_CLEAR_DELAY);
+}
+
+setTimeout(stepDemo, DEMO_CLEAR_DELAY);
 
 const resume = document.getElementById('resume');
 const resumeTitle = document.getElementById('resume-title');

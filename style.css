@@ -381,24 +381,12 @@ body:has(#study:not([hidden])) main {
   transition: filter 0.15s ease-out;
 }
 
-#blur-demo {
-  white-space: pre-line;
+#blur-demo > span {
+  transition: filter 0.5s ease-in-out;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  #blur-demo > span {
-    animation: blur-demo 9s calc(1.2s + var(--rank) * 0.48s) infinite;
-  }
-}
-
-@keyframes blur-demo {
-  3%, 46% {
-    filter: blur(0.3em);
-  }
-
-  49%, 100% {
-    filter: none;
-  }
+#blur-demo > .blurred {
+  filter: blur(0.3em);
 }
 
 #output > .word-underline {
