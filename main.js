@@ -183,7 +183,7 @@ function showSource() {
   clearButton.disabled = !custom().text;
   sourceLabel.textContent = customName();
   showSourceTitle();
-  const copyLabel = isCustom ? `Modifier « ${customName()} »` : `Modifier une copie dans « ${customName()} »`;
+  const copyLabel = isCustom ? `Modifier « ${customName()} »` : 'Modifier une copie';
   editCopy.title = copyLabel;
   editCopy.setAttribute('aria-label', copyLabel);
   if (!studySection.hidden) render();
@@ -1484,14 +1484,30 @@ viewStudy.addEventListener('click', () => setMode('study'));
 
 editCopy.addEventListener('click', () => {
   if (state.source === 'custom') return setMode('edit');
-  const example = examples[state.source];
-  if (custom().text.trim() && !confirm(`Remplacer « ${customName()} » par une copie de « ${example.label} » ?`)) return;
-  custom().text = example.text;
-  custom().fileName = example.label;
-  linesKeptText = example.text;
-  selectSource('custom');
-  setMode('edit');
+  copyTargetList.replaceChildren(...state.texts.map(({ text }, index) => {
+    const slot = index + 1;
+    const item = customItem(slot, () => copyExample(slot));
+    fillCustomItem(item, slot);
+    if (text.trim()) item.querySelector('.custom-file').after(Object.assign(document.createElement('div'), { className: 'small text-danger', textContent: 'Sera remplacé' }));
+    return item;
+  }));
+  bootstrap.Modal.getOrCreateInstance(copyTarget).show();
 });
+
+const copyTarget = document.getElementById('copy-target');
+const copyTargetList = document.getElementById('copy-target-list');
+copyTarget.addEventListener('hidden.bs.modal', () => editCopy.focus({ preventScroll: true }));
+
+function copyExample(slot) {
+  const { label, text } = examples[state.source];
+  const target = state.texts[slot - 1];
+  if (target.text.trim() && !confirm(`Remplacer « ${customName(slot)} » par une copie de « ${label} » ?`)) return;
+  Object.assign(target, { text, fileName: label });
+  linesKeptText = text;
+  bootstrap.Modal.getInstance(copyTarget).hide();
+  selectSource('custom', slot);
+  setMode('edit');
+}
 
 const tagCount = document.getElementById('tag-count');
 for (const count of TAG_COUNTS) {
@@ -2089,30 +2105,31 @@ const libraryItem = (key, label, { work, author } = {}, category, select = () =>
   item.addEventListener('click', select);
   return item;
 };
-const customList = Object.assign(document.createElement('div'), { className: 'mb-3' });
-libraryList.append(customList);
-customList.append(...state.texts.map((_, index) => {
-  const slot = index + 1;
-  const item = libraryItem(`custom-${slot}`, '', {}, customName(slot), () => {
-    selectSource('custom', slot);
-    if (!custom().text.trim()) setMode('edit');
-  }, ['purple', 'pen-to-square']);
+const customItem = (slot, select) => {
+  const item = libraryItem(`custom-${slot}`, '', {}, customName(slot), select, ['purple', 'pen-to-square']);
   const heading = item.firstElementChild;
   heading.classList.add('custom-title', 'text-truncate');
   heading.after(Object.assign(document.createElement('div'), { className: 'custom-file small text-body-secondary text-truncate pe-5' }));
   return item;
-}));
+};
+const customList = Object.assign(document.createElement('div'), { className: 'mb-3' });
+libraryList.append(customList);
+customList.append(...state.texts.map((_, index) => customItem(index + 1, () => {
+  selectSource('custom', index + 1);
+  if (!custom().text.trim()) setMode('edit');
+})));
 
-function showCustomItem(slot) {
+const showCustomItem = (slot) => fillCustomItem(customList.children[slot - 1], slot);
+
+function fillCustomItem(item, slot) {
   const { text, fileName } = state.texts[slot - 1];
-  const item = customList.children[slot - 1];
   const empty = !text.trim();
   const title = item.querySelector('.custom-title');
   title.textContent = firstLine(text) || (empty ? 'Vide' : customName(slot));
   title.classList.toggle('text-body-secondary', empty);
   const file = item.querySelector('.custom-file');
   file.textContent = fileName;
-  file.hidden = empty || !fileName;
+  file.hidden = empty || !fileName || Object.values(examples).some(({ label }) => label === fileName);
 }
 
 function showSourceTitle() {
