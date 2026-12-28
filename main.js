@@ -18,6 +18,7 @@ const viewStudy = document.getElementById('view-study');
 const editCopy = document.getElementById('edit-copy');
 const clearButton = document.getElementById('clear');
 const copyButton = document.getElementById('copy');
+const shareButton = document.getElementById('share');
 const output = document.getElementById('output');
 const editSection = document.getElementById('edit');
 const studySection = document.getElementById('study');
@@ -187,6 +188,7 @@ function showSource() {
   fitText();
   const isCustom = state.source === 'custom';
   history.replaceState(null, '', isCustom ? location.pathname : `?ex=${examples[state.source].slug}`);
+  shareButton.hidden = isCustom;
   for (const slot of SLOTS) showCustomItem(slot);
   clearButton.disabled = !custom().text;
   sourceLabel.textContent = customName();
@@ -1761,18 +1763,31 @@ clearButton.addEventListener('click', () => {
   showSource();
 });
 
-const copyIcon = copyButton.querySelector('use');
-let copyDone;
-copyButton.addEventListener('click', async () => {
+const copyTimers = new Map();
+async function copyWithCheck(button, iconName, content, failure) {
   try {
-    await navigator.clipboard.writeText(currentText());
+    await navigator.clipboard.writeText(content);
   } catch {
-    alert('Impossible de copier le texte.');
+    alert(failure);
     return;
   }
-  copyIcon.setAttribute('href', 'vendor/icons.svg#check');
-  clearTimeout(copyDone);
-  copyDone = setTimeout(() => copyIcon.setAttribute('href', 'vendor/icons.svg#clipboard'), 1500);
+  const use = button.querySelector('use');
+  use.setAttribute('href', 'vendor/icons.svg#check');
+  clearTimeout(copyTimers.get(button));
+  copyTimers.set(button, setTimeout(() => use.setAttribute('href', `vendor/icons.svg#${iconName}`), 1500));
+}
+
+copyButton.addEventListener('click', () => copyWithCheck(copyButton, 'clipboard', currentText(), 'Impossible de copier le texte.'));
+
+shareButton.addEventListener('click', async () => {
+  const url = location.href;
+  const copyLink = () => copyWithCheck(shareButton, 'share-nodes', url, 'Impossible de copier le lien.');
+  if (!navigator.share) return copyLink();
+  try {
+    await navigator.share({ title: sourceName(), url });
+  } catch (error) {
+    if (error.name !== 'AbortError') await copyLink();
+  }
 });
 
 output.addEventListener('scroll', () => placeUnderline(), true);
