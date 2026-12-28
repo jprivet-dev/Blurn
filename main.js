@@ -72,6 +72,7 @@ const isBoolean = (v) => typeof v === 'boolean';
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
   slot: (v) => Number.isInteger(v) && v >= 1,
+  last: (v) => v === null || (SLOTS.includes(v?.slot) && validators.source(v.source)),
   texts: (v) => Array.isArray(v) && v.length >= 1 && v.length <= MAX_TEXTS && v.every((entry) => typeof entry?.text === 'string' && typeof entry.fileName === 'string'),
   mode: (v) => v === 'edit' || v === 'study',
   theme: (v) => v === null || v === 'light' || v === 'dark',
@@ -102,7 +103,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
+  source: 'custom', slot: 1, last: null, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -1332,7 +1333,21 @@ blurDemo.replaceChildren(...wordSegments(blurDemo.textContent).map(({ segment, i
   return word;
 }));
 
+const resume = document.getElementById('resume');
+const resumeTitle = document.getElementById('resume-title');
+
+function showResume() {
+  const { source, slot } = state.last ?? {};
+  resume.hidden = !source || (source === 'custom' && isSlotEmpty(slot));
+  if (resume.hidden) return;
+  resumeTitle.textContent = examples[source]?.label ?? (firstLine(state.texts[slot - 1].text) || customName(slot));
+  resumeTitle.title = resumeTitle.textContent;
+}
+
+resume.querySelector('button').addEventListener('click', () => selectSource(state.last.source, state.last.slot));
+
 function render() {
+  showResume();
   renderedKey = renderKey();
   naturalWidths = null;
   const empty = !currentText().trim();
@@ -1458,6 +1473,7 @@ function showMode() {
   if (state.mode === 'edit') fitText();
   else if (renderKey() !== renderedKey) render();
   else {
+    showResume();
     updateAutoZoom();
     wordTags.prepare();
     wordTags.restart();
@@ -1474,6 +1490,7 @@ function setMode(mode) {
 const lines = document.getElementById('lines');
 
 function selectSource(key, slot = state.slot) {
+  if (currentText().trim()) state.last = { source: state.source, slot: state.slot };
   state.source = key;
   state.slot = slot;
   if (examples[state.source]) state.lines = examples[state.source].lines;
