@@ -192,14 +192,19 @@ function showSource() {
   const isCustom = state.source === 'custom';
   history.replaceState(null, '', isCustom ? location.pathname : `?ex=${examples[state.source].slug}`);
   shareButton.hidden = isCustom;
-  for (const slot of SLOTS) showCustomItem(slot);
   clearButton.disabled = !custom().text;
-  sourceLabel.textContent = customName();
   showSourceTitle();
+  showSlots();
+  if (!studySection.hidden) render();
+}
+
+function showSlots() {
+  const isCustom = state.source === 'custom';
+  for (const slot of SLOTS) showCustomItem(slot);
+  sourceLabel.textContent = customName();
   const copyLabel = isCustom ? `Modifier « ${customName()} »` : 'Modifier une copie';
   editCopy.title = copyLabel;
   editCopy.setAttribute('aria-label', copyLabel);
-  if (!studySection.hidden) render();
   const activeKey = isCustom ? `custom-${state.slot}` : state.source;
   for (const item of libraryList.querySelectorAll('[data-source]')) {
     const active = item.dataset.source === activeKey;
@@ -2160,11 +2165,60 @@ const customItem = (slot, select) => {
   updateCustomItem(item, slot);
   return item;
 };
-const customList = document.getElementById('library-custom');
-customList.append(...SLOTS.map((slot) => customItem(slot, () => {
-  selectSource('custom', slot);
-  if (isSlotEmpty()) setMode('edit');
-})));
+const customList = document.getElementById('custom-list');
+customList.append(...SLOTS.map((slot) => {
+  const item = customItem(slot, () => {
+    selectSource('custom', slot);
+    if (isSlotEmpty()) setMode('edit');
+  });
+  const row = Object.assign(document.createElement('div'), { className: 'd-flex' });
+  row.append(dragHandle(slot), item);
+  return row;
+}));
+
+function dragHandle(slot) {
+  const handle = roundButton('grip-vertical', `Déplacer « ${customName(slot)} » (glisser, ou touches ↑ et ↓)`, 'drag-handle border-0 ps-0 pe-2 mb-2 text-body-tertiary');
+  let dragged = 0;
+  const drag = (target) => {
+    dragged = target;
+    [...customList.children].forEach((row, index) => row.classList.toggle('dragging', index + 1 === dragged));
+  };
+  const middle = (target) => {
+    const { top, height } = customList.children[target - 1].getBoundingClientRect();
+    return top + height / 2;
+  };
+  handle.addEventListener('pointerdown', (event) => {
+    if (event.button) return;
+    handle.setPointerCapture(event.pointerId);
+    drag(slot);
+  });
+  handle.addEventListener('pointermove', ({ clientY }) => {
+    if (!dragged) return;
+    while (dragged < SLOTS.length && clientY > middle(dragged + 1)) drag(moveSlot(dragged, 1));
+    while (dragged > 1 && clientY < middle(dragged - 1)) drag(moveSlot(dragged, -1));
+  });
+  handle.addEventListener('lostpointercapture', () => drag(0));
+  handle.addEventListener('keydown', (event) => {
+    const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    if (SLOTS.includes(slot + step)) customList.children[moveSlot(slot, step) - 1].querySelector('.drag-handle').focus();
+  });
+  return handle;
+}
+
+function moveSlot(slot, step) {
+  const target = slot + step;
+  const { texts, last } = state;
+  [texts[slot - 1], texts[target - 1]] = [texts[target - 1], texts[slot - 1]];
+  const follow = (value) => (value === slot ? target : value === target ? slot : value);
+  state.slot = follow(state.slot);
+  if (last) last.slot = follow(last.slot);
+  save();
+  showSlots();
+  showResume();
+  return target;
+}
 
 const showCustomItem = (slot) => updateCustomItem(customList.children[slot - 1], slot);
 
@@ -2212,6 +2266,12 @@ const exampleList = document.getElementById('library-examples');
 for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry]) => entry.category).values()].flat()) {
   exampleList.append(libraryItem(key, example.label, example.source, example.category));
 }
+
+const reorderButton = document.getElementById('reorder');
+library.addEventListener('hidden.bs.offcanvas', () => {
+  reorderButton.classList.remove('active');
+  reorderButton.setAttribute('aria-pressed', 'false');
+});
 
 library.addEventListener('show.bs.offcanvas', ({ relatedTarget }) => {
   const showCustom = state.source === 'custom' && SLOTS.some((slot) => !isSlotEmpty(slot));

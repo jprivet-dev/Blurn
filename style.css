@@ -1079,8 +1079,25 @@ body:has(#options.show) {
   }
 }
 
-#library-list .card:hover {
+#library-list :is(.card:hover, .dragging > .card) {
   background-color: var(--bs-tertiary-bg);
+}
+
+.dragging > .card {
+  box-shadow: 0 0 0 2px var(--bs-primary);
+}
+
+#reorder:not(.active) ~ #custom-list .drag-handle {
+  display: none;
+}
+
+.drag-handle {
+  cursor: grab;
+  touch-action: none;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
 }
 
 .library-check {
