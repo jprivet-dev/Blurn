@@ -986,10 +986,12 @@ function setBlockBlur(entry, blurred) {
   applyBlur();
 }
 
-function blockBlurDone() {
+function blockBlurDone(checked) {
   wordTags.prepare();
   wordTags.refresh();
   applyBlur();
+  fitBar();
+  if (checked?.getBoundingClientRect().bottom > document.documentElement.clientHeight - studyBar.offsetHeight) scrollToEnd(checked);
 }
 
 const GAME_CHANGES = ':is(.blur-all, .block-blur, .column-action, :is(.table-bar, .code-bar) :is(button, select)):not(.keeps-game)';
@@ -1031,12 +1033,12 @@ function addBlockBlurButton(block) {
     button.setAttribute('aria-pressed', blurred);
     button.innerHTML = icon(blurred ? 'square-check' : 'square-regular', 16);
   };
-  const entry = { block, show };
+  const entry = { block, button, show };
   button.addEventListener('click', (event) => {
     if (event.detail) return;
     setBlockBlur(entry, !block.classList.contains('blurred-block'));
     lastEntry = entry;
-    blockBlurDone();
+    blockBlurDone(button);
   });
   button.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
@@ -1046,22 +1048,25 @@ function addBlockBlurButton(block) {
       const blurred = lastEntry.block.classList.contains('blurred-block');
       for (const other of blockEntries.slice(from, to + 1)) setBlockBlur(other, blurred);
       lastEntry = entry;
-      blockBlurDone();
+      blockBlurDone(button);
       return;
     }
     const blurred = !block.classList.contains('blurred-block');
     setBlockBlur(entry, blurred);
     lastEntry = entry;
     const { left, width } = button.getBoundingClientRect();
+    let last = entry;
     const move = ({ clientY }) => {
       const other = entryAt(left + width / 2, clientY);
-      if (other) setBlockBlur(other, blurred);
+      if (!other) return;
+      setBlockBlur(other, blurred);
+      last = other;
     };
     button.setPointerCapture(event.pointerId);
     button.addEventListener('pointermove', move);
     button.addEventListener('lostpointercapture', () => {
       button.removeEventListener('pointermove', move);
-      blockBlurDone();
+      blockBlurDone(last.button);
     }, { once: true });
   });
   show();
@@ -1154,7 +1159,7 @@ function makeSortable(table, wrapper) {
         locked: has('hidden-column'),
         toggle: () => {
           th.classList.toggle('blurred-column');
-          blockBlurDone();
+          blockBlurDone(th);
         },
       }),
       addColumnButton(group, showColumns, {
