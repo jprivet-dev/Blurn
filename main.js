@@ -1763,25 +1763,24 @@ clearButton.addEventListener('click', () => {
   showSource();
 });
 
-const copyTimers = new Map();
-async function copyWithCheck(button, iconName, content, failure) {
+const toast = document.getElementById('toast');
+const toastMessage = document.getElementById('toast-message');
+async function copyWithToast(content, success, failure) {
   try {
     await navigator.clipboard.writeText(content);
   } catch {
     alert(failure);
     return;
   }
-  const use = button.querySelector('use');
-  use.setAttribute('href', 'vendor/icons.svg#check');
-  clearTimeout(copyTimers.get(button));
-  copyTimers.set(button, setTimeout(() => use.setAttribute('href', `vendor/icons.svg#${iconName}`), 1500));
+  toastMessage.textContent = success;
+  bootstrap.Toast.getOrCreateInstance(toast).show();
 }
 
-copyButton.addEventListener('click', () => copyWithCheck(copyButton, 'clipboard', currentText(), 'Impossible de copier le texte.'));
+copyButton.addEventListener('click', () => copyWithToast(currentText(), 'Texte copié', 'Impossible de copier le texte.'));
 
 shareButton.addEventListener('click', async () => {
   const url = location.href;
-  const copyLink = () => copyWithCheck(shareButton, 'share-nodes', url, 'Impossible de copier le lien.');
+  const copyLink = () => copyWithToast(url, 'Lien copié', 'Impossible de copier le lien.');
   if (!navigator.share) return copyLink();
   try {
     await navigator.share({ title: sourceName(), url });
