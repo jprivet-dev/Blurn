@@ -6,7 +6,7 @@ import { canInvert, effectiveRule, firstLine, masked, needsReplay, scoreLabel, s
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
-const MAX_TEXTS = 5;
+const MAX_TEXTS = 8;
 
 const sourceLabel = document.getElementById('source-label');
 const sourceFile = document.getElementById('source-file');
@@ -17,7 +17,6 @@ const text = document.getElementById('text');
 const viewStudy = document.getElementById('view-study');
 const editCopy = document.getElementById('edit-copy');
 const clearButton = document.getElementById('clear');
-const deleteButton = document.getElementById('delete');
 const copyButton = document.getElementById('copy');
 const output = document.getElementById('output');
 const editSection = document.getElementById('edit');
@@ -121,14 +120,14 @@ function load() {
   const loaded = Object.fromEntries(
     Object.entries(DEFAULTS).map(([key, value]) => [key, structuredClone(validators[key](saved?.[key]) ? saved[key] : value)]),
   );
-  while (loaded.texts.length > 1 && !loaded.texts.at(-1).text) loaded.texts.pop();
+  while (loaded.texts.length < MAX_TEXTS) loaded.texts.push({ text: '', fileName: '' });
   loaded.slot = Math.min(loaded.slot, loaded.texts.length);
   return loaded;
 }
 
 const state = load();
 const custom = () => state.texts[state.slot - 1];
-const customName = () => `Mon texte ${state.slot}`;
+const customName = (slot = state.slot) => `Texte ${slot}`;
 
 let saveFailed = false;
 function save() {
@@ -180,11 +179,10 @@ function showSource() {
   text.value = currentText();
   fitText();
   const isCustom = state.source === 'custom';
-  showCustomItems();
+  state.texts.forEach((_, index) => showCustomItem(index + 1));
   clearButton.disabled = !custom().text;
-  deleteButton.disabled = state.texts.length === 1;
   sourceLabel.textContent = customName();
-  showCustomTitle(sourceFileName, custom().text, sourceFile);
+  showSourceTitle();
   const copyLabel = isCustom ? `Modifier « ${customName()} »` : `Modifier une copie dans « ${customName()} »`;
   editCopy.title = copyLabel;
   editCopy.setAttribute('aria-label', copyLabel);
@@ -1766,12 +1764,6 @@ clearButton.addEventListener('click', () => {
   showSource();
 });
 
-deleteButton.addEventListener('click', () => {
-  if (!confirm(`Supprimer « ${customName()} » ? Le texte sera perdu.`)) return;
-  state.texts.splice(state.slot - 1, 1);
-  selectSource('custom', Math.max(1, state.slot - 1));
-});
-
 const copyIcon = copyButton.querySelector('use');
 let copyDone;
 copyButton.addEventListener('click', async () => {
@@ -1791,9 +1783,10 @@ output.addEventListener('scroll', () => placeUnderline(), true);
 text.addEventListener('input', () => {
   fitText();
   custom().text = text.value;
+  if (!custom().text) custom().fileName = '';
   clearButton.disabled = !custom().text;
-  showCustomTitle(customList.querySelectorAll('.custom-title')[state.slot - 1], custom().text);
-  showCustomTitle(sourceFileName, custom().text, sourceFile);
+  showCustomItem(state.slot);
+  showSourceTitle();
   save();
 });
 
@@ -2091,33 +2084,35 @@ const libraryItem = (key, label, { work, author } = {}, category, select = () =>
 };
 const customList = Object.assign(document.createElement('div'), { className: 'mb-3' });
 libraryList.append(customList);
-const addText = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-primary btn-round w-auto px-3 rounded-pill gap-2 mb-2' });
-addText.addEventListener('click', () => {
-  state.texts.push({ text: '', fileName: '' });
-  selectSource('custom', state.texts.length);
-  setMode('edit');
-});
-
-function showCustomTitle(heading, text, box = heading) {
-  heading.textContent = firstLine(text);
-  box.hidden = !heading.textContent;
-}
-
-function showCustomItems() {
-  const items = state.texts.map(({ text }, index) => {
-    const slot = index + 1;
-    const item = libraryItem(`custom-${slot}`, `Mon texte ${slot}`, {}, undefined, () => selectSource('custom', slot));
-    item.firstElementChild.insertAdjacentHTML('afterbegin', icon('pen-to-square'));
-    item.firstElementChild.classList.add('d-flex', 'align-items-center', 'gap-2');
-    const heading = Object.assign(document.createElement('div'), { className: 'custom-title small text-body-secondary text-truncate pe-5' });
-    showCustomTitle(heading, text);
-    item.firstElementChild.after(heading);
-    return item;
+customList.append(...state.texts.map((_, index) => {
+  const slot = index + 1;
+  const item = libraryItem(`custom-${slot}`, '', {}, undefined, () => {
+    selectSource('custom', slot);
+    if (!custom().text.trim()) setMode('edit');
   });
-  addText.innerHTML = `${icon('circle-plus')}<span>Ajouter</span><span class="badge rounded-pill top-0 bg-primary-subtle text-primary-emphasis" style="font-size: 0.85em">encore ${MAX_TEXTS - state.texts.length}</span>`;
-  addText.disabled = state.texts.length >= MAX_TEXTS;
-  customList.replaceChildren(...items, addText);
+  const heading = item.firstElementChild;
+  heading.classList.add('d-flex', 'align-items-center', 'gap-2');
+  heading.innerHTML = `${icon('pen-to-square')}<span class="custom-title text-truncate"></span>`;
+  heading.firstElementChild.classList.add('flex-shrink-0');
+  heading.after(Object.assign(document.createElement('div'), { className: 'custom-file small text-body-secondary text-truncate pe-5' }));
+  return item;
+}));
+
+function showCustomItem(slot) {
+  const { text, fileName } = state.texts[slot - 1];
+  const item = customList.children[slot - 1];
+  const empty = !text.trim();
+  item.querySelector('.custom-title').textContent = firstLine(text) || `${customName(slot)}${empty ? ' (vide)' : ''}`;
+  const file = item.querySelector('.custom-file');
+  file.textContent = fileName;
+  file.hidden = empty || !fileName;
 }
+
+function showSourceTitle() {
+  sourceFileName.textContent = firstLine(custom().text);
+  sourceFile.hidden = !sourceFileName.textContent;
+}
+
 for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry]) => entry.category).values()].flat()) {
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }
