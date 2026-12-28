@@ -2168,3 +2168,5 @@ showTextSize();
 showTheme();
 showFont();
 showMode();
+
+navigator.serviceWorker?.register('sw.js');
