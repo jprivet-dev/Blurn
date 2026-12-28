@@ -2069,7 +2069,9 @@ const CATEGORY_STYLES = {
 };
 const libraryItem = (key, label, { work, author } = {}, category, select = () => selectSource(key), [color, iconName] = CATEGORY_STYLES[category] ?? ['secondary', 'book']) => {
   const item = Object.assign(document.createElement('button'), { type: 'button', className: 'card card-body w-100 mb-2 text-start' });
-  item.append(Object.assign(document.createElement('div'), { className: 'fw-semibold pe-5', textContent: label }));
+  const heading = Object.assign(document.createElement('div'), { className: 'fw-semibold pe-5', textContent: label });
+  heading.style.color = `var(--bs-${color})`;
+  item.append(heading);
   for (const line of [work, author].filter(Boolean)) item.append(Object.assign(document.createElement('div'), { className: 'small text-body-secondary', textContent: line }));
   if (category) {
     const badge = Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis align-self-end d-inline-flex align-items-center gap-1`, textContent: category });
@@ -2078,7 +2080,9 @@ const libraryItem = (key, label, { work, author } = {}, category, select = () =>
     item.append(badge);
     item.style.borderLeft = `3px solid var(--bs-${color})`;
   }
-  item.append(Object.assign(document.createElement('span'), { className: 'library-check d-none icon-disc d-inline-flex align-items-center justify-content-center rounded-circle text-primary position-absolute top-0 end-0 m-2', innerHTML: icon('check', 14) }));
+  const check = Object.assign(document.createElement('span'), { className: 'library-check d-none d-inline-flex align-items-center justify-content-center rounded-circle text-white position-absolute top-0 end-0 m-2', innerHTML: icon('check', 14) });
+  check.style.backgroundColor = `var(--bs-${color})`;
+  item.append(check);
   item.dataset.source = key;
   item.addEventListener('click', select);
   return item;
