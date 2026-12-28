@@ -2185,7 +2185,7 @@ const libraryItem = (key, label, { work, author } = {}, category, select = () =>
   if (category) {
     const badge = categoryBadge(category, style);
     badge.classList.add('ms-auto');
-    const count = Object.assign(document.createElement('span'), { className: 'word-count badge rounded-pill bg-body-secondary text-body-secondary' });
+    const count = Object.assign(document.createElement('span'), { className: 'word-count d-flex' });
     const tags = Object.assign(document.createElement('div'), { className: 'd-flex align-items-center' });
     tags.style.margin = '0.5rem -0.5rem -0.5rem';
     tags.append(count, badge);
@@ -2206,22 +2206,22 @@ function infoTag(label, value) {
   return tag;
 }
 
+const wordsTag = (count) => infoTag(count > 1 ? 'Mots' : 'Mot', count.toLocaleString('fr'));
+
 function showTextInfo() {
   const count = wordCount(currentText());
   textInfo.classList.toggle('d-none', !count);
   textInfo.replaceChildren(
-    state.source === 'custom' ? categoryBadge(customName(), CUSTOM_STYLE) : categoryBadge(examples[state.source].category),
-    infoTag(count > 1 ? 'Mots' : 'Mot', count.toLocaleString('fr')),
+    wordsTag(count),
     infoTag('Lecture silencieuse', readingTime(count, SILENT_READING)),
     infoTag('Lecture voix haute', readingTime(count, ALOUD_READING)),
+    state.source === 'custom' ? categoryBadge(customName(), CUSTOM_STYLE) : categoryBadge(examples[state.source].category),
   );
 }
 
 function showWordCount(item, text) {
   const count = wordCount(text);
-  const tag = item.querySelector('.word-count');
-  tag.textContent = `${count.toLocaleString('fr')} mot${count > 1 ? 's' : ''}`;
-  tag.hidden = !count;
+  item.querySelector('.word-count').replaceChildren(...(count ? [wordsTag(count)] : []));
 }
 
 const customItem = (slot, select) => {
