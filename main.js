@@ -2,13 +2,15 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, effectiveRule, firstLine, masked, needsReplay, scoreLabel, sentenceGroups, shuffle, splitElision, wordCount, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
 const ACTIVITY_KEY = 'blurn-activity';
 const IDLE_LIMIT = 60 * 60 * 1000;
 const MAX_TEXTS = 8;
+const SILENT_READING = 250;
+const ALOUD_READING = 100;
 
 const sourceLabel = document.querySelector('#source-label > span');
 const sourceFile = document.getElementById('source-file');
@@ -1355,6 +1357,23 @@ const renderKey = () => JSON.stringify([currentText(), state.source, state.lines
 
 const emptyState = document.getElementById('empty-state');
 const studyTop = document.getElementById('study-top');
+const textInfo = document.getElementById('text-info');
+const CATEGORY_STYLES = {
+  Poésie: ['info', 'feather'],
+  Théâtre: ['warning', 'masks-theater'],
+  Révisions: ['success', 'graduation-cap'],
+  Journalisme: ['danger', 'newspaper'],
+  Droit: ['primary', 'scale-balanced'],
+};
+const CUSTOM_STYLE = ['purple', 'pen-to-square'];
+const categoryStyle = (category) => CATEGORY_STYLES[category] ?? ['secondary', 'book'];
+
+function categoryBadge(category, [color, iconName] = categoryStyle(category)) {
+  const badge = Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis d-inline-flex align-items-center gap-1`, textContent: category });
+  badge.insertAdjacentHTML('afterbegin', icon(iconName, 12));
+  return badge;
+}
+
 const blurDemo = document.getElementById('blur-demo');
 const DEMO_ORDER = ['Flouter', 'poèmes', 'chansons', 'Leçons', 'retrouver', 'mémoriser'];
 const demoWords = [...blurDemo.querySelectorAll('span')].sort((a, b) => DEMO_ORDER.indexOf(a.textContent) - DEMO_ORDER.indexOf(b.textContent));
@@ -1398,6 +1417,7 @@ function render() {
   emptyState.hidden = !empty;
   output.hidden = empty;
   studyTop.classList.toggle('d-none', empty);
+  showTextInfo();
   renderMarkdown(output);
   blurButtons = [];
   blockEntries = [];
@@ -2155,22 +2175,16 @@ addEventListener('scrollend', () => {
 for (const button of scrollTops) button.addEventListener('click', () => scrollToText());
 for (const button of scrollBottoms) button.addEventListener('click', scrollToBottom);
 
-const CATEGORY_STYLES = {
-  Poésie: ['info', 'feather'],
-  Théâtre: ['warning', 'masks-theater'],
-  Révisions: ['success', 'graduation-cap'],
-  Journalisme: ['danger', 'newspaper'],
-  Droit: ['primary', 'scale-balanced'],
-};
-const libraryItem = (key, label, { work, author } = {}, category, select = () => selectSource(key), [color, iconName] = CATEGORY_STYLES[category] ?? ['secondary', 'book']) => {
+const libraryItem = (key, label, { work, author } = {}, category, select = () => selectSource(key), style = categoryStyle(category)) => {
+  const [color] = style;
   const item = Object.assign(document.createElement('button'), { type: 'button', className: 'card card-body w-100 mb-2 text-start' });
   const heading = Object.assign(document.createElement('div'), { className: 'fw-semibold pe-5', textContent: label });
   heading.style.color = `var(--bs-${color})`;
   item.append(heading);
   for (const line of [work, author].filter(Boolean)) item.append(Object.assign(document.createElement('div'), { className: 'small text-body-secondary', textContent: line }));
   if (category) {
-    const badge = Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis d-inline-flex align-items-center gap-1 ms-auto`, textContent: category });
-    badge.insertAdjacentHTML('afterbegin', icon(iconName, 12));
+    const badge = categoryBadge(category, style);
+    badge.classList.add('ms-auto');
     const count = Object.assign(document.createElement('span'), { className: 'word-count badge rounded-pill bg-body-secondary text-body-secondary' });
     const tags = Object.assign(document.createElement('div'), { className: 'd-flex align-items-center' });
     tags.style.margin = '0.5rem -0.5rem -0.5rem';
@@ -2185,6 +2199,24 @@ const libraryItem = (key, label, { work, author } = {}, category, select = () =>
   item.addEventListener('click', select);
   return item;
 };
+function infoTag(label, value) {
+  const tag = Object.assign(document.createElement('span'), { className: 'badge rounded-pill d-inline-flex p-0 overflow-hidden' });
+  const part = (textContent, className) => Object.assign(document.createElement('span'), { className: `px-2 py-1 ${className}`, textContent });
+  tag.append(part(label, 'bg-body-secondary text-body-secondary'), ' ', part(value, 'bg-primary-subtle text-primary-emphasis'));
+  return tag;
+}
+
+function showTextInfo() {
+  const count = wordCount(currentText());
+  textInfo.classList.toggle('d-none', !count);
+  textInfo.replaceChildren(
+    state.source === 'custom' ? categoryBadge(customName(), CUSTOM_STYLE) : categoryBadge(examples[state.source].category),
+    infoTag(count > 1 ? 'Mots' : 'Mot', count.toLocaleString('fr')),
+    infoTag('Lecture silencieuse', readingTime(count, SILENT_READING)),
+    infoTag('Lecture voix haute', readingTime(count, ALOUD_READING)),
+  );
+}
+
 function showWordCount(item, text) {
   const count = wordCount(text);
   const tag = item.querySelector('.word-count');
@@ -2193,7 +2225,7 @@ function showWordCount(item, text) {
 }
 
 const customItem = (slot, select) => {
-  const item = libraryItem(`custom-${slot}`, '', {}, customName(slot), select, ['purple', 'pen-to-square']);
+  const item = libraryItem(`custom-${slot}`, '', {}, customName(slot), select, CUSTOM_STYLE);
   const heading = item.firstElementChild;
   heading.classList.add('custom-title', 'text-truncate');
   heading.after(Object.assign(document.createElement('div'), { className: 'custom-file small text-body-secondary text-truncate pe-5' }));
@@ -2251,6 +2283,7 @@ function moveSlot(slot, step) {
   if (last) last.slot = follow(last.slot);
   save();
   showSlots();
+  showTextInfo();
   showResume();
   return target;
 }
