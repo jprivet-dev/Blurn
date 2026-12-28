@@ -2,13 +2,13 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, effectiveRule, firstLine, masked, needsReplay, scoreLabel, sentenceGroups, shuffle, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, masked, needsReplay, scoreLabel, sentenceGroups, shuffle, splitElision, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
-const MAX_TEXTS = 5;
+const MAX_TEXTS = 8;
 
-const sourceLabel = document.getElementById('source-label');
+const sourceLabel = document.querySelector('#source-label > span');
 const sourceFile = document.getElementById('source-file');
 const sourceFileName = document.getElementById('source-file-name');
 const library = document.getElementById('library');
@@ -17,7 +17,6 @@ const text = document.getElementById('text');
 const viewStudy = document.getElementById('view-study');
 const editCopy = document.getElementById('edit-copy');
 const clearButton = document.getElementById('clear');
-const deleteButton = document.getElementById('delete');
 const copyButton = document.getElementById('copy');
 const output = document.getElementById('output');
 const editSection = document.getElementById('edit');
@@ -37,6 +36,7 @@ const SENTENCE_MIN_WORDS = 7;
 const range = (from, to, step = 1) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, index) => from + index * step);
 const SIZE_LIMITS = { textSize: [80, 200], siteSize: [80, 150] };
 const SIZE_STEP = 10;
+const SLOTS = range(1, MAX_TEXTS);
 const AUTO_MAX_VALUES = range(100, 200, SIZE_STEP);
 const SIZE_RESET = ['autoSize', 'autoMin', 'autoMinMobile', 'autoMax', 'tableAuto', 'textSize', 'snapBack'];
 const MAX_CELL_LINES = 3;
@@ -101,7 +101,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
+  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -121,14 +121,17 @@ function load() {
   const loaded = Object.fromEntries(
     Object.entries(DEFAULTS).map(([key, value]) => [key, structuredClone(validators[key](saved?.[key]) ? saved[key] : value)]),
   );
-  while (loaded.texts.length > 1 && !loaded.texts.at(-1).text) loaded.texts.pop();
+  while (loaded.texts.length < MAX_TEXTS) loaded.texts.push({ text: '', fileName: '' });
   loaded.slot = Math.min(loaded.slot, loaded.texts.length);
   return loaded;
 }
 
 const state = load();
 const custom = () => state.texts[state.slot - 1];
-const customName = () => `Mon texte ${state.slot}`;
+const customName = (slot = state.slot) => `Mon texte ${slot}`;
+const isSlotEmpty = (slot = state.slot) => !state.texts[slot - 1].text.trim();
+const fillSlot = (slot, text = '', fileName = '') => Object.assign(state.texts[slot - 1], { text, fileName });
+const confirmReplace = (slot, content) => isSlotEmpty(slot) || confirm(`Remplacer « ${customName(slot)} » par ${content} ?`);
 
 let saveFailed = false;
 function save() {
@@ -180,12 +183,11 @@ function showSource() {
   text.value = currentText();
   fitText();
   const isCustom = state.source === 'custom';
-  showCustomItems();
+  for (const slot of SLOTS) showCustomItem(slot);
   clearButton.disabled = !custom().text;
-  deleteButton.disabled = state.texts.length === 1;
   sourceLabel.textContent = customName();
-  showCustomTitle(sourceFileName, custom().text, sourceFile);
-  const copyLabel = isCustom ? `Modifier « ${customName()} »` : `Modifier une copie dans « ${customName()} »`;
+  showSourceTitle();
+  const copyLabel = isCustom ? `Modifier « ${customName()} »` : 'Modifier une copie';
   editCopy.title = copyLabel;
   editCopy.setAttribute('aria-label', copyLabel);
   if (!studySection.hidden) render();
@@ -211,10 +213,25 @@ function sourceReference() {
   return [cite, author ? `, ${author}` : '', details ? ` — ${details}` : '', ' — ', link];
 }
 
+function joinElisions(nodes) {
+  const unit = (node) => node.parentElement.closest(`td, th, ${BLOCK_SELECTOR}`);
+  nodes.slice(1).forEach((next, index) => {
+    const node = nodes[index];
+    const follower = node.nextSibling ?? node.parentElement.nextSibling;
+    if (follower?.nodeName === 'BR' || unit(node) !== unit(next)) return;
+    if ([node, next].some(({ parentElement }) => parentElement.closest('pre, code'))) return;
+    const elision = splitElision(node.data, next.data);
+    if (!elision) return;
+    node.data = node.data.slice(0, -elision.length);
+    next.data = elision + next.data;
+  });
+}
+
 function wrapWords(root) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
   while (walker.nextNode()) if (!walker.currentNode.parentElement.closest('button, select')) nodes.push(walker.currentNode);
+  joinElisions(nodes);
   for (const node of nodes) {
     const fragment = document.createDocumentFragment();
     for (const { segment, isWordLike } of wordSegments(node.data, !state.excludeMath, Boolean(node.parentElement.closest('pre, code')))) {
@@ -497,7 +514,7 @@ const fitTag = (tag) => {
   tag.style.fontSize = `${Math.max(ratio, TAG_FONT_MIN)}em`;
   tag.classList.toggle('wrap', ratio < TAG_FONT_MIN);
 };
-const WORD_STYLE = { '--word-color': 'color', '--word-font': 'fontFamily', '--word-style': 'fontStyle' };
+const WORD_STYLE = { '--word-color': 'color', '--word-font': 'fontFamily' };
 const wordStyle = (word) => {
   const style = getComputedStyle(word.parentElement);
   return Object.values(WORD_STYLE).map((key) => style[key]);
@@ -784,7 +801,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     if (!ended) return result.remove();
     result.classList.toggle('failed', !perfect);
     result.innerHTML = `<div class="word-result-text">${perfect ? `${icon('circle-check')} Parfait !` : scoreLabel(mistakes, peeks, undos)}</div>`;
-    if (!result.isConnected) choice = perfect ? nextPreset() : currentPreset();
+    if (!result.isConnected) choice = currentPreset();
     showPresetButton(targetButton, choice);
     result.append(actions);
     if (result.isConnected) return;
@@ -971,10 +988,12 @@ function setBlockBlur(entry, blurred) {
   applyBlur();
 }
 
-function blockBlurDone() {
+function blockBlurDone(checked) {
   wordTags.prepare();
   wordTags.refresh();
   applyBlur();
+  fitBar();
+  if (checked?.getBoundingClientRect().bottom > document.documentElement.clientHeight - studyBar.offsetHeight) scrollToEnd(checked);
 }
 
 const GAME_CHANGES = ':is(.blur-all, .block-blur, .column-action, :is(.table-bar, .code-bar) :is(button, select)):not(.keeps-game)';
@@ -1016,12 +1035,12 @@ function addBlockBlurButton(block) {
     button.setAttribute('aria-pressed', blurred);
     button.innerHTML = icon(blurred ? 'square-check' : 'square-regular', 16);
   };
-  const entry = { block, show };
+  const entry = { block, button, show };
   button.addEventListener('click', (event) => {
     if (event.detail) return;
     setBlockBlur(entry, !block.classList.contains('blurred-block'));
     lastEntry = entry;
-    blockBlurDone();
+    blockBlurDone(button);
   });
   button.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
@@ -1031,22 +1050,25 @@ function addBlockBlurButton(block) {
       const blurred = lastEntry.block.classList.contains('blurred-block');
       for (const other of blockEntries.slice(from, to + 1)) setBlockBlur(other, blurred);
       lastEntry = entry;
-      blockBlurDone();
+      blockBlurDone(button);
       return;
     }
     const blurred = !block.classList.contains('blurred-block');
     setBlockBlur(entry, blurred);
     lastEntry = entry;
     const { left, width } = button.getBoundingClientRect();
+    let last = entry;
     const move = ({ clientY }) => {
       const other = entryAt(left + width / 2, clientY);
-      if (other) setBlockBlur(other, blurred);
+      if (!other) return;
+      setBlockBlur(other, blurred);
+      last = other;
     };
     button.setPointerCapture(event.pointerId);
     button.addEventListener('pointermove', move);
     button.addEventListener('lostpointercapture', () => {
       button.removeEventListener('pointermove', move);
-      blockBlurDone();
+      blockBlurDone(last.button);
     }, { once: true });
   });
   show();
@@ -1139,7 +1161,7 @@ function makeSortable(table, wrapper) {
         locked: has('hidden-column'),
         toggle: () => {
           th.classList.toggle('blurred-column');
-          blockBlurDone();
+          blockBlurDone(th);
         },
       }),
       addColumnButton(group, showColumns, {
@@ -1181,7 +1203,8 @@ function makeSortable(table, wrapper) {
     setScope(NEXT_SCOPE[table.dataset.blurScope]);
     reblur();
   });
-  const shuffleButton = barButton('shuffle', 'Mélanger le tableau', 'rounded-start-pill');
+  const shuffleButton = barButton('shuffle', 'Mélanger le tableau', 'gap-2 rounded-start-pill');
+  shuffleButton.append('Mélanger');
   shuffleButton.addEventListener('click', () => {
     sorted = { column: -1, direction: 'none' };
     show(withinRange(shuffle), true);
@@ -1330,7 +1353,7 @@ function render() {
       else codeLine += walker.currentNode.data.split('\n').length - 1;
     }
   }
-  blockOf =new Map(words.map((word) => [word, word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)]));
+  blockOf = new Map(words.map((word) => [word, word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)]));
   sentenceOf = new Map();
   for (const block of new Set(blockOf.values())) {
     if (!block?.matches(SENTENCE_UNITS) || block.closest('table')) continue;
@@ -1462,17 +1485,6 @@ linesToggle.addEventListener('change', () => {
 });
 
 viewStudy.addEventListener('click', () => setMode('study'));
-
-editCopy.addEventListener('click', () => {
-  if (state.source === 'custom') return setMode('edit');
-  const example = examples[state.source];
-  if (custom().text.trim() && !confirm(`Remplacer « ${customName()} » par une copie de « ${example.label} » ?`)) return;
-  custom().text = example.text;
-  custom().fileName = example.label;
-  linesKeptText = example.text;
-  selectSource('custom');
-  setMode('edit');
-});
 
 const tagCount = document.getElementById('tag-count');
 for (const count of TAG_COUNTS) {
@@ -1725,9 +1737,9 @@ importFile.addEventListener('change', async () => {
     alert('Fichier trop volumineux : 1 Mo maximum.');
     return;
   }
-  if (custom().text.trim() && !confirm(`Remplacer « ${customName()} » par le contenu du fichier ?`)) return;
-  custom().text = await file.text();
-  custom().fileName = file.name;
+  const { slot } = state;
+  if (!confirmReplace(slot, 'le contenu du fichier')) return;
+  fillSlot(slot, await file.text(), file.name);
   save();
   showSource();
 });
@@ -1740,16 +1752,9 @@ document.getElementById('export').addEventListener('click', () => {
 
 clearButton.addEventListener('click', () => {
   if (!confirm(`Vider « ${customName()} » ? Le texte sera perdu.`)) return;
-  custom().text = '';
-  custom().fileName = '';
+  fillSlot(state.slot);
   save();
   showSource();
-});
-
-deleteButton.addEventListener('click', () => {
-  if (!confirm(`Supprimer « ${customName()} » ? Le texte sera perdu.`)) return;
-  state.texts.splice(state.slot - 1, 1);
-  selectSource('custom', Math.max(1, state.slot - 1));
 });
 
 const copyIcon = copyButton.querySelector('use');
@@ -1771,9 +1776,10 @@ output.addEventListener('scroll', () => placeUnderline(), true);
 text.addEventListener('input', () => {
   fitText();
   custom().text = text.value;
+  if (!custom().text) custom().fileName = '';
   clearButton.disabled = !custom().text;
-  showCustomTitle(customList.querySelectorAll('.custom-title')[state.slot - 1], custom().text);
-  showCustomTitle(sourceFileName, custom().text, sourceFile);
+  showCustomItem(state.slot);
+  showSourceTitle();
   save();
 });
 
@@ -2033,9 +2039,15 @@ addEventListener('scroll', () => {
 
 bindSwitch(document.getElementById('snap-back'), 'snapBack', () => {});
 
+let layoutWidth = document.documentElement.clientWidth;
+
 addEventListener('resize', () => {
-  if (state.mode === 'edit') fitText();
-  else updateAutoZoom();
+  const { clientWidth } = document.documentElement;
+  if (clientWidth !== layoutWidth) {
+    layoutWidth = clientWidth;
+    if (state.mode === 'edit') fitText();
+    else updateAutoZoom();
+  }
   if (!studySection.hidden && !output.classList.contains('playing') && (atTextTop || (state.snapBack && bandVisible()))) scrollToText('instant');
 });
 
@@ -2046,14 +2058,20 @@ addEventListener('scrollend', () => {
 for (const button of scrollTops) button.addEventListener('click', () => scrollToText());
 for (const button of scrollBottoms) button.addEventListener('click', scrollToBottom);
 
-const CATEGORY_COLORS = { Poésie: 'info', Théâtre: 'warning', Révisions: 'success', Journalisme: 'danger', Droit: 'primary' };
-const libraryItem = (key, label, { work, author } = {}, category, select = () => selectSource(key)) => {
-  const color = CATEGORY_COLORS[category] ?? 'secondary';
+const CATEGORY_STYLES = {
+  Poésie: ['info', 'feather'],
+  Théâtre: ['warning', 'masks-theater'],
+  Révisions: ['success', 'graduation-cap'],
+  Journalisme: ['danger', 'newspaper'],
+  Droit: ['primary', 'scale-balanced'],
+};
+const libraryItem = (key, label, { work, author } = {}, category, select = () => selectSource(key), [color, iconName] = CATEGORY_STYLES[category] ?? ['secondary', 'book']) => {
   const item = Object.assign(document.createElement('button'), { type: 'button', className: 'card card-body w-100 mb-2 text-start' });
   item.append(Object.assign(document.createElement('div'), { className: 'fw-semibold pe-5', textContent: label }));
   for (const line of [work, author].filter(Boolean)) item.append(Object.assign(document.createElement('div'), { className: 'small text-body-secondary', textContent: line }));
   if (category) {
-    const badge = Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis align-self-end`, textContent: category });
+    const badge = Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis align-self-end d-inline-flex align-items-center gap-1`, textContent: category });
+    badge.insertAdjacentHTML('afterbegin', icon(iconName, 12));
     badge.style.margin = '0.5rem -0.5rem -0.5rem 0';
     item.append(badge);
     item.style.borderLeft = `3px solid var(--bs-${color})`;
@@ -2063,35 +2081,63 @@ const libraryItem = (key, label, { work, author } = {}, category, select = () =>
   item.addEventListener('click', select);
   return item;
 };
+const customItem = (slot, select) => {
+  const item = libraryItem(`custom-${slot}`, '', {}, customName(slot), select, ['purple', 'pen-to-square']);
+  const heading = item.firstElementChild;
+  heading.classList.add('custom-title', 'text-truncate');
+  heading.after(Object.assign(document.createElement('div'), { className: 'custom-file small text-body-secondary text-truncate pe-5' }));
+  updateCustomItem(item, slot);
+  return item;
+};
 const customList = Object.assign(document.createElement('div'), { className: 'mb-3' });
 libraryList.append(customList);
-const addText = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-primary btn-round w-auto px-3 rounded-pill gap-2 mb-2' });
-addText.addEventListener('click', () => {
-  state.texts.push({ text: '', fileName: '' });
-  selectSource('custom', state.texts.length);
-  setMode('edit');
+customList.append(...SLOTS.map((slot) => customItem(slot, () => {
+  selectSource('custom', slot);
+  if (isSlotEmpty()) setMode('edit');
+})));
+
+const showCustomItem = (slot) => updateCustomItem(customList.children[slot - 1], slot);
+
+function updateCustomItem(item, slot) {
+  const { text, fileName } = state.texts[slot - 1];
+  const empty = isSlotEmpty(slot);
+  const title = item.querySelector('.custom-title');
+  title.textContent = firstLine(text) || (empty ? 'Vide' : customName(slot));
+  title.classList.toggle('text-body-secondary', empty);
+  const file = item.querySelector('.custom-file');
+  file.textContent = fileName;
+  file.hidden = empty || !fileName || Object.values(examples).some(({ label }) => label === fileName);
+}
+
+const copyTarget = document.getElementById('copy-target');
+const copyTargetList = document.getElementById('copy-target-list');
+copyTarget.addEventListener('hidden.bs.modal', () => editCopy.focus({ preventScroll: true }));
+
+editCopy.addEventListener('click', () => {
+  if (state.source === 'custom') return setMode('edit');
+  copyTargetList.replaceChildren(...SLOTS.map((slot) => {
+    const item = customItem(slot, () => copyExample(slot));
+    if (!isSlotEmpty(slot)) item.querySelector('.custom-file').after(Object.assign(document.createElement('div'), { className: 'small text-danger', textContent: 'Sera remplacé' }));
+    return item;
+  }));
+  bootstrap.Modal.getOrCreateInstance(copyTarget).show();
 });
 
-function showCustomTitle(heading, text, box = heading) {
-  heading.textContent = firstLine(text);
-  box.hidden = !heading.textContent;
+function copyExample(slot) {
+  const { label, text } = examples[state.source];
+  if (!confirmReplace(slot, `une copie de « ${label} »`)) return;
+  fillSlot(slot, text, label);
+  linesKeptText = text;
+  bootstrap.Modal.getInstance(copyTarget).hide();
+  selectSource('custom', slot);
+  setMode('edit');
 }
 
-function showCustomItems() {
-  const items = state.texts.map(({ text }, index) => {
-    const slot = index + 1;
-    const item = libraryItem(`custom-${slot}`, `Mon texte ${slot}`, {}, undefined, () => selectSource('custom', slot));
-    item.firstElementChild.insertAdjacentHTML('afterbegin', icon('pen-to-square'));
-    item.firstElementChild.classList.add('d-flex', 'align-items-center', 'gap-2');
-    const heading = Object.assign(document.createElement('div'), { className: 'custom-title small text-body-secondary text-truncate pe-5' });
-    showCustomTitle(heading, text);
-    item.firstElementChild.after(heading);
-    return item;
-  });
-  addText.innerHTML = `${icon('circle-plus')}<span>Ajouter</span><span class="badge rounded-pill top-0 bg-primary-subtle text-primary-emphasis" style="font-size: 0.85em">encore ${MAX_TEXTS - state.texts.length}</span>`;
-  addText.disabled = state.texts.length >= MAX_TEXTS;
-  customList.replaceChildren(...items, addText);
+function showSourceTitle() {
+  sourceFileName.textContent = firstLine(custom().text);
+  sourceFile.hidden = !sourceFileName.textContent;
 }
+
 for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry]) => entry.category).values()].flat()) {
   libraryList.append(libraryItem(key, example.label, example.source, example.category));
 }

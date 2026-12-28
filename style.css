@@ -57,6 +57,9 @@
   --bs-warning: #d9b04c;
   --bs-orange: #e8863a;
   --bs-info: #5c9fb0;
+  --bs-purple: #8a6bb0;
+  --bs-purple-text-emphasis: color-mix(in srgb, var(--bs-purple) 40%, #000);
+  --bs-purple-bg-subtle: color-mix(in srgb, var(--bs-purple) 20%, #fff);
   --bs-primary-rgb: 79, 109, 154;
   --bs-success-rgb: 63, 154, 102;
   --bs-danger-rgb: 192, 86, 95;
@@ -90,6 +93,8 @@
 }
 
 [data-bs-theme="dark"] {
+  --bs-purple-text-emphasis: color-mix(in srgb, var(--bs-purple) 60%, #fff);
+  --bs-purple-bg-subtle: color-mix(in srgb, var(--bs-purple) 20%, #000);
   --bs-primary-text-emphasis: color-mix(in srgb, var(--bs-primary) 60%, #fff);
   --bs-success-text-emphasis: color-mix(in srgb, var(--bs-success) 60%, #fff);
   --bs-danger-text-emphasis: color-mix(in srgb, var(--bs-danger) 60%, #fff);
@@ -115,6 +120,14 @@
   --bs-form-invalid-border-color: var(--bs-danger-text-emphasis);
 }
 
+.bg-purple-subtle {
+  background-color: var(--bs-purple-bg-subtle);
+}
+
+.text-purple-emphasis {
+  color: var(--bs-purple-text-emphasis);
+}
+
 .btn-outline-primary {
   --blurn-btn: var(--bs-primary);
   --blurn-btn-rgb: var(--bs-primary-rgb);
@@ -123,11 +136,6 @@
 .btn-outline-success {
   --blurn-btn: var(--bs-success);
   --blurn-btn-rgb: var(--bs-success-rgb);
-}
-
-.btn-outline-danger {
-  --blurn-btn: var(--bs-danger);
-  --blurn-btn-rgb: var(--bs-danger-rgb);
 }
 
 .btn-primary {
@@ -144,7 +152,7 @@
   --bs-btn-disabled-border-color: var(--blurn-btn);
 }
 
-:is(.btn-outline-primary, .btn-outline-success, .btn-outline-danger) {
+:is(.btn-outline-primary, .btn-outline-success) {
   --bs-btn-color: var(--blurn-btn);
   --bs-btn-border-color: var(--blurn-btn);
   --bs-btn-hover-bg: var(--blurn-btn);
@@ -593,6 +601,12 @@ body:has(#study:not([hidden])) main {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .word-list {
+    --tag-rows: var(--tag-columns);
+    grid-auto-rows: clamp(2.25rem, calc((45svh - (var(--tag-rows) - 1) * 0.5rem) / var(--tag-rows)), calc(3.1rem + 6px));
+    max-height: none;
+  }
+
   .word-result-actions {
     justify-self: stretch;
   }
@@ -723,11 +737,17 @@ body:has(#study:not([hidden])) main {
   --bs-btn-padding-y: 0.4em;
 }
 
+@media (max-width: 575.98px) {
+  .word-list > .btn {
+    --bs-btn-padding-y: 0;
+    --bs-btn-line-height: 1.2;
+  }
+}
+
 :where(.word-tags.styled) .word-list .btn:where(:not(.word-result *)) {
   --bs-btn-color: var(--word-color, var(--bs-body-color));
   --bs-btn-hover-color: var(--bs-btn-color);
   --bs-btn-font-family: var(--word-font);
-  font-style: var(--word-style, normal);
 }
 
 .word-tags .word-go {
