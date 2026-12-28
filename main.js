@@ -784,7 +784,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     if (!ended) return result.remove();
     result.classList.toggle('failed', !perfect);
     result.innerHTML = `<div class="word-result-text">${perfect ? `${icon('circle-check')} Parfait !` : scoreLabel(mistakes, peeks, undos)}</div>`;
-    if (!result.isConnected) choice = perfect ? nextPreset() : currentPreset();
+    if (!result.isConnected) choice = currentPreset();
     showPresetButton(targetButton, choice);
     result.append(actions);
     if (result.isConnected) return;
