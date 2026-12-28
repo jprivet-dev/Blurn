@@ -2,15 +2,16 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, effectiveRule, firstLine, masked, needsReplay, scoreLabel, sentenceGroups, shuffle, splitElision, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
 const ACTIVITY_KEY = 'blurn-activity';
 const IDLE_LIMIT = 60 * 60 * 1000;
 const MAX_TEXTS = 8;
+const SILENT_READING = 250;
+const ALOUD_READING = 100;
 
-const sourceLabel = document.querySelector('#source-label > span');
 const sourceFile = document.getElementById('source-file');
 const sourceFileName = document.getElementById('source-file-name');
 const library = document.getElementById('library');
@@ -135,7 +136,7 @@ function load() {
 
 const state = load();
 const custom = () => state.texts[state.slot - 1];
-const customName = (slot = state.slot) => `Mon texte ${slot}`;
+const customName = (slot = state.slot) => `Ma fiche ${slot}`;
 const isSlotEmpty = (slot = state.slot) => !state.texts[slot - 1].text.trim();
 const fillSlot = (slot, text = '', fileName = '') => Object.assign(state.texts[slot - 1], { text, fileName });
 const confirmReplace = (slot, content) => isSlotEmpty(slot) || confirm(`Remplacer « ${customName(slot)} » par ${content} ?`);
@@ -192,14 +193,18 @@ function showSource() {
   const isCustom = state.source === 'custom';
   history.replaceState(null, '', isCustom ? location.pathname : `?ex=${examples[state.source].slug}`);
   shareButton.hidden = isCustom;
+  showEditor();
+  showSlots();
+  if (!studySection.hidden) render();
+}
+
+function showSlots() {
+  const isCustom = state.source === 'custom';
   for (const slot of SLOTS) showCustomItem(slot);
-  clearButton.disabled = !custom().text;
-  sourceLabel.textContent = customName();
-  showSourceTitle();
+  showTextInfo();
   const copyLabel = isCustom ? `Modifier « ${customName()} »` : 'Modifier une copie';
   editCopy.title = copyLabel;
   editCopy.setAttribute('aria-label', copyLabel);
-  if (!studySection.hidden) render();
   const activeKey = isCustom ? `custom-${state.slot}` : state.source;
   for (const item of libraryList.querySelectorAll('[data-source]')) {
     const active = item.dataset.source === activeKey;
@@ -966,32 +971,50 @@ new ResizeObserver(() => {
   document.documentElement.style.setProperty('--header-height', `${topBar.offsetHeight}px`);
 }).observe(topBar);
 
-const isBlockBlurred = (entry) => entry.block.classList.contains('blurred-block');
+const isTableWrapper = (block) => block.matches('.table-responsive');
+const blurClass = (block) => (isTableWrapper(block) ? 'blurred-column' : 'blurred-block');
+const blurTargets = (block) => (isTableWrapper(block) ? [...block.querySelectorAll('thead th:not(.hidden-column)')] : [block]);
+
+function commonState(states) {
+  const [first = 'false', ...others] = new Set(states);
+  return others.length ? 'mixed' : first;
+}
+
+const blurState = ({ block }) => commonState(blurTargets(block).map((target) => String(target.classList.contains(blurClass(block)))));
+
+const isBlockBlurred = (entry) => blurState(entry) === 'true';
+const BLUR_ICONS = { true: 'square-check', mixed: 'square-minus', false: 'square-regular' };
+const activeEntries = () => blockEntries.filter(({ button }) => !button.disabled);
 const blurAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'blur-all' });
 document.getElementById('study-top').append(blurAllButton);
 
+function showPressed(button, pressed, label) {
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  button.setAttribute('aria-pressed', pressed);
+}
+
 function showBlurAll() {
-  const count = blockEntries.filter(isBlockBlurred).length;
-  const all = count > 0 && count === blockEntries.length;
-  const total = blockEntries.length;
+  const states = activeEntries().map(blurState);
+  const pressed = commonState(states);
+  const total = states.length;
+  const count = states.filter((state) => state === 'true').length;
   blurAllButton.hidden = !total;
-  const label = `${all ? 'Afficher tous les blocs en clair' : 'Flouter tous les blocs'} (${count} sur ${total} floutés)`;
-  blurAllButton.title = label;
-  blurAllButton.setAttribute('aria-label', label);
-  blurAllButton.setAttribute('aria-pressed', all ? 'true' : count ? 'mixed' : 'false');
-  blurAllButton.innerHTML = `<span>Tout<span class="d-none d-sm-inline"> flouter</span> (${count}/${total})</span>${icon(all ? 'square-check' : count ? 'square-minus' : 'square-regular', 16)}`;
+  showPressed(blurAllButton, pressed, `${pressed === 'true' ? 'Afficher tous les blocs en clair' : 'Flouter tous les blocs'} (${count} sur ${total} floutés)`);
+  blurAllButton.innerHTML = `<span>Tout<span class="d-none d-sm-inline"> flouter</span> (${count}/${total})</span>${icon(BLUR_ICONS[pressed], 16)}`;
 }
 
 blurAllButton.addEventListener('click', () => {
-  const blurred = !blockEntries.every(isBlockBlurred);
-  for (const entry of blockEntries) setBlockBlur(entry, blurred);
+  const entries = activeEntries();
+  const blurred = !entries.every(isBlockBlurred);
+  for (const entry of entries) setBlockBlur(entry, blurred);
   lastEntry = null;
   blockBlurDone();
 });
 
 function setBlockBlur(entry, blurred) {
-  if (isBlockBlurred(entry) === blurred) return;
-  entry.block.classList.toggle('blurred-block', blurred);
+  if (blurState(entry) === String(blurred)) return;
+  for (const target of blurTargets(entry.block)) target.classList.toggle(blurClass(entry.block), blurred);
   entry.show();
   showBlurAll();
   applyBlur();
@@ -1036,18 +1059,17 @@ function entryAt(x, y) {
 
 function addBlockBlurButton(block) {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'block-blur me-1' });
+  const name = isTableWrapper(block) ? 'tableau' : 'bloc';
   const show = () => {
-    const blurred = block.classList.contains('blurred-block');
-    const label = blurred ? 'Afficher le bloc en clair' : 'Flouter le bloc';
-    button.title = label;
-    button.setAttribute('aria-label', label);
-    button.setAttribute('aria-pressed', blurred);
-    button.innerHTML = icon(blurred ? 'square-check' : 'square-regular', 16);
+    const pressed = blurState({ block });
+    showPressed(button, pressed, pressed === 'true' ? `Afficher le ${name} en clair` : `Flouter le ${name}`);
+    button.innerHTML = icon(BLUR_ICONS[pressed], 16);
+    button.disabled = !blurTargets(block).length;
   };
   const entry = { block, button, show };
   button.addEventListener('click', (event) => {
     if (event.detail) return;
-    setBlockBlur(entry, !block.classList.contains('blurred-block'));
+    setBlockBlur(entry, !isBlockBlurred(entry));
     lastEntry = entry;
     blockBlurDone(button);
   });
@@ -1056,13 +1078,13 @@ function addBlockBlurButton(block) {
     event.preventDefault();
     if (event.shiftKey && lastEntry) {
       const [from, to] = [blockEntries.indexOf(lastEntry), blockEntries.indexOf(entry)].sort((a, b) => a - b);
-      const blurred = lastEntry.block.classList.contains('blurred-block');
+      const blurred = isBlockBlurred(lastEntry);
       for (const other of blockEntries.slice(from, to + 1)) setBlockBlur(other, blurred);
       lastEntry = entry;
       blockBlurDone(button);
       return;
     }
-    const blurred = !block.classList.contains('blurred-block');
+    const blurred = !isBlockBlurred(entry);
     setBlockBlur(entry, blurred);
     lastEntry = entry;
     const { left, width } = button.getBoundingClientRect();
@@ -1084,8 +1106,10 @@ function addBlockBlurButton(block) {
   blurButtons.push(show);
   blockEntries.push(entry);
   entryOf.set(block, entry).set(button, entry);
-  if (block.tagName === 'PRE') block.before(button);
+  if (isTableWrapper(block)) block.querySelector('th:last-child .column-actions').append(button);
+  else if (block.tagName === 'PRE') block.before(button);
   else block.prepend(button);
+  return entry;
 }
 
 function setColumnHidden(th, hidden) {
@@ -1233,6 +1257,9 @@ function makeSortable(table, wrapper) {
     reblur();
   });
   addBar('table-bar', wrapper, lineRange.group, inputGroup(scopeButton), inputGroup(shuffleButton, resetButton));
+  const entry = addBlockBlurButton(wrapper);
+  showColumnButtons.push(entry.show, showBlurAll);
+  entry.show = showColumns;
   show(original);
 }
 
@@ -1326,20 +1353,27 @@ let renderedKey;
 const renderKey = () => JSON.stringify([currentText(), state.source, state.lines, state.excludeComments, state.excludeHeadings, state.excludeMath]);
 
 const emptyState = document.getElementById('empty-state');
+const studyHead = [document.getElementById('study-top'), studySection.querySelector('.text-info-tags')];
 const blurDemo = document.getElementById('blur-demo');
 const DEMO_ORDER = ['Flouter', 'poèmes', 'chansons', 'Leçons', 'retrouver', 'mémoriser'];
 const demoWords = [...blurDemo.querySelectorAll('span')].sort((a, b) => DEMO_ORDER.indexOf(a.textContent) - DEMO_ORDER.indexOf(b.textContent));
 const DEMO_WORD_DELAY = 1500;
-const DEMO_CLEAR_DELAY = 3500;
+const DEMO_CLEAR_DELAY = 2000;
+let demoTimer;
 
 function stepDemo() {
-  const next = blurDemo.checkVisibility() && demoWords.find((word) => !word.classList.contains('blurred'));
-  if (next) next.classList.add('blurred');
-  else for (const word of demoWords) word.classList.remove('blurred');
-  setTimeout(stepDemo, next ? DEMO_WORD_DELAY : DEMO_CLEAR_DELAY);
+  if (!blurDemo.checkVisibility()) return;
+  const next = demoWords.find((word) => !word.classList.contains('blurred'));
+  if (!next) return startDemo();
+  next.classList.add('blurred');
+  demoTimer = setTimeout(stepDemo, DEMO_WORD_DELAY);
 }
 
-setTimeout(stepDemo, DEMO_CLEAR_DELAY);
+function startDemo() {
+  clearTimeout(demoTimer);
+  for (const word of demoWords) word.classList.remove('blurred');
+  demoTimer = setTimeout(stepDemo, DEMO_CLEAR_DELAY);
+}
 
 const resume = document.getElementById('resume');
 const resumeTitle = document.getElementById('resume-title');
@@ -1355,12 +1389,14 @@ function showResume() {
 resume.querySelector('button').addEventListener('click', () => selectSource(state.last.source, state.last.slot));
 
 function render() {
+  startDemo();
   showResume();
   renderedKey = renderKey();
   naturalWidths = null;
   const empty = !currentText().trim();
   emptyState.hidden = !empty;
   output.hidden = empty;
+  for (const element of studyHead) element.classList.toggle('d-none', empty);
   renderMarkdown(output);
   blurButtons = [];
   blockEntries = [];
@@ -1419,6 +1455,7 @@ function render() {
   for (const block of new Set(blockOf.values())) {
     if (block && block !== output && !block.closest('table')) addBlockBlurButton(block);
   }
+  blockEntries.sort((a, b) => (a.button.compareDocumentPosition(b.button) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
   showBlurAll();
   blurButtons.push(showBlurAll);
   updateAutoZoom();
@@ -1481,6 +1518,7 @@ function showMode() {
   if (state.mode === 'edit') fitText();
   else if (renderKey() !== renderedKey) render();
   else {
+    startDemo();
     showResume();
     updateAutoZoom();
     wordTags.prepare();
@@ -1795,7 +1833,7 @@ document.getElementById('export').addEventListener('click', () => {
 });
 
 clearButton.addEventListener('click', () => {
-  if (!confirm(`Vider « ${customName()} » ? Le texte sera perdu.`)) return;
+  if (!confirm(`Vider « ${customName()} » ? Son contenu sera perdu.`)) return;
   fillSlot(state.slot);
   save();
   showSource();
@@ -1832,9 +1870,9 @@ text.addEventListener('input', () => {
   fitText();
   custom().text = text.value;
   if (!custom().text) custom().fileName = '';
-  clearButton.disabled = !custom().text;
+  showEditor();
   showCustomItem(state.slot);
-  showSourceTitle();
+  showTextInfo();
   save();
 });
 
@@ -1926,7 +1964,7 @@ for (const [select, key, values] of [[autoMinSelect, 'autoMin', AUTO_MAX_VALUES]
   });
 }
 
-bindReset('reset-sizes', 'Réinitialiser les réglages du rendu ?', SIZE_RESET, relayout);
+bindReset('reset-sizes', 'Réinitialiser les réglages de taille du texte ?', SIZE_RESET, relayout);
 
 let autoZoom = 1;
 
@@ -2122,17 +2160,39 @@ const CATEGORY_STYLES = {
   Journalisme: ['danger', 'newspaper'],
   Droit: ['primary', 'scale-balanced'],
 };
-const libraryItem = (key, label, { work, author } = {}, category, select = () => selectSource(key), [color, iconName] = CATEGORY_STYLES[category] ?? ['secondary', 'book']) => {
+const CUSTOM_STYLE = ['purple', 'pen-to-square'];
+const categoryStyle = (category) => CATEGORY_STYLES[category] ?? ['secondary', 'book'];
+
+function categoryBadge(category, [color, iconName] = categoryStyle(category)) {
+  const badge = Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis d-inline-flex align-items-center gap-1`, textContent: category });
+  badge.insertAdjacentHTML('afterbegin', icon(iconName, 12));
+  return badge;
+}
+
+function infoTag(label, value) {
+  const tag = Object.assign(document.createElement('span'), { className: 'badge rounded-pill d-inline-flex p-0 overflow-hidden' });
+  const part = (textContent, className) => Object.assign(document.createElement('span'), { className: `px-2 py-1 ${className}`, textContent });
+  tag.append(part(label, 'bg-body-secondary text-body-secondary'), ' ', part(value, 'bg-primary-subtle text-primary-emphasis'));
+  return tag;
+}
+
+const wordsTag = (count) => infoTag(count > 1 ? 'Mots' : 'Mot', count.toLocaleString('fr'));
+
+const libraryItem = (key, label, { work, author } = {}, category, select = () => selectSource(key), style = categoryStyle(category)) => {
+  const [color] = style;
   const item = Object.assign(document.createElement('button'), { type: 'button', className: 'card card-body w-100 mb-2 text-start' });
   const heading = Object.assign(document.createElement('div'), { className: 'fw-semibold pe-5', textContent: label });
   heading.style.color = `var(--bs-${color})`;
   item.append(heading);
   for (const line of [work, author].filter(Boolean)) item.append(Object.assign(document.createElement('div'), { className: 'small text-body-secondary', textContent: line }));
   if (category) {
-    const badge = Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis align-self-end d-inline-flex align-items-center gap-1`, textContent: category });
-    badge.insertAdjacentHTML('afterbegin', icon(iconName, 12));
-    badge.style.margin = '0.5rem -0.5rem -0.5rem 0';
-    item.append(badge);
+    const badge = categoryBadge(category, style);
+    badge.classList.add('ms-auto');
+    const count = Object.assign(document.createElement('span'), { className: 'word-count d-flex' });
+    const tags = Object.assign(document.createElement('div'), { className: 'd-flex align-items-center' });
+    tags.style.margin = '0.5rem -0.5rem -0.5rem';
+    tags.append(count, badge);
+    item.append(tags);
     item.style.borderLeft = `3px solid var(--bs-${color})`;
   }
   const check = Object.assign(document.createElement('span'), { className: 'library-check d-none d-inline-flex align-items-center justify-content-center rounded-circle text-white position-absolute top-0 end-0 m-2', innerHTML: icon('check', 14) });
@@ -2142,19 +2202,90 @@ const libraryItem = (key, label, { work, author } = {}, category, select = () =>
   item.addEventListener('click', select);
   return item;
 };
+
+const textInfos = document.querySelectorAll('.text-info-tags');
+
+function showTextInfo() {
+  const count = wordCount(currentText());
+  for (const info of textInfos) {
+    info.replaceChildren(
+      ...(count ? [
+        wordsTag(count),
+        infoTag('Lecture silencieuse', readingTime(count, SILENT_READING)),
+        infoTag('Lecture voix haute', readingTime(count, ALOUD_READING)),
+      ] : []),
+      state.source === 'custom' ? categoryBadge(customName(), CUSTOM_STYLE) : categoryBadge(examples[state.source].category),
+    );
+  }
+}
+
+function showWordCount(item, text) {
+  const count = wordCount(text);
+  item.querySelector('.word-count').replaceChildren(...(count ? [wordsTag(count)] : []));
+}
+
 const customItem = (slot, select) => {
-  const item = libraryItem(`custom-${slot}`, '', {}, customName(slot), select, ['purple', 'pen-to-square']);
+  const item = libraryItem(`custom-${slot}`, '', {}, customName(slot), select, CUSTOM_STYLE);
   const heading = item.firstElementChild;
   heading.classList.add('custom-title', 'text-truncate');
   heading.after(Object.assign(document.createElement('div'), { className: 'custom-file small text-body-secondary text-truncate pe-5' }));
   updateCustomItem(item, slot);
   return item;
 };
-const customList = document.getElementById('library-custom');
-customList.append(...SLOTS.map((slot) => customItem(slot, () => {
-  selectSource('custom', slot);
-  if (isSlotEmpty()) setMode('edit');
-})));
+const customList = document.getElementById('custom-list');
+customList.append(...SLOTS.map((slot) => {
+  const item = customItem(slot, () => {
+    selectSource('custom', slot);
+    if (isSlotEmpty()) setMode('edit');
+  });
+  const row = Object.assign(document.createElement('div'), { className: 'd-flex' });
+  row.append(dragHandle(slot), item);
+  return row;
+}));
+
+function dragHandle(slot) {
+  const handle = roundButton('grip-vertical', `Déplacer « ${customName(slot)} » (glisser, ou touches ↑ et ↓)`, 'drag-handle border-0 ps-0 pe-2 mb-2 text-body-tertiary');
+  let dragged = 0;
+  const drag = (target) => {
+    dragged = target;
+    [...customList.children].forEach((row, index) => row.classList.toggle('dragging', index + 1 === dragged));
+  };
+  const middle = (target) => {
+    const { top, height } = customList.children[target - 1].getBoundingClientRect();
+    return top + height / 2;
+  };
+  handle.addEventListener('pointerdown', (event) => {
+    if (event.button) return;
+    handle.setPointerCapture(event.pointerId);
+    drag(slot);
+  });
+  handle.addEventListener('pointermove', ({ clientY }) => {
+    if (!dragged) return;
+    while (dragged < SLOTS.length && clientY > middle(dragged + 1)) drag(moveSlot(dragged, 1));
+    while (dragged > 1 && clientY < middle(dragged - 1)) drag(moveSlot(dragged, -1));
+  });
+  handle.addEventListener('lostpointercapture', () => drag(0));
+  handle.addEventListener('keydown', (event) => {
+    const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    if (SLOTS.includes(slot + step)) customList.children[moveSlot(slot, step) - 1].querySelector('.drag-handle').focus();
+  });
+  return handle;
+}
+
+function moveSlot(slot, step) {
+  const target = slot + step;
+  const { texts, last } = state;
+  [texts[slot - 1], texts[target - 1]] = [texts[target - 1], texts[slot - 1]];
+  const follow = (value) => (value === slot ? target : value === target ? slot : value);
+  state.slot = follow(state.slot);
+  if (last) last.slot = follow(last.slot);
+  save();
+  showSlots();
+  showResume();
+  return target;
+}
 
 const showCustomItem = (slot) => updateCustomItem(customList.children[slot - 1], slot);
 
@@ -2164,6 +2295,7 @@ function updateCustomItem(item, slot) {
   const title = item.querySelector('.custom-title');
   title.textContent = firstLine(text) || (empty ? 'Vide' : customName(slot));
   title.classList.toggle('text-body-secondary', empty);
+  showWordCount(item, text);
   const file = item.querySelector('.custom-file');
   file.textContent = fileName;
   file.hidden = empty || !fileName || Object.values(examples).some(({ label }) => label === fileName);
@@ -2193,15 +2325,24 @@ function copyExample(slot) {
   setMode('edit');
 }
 
-function showSourceTitle() {
+function showEditor() {
+  for (const button of [copyButton, clearButton]) button.disabled = !custom().text;
   sourceFileName.textContent = firstLine(custom().text);
   sourceFile.hidden = !sourceFileName.textContent;
 }
 
 const exampleList = document.getElementById('library-examples');
 for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry]) => entry.category).values()].flat()) {
-  exampleList.append(libraryItem(key, example.label, example.source, example.category));
+  const item = libraryItem(key, example.label, example.source, example.category);
+  showWordCount(item, example.text);
+  exampleList.append(item);
 }
+
+const reorderButton = document.getElementById('reorder');
+library.addEventListener('hidden.bs.offcanvas', () => {
+  reorderButton.classList.remove('active');
+  reorderButton.setAttribute('aria-pressed', 'false');
+});
 
 library.addEventListener('show.bs.offcanvas', ({ relatedTarget }) => {
   const showCustom = state.source === 'custom' && SLOTS.some((slot) => !isSlotEmpty(slot));

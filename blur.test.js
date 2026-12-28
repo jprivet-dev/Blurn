@@ -1,6 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canInvert, effectiveRule, firstLine, fitsLength, masked, needsReplay, scoreLabel, sentenceGroups, shuffle, splitElision, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, fitsLength, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, wordCount, wordSegments } from './blur.js';
+
+test('wordCount counts the words without the Markdown marks', () => {
+  assert.equal(wordCount('# Le mot\n\n**Braves** gens, prenez garde'), 6);
+  assert.equal(wordCount('| be | was |\n|---|:---:|\n| l’arbre | peut-être |'), 4);
+  assert.equal(wordCount('1. Premier point\n2) Second'), 3);
+  assert.equal(wordCount('| 7 × 8 | 56 |'), 2);
+  assert.equal(wordCount(' \n'), 0);
+});
+
+test('readingTime rounds to the minute, and says when it is shorter', () => {
+  assert.equal(readingTime(771, 250), '3 min');
+  assert.equal(readingTime(771, 100), '8 min');
+  assert.equal(readingTime(78, 250), '< 1 min');
+});
 
 test('firstLine returns the first meaningful line without its Markdown marks, or an empty string', () => {
   assert.equal(firstLine('\n\nComme je descendais des Fleuves impassibles,\nJe ne me sentis plus'), 'Comme je descendais des Fleuves impassibles,');

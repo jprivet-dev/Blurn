@@ -52,7 +52,7 @@
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#gear"/></svg>
           <span class="d-none d-sm-inline">Options</span>
         </button>
-        <button type="button" class="btn btn-sm btn-primary btn-round w-auto px-3 rounded-pill gap-2" data-bs-toggle="offcanvas" data-bs-target="#library" aria-controls="library" aria-label="Choisir un texte" title="Choisir un texte">
+        <button type="button" class="btn btn-sm btn-primary btn-round w-auto px-3 rounded-pill gap-2" data-bs-toggle="offcanvas" data-bs-target="#library" aria-controls="library" aria-label="Choisir une fiche" title="Choisir une fiche">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#book"/></svg>
           <span>Choisir</span>
         </button>
@@ -70,7 +70,7 @@
         <li class="nav-item" role="presentation">
           <button id="library-custom-tab" class="nav-link d-flex align-items-center gap-2 active" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#library-custom" aria-controls="library-custom" aria-selected="true">
             <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
-            Mes textes
+            Mes fiches
           </button>
         </li>
         <li class="nav-item" role="presentation">
@@ -81,7 +81,13 @@
         </li>
       </ul>
       <div id="library-list" class="offcanvas-body tab-content">
-        <div id="library-custom" class="tab-pane active" role="tabpanel" aria-labelledby="library-custom-tab" tabindex="0"></div>
+        <div id="library-custom" class="tab-pane active" role="tabpanel" aria-labelledby="library-custom-tab" tabindex="0">
+          <button id="reorder" type="button" class="btn btn-sm btn-outline-primary btn-round d-flex w-auto px-3 rounded-pill gap-2 ms-auto mb-2" data-bs-toggle="button" aria-pressed="false">
+            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#sort"/></svg>
+            Réorganiser
+          </button>
+          <div id="custom-list"></div>
+        </div>
         <div id="library-examples" class="tab-pane" role="tabpanel" aria-labelledby="library-examples-tab" tabindex="0"></div>
       </div>
     </div>
@@ -89,7 +95,7 @@
       <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
           <div class="modal-header">
-            <h2 class="modal-title h5" id="copy-target-title">Choisir où copier le texte</h2>
+            <h2 class="modal-title h5" id="copy-target-title">Choisir où copier la fiche</h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
           </div>
           <div id="copy-target-list" class="modal-body"></div>
@@ -329,10 +335,10 @@
                   </tbody>
                 </table>
                 <table class="table table-sm align-middle caption-top mb-0">
-                  <caption class="small text-uppercase text-body-secondary pt-0">Rendu</caption>
+                  <caption class="small text-uppercase text-body-secondary pt-0">Taille du texte</caption>
                   <tbody>
                     <tr>
-                      <td class="w-100"><label for="auto-size">Taille du rendu automatique</label></td>
+                      <td class="w-100"><label for="auto-size">Taille du texte automatique</label></td>
                       <td>
                         <div class="form-check form-switch mb-0">
                           <input id="auto-size" class="form-check-input" type="checkbox" role="switch">
@@ -340,28 +346,28 @@
                       </td>
                     </tr>
                     <tr>
-                      <td id="text-size-label" class="w-100">Taille du rendu : <span id="text-size-value" class="text-primary fw-semibold">100 %</span></td>
+                      <td id="text-size-label" class="w-100">Taille du texte : <span id="text-size-value" class="text-primary fw-semibold">100 %</span></td>
                       <td>
                         <div class="btn-group btn-group-sm" role="group" aria-labelledby="text-size-label">
-                          <button id="text-smaller" type="button" class="btn btn-outline-primary btn-round" aria-label="Réduire le rendu" title="Réduire le rendu">
+                          <button id="text-smaller" type="button" class="btn btn-outline-primary btn-round" aria-label="Réduire le texte" title="Réduire le texte">
                             <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#magnifying-glass-minus"/></svg>
                           </button>
-                          <button id="text-larger" type="button" class="btn btn-outline-primary btn-round" aria-label="Agrandir le rendu" title="Agrandir le rendu">
+                          <button id="text-larger" type="button" class="btn btn-outline-primary btn-round" aria-label="Agrandir le texte" title="Agrandir le texte">
                             <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#magnifying-glass-plus"/></svg>
                           </button>
                         </div>
                       </td>
                     </tr>
                     <tr>
-                      <td class="w-100"><label for="auto-min-mobile">Taille du rendu automatique (min - Mobile)</label></td>
+                      <td class="w-100"><label for="auto-min-mobile">Taille du texte automatique (min - Mobile)</label></td>
                       <td><select id="auto-min-mobile" class="form-select form-select-sm w-auto"></select></td>
                     </tr>
                     <tr>
-                      <td class="w-100"><label for="auto-min">Taille du rendu automatique (min - PC)</label></td>
+                      <td class="w-100"><label for="auto-min">Taille du texte automatique (min - PC)</label></td>
                       <td><select id="auto-min" class="form-select form-select-sm w-auto"></select></td>
                     </tr>
                     <tr>
-                      <td class="w-100"><label for="auto-max">Taille du rendu automatique (max)</label></td>
+                      <td class="w-100"><label for="auto-max">Taille du texte automatique (max)</label></td>
                       <td><select id="auto-max" class="form-select form-select-sm w-auto"></select></td>
                     </tr>
                     <tr>
@@ -384,7 +390,7 @@
                 </table>
                 <button id="reset-sizes" type="button" class="btn btn-sm btn-outline-secondary align-self-end">
                   <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#rotate-left"/></svg>
-                  Réinitialiser le rendu
+                  Réinitialiser la taille du texte
                 </button>
                 <table class="table table-sm align-middle caption-top mb-0">
                   <caption class="small text-uppercase text-body-secondary pt-0">Lecture</caption>
@@ -426,26 +432,23 @@
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#file-arrow-down"/></svg>
           <span class="d-none d-sm-inline">Exporter</span>
         </button>
-        <button id="view-study" type="button" class="btn btn-sm btn-outline-success btn-round btn-labeled ms-auto w-auto px-3 gap-2 rounded-pill" aria-label="Voir le rendu" title="Voir le rendu">
+        <button id="view-study" type="button" class="btn btn-sm btn-outline-success btn-round btn-labeled ms-auto w-auto px-3 gap-2 rounded-pill" aria-label="Voir la fiche" title="Voir la fiche">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#eye"/></svg>
-          <span>Rendu</span>
+          <span>Fiche</span>
         </button>
       </div>
       <input id="import-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
-      <div class="form-text d-flex flex-wrap align-items-center gap-2 mt-0 mb-3">
+      <div class="form-text d-flex flex-wrap align-items-center gap-2 mt-0 mb-2">
         <span id="source-file" class="text-truncate">
           <svg width="16" height="16" fill="currentColor" class="icon me-1" aria-hidden="true"><use href="vendor/icons.svg#file-lines"/></svg>
           <span id="source-file-name"></span>
-        </span>
-        <span id="source-label" class="badge rounded-pill bg-purple-subtle text-purple-emphasis d-inline-flex align-items-center gap-1">
-          <svg width="12" height="12" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
-          <span></span>
         </span>
         <span class="ms-sm-auto d-flex align-items-center gap-1">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#markdown"/></svg>
           <span>Le texte s'écrit au format <a href="https://fr.wikipedia.org/wiki/Markdown" target="_blank" rel="noopener">Markdown</a>.</span>
         </span>
       </div>
+      <div class="text-info-tags d-flex flex-wrap gap-2 mb-3"></div>
       <div class="position-relative">
         <textarea id="text" class="form-control font-monospace" aria-label="Texte à apprendre"></textarea>
         <div class="position-absolute top-0 end-0 d-flex gap-1 m-2">
@@ -483,7 +486,7 @@
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paragraph"/></svg>
           <span class="d-none d-sm-inline">Retours</span>
         </label>
-        <button id="share" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Partager le lien vers ce texte" title="Partager le lien vers ce texte" hidden>
+        <button id="share" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Partager le lien vers cette fiche" title="Partager le lien vers cette fiche" hidden>
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#share-nodes"/></svg>
           <span class="d-none d-sm-inline">Partager</span>
         </button>
@@ -492,6 +495,7 @@
           <span class="d-none d-sm-inline">Imprimer</span>
         </button>
       </div>
+      <div class="text-info-tags d-flex flex-wrap gap-2 mb-3"></div>
       <div id="lines-notice" class="alert alert-info small py-2 rounded-pill" role="status" hidden>
         <div class="d-flex flex-wrap align-items-center gap-2">
           <span class="me-auto">Conserver les retours à la ligne&nbsp;?</span>
@@ -512,7 +516,7 @@
           <div class="col-6">
             <button type="button" class="btn btn-outline-primary rounded-4 w-100 h-100 d-flex flex-column align-items-center gap-2 p-3" data-bs-toggle="offcanvas" data-bs-target="#library" data-library-tab="library-custom-tab" aria-controls="library">
               <svg width="32" height="32" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
-              Mes textes
+              Mes fiches
             </button>
           </div>
           <div class="col-6">
@@ -542,14 +546,14 @@
                 <span class="d-none d-sm-inline">Sommaire</span>
               </button>
               <span class="flex-grow-1"></span>
-              <div class="input-group input-group-sm w-auto reading-action" role="group" aria-label="Taille du rendu">
-                <button id="bar-text-smaller" type="button" class="btn btn-outline-primary rounded-start-pill" aria-label="Réduire le rendu" title="Réduire le rendu">
+              <div class="input-group input-group-sm w-auto reading-action" role="group" aria-label="Taille du texte">
+                <button id="bar-text-smaller" type="button" class="btn btn-outline-primary rounded-start-pill" aria-label="Réduire le texte" title="Réduire le texte">
                   <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#magnifying-glass-minus"/></svg>
                 </button>
                 <span id="bar-text-size" class="input-group-text text-primary fw-semibold text-nowrap">100 %</span>
                 <input id="bar-auto-size" class="btn-check" type="checkbox" autocomplete="off">
-                <label for="bar-auto-size" class="btn btn-outline-primary" title="Taille du rendu automatique">Auto</label>
-                <button id="bar-text-larger" type="button" class="btn btn-outline-primary rounded-end-pill" aria-label="Agrandir le rendu" title="Agrandir le rendu">
+                <label for="bar-auto-size" class="btn btn-outline-primary" title="Taille du texte automatique">Auto</label>
+                <button id="bar-text-larger" type="button" class="btn btn-outline-primary rounded-end-pill" aria-label="Agrandir le texte" title="Agrandir le texte">
                   <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#magnifying-glass-plus"/></svg>
                 </button>
               </div>

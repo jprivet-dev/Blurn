@@ -139,6 +139,14 @@ export function wordSegments(text, math = false, code = false) {
   return code ? joinMath(result, code) : joinOperations(joinMath(result, code));
 }
 
+export function wordCount(text) {
+  return wordSegments(text.replace(/^\s*\d+[.)]\s+/gm, ''), true).filter(({ isWordLike }) => isWordLike).length;
+}
+
+export function readingTime(count, speed) {
+  return `${Math.round(count / speed) || '< 1'} min`;
+}
+
 export function firstLine(markdown) {
   for (const raw of markdown.split('\n')) {
     let line = raw.trim();

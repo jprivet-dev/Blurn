@@ -214,10 +214,6 @@ body {
   background: var(--bs-orange);
 }
 
-#source-label {
-  font-size: 0.875em;
-}
-
 #output-frame {
   margin-right: calc(var(--bs-gutter-x) * -0.5);
 }
@@ -251,6 +247,16 @@ body:has(#study:not([hidden])) main {
   color: var(--bs-border-color);
   transition: color 0.15s;
   touch-action: none;
+}
+
+#output .column-actions > .block-blur {
+  align-self: center;
+  zoom: calc(var(--text-zoom, 1) / var(--table-zoom, var(--text-zoom, 1)));
+}
+
+#output .block-blur:disabled {
+  opacity: 0.3;
+  pointer-events: none;
 }
 
 .blur-all {
@@ -1079,8 +1085,25 @@ body:has(#options.show) {
   }
 }
 
-#library-list .card:hover {
+#library-list :is(.card:hover, .dragging > .card) {
   background-color: var(--bs-tertiary-bg);
+}
+
+.dragging > .card {
+  box-shadow: 0 0 0 2px var(--bs-primary);
+}
+
+#reorder:not(.active) ~ #custom-list .drag-handle {
+  display: none;
+}
+
+.drag-handle {
+  cursor: grab;
+  touch-action: none;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
 }
 
 .library-check {
@@ -1256,6 +1279,7 @@ main,
   .fixed-bottom,
   #top-bar,
   #study-top,
+  .text-info-tags,
   #game-band,
   #toc,
   .scroll-jump,
