@@ -1788,10 +1788,12 @@ const THEME_LABELS = { auto: 'Thème : automatique', dark: 'Thème : sombre', li
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
 const themeButtons = document.querySelectorAll('.theme-toggle');
 const codeDark = document.getElementById('code-dark');
+const themeColor = document.querySelector('meta[name="theme-color"]');
 
 function setColorTheme(theme) {
   document.documentElement.dataset.bsTheme = theme;
   codeDark.disabled = theme !== 'dark';
+  themeColor.content = getComputedStyle(document.documentElement).getPropertyValue('--bs-body-bg').trim();
 }
 
 function showTheme() {
