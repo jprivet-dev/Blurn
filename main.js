@@ -972,32 +972,47 @@ new ResizeObserver(() => {
   document.documentElement.style.setProperty('--header-height', `${topBar.offsetHeight}px`);
 }).observe(topBar);
 
-const isBlockBlurred = (entry) => entry.block.classList.contains('blurred-block');
+const isTableWrapper = (block) => block.matches('.table-responsive');
+const blurClass = (block) => (isTableWrapper(block) ? 'blurred-column' : 'blurred-block');
+const blurTargets = (block) => (isTableWrapper(block) ? [...block.querySelectorAll('thead th:not(.hidden-column)')] : [block]);
+
+function blurState({ block }) {
+  const targets = blurTargets(block);
+  const count = targets.filter((target) => target.classList.contains(blurClass(block))).length;
+  return count === 0 ? 'false' : count === targets.length ? 'true' : 'mixed';
+}
+
+const isBlockBlurred = (entry) => blurState(entry) === 'true';
+const BLUR_ICONS = { true: 'square-check', mixed: 'square-minus', false: 'square-regular' };
+const activeEntries = () => blockEntries.filter(({ button }) => !button.disabled);
 const blurAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'blur-all' });
 document.getElementById('study-top').append(blurAllButton);
 
 function showBlurAll() {
-  const count = blockEntries.filter(isBlockBlurred).length;
-  const all = count > 0 && count === blockEntries.length;
-  const total = blockEntries.length;
+  const entries = activeEntries();
+  const total = entries.length;
+  const count = entries.filter(isBlockBlurred).length;
+  const all = count > 0 && count === total;
+  const pressed = all ? 'true' : entries.some((entry) => blurState(entry) !== 'false') ? 'mixed' : 'false';
   blurAllButton.hidden = !total;
   const label = `${all ? 'Afficher tous les blocs en clair' : 'Flouter tous les blocs'} (${count} sur ${total} floutés)`;
   blurAllButton.title = label;
   blurAllButton.setAttribute('aria-label', label);
-  blurAllButton.setAttribute('aria-pressed', all ? 'true' : count ? 'mixed' : 'false');
-  blurAllButton.innerHTML = `<span>Tout<span class="d-none d-sm-inline"> flouter</span> (${count}/${total})</span>${icon(all ? 'square-check' : count ? 'square-minus' : 'square-regular', 16)}`;
+  blurAllButton.setAttribute('aria-pressed', pressed);
+  blurAllButton.innerHTML = `<span>Tout<span class="d-none d-sm-inline"> flouter</span> (${count}/${total})</span>${icon(BLUR_ICONS[pressed], 16)}`;
 }
 
 blurAllButton.addEventListener('click', () => {
-  const blurred = !blockEntries.every(isBlockBlurred);
-  for (const entry of blockEntries) setBlockBlur(entry, blurred);
+  const entries = activeEntries();
+  const blurred = !entries.every(isBlockBlurred);
+  for (const entry of entries) setBlockBlur(entry, blurred);
   lastEntry = null;
   blockBlurDone();
 });
 
 function setBlockBlur(entry, blurred) {
-  if (isBlockBlurred(entry) === blurred) return;
-  entry.block.classList.toggle('blurred-block', blurred);
+  if (blurState(entry) === String(blurred)) return;
+  for (const target of blurTargets(entry.block)) target.classList.toggle(blurClass(entry.block), blurred);
   entry.show();
   showBlurAll();
   applyBlur();
@@ -1042,18 +1057,20 @@ function entryAt(x, y) {
 
 function addBlockBlurButton(block) {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'block-blur me-1' });
+  const name = isTableWrapper(block) ? 'tableau' : 'bloc';
   const show = () => {
-    const blurred = block.classList.contains('blurred-block');
-    const label = blurred ? 'Afficher le bloc en clair' : 'Flouter le bloc';
+    const pressed = blurState({ block });
+    const label = pressed === 'true' ? `Afficher le ${name} en clair` : `Flouter le ${name}`;
     button.title = label;
     button.setAttribute('aria-label', label);
-    button.setAttribute('aria-pressed', blurred);
-    button.innerHTML = icon(blurred ? 'square-check' : 'square-regular', 16);
+    button.setAttribute('aria-pressed', pressed);
+    button.innerHTML = icon(BLUR_ICONS[pressed], 16);
+    button.disabled = !blurTargets(block).length;
   };
   const entry = { block, button, show };
   button.addEventListener('click', (event) => {
     if (event.detail) return;
-    setBlockBlur(entry, !block.classList.contains('blurred-block'));
+    setBlockBlur(entry, !isBlockBlurred(entry));
     lastEntry = entry;
     blockBlurDone(button);
   });
@@ -1062,13 +1079,13 @@ function addBlockBlurButton(block) {
     event.preventDefault();
     if (event.shiftKey && lastEntry) {
       const [from, to] = [blockEntries.indexOf(lastEntry), blockEntries.indexOf(entry)].sort((a, b) => a - b);
-      const blurred = lastEntry.block.classList.contains('blurred-block');
+      const blurred = isBlockBlurred(lastEntry);
       for (const other of blockEntries.slice(from, to + 1)) setBlockBlur(other, blurred);
       lastEntry = entry;
       blockBlurDone(button);
       return;
     }
-    const blurred = !block.classList.contains('blurred-block');
+    const blurred = !isBlockBlurred(entry);
     setBlockBlur(entry, blurred);
     lastEntry = entry;
     const { left, width } = button.getBoundingClientRect();
@@ -1090,8 +1107,10 @@ function addBlockBlurButton(block) {
   blurButtons.push(show);
   blockEntries.push(entry);
   entryOf.set(block, entry).set(button, entry);
-  if (block.tagName === 'PRE') block.before(button);
+  if (isTableWrapper(block)) block.querySelector('th:last-child .column-actions').append(button);
+  else if (block.tagName === 'PRE') block.before(button);
   else block.prepend(button);
+  return entry;
 }
 
 function setColumnHidden(th, hidden) {
@@ -1239,6 +1258,9 @@ function makeSortable(table, wrapper) {
     reblur();
   });
   addBar('table-bar', wrapper, lineRange.group, inputGroup(scopeButton), inputGroup(shuffleButton, resetButton));
+  const entry = addBlockBlurButton(wrapper);
+  showColumnButtons.push(entry.show, showBlurAll);
+  entry.show = showColumns;
   show(original);
 }
 
@@ -1434,6 +1456,7 @@ function render() {
   for (const block of new Set(blockOf.values())) {
     if (block && block !== output && !block.closest('table')) addBlockBlurButton(block);
   }
+  blockEntries.sort((a, b) => (a.button.compareDocumentPosition(b.button) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
   showBlurAll();
   blurButtons.push(showBlurAll);
   updateAutoZoom();

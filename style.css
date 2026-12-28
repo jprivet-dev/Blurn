@@ -253,6 +253,16 @@ body:has(#study:not([hidden])) main {
   touch-action: none;
 }
 
+#output .column-actions > .block-blur {
+  align-self: center;
+  zoom: calc(var(--text-zoom, 1) / var(--table-zoom, var(--text-zoom, 1)));
+}
+
+#output .block-blur:disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
 .blur-all {
   display: flex;
   gap: 0.25rem;
