@@ -36,6 +36,7 @@ const SENTENCE_MIN_WORDS = 7;
 const range = (from, to, step = 1) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, index) => from + index * step);
 const SIZE_LIMITS = { textSize: [80, 200], siteSize: [80, 150] };
 const SIZE_STEP = 10;
+const SLOTS = range(1, MAX_TEXTS);
 const AUTO_MAX_VALUES = range(100, 200, SIZE_STEP);
 const SIZE_RESET = ['autoSize', 'autoMin', 'autoMinMobile', 'autoMax', 'tableAuto', 'textSize', 'snapBack'];
 const MAX_CELL_LINES = 3;
@@ -100,7 +101,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true,tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
+  source: 'custom', slot: 1, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -128,6 +129,9 @@ function load() {
 const state = load();
 const custom = () => state.texts[state.slot - 1];
 const customName = (slot = state.slot) => `Mon texte ${slot}`;
+const isSlotEmpty = (slot = state.slot) => !state.texts[slot - 1].text.trim();
+const fillSlot = (slot, text = '', fileName = '') => Object.assign(state.texts[slot - 1], { text, fileName });
+const confirmReplace = (slot, content) => isSlotEmpty(slot) || confirm(`Remplacer « ${customName(slot)} » par ${content} ?`);
 
 let saveFailed = false;
 function save() {
@@ -179,7 +183,7 @@ function showSource() {
   text.value = currentText();
   fitText();
   const isCustom = state.source === 'custom';
-  state.texts.forEach((_, index) => showCustomItem(index + 1));
+  for (const slot of SLOTS) showCustomItem(slot);
   clearButton.disabled = !custom().text;
   sourceLabel.textContent = customName();
   showSourceTitle();
@@ -1349,7 +1353,7 @@ function render() {
       else codeLine += walker.currentNode.data.split('\n').length - 1;
     }
   }
-  blockOf =new Map(words.map((word) => [word, word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)]));
+  blockOf = new Map(words.map((word) => [word, word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)]));
   sentenceOf = new Map();
   for (const block of new Set(blockOf.values())) {
     if (!block?.matches(SENTENCE_UNITS) || block.closest('table')) continue;
@@ -1481,33 +1485,6 @@ linesToggle.addEventListener('change', () => {
 });
 
 viewStudy.addEventListener('click', () => setMode('study'));
-
-editCopy.addEventListener('click', () => {
-  if (state.source === 'custom') return setMode('edit');
-  copyTargetList.replaceChildren(...state.texts.map(({ text }, index) => {
-    const slot = index + 1;
-    const item = customItem(slot, () => copyExample(slot));
-    fillCustomItem(item, slot);
-    if (text.trim()) item.querySelector('.custom-file').after(Object.assign(document.createElement('div'), { className: 'small text-danger', textContent: 'Sera remplacé' }));
-    return item;
-  }));
-  bootstrap.Modal.getOrCreateInstance(copyTarget).show();
-});
-
-const copyTarget = document.getElementById('copy-target');
-const copyTargetList = document.getElementById('copy-target-list');
-copyTarget.addEventListener('hidden.bs.modal', () => editCopy.focus({ preventScroll: true }));
-
-function copyExample(slot) {
-  const { label, text } = examples[state.source];
-  const target = state.texts[slot - 1];
-  if (target.text.trim() && !confirm(`Remplacer « ${customName(slot)} » par une copie de « ${label} » ?`)) return;
-  Object.assign(target, { text, fileName: label });
-  linesKeptText = text;
-  bootstrap.Modal.getInstance(copyTarget).hide();
-  selectSource('custom', slot);
-  setMode('edit');
-}
 
 const tagCount = document.getElementById('tag-count');
 for (const count of TAG_COUNTS) {
@@ -1760,9 +1737,9 @@ importFile.addEventListener('change', async () => {
     alert('Fichier trop volumineux : 1 Mo maximum.');
     return;
   }
-  if (custom().text.trim() && !confirm(`Remplacer « ${customName()} » par le contenu du fichier ?`)) return;
-  custom().text = await file.text();
-  custom().fileName = file.name;
+  const { slot } = state;
+  if (!confirmReplace(slot, 'le contenu du fichier')) return;
+  fillSlot(slot, await file.text(), file.name);
   save();
   showSource();
 });
@@ -1775,8 +1752,7 @@ document.getElementById('export').addEventListener('click', () => {
 
 clearButton.addEventListener('click', () => {
   if (!confirm(`Vider « ${customName()} » ? Le texte sera perdu.`)) return;
-  custom().text = '';
-  custom().fileName = '';
+  fillSlot(state.slot);
   save();
   showSource();
 });
@@ -2110,26 +2086,51 @@ const customItem = (slot, select) => {
   const heading = item.firstElementChild;
   heading.classList.add('custom-title', 'text-truncate');
   heading.after(Object.assign(document.createElement('div'), { className: 'custom-file small text-body-secondary text-truncate pe-5' }));
+  updateCustomItem(item, slot);
   return item;
 };
 const customList = Object.assign(document.createElement('div'), { className: 'mb-3' });
 libraryList.append(customList);
-customList.append(...state.texts.map((_, index) => customItem(index + 1, () => {
-  selectSource('custom', index + 1);
-  if (!custom().text.trim()) setMode('edit');
+customList.append(...SLOTS.map((slot) => customItem(slot, () => {
+  selectSource('custom', slot);
+  if (isSlotEmpty()) setMode('edit');
 })));
 
-const showCustomItem = (slot) => fillCustomItem(customList.children[slot - 1], slot);
+const showCustomItem = (slot) => updateCustomItem(customList.children[slot - 1], slot);
 
-function fillCustomItem(item, slot) {
+function updateCustomItem(item, slot) {
   const { text, fileName } = state.texts[slot - 1];
-  const empty = !text.trim();
+  const empty = isSlotEmpty(slot);
   const title = item.querySelector('.custom-title');
   title.textContent = firstLine(text) || (empty ? 'Vide' : customName(slot));
   title.classList.toggle('text-body-secondary', empty);
   const file = item.querySelector('.custom-file');
   file.textContent = fileName;
   file.hidden = empty || !fileName || Object.values(examples).some(({ label }) => label === fileName);
+}
+
+const copyTarget = document.getElementById('copy-target');
+const copyTargetList = document.getElementById('copy-target-list');
+copyTarget.addEventListener('hidden.bs.modal', () => editCopy.focus({ preventScroll: true }));
+
+editCopy.addEventListener('click', () => {
+  if (state.source === 'custom') return setMode('edit');
+  copyTargetList.replaceChildren(...SLOTS.map((slot) => {
+    const item = customItem(slot, () => copyExample(slot));
+    if (!isSlotEmpty(slot)) item.querySelector('.custom-file').after(Object.assign(document.createElement('div'), { className: 'small text-danger', textContent: 'Sera remplacé' }));
+    return item;
+  }));
+  bootstrap.Modal.getOrCreateInstance(copyTarget).show();
+});
+
+function copyExample(slot) {
+  const { label, text } = examples[state.source];
+  if (!confirmReplace(slot, `une copie de « ${label} »`)) return;
+  fillSlot(slot, text, label);
+  linesKeptText = text;
+  bootstrap.Modal.getInstance(copyTarget).hide();
+  selectSource('custom', slot);
+  setMode('edit');
 }
 
 function showSourceTitle() {
