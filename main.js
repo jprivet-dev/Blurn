@@ -6,6 +6,8 @@ import { canInvert, effectiveRule, firstLine, masked, needsReplay, scoreLabel, s
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
+const ACTIVITY_KEY = 'blurn-activity';
+const IDLE_LIMIT = 60 * 60 * 1000;
 const MAX_TEXTS = 8;
 
 const sourceLabel = document.querySelector('#source-label > span');
@@ -2215,6 +2217,31 @@ bindReset('reset-blur', 'Réinitialiser les règles de floutage ?', BLUR_RESET, 
   if (['excludeComments', 'excludeHeadings', 'excludeMath'].some((key) => state[key] !== before[key])) render();
   else wordTags.restart();
 });
+
+function saveActivity() {
+  try {
+    localStorage.setItem(ACTIVITY_KEY, Date.now());
+  } catch {}
+}
+
+function wasIdle() {
+  const [navigation] = performance.getEntriesByType('navigation');
+  if (navigation?.type === 'navigate' && new URLSearchParams(location.search).has('ex')) return false;
+  try {
+    const last = Number(localStorage.getItem(ACTIVITY_KEY));
+    return last > 0 && Date.now() - last > IDLE_LIMIT;
+  } catch {
+    return false;
+  }
+}
+
+const homeSlot = wasIdle() && SLOTS.find((slot) => isSlotEmpty(slot));
+if (homeSlot) {
+  state.mode = 'study';
+  selectSource('custom', homeSlot);
+}
+saveActivity();
+for (const type of ['click', 'input', 'scrollend']) addEventListener(type, saveActivity, true);
 
 if (state.source !== 'custom') state.mode = 'study';
 showSource();
