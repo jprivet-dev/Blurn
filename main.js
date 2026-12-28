@@ -1331,16 +1331,22 @@ const blurDemo = document.getElementById('blur-demo');
 const DEMO_ORDER = ['Flouter', 'poèmes', 'chansons', 'Leçons', 'retrouver', 'mémoriser'];
 const demoWords = [...blurDemo.querySelectorAll('span')].sort((a, b) => DEMO_ORDER.indexOf(a.textContent) - DEMO_ORDER.indexOf(b.textContent));
 const DEMO_WORD_DELAY = 1500;
-const DEMO_CLEAR_DELAY = 3500;
+const DEMO_CLEAR_DELAY = 2000;
+let demoTimer;
 
 function stepDemo() {
-  const next = blurDemo.checkVisibility() && demoWords.find((word) => !word.classList.contains('blurred'));
-  if (next) next.classList.add('blurred');
-  else for (const word of demoWords) word.classList.remove('blurred');
-  setTimeout(stepDemo, next ? DEMO_WORD_DELAY : DEMO_CLEAR_DELAY);
+  if (!blurDemo.checkVisibility()) return;
+  const next = demoWords.find((word) => !word.classList.contains('blurred'));
+  if (!next) return startDemo();
+  next.classList.add('blurred');
+  demoTimer = setTimeout(stepDemo, DEMO_WORD_DELAY);
 }
 
-setTimeout(stepDemo, DEMO_CLEAR_DELAY);
+function startDemo() {
+  clearTimeout(demoTimer);
+  for (const word of demoWords) word.classList.remove('blurred');
+  demoTimer = setTimeout(stepDemo, DEMO_CLEAR_DELAY);
+}
 
 const resume = document.getElementById('resume');
 const resumeTitle = document.getElementById('resume-title');
@@ -1356,6 +1362,7 @@ function showResume() {
 resume.querySelector('button').addEventListener('click', () => selectSource(state.last.source, state.last.slot));
 
 function render() {
+  startDemo();
   showResume();
   renderedKey = renderKey();
   naturalWidths = null;
@@ -1483,6 +1490,7 @@ function showMode() {
   if (state.mode === 'edit') fitText();
   else if (renderKey() !== renderedKey) render();
   else {
+    startDemo();
     showResume();
     updateAutoZoom();
     wordTags.prepare();
