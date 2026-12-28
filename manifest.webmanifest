@@ -1,7 +1,7 @@
 {
   "name": "Blurn",
   "short_name": "Blurn",
-  "description": "Floutez, récitez, retenez.",
+  "description": "Floutez, retenez.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
