@@ -1950,7 +1950,8 @@ let promptExpanded = false;
 function showPrompt() {
   askPrompt.value = cardPrompt(Object.fromEntries(new FormData(askForm)));
   document.getElementById('ask-ai-copy').disabled = !askPrompt.value;
-  const { subject, url } = askForm.elements;
+  const { subject, url, kind } = askForm.elements;
+  document.getElementById('ask-ai-url-label').textContent = `Lien vers ${kind.value === 'poem' ? 'le texte' : 'une page pour vérifier'} (facultatif)`;
   for (const field of [subject, url]) field.nextElementSibling.hidden = !field.value;
   askOpen.href = webUrl(url.value);
   askOpen.hidden = !webUrl(url.value);

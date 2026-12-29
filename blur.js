@@ -185,6 +185,14 @@ export function webUrl(text) {
   }
 }
 
+const pageRules = (page, isSource) => (isSource ? [
+  `Reprends le texte mot pour mot depuis cette page : ${page}`,
+  'Si tu ne peux pas ouvrir la page, dis-le et ne crée pas la fiche.',
+] : [
+  `Vérifie les dates, les chiffres et les termes avec cette page : ${page}`,
+  'En cas de différence, suis la page et signale-le avant la fiche. Si tu ne peux pas ouvrir la page, dis-le aussi.',
+]);
+
 export function cardPrompt({ subject, kind, level, document, url = '' }) {
   const topic = subject.trim();
   if (!topic) return '';
@@ -200,11 +208,8 @@ export function cardPrompt({ subject, kind, level, document, url = '' }) {
   return [
     `Crée une fiche à mémoriser sur : ${topic}`,
     ...(level ? [`Niveau : ${level}, en France. Suis le programme officiel s’il y en a un.`] : []),
-    ...(document ? [`Appuie-toi uniquement sur le document ci-joint (texte ou photo)${page ? ' et sur la page ci-dessous' : ''}.`] : []),
-    ...(page ? [
-      `${document ? 'Page' : 'Appuie-toi uniquement sur cette page'} : ${page}`,
-      'Si tu ne peux pas ouvrir la page, dis-le et ne crée pas la fiche.',
-    ] : []),
+    ...(document ? ['Appuie-toi uniquement sur le document ci-joint (texte ou photo).'] : []),
+    ...(page ? pageRules(page, kind === 'poem' && !document) : []),
     '',
     'Elle sera utilisée dans Blurn, une application qui floute des mots pour les retrouver de mémoire.',
     '',

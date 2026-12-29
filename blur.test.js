@@ -29,8 +29,10 @@ test('cardPrompt includes the subject, the rules of the kind, and the document o
   assert.equal(cardPrompt({ subject: '  ', kind: 'lesson', document: false }), '');
   const url = 'https://fr.wikipedia.org/wiki/Atome';
   assert.equal(cardPrompt({ subject: '  ', kind: 'lesson', document: true, url }), '');
-  assert.match(cardPrompt({ subject: 'L’atome', kind: 'lesson', url }), /^Crée une fiche à mémoriser sur : L’atome\nAppuie-toi uniquement sur cette page : https:\/\/fr\.wikipedia\.org\/wiki\/Atome\nSi tu ne peux pas ouvrir la page/);
-  assert.match(cardPrompt({ subject: 'L’atome', kind: 'lesson', document: true, url }), /L’atome\nAppuie-toi uniquement sur le document ci-joint \(texte ou photo\) et sur la page ci-dessous\.\nPage : https/);
+  assert.match(cardPrompt({ subject: 'L’atome', kind: 'lesson', url }), /^Crée une fiche à mémoriser sur : L’atome\nVérifie les dates, les chiffres et les termes avec cette page : https:\/\/fr\.wikipedia\.org\/wiki\/Atome\nEn cas de différence/);
+  assert.match(cardPrompt({ subject: 'L’atome', kind: 'lesson', document: true, url }), /uniquement sur le document ci-joint \(texte ou photo\)\.\nVérifie les dates/);
+  assert.match(cardPrompt({ subject: 'Le Lac', kind: 'poem', url }), /mot pour mot depuis cette page : https[^\n]*\n[^\n]*ne crée pas la fiche/);
+  assert.match(cardPrompt({ subject: 'Le Lac', kind: 'poem', document: true, url }), /ci-joint \(texte ou photo\)\.\nVérifie/);
   assert.doesNotMatch(cardPrompt({ subject: 'L’atome', kind: 'lesson', url: 'atome' }), /page/);
 });
 
