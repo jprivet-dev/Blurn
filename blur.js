@@ -41,6 +41,8 @@ const CODE_ARROW = /^[-=]>$/;
 const isMath = ({ segment }) => MATH.test(segment) && !ARROWS.test(segment) && !CODE_ARROW.test(segment) && !segment.includes('=') && !segment.includes('|');
 
 function joinMath(parts, code) {
+  const isBlank = (part) => !part || /^\s+$/.test(part.segment);
+  const isLoneEqual = (part, index) => !code && part.segment === '=' && isBlank(parts[index - 1]) && isBlank(parts[index + 1]);
   const mathLike = (part) => isMath(part) || (code && /^-+$/.test(part.segment));
   const result = [];
   let group = [];
@@ -49,14 +51,14 @@ function joinMath(parts, code) {
     else result.push(...group);
     group = [];
   };
-  for (const part of parts) {
+  parts.forEach((part, index) => {
     if (part.isWordLike || mathLike(part)) {
       group.push(part);
     } else {
       flush();
-      result.push(part);
+      result.push(isLoneEqual(part, index) ? { ...part, isWordLike: true } : part);
     }
-  }
+  });
   flush();
   return result;
 }
