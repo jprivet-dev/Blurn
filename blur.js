@@ -40,9 +40,13 @@ const ARROWS = /[←-⇿⟰-⟿⤀-⥿]/u;
 const CODE_ARROW = /^[-=]>$/;
 const isMath = ({ segment }) => MATH.test(segment) && !ARROWS.test(segment) && !CODE_ARROW.test(segment) && !segment.includes('=') && !segment.includes('|');
 
+const OPERAND = String.raw`(?:\p{L}|\p{N}[^\s-]*)`;
+const SUBTRACTION = new RegExp(String.raw`^(?:${OPERAND} - (?:${OPERAND}|\()|\) - ${OPERAND})$`, 'u');
+
 function joinMath(parts, code) {
   const isBlank = (part) => !part || /^\s+$/.test(part.segment);
   const isLoneEqual = (part, index) => !code && part.segment === '=' && isBlank(parts[index - 1]) && isBlank(parts[index + 1]);
+  const isSubtraction = (part, index) => !code && part.segment === '-' && SUBTRACTION.test(parts.slice(Math.max(0, index - 2), index + 3).map(({ segment }) => segment).join('').replace(/[\u00a0\u202f]/g, ' '));
   const mathLike = (part) => isMath(part) || (code && /^-+$/.test(part.segment));
   const result = [];
   let group = [];
@@ -56,7 +60,7 @@ function joinMath(parts, code) {
       group.push(part);
     } else {
       flush();
-      result.push(isLoneEqual(part, index) ? { ...part, isWordLike: true } : part);
+      result.push(isLoneEqual(part, index) || isSubtraction(part, index) ? { ...part, isWordLike: true } : part);
     }
   });
   flush();

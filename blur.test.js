@@ -36,7 +36,7 @@ test('wordSegments keeps a minus sign with its number or its letter when math is
   assert.deepEqual(words('x = -b'), ['x', '=', '-b']);
   assert.deepEqual(words('-5 °C, -2x, -x²'), ['-5', 'C', '-2x', '-x²']);
   assert.deepEqual(words('-5 + 3'), ['-5 + 3']);
-  assert.deepEqual(words('N = A - Z'), ['N', '=', 'A', 'Z']);
+  assert.deepEqual(words('N = A - Z'), ['N', '=', 'A', '-', 'Z']);
   assert.deepEqual(words("- oui -non -l'eau"), ['oui', 'non', "l'eau"]);
   assert.deepEqual(words('peut-être a-b 2-3'), ['peut-être', 'a-b', '2-3']);
   assert.deepEqual(words('charge -e', false), ['charge', 'e']);
@@ -185,8 +185,10 @@ test('wordSegments joins math expressions into blocks only when math is enabled,
     'f(x)=√x': ['f', 'x', '√x'],
     '(a+b)², ∞': ['a+b', '²', '∞'],
     '½+¼ et ½ litre': ['½+¼', 'et', '½', 'litre'],
-    'x - 1, 10-20, x² - 1, a − b': ['x', '1', '10-20', 'x²', '1', 'a', '−', 'b'],
+    'x - 1, 10-20, x² - 1, a − b': ['x', '-', '1', '10-20', 'x²', '-', '1', 'a', '−', 'b'],
     'Paris - Lyon, c\'est-à-dire - fin': ['Paris', 'Lyon', 'c\'est-à-dire', 'fin'],
+    'm(X) - m(Y), 2x - (a+b)': ['m', 'X', '-', 'm', 'Y', '2x', '-', 'a+b'],
+    'Hugo (1802) - (1885), - a, plan A - Paris': ['Hugo', '1802', '1885', 'a', 'plan', 'A', 'Paris'],
     'x → ∞': ['x', '∞'],
     'x =\ny': ['x', '=', 'y'],
     'a == b, ===': ['a', 'b'],
