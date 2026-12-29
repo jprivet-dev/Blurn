@@ -12,8 +12,8 @@ test('wordCount counts the words without the Markdown marks', () => {
 
 test('cardInfo reads the leading comment and cardBody removes it', () => {
   const body = '\n\n# La Cigale et la Fourmi\n\nLa cigale <!-- note: reste -->';
-  const text = `<!--\nauteur: Jean de La Fontaine\nŒuvre : Fables : livre I\nlien: https://fr.wikisource.org/wiki/Fables\nÉdition:\ninconnu: x\nsans valeur\n-->${body}`;
-  assert.deepEqual(cardInfo(text), { author: 'Jean de La Fontaine', work: 'Fables : livre I', url: 'https://fr.wikisource.org/wiki/Fables' });
+  const text = `<!--\nauteur: Jean de La Fontaine\nSource : Fables : livre I\nlien: https://fr.wikisource.org/wiki/Fables\ninconnu: x\nsans valeur\n-->${body}`;
+  assert.deepEqual(cardInfo(text), { author: 'Jean de La Fontaine', source: 'Fables : livre I', url: 'https://fr.wikisource.org/wiki/Fables' });
   assert.equal(cardBody(text), body);
   assert.equal(wordCount(text), wordCount(body));
   assert.equal(firstLine(text), 'La Cigale et la Fourmi');
@@ -48,7 +48,7 @@ test('cardPrompt includes the subject, the rules of the kind, and the document o
   assert.match(cardPrompt({ subject: 'Le Lac', kind: 'poem', url }), /mot pour mot depuis cette page : https[^\n]*\n[^\n]*ne crée pas la fiche/);
   assert.match(cardPrompt({ subject: 'Le Lac', kind: 'poem', document: true, url }), /ci-joint \(texte ou photo\)\.\nVérifie/);
   assert.doesNotMatch(cardPrompt({ subject: 'L’atome', kind: 'lesson', url: 'atome' }), /page/);
-  assert.match(cardPrompt({ subject: 'Le Lac', kind: 'poem', url }), /<!--\nauteur: …\noeuvre: …\nedition: …\nlien: https:\/\/fr\.wikipedia\.org\/wiki\/Atome\n-->$/);
+  assert.match(cardPrompt({ subject: 'Le Lac', kind: 'poem', url }), /<!--\nauteur: …\nsource: …\nlien: https:\/\/fr\.wikipedia\.org\/wiki\/Atome\n-->$/);
   assert.match(cardPrompt({ subject: 'L’atome', kind: 'lesson', url }), /ni d’autre commentaire[\s\S]*:\n<!--\nlien: [^\n]*\n-->$/);
   assert.doesNotMatch(lesson, /<!--|mets le commentaire|autre commentaire/);
 });

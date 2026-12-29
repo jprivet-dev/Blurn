@@ -150,8 +150,7 @@ export function wordSegments(text, math = false, code = false) {
 }
 
 const LEADING_COMMENTS = /^(?:\s*<!--[\s\S]*?-->)+/;
-const INFO_KEYS = { auteur: 'author', oeuvre: 'work', edition: 'edition', lien: 'url' };
-const infoKey = (label) => INFO_KEYS[label.trim().toLowerCase().replace('œ', 'oe').normalize('NFD').replace(/\p{M}/gu, '')];
+const INFO_KEYS = { auteur: 'author', source: 'source', lien: 'url' };
 
 export const cardBody = (text) => text.replace(LEADING_COMMENTS, '');
 
@@ -159,7 +158,7 @@ export function cardInfo(text) {
   const info = {};
   const comments = text.match(LEADING_COMMENTS)?.[0] ?? '';
   for (const [, label, content] of comments.replace(/<!--|-->/g, '\n').matchAll(/^([^:\n]+):(.*)$/gm)) {
-    const key = infoKey(label);
+    const key = INFO_KEYS[label.trim().toLowerCase()];
     const value = key === 'url' ? webUrl(content) : content.trim();
     if (key && value) info[key] = value;
   }
@@ -215,11 +214,11 @@ export function cardPrompt({ subject, kind, level, document, url = '' }) {
   if (!topic) return '';
   const page = webUrl(url);
   const isPoem = kind === 'poem';
-  const info = [...(isPoem ? ['auteur: …', 'oeuvre: …', 'edition: …'] : []), ...(page ? [`lien: ${page}`] : [])];
+  const info = [...(isPoem ? ['auteur: …', 'source: …'] : []), ...(page ? [`lien: ${page}`] : [])];
   const rules = [
     'Réponds avec la fiche dans un seul bloc de code Markdown.',
     ...(info.length ? ['Au début du bloc, avant le titre, mets le commentaire donné à la fin.'] : []),
-    ...(isPoem ? ['Dans ce commentaire, remplace les « … » (oeuvre : le recueil ou la pièce ; edition : l’éditeur et l’année) et retire les lignes dont tu n’es pas sûr.'] : []),
+    ...(isPoem ? ['Dans ce commentaire, remplace les « … » (source : le recueil ou la pièce, l’éditeur et l’année) et retire les lignes dont tu n’es pas sûr.'] : []),
     level ? `Écris un titre « # » qui se termine par le niveau : « # Titre (${level}) ».` : 'Écris un titre « # ».',
     ...KIND_RULES[kind],
     'Écris les formules en texte simple, avec des espaces autour des signes (1,6 × 10⁻¹⁹, H₂O), sans LaTeX.',
