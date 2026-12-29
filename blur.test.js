@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, masked, needsReplay, nextSteps, readingTime, scoreRate, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+import { canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, masked, needsReplay, readingTime, scoreRate, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
 
 test('wordCount counts the words without the Markdown marks', () => {
   assert.equal(wordCount('# Le mot\n\n**Braves** gens, prenez garde'), 6);
@@ -286,11 +286,6 @@ test('scoreRate rounds down, so that 100 means no failed word', () => {
   assert.equal(scoreRate(7, 7), 0);
 });
 
-test('nextSteps gives the next step of each path, once when they agree, the current one at the end', () => {
-  const paths = [[0, 1, 5, 6, 8], [0, 1, 2, 3, 4, 5, 6, 7, 8]];
-  assert.deepEqual(paths[1].map((step) => nextSteps(step, paths)), [[1], [5, 2], [5, 3], [5, 4], [5], [6], [8, 7], [8], [8]]);
-  assert.deepEqual(nextSteps(0, paths.map((steps) => steps.filter((step) => step !== 1))), [5, 2]);
-});
 
 test('needsReplay counts the passes, or waits for a flawless one in auto', () => {
   assert.equal(needsReplay(1, 1, 2), false);

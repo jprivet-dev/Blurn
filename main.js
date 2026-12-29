@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, masked, needsReplay, nextSteps, readingTime, scoreRate, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+import { canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, masked, needsReplay, readingTime, scoreRate, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -53,9 +53,8 @@ const SCROLL_VALUES = range(1, 10);
 const REPEAT_VALUES = [...range(1, 3), 'auto'];
 const REPEAT_GRAY = ['rgba(var(--bs-emphasis-color-rgb), 0.1)', 'var(--bs-secondary-color)'];
 const REPEAT_BLINK = [REPEAT_GRAY, ['var(--bs-warning)', '#000'], REPEAT_GRAY, ['var(--bs-warning)', '#000']];
-const FOLLOW_LABELS = { underline: 'Souligné', text: 'Page', zoom: 'Zoom' };
+const FOLLOW_VALUES = ['underline', 'text', 'zoom'];
 const HIGHLIGHT_LABELS = { yellow: 'Jaune', green: 'Vert', orange: 'Orange', pink: 'Rose', blue: 'Bleu' };
-const NEXT_FOLLOW = { underline: 'text', text: 'zoom', zoom: 'underline' };
 const BLUR_RULE_MAX = 10;
 const ruleValues = (min) => [0, ...range(min, BLUR_RULE_MAX)];
 const marginValues = range(0, BLUR_RULE_MAX - 1);
@@ -101,7 +100,7 @@ const validators = {
   tagCount: (v) => TAG_COUNTS.includes(v),
   tagAll: isBoolean,
   scrollLines: (v) => SCROLL_VALUES.includes(v),
-  wordFollow: (v) => Object.hasOwn(FOLLOW_LABELS, v),
+  wordFollow: (v) => FOLLOW_VALUES.includes(v),
   snapBack: isBoolean,
   tagStyle: isBoolean,
   repeat: (v) => REPEAT_VALUES.includes(v),
@@ -641,31 +640,40 @@ function scrollToEnd(element) {
 }
 
 const BLUR_PRESETS = [
-  { name: 'Lire', hint: 'Rien de flouté', short: true, rule: { blurAll: false } },
-  { name: 'Mots en gras', hint: 'Mots en gras floutés', short: true, rule: { blurAll: false, blurBold: true } },
+  { name: 'Lire', hint: 'Rien de flouté', rule: { blurAll: false } },
+  { name: 'Mots en gras', hint: 'Mots en gras floutés', rule: { blurAll: false, blurBold: true } },
   { name: 'Le dernier', hint: 'Dernier mot flouté', rule: { blurAll: false, blurLast: 1 } },
   { name: 'Le premier', hint: 'Premier mot flouté', rule: { blurAll: false, blurFirst: 1 } },
   { name: 'Premier et dernier', hint: 'Premier et dernier mots floutés', rule: { blurAll: false, blurFirst: 1, blurLast: 1 } },
-  { name: 'Une moitié', hint: '1 mot sur 2 flouté, à partir du 2ème', short: true, rule: { blurAll: false, blurEvery: 2, blurStart: 1 } },
-  { name: 'L\'autre moitié', hint: '1 mot sur 2 flouté, à partir du 1er', short: true, rule: { blurAll: false, blurEvery: 2 } },
+  { name: 'Une moitié', hint: '1 mot sur 2 flouté, à partir du 2ème', rule: { blurAll: false, blurEvery: 2, blurStart: 1 } },
+  { name: 'L\'autre moitié', hint: '1 mot sur 2 flouté, à partir du 1er', rule: { blurAll: false, blurEvery: 2 } },
   { name: 'Sauf le premier', hint: 'Tous les mots floutés sauf le premier', rule: { blurStart: 1 } },
-  { name: 'Réciter', hint: 'Tout flouté', short: true, rule: {} },
+  { name: 'Réciter', hint: 'Tout flouté', rule: {} },
 ].map(({ rule, ...preset }) => ({ ...preset, rule: Object.fromEntries(BLUR_KEYS.map((key) => [key, rule[key] ?? DEFAULTS[key]])) }));
 const presetOf = (index) => BLUR_PRESETS[index] ?? { name: 'Personnalisé', hint: 'Réglage personnalisé', rule: state.customRule };
+const presetLabel = (index) => `${presetOf(index).name} (${presetOf(index).hint})`;
 const currentPreset = () => {
   const current = effectiveRule(state);
   return BLUR_PRESETS.findIndex(({ rule }) => BLUR_KEYS.every((key) => current[key] === rule[key]));
 };
-const nextPreset = (index = currentPreset()) => {
-  if (index + 1 < BLUR_PRESETS.length) return index + 1;
-  return state.customRule ? -1 : 0;
-};
-const stepsAfter = (index, hasBold) => {
-  const steps = [...BLUR_PRESETS.keys()].filter((step) => hasBold || !BLUR_PRESETS[step].rule.blurBold);
-  return nextSteps(index, [steps, steps.filter((step) => BLUR_PRESETS[step].short)]);
-};
 const PRESET_CLASS = 'btn btn-outline-primary word-preset w-100 h-100 d-flex align-items-center justify-content-center gap-2';
 const GO_LABEL = `${icon('rocket', 20)}<span class="go-text">Go</span>`;
+
+function levelBar(onPick) {
+  const bar = Object.assign(document.createElement('div'), { className: 'word-levels', innerHTML: '<span aria-hidden="true">Aa</span><span class="word-levels-line"></span><span class="word-levels-end" aria-hidden="true">Aa</span>' });
+  const input = Object.assign(document.createElement('input'), { type: 'range', className: 'word-level', min: 0, max: BLUR_PRESETS.length - 1 });
+  input.setAttribute('aria-label', 'Niveau de floutage');
+  input.addEventListener('input', () => onPick(input.valueAsNumber));
+  bar.children[1].append(input);
+  const show = (level) => {
+    input.value = Math.max(level, 0);
+    bar.style.setProperty('--level', input.value);
+    input.title = presetLabel(level);
+    input.setAttribute('aria-valuetext', presetLabel(level));
+    bar.classList.toggle('opacity-50', level === -1);
+  };
+  return { bar, show };
+}
 
 function addWordTags(target, getWords, getZoned, onOpen) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
@@ -720,7 +728,8 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('share', 'Passer au mot suivant');
   const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100 fs-4 lh-1', innerHTML: GO_LABEL });
-  presets.append(goButton);
+  const setupLevels = levelBar((index) => applyPreset(index));
+  presets.append(setupLevels.bar, goButton);
   const setPeek = (active) => {
     target.classList.toggle('peek-block', active);
     peekButton.setAttribute('aria-pressed', active);
@@ -735,19 +744,12 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   const failed = new Set();
   const scoreOf = (words) => scoreRate(words.length, words.filter((word) => failed.has(word)).length);
   const result = Object.assign(document.createElement('div'), { className: 'word-result' });
-  const resultGo = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100 fs-4 lh-1', innerHTML: GO_LABEL });
-  const targetButton = Object.assign(document.createElement('button'), { type: 'button', className: `${PRESET_CLASS} py-0` });
-  const actions = Object.assign(document.createElement('div'), { className: 'word-result-actions' });
+  const resultGo = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go fs-4 lh-1', innerHTML: GO_LABEL });
   let choice = -1;
-  const offersSteps = () => flawless() && choice !== -1;
-  const stepButton = (index) => {
-    const { name, hint } = presetOf(index);
-    const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go word-step w-100 h-100', title: hint });
-    button.setAttribute('aria-label', `Lancer : ${name} (${hint})`);
-    button.append(...presetContent(index));
-    button.addEventListener('click', () => applyPreset(index));
-    return button;
-  };
+  const resultLevels = levelBar((index) => {
+    choice = index;
+    showStatus(getWords());
+  });
   const retry = () => {
     started = false;
     restart(true);
@@ -773,13 +775,8 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     for (const item of own) item.classList.remove('found', 'missed');
   };
   resultGo.addEventListener('click', () => {
-    if (choice === currentPreset()) return retry();
+    if (choice === currentPreset()) return restart();
     applyPreset(choice);
-  });
-  targetButton.addEventListener('click', () => {
-    choice = nextPreset(choice);
-    showStatus(getWords());
-    targetButton.focus();
   });
   result.setAttribute('role', 'status');
   const progress = Object.assign(document.createElement('div'), { className: 'progress tags-progress' });
@@ -806,7 +803,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   };
   const showTopLine = (words, ended) => {
     const current = pending(words)[0];
-    repeatDots.classList.toggle('invisible', started && (ended ? offersSteps() : !current || state.repeat === 1));
+    repeatDots.classList.toggle('invisible', started && !ended && (!current || state.repeat === 1));
     if (!words.length) return showNote(NO_WORD, 'repeat-error text-danger');
     if (!started || ended) return showNote(presetOf(ended ? choice : currentPreset()).hint);
     if (!current) return;
@@ -830,6 +827,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     const ended = complete && started && words.length > 0;
     const perfect = ended ? scoreOf(words) === 100 : flawless();
     target.classList.toggle('playing', started);
+    setupLevels.show(currentPreset());
     presets.hidden = started;
     list.hidden = !started;
     goButton.disabled = !words.length;
@@ -858,14 +856,9 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     if (!result.isConnected) {
       const score = scoreOf(words);
       result.innerHTML = `<div class="word-score" role="img" aria-label="${score} % des mots trouvés du premier coup" style="--score: ${score}"></div>`;
+      result.append(resultLevels.bar, resultGo);
     }
-    if (offersSteps()) {
-      actions.replaceChildren(...stepsAfter(choice, getZoned().some(isBold)).map(stepButton));
-    } else {
-      showPresetButton(targetButton, choice);
-      actions.replaceChildren(targetButton, resultGo);
-    }
-    result.append(actions);
+    resultLevels.show(choice);
     if (result.isConnected) return;
     list.append(result);
     if (!reducedMotion.matches) result.animate({ opacity: [0, 1] }, { duration: TAG_FADE, easing: 'ease-out' });
@@ -1701,24 +1694,18 @@ function showScrollSteps() {
   showRuleValue(scrollLines);
   wordFollow.value = state.wordFollow;
   const zoom = state.wordFollow === 'zoom';
-  const slide = zoom || state.wordFollow === 'text';
-  const label = `Suivi du mot à trouver : ${FOLLOW_LABELS[state.wordFollow]}, cliquer pour changer`;
-  followButton.title = label;
-  followButton.setAttribute('aria-label', label);
-  followButton.innerHTML = `<span class="follow-anim${slide ? ' slide' : ''}${zoom ? ' zoom' : ''}" aria-hidden="true"><span class="follow-track">${'<span class="preset-box"></span>'.repeat(slide ? 4 : 3)}</span><span class="follow-line"></span></span>`;
   output.classList.toggle('slide', state.wordFollow === 'text');
   output.classList.toggle('zoomed', zoom);
   placeUnderline();
   showZoom();
 }
 
-const setWordFollow = (value) => {
-  state.wordFollow = value;
+const wordFollow = document.getElementById('word-follow');
+wordFollow.addEventListener('change', () => {
+  state.wordFollow = wordFollow.value;
   save();
   showScrollSteps();
-};
-const wordFollow = document.getElementById('word-follow');
-wordFollow.addEventListener('change', () => setWordFollow(wordFollow.value));
+});
 
 bindSwitch(document.getElementById('exclude-comments'), 'excludeComments', render);
 bindSwitch(document.getElementById('code-lines'), 'codeLines', wordTags.restart);
@@ -1754,12 +1741,6 @@ for (const [key, select] of Object.entries(blurSelects)) {
   select.append(...BLUR_OPTIONS[key].map((value) => new Option(label(value), value)));
 }
 
-const tagSample = (all) => {
-  const boxes = Object.assign(document.createElement('span'), { className: 'd-flex gap-1 justify-content-center' });
-  boxes.setAttribute('aria-hidden', 'true');
-  boxes.innerHTML = `<span class="preset-slot${all ? ' underlined' : ''}"><span class="preset-box"></span></span><span class="preset-slot underlined"><span class="preset-box blurred"></span></span>`;
-  return boxes;
-};
 const updateRule = (changes) => {
   Object.assign(state, changes);
   save();
@@ -1776,12 +1757,6 @@ const presetContent = (index) => {
   badge.setAttribute('aria-hidden', 'true');
   return [badge, name];
 };
-const showPresetButton = (button, index) => {
-  const { name, hint } = presetOf(index);
-  button.title = hint;
-  button.setAttribute('aria-label', `Floutage : ${name} (${hint}), passer au suivant`);
-  button.replaceChildren(...presetContent(index));
-};
 const applyPreset = (index) => updateRule(presetOf(index).rule);
 const blurPresets = document.getElementById('blur-presets');
 const presetInputs = [...BLUR_PRESETS.keys(), -1].map((index) => {
@@ -1795,10 +1770,6 @@ const presetInputs = [...BLUR_PRESETS.keys(), -1].map((index) => {
   return input;
 });
 
-const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: `${PRESET_CLASS} py-0` });
-const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary tag-all w-100 h-100 py-2' });
-const followButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2' });
-const repeatButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2 fs-5 lh-1' });
 const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2 fs-5 lh-1 position-relative', title: 'Options', innerHTML: `${icon('gear', 20)} Options` });
 const customDot = Object.assign(document.createElement('span'), { className: 'custom-dot position-absolute top-0 start-100 translate-middle rounded-circle' });
 customDot.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: presetOf(-1).hint }));
@@ -1806,28 +1777,17 @@ optionsButton.append(customDot);
 optionsButton.dataset.bsToggle = 'offcanvas';
 optionsButton.dataset.bsTarget = '#options';
 optionsButton.setAttribute('aria-controls', 'options');
-wordTags.presets.prepend(presetButton, tagAllButton, followButton, repeatButton, optionsButton);
-followButton.addEventListener('click', () => setWordFollow(NEXT_FOLLOW[state.wordFollow]));
-presetButton.addEventListener('click', () => applyPreset(nextPreset()));
-tagAllButton.addEventListener('click', () => updateRule({ tagAll: !state.tagAll }));
+wordTags.presets.lastElementChild.before(optionsButton);
 
 const repeatSelect = document.getElementById('repeat');
 repeatSelect.append(...REPEAT_VALUES.map((value) => new Option(value)));
-function showRepeat() {
-  repeatSelect.value = state.repeat;
-  const label = `Répétitions : ${state.repeat === 'auto' ? 'jusqu\'à une ligne sans faute' : `${state.repeat} fois`}, cliquer pour changer`;
-  repeatButton.title = label;
-  repeatButton.setAttribute('aria-label', label);
-  repeatButton.textContent = state.repeat === 'auto' ? '×Auto' : `×${state.repeat}`;
-}
-const setRepeat = (value) => {
-  state.repeat = value;
+repeatSelect.value = state.repeat;
+repeatSelect.addEventListener('change', () => {
+  state.repeat = REPEAT_VALUES[repeatSelect.selectedIndex];
   save();
-  showRepeat();
   wordTags.refresh();
-};
-repeatSelect.addEventListener('change', () => setRepeat(REPEAT_VALUES[repeatSelect.selectedIndex]));
-repeatButton.addEventListener('click', () => setRepeat(REPEAT_VALUES[(REPEAT_VALUES.indexOf(state.repeat) + 1) % REPEAT_VALUES.length]));
+});
+bindSwitch(document.getElementById('tag-all'), 'tagAll', wordTags.restart);
 bindSwitch(document.getElementById('sentences'), 'sentences', wordTags.restart);
 
 function openGame() {
@@ -1836,23 +1796,12 @@ function openGame() {
   return moved;
 }
 
-function showGameSetup(index = currentPreset()) {
-  showPresetButton(presetButton, index);
-  customDot.hidden = index !== -1;
-  tagAllButton.replaceChildren(tagSample(playsAll()));
-  const tagLabel = `Mots proposés en tags : ${playsAll() ? 'tous' : 'floutés'}, cliquer pour changer`;
-  tagAllButton.title = tagLabel;
-  tagAllButton.setAttribute('aria-label', tagLabel);
-  tagAllButton.disabled = !canInvert(state) || blursNothing(state);
-  showRepeat();
-}
-
 function showBlurRule() {
   const preset = currentPreset();
   if (preset === -1) state.customRule = Object.fromEntries(BLUR_KEYS.map((key) => [key, state[key]]));
   presetInputs.at(preset).checked = true;
   presetInputs.at(-1).disabled = !state.customRule;
-  showGameSetup(preset);
+  customDot.hidden = preset !== -1;
   for (const [key, input] of Object.entries(blurSelects)) {
     input.value = state[key];
     showRuleValue(input, !state[key] && BLUR_OPTIONS[key] !== marginValues);
@@ -2584,7 +2533,7 @@ bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['t
   showTagStyle();
   showTagGrid();
   showScrollSteps();
-  showGameSetup();
+  repeatSelect.value = state.repeat;
   wordTags.restart();
 });
 
