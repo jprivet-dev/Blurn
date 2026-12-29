@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, cardBody, cardPrompt, effectiveRule, firstLine, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+import { canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -237,12 +237,12 @@ function sourceName() {
 
 function sourceReference() {
   const example = examples[state.source];
-  if (!example?.source) return [];
-  const { title, author, work, edition, site, url } = example.source;
-  const cite = Object.assign(document.createElement('i'), { textContent: title });
-  const link = Object.assign(document.createElement('a'), { href: url, textContent: site, target: '_blank', rel: 'noopener' });
+  const { title = firstLine(currentText()), author, work, edition, site, url } = (example ? example.source : cardInfo(currentText())) ?? {};
   const details = [work, edition].filter(Boolean).join(', ');
-  return [cite, author ? `, ${author}` : '', details ? ` — ${details}` : '', ' — ', link];
+  if (!author && !details && !site && !url) return [];
+  const cite = Object.assign(document.createElement('i'), { textContent: title });
+  const link = url ? Object.assign(document.createElement('a'), { href: url, textContent: site ?? new URL(url).hostname, target: '_blank', rel: 'noopener' }) : site;
+  return [cite, author ? `, ${author}` : '', details ? ` — ${details}` : '', ...(link ? [' — ', link] : [])];
 }
 
 function joinElisions(nodes) {
@@ -2349,6 +2349,13 @@ const CATEGORY_STYLES = {
 const CUSTOM_STYLE = ['purple', 'pen-to-square'];
 const categoryStyle = (category) => CATEGORY_STYLES[category] ?? ['secondary', 'book'];
 
+function customCategory(text) {
+  const { category } = cardInfo(text);
+  if (!category) return [];
+  const known = Object.keys(CATEGORY_STYLES).find((name) => !name.localeCompare(category, 'fr', { sensitivity: 'base' }));
+  return [categoryBadge(known ?? category)];
+}
+
 function categoryBadge(category, [color, iconName] = categoryStyle(category)) {
   const badge = Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis d-inline-flex align-items-center gap-1`, textContent: category });
   badge.insertAdjacentHTML('afterbegin', icon(iconName, 12));
@@ -2373,7 +2380,7 @@ function libraryItem(key, label, category, select, style = categoryStyle(categor
   const badge = categoryBadge(category, style);
   badge.classList.add('ms-auto');
   const count = Object.assign(document.createElement('span'), { className: 'word-count d-flex' });
-  const tags = Object.assign(document.createElement('div'), { className: 'd-flex align-items-center' });
+  const tags = Object.assign(document.createElement('div'), { className: 'd-flex flex-wrap align-items-center row-gap-1' });
   tags.style.margin = '0.5rem -0.5rem -0.5rem';
   tags.append(count, badge);
   item.append(heading, tags);
@@ -2394,7 +2401,7 @@ function showTextInfo() {
         infoTag('Lecture silencieuse', readingTime(count, SILENT_READING)),
         infoTag('Lecture voix haute', readingTime(count, ALOUD_READING)),
       ] : []),
-      state.source === 'custom' ? categoryBadge(customName(), CUSTOM_STYLE) : categoryBadge(examples[state.source].category),
+      ...(state.source === 'custom' ? [...customCategory(currentText()), categoryBadge(customName(), CUSTOM_STYLE)] : [categoryBadge(examples[state.source].category)]),
     );
   }
 }
@@ -2404,11 +2411,12 @@ function showWordCount(item, text) {
   item.querySelector('.word-count').replaceChildren(...(count ? [wordsTag(count)] : []));
 }
 
+const detailLines = ({ work, author } = {}) => [work, author].filter(Boolean).map((line) => Object.assign(document.createElement('div'), { className: 'small text-body-secondary', textContent: line }));
+
 function exampleItem(key) {
-  const { label, source: { work, author } = {}, category, text } = examples[key];
+  const { label, source, category, text } = examples[key];
   const item = libraryItem(key, label, category, () => selectSource(key));
-  const details = [work, author].filter(Boolean).map((line) => Object.assign(document.createElement('div'), { className: 'small text-body-secondary', textContent: line }));
-  item.firstElementChild.after(...details);
+  item.firstElementChild.after(...detailLines(source));
   showWordCount(item, text);
   return item;
 }
@@ -2417,7 +2425,8 @@ function customItem(slot, select) {
   const item = libraryItem(`custom-${slot}`, '', customName(slot), select, CUSTOM_STYLE);
   const heading = item.firstElementChild;
   heading.classList.add('custom-title', 'text-truncate');
-  heading.after(Object.assign(document.createElement('div'), { className: 'custom-file small text-body-secondary text-truncate pe-5' }));
+  heading.after(Object.assign(document.createElement('div'), { className: 'custom-file small text-body-secondary text-truncate pe-5' }), Object.assign(document.createElement('div'), { className: 'custom-details' }));
+  item.querySelector('.word-count').after(Object.assign(document.createElement('span'), { className: 'custom-category d-flex ms-2' }));
   updateCustomItem(item, slot);
   return item;
 }
@@ -2510,6 +2519,8 @@ function updateCustomItem(item, slot) {
   title.textContent = firstLine(text) || (empty ? 'Vide' : customName(slot));
   title.classList.toggle('text-body-secondary', empty);
   showWordCount(item, text);
+  item.querySelector('.custom-details').replaceChildren(...detailLines(cardInfo(text)));
+  item.querySelector('.custom-category').replaceChildren(...customCategory(text));
   const file = item.querySelector('.custom-file');
   file.textContent = fileName;
   file.hidden = empty || !fileName || Object.values(examples).some(({ label }) => label === fileName);
