@@ -1047,7 +1047,7 @@ body:has(#study:not([hidden])) main {
   line-height: 1.2;
 }
 
-.word-list .btn:disabled:not(.right) {
+.word-list > .btn:disabled:not(.right) {
   visibility: hidden;
 }
 
