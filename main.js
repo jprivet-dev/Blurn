@@ -214,8 +214,8 @@ function showSlots() {
   const activeKey = isCustom ? `custom-${state.slot}` : state.source;
   for (const item of libraryList.querySelectorAll('[data-source]')) {
     const active = item.dataset.source === activeKey;
-    item.querySelector('.library-check').classList.toggle('d-none', !active);
-    item.toggleAttribute('aria-current', active);
+    if (active) item.setAttribute('aria-current', 'true');
+    else item.removeAttribute('aria-current');
   }
 }
 
@@ -1839,17 +1839,28 @@ document.getElementById('export').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url));
 });
 
-deleteButton.addEventListener('click', () => {
-  const { slot, last } = state;
-  const title = firstLine(custom().text);
+deleteButton.addEventListener('click', () => deleteCard(state.slot));
+
+function deleteCard(slot) {
+  const title = firstLine(state.cards[slot - 1].text);
   const shortTitle = title.length > 60 ? `${title.slice(0, 60).trim()}…` : title;
-  if (!isSlotEmpty() && !confirm(`Supprimer la fiche ${slot}${title && ` « ${shortTitle} »`} ? Son contenu sera perdu.`)) return;
+  if (!isSlotEmpty(slot) && !confirm(`Supprimer la fiche ${slot}${title && ` « ${shortTitle} »`} ? Son contenu sera perdu.`)) return;
+  const isCurrent = state.source === 'custom' && state.slot === slot;
   state.cards.splice(slot - 1, 1);
-  state.slot = 0;
-  if (last?.slot === slot) state.last = null;
-  else if (last?.slot > slot) last.slot--;
-  goHome();
-});
+  if (state.last?.slot === slot) state.last = null;
+  else if (state.last?.slot > slot) state.last.slot--;
+  if (isCurrent) {
+    state.slot = 0;
+    state.mode = 'study';
+  } else if (state.slot > slot) state.slot--;
+  save();
+  if (!isCurrent) {
+    showSlots();
+    return showResume();
+  }
+  showSource();
+  showMode();
+}
 
 const toast = document.getElementById('toast');
 const toastMessage = document.getElementById('toast-message');
@@ -2194,7 +2205,8 @@ const libraryItem = (key, label, { work, author } = {}, category, select = () =>
   const [color] = style;
   const item = Object.assign(document.createElement('button'), { type: 'button', className: 'card card-body w-100 mb-2 text-start' });
   const heading = Object.assign(document.createElement('div'), { className: 'fw-semibold pe-5', textContent: label });
-  heading.style.color = `var(--bs-${color})`;
+  item.style.setProperty('--card-color', `var(--bs-${color})`);
+  heading.style.color = 'var(--card-color)';
   item.append(heading);
   for (const line of [work, author].filter(Boolean)) item.append(Object.assign(document.createElement('div'), { className: 'small text-body-secondary', textContent: line }));
   if (category) {
@@ -2205,11 +2217,8 @@ const libraryItem = (key, label, { work, author } = {}, category, select = () =>
     tags.style.margin = '0.5rem -0.5rem -0.5rem';
     tags.append(count, badge);
     item.append(tags);
-    item.style.borderLeft = `3px solid var(--bs-${color})`;
+    item.style.borderLeft = '3px solid var(--card-color)';
   }
-  const check = Object.assign(document.createElement('span'), { className: 'library-check d-none d-inline-flex align-items-center justify-content-center rounded-circle text-white position-absolute top-0 end-0 m-2', innerHTML: icon('check', 14) });
-  check.style.backgroundColor = `var(--bs-${color})`;
-  item.append(check);
   item.dataset.source = key;
   item.addEventListener('click', select);
   return item;
@@ -2249,12 +2258,21 @@ const addButton = document.getElementById('add-card');
 const cardLimit = document.getElementById('card-limit');
 
 function customRow(slot) {
-  const row = Object.assign(document.createElement('div'), { className: 'd-flex' });
-  row.append(dragHandle(slot), customItem(slot, () => {
+  const row = Object.assign(document.createElement('div'), { className: 'position-relative' });
+  row.append(customItem(slot, () => {
     selectSource('custom', slot);
     if (isSlotEmpty()) setMode('edit');
-  }));
+  }), dragHandle(slot), cardDeleteButton(slot));
   return row;
+}
+
+function cardDeleteButton(slot) {
+  const button = roundButton('trash-can', `Supprimer « ${customName(slot)} »`, 'card-delete position-absolute top-0 end-0 border-0 p-2 text-body-tertiary');
+  button.addEventListener('click', () => {
+    deleteCard(slot);
+    (customList.children[Math.min(slot, state.cards.length) - 1]?.querySelector('.card') ?? addButton).focus();
+  });
+  return button;
 }
 
 function showCards() {
@@ -2263,7 +2281,6 @@ function showCards() {
   while (customList.children.length < count) customList.append(customRow(customList.children.length + 1));
   for (let slot = 1; slot <= count; slot++) showCustomItem(slot);
   const full = count >= MAX_CARDS;
-  reorderButton.classList.toggle('d-none', count < 2);
   addButton.disabled = full;
   cardLimit.textContent = full ? `Limite de ${MAX_CARDS} fiches atteinte : en supprimer une pour en ajouter` : `${MAX_CARDS} fiches maximum`;
 }
@@ -2274,7 +2291,7 @@ addButton.addEventListener('click', () => {
 });
 
 function dragHandle(slot) {
-  const handle = roundButton('grip-vertical', `Déplacer « ${customName(slot)} » (glisser, ou touches ↑ et ↓)`, 'drag-handle border-0 ps-0 pe-2 mb-2 text-body-tertiary');
+  const handle = roundButton('grip-vertical', `Déplacer « ${customName(slot)} » (glisser, ou touches ↑ et ↓)`, 'drag-handle position-absolute top-0 bottom-0 start-0 border-0 px-2 text-body-tertiary');
   let dragged = 0;
   const drag = (target) => {
     dragged = target;
@@ -2364,12 +2381,6 @@ for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry
   showWordCount(item, example.text);
   exampleList.append(item);
 }
-
-const reorderButton = document.getElementById('reorder');
-library.addEventListener('hidden.bs.offcanvas', () => {
-  reorderButton.classList.remove('active');
-  reorderButton.setAttribute('aria-pressed', 'false');
-});
 
 library.addEventListener('show.bs.offcanvas', ({ relatedTarget }) => {
   const showCustom = state.source === 'custom' && state.cards.length > 0;

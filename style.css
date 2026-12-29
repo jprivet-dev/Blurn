@@ -653,8 +653,7 @@ body:has(#study:not([hidden])) main {
   font-weight: 600;
 }
 
-.word-tags .word-go::after,
-.library-check::after {
+.word-tags .word-go::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -672,8 +671,7 @@ body:has(#study:not([hidden])) main {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .word-tags .word-go::after,
-  .library-check::after {
+  .word-tags .word-go::after {
     animation: none;
   }
 }
@@ -1085,43 +1083,34 @@ body:has(#options.show) {
   }
 }
 
-#library-list :is(.card:hover, .dragging > .card) {
+#library-list .card:hover {
   background-color: var(--bs-tertiary-bg);
 }
 
+#library-list .card[aria-current] {
+  border-color: var(--card-color);
+  background-color: color-mix(in srgb, var(--card-color) 15%, var(--bs-body-bg));
+}
+
 .dragging > .card {
-  box-shadow: 0 0 0 2px var(--bs-primary);
+  box-shadow: 0 0 0 2px var(--bs-primary), var(--bs-box-shadow);
 }
 
-#reorder:not(.active) ~ #custom-list .drag-handle {
-  display: none;
+#custom-list .card {
+  padding-left: 2.25rem;
 }
 
-.drag-handle {
+.card-delete:hover {
+  color: var(--bs-danger) !important;
+}
+
+#custom-list .drag-handle {
   cursor: grab;
   touch-action: none;
 }
 
-.drag-handle:active {
+#custom-list .drag-handle:active {
   cursor: grabbing;
-}
-
-.library-check {
-  width: 1.75em;
-  height: 1.75em;
-  overflow: hidden;
-}
-
-.library-check::after {
-  background: linear-gradient(110deg, transparent 15%, rgba(255, 255, 255, 0.35) 50%, transparent 85%);
-  animation-name: check-shine;
-}
-
-@keyframes check-shine {
-  35%,
-  100% {
-    translate: 100%;
-  }
 }
 
 @media (min-width: 768px) {
