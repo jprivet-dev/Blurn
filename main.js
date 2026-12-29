@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, cardPrompt, effectiveRule, firstLine, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+import { canInvert, cardBody, cardPrompt, effectiveRule, firstLine, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -1356,7 +1356,7 @@ function addCodeBar(pre) {
 }
 
 function renderMarkdown(target) {
-  target.innerHTML = DOMPurify.sanitize(marked.parse(currentText(), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
+  target.innerHTML = DOMPurify.sanitize(marked.parse(cardBody(currentText()), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
   for (const code of target.querySelectorAll('pre code[class*="language-"]')) hljs.highlightElement(code);
   for (const table of target.querySelectorAll('table')) {
     table.classList.add('table', 'table-striped');

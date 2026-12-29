@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canInvert, cardPrompt, effectiveRule, firstLine, fitsLength, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+import { canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
 
 test('wordCount counts the words without the Markdown marks', () => {
   assert.equal(wordCount('# Le mot\n\n**Braves** gens, prenez garde'), 6);
@@ -8,6 +8,20 @@ test('wordCount counts the words without the Markdown marks', () => {
   assert.equal(wordCount('1. Premier point\n2) Second'), 3);
   assert.equal(wordCount('| 7 × 8 | 56 |'), 2);
   assert.equal(wordCount(' \n'), 0);
+});
+
+test('cardInfo reads the leading comment and cardBody removes it', () => {
+  const body = '\n\n# La Cigale et la Fourmi\n\nLa cigale <!-- note: reste -->';
+  const text = `<!--\nauteur: Jean de La Fontaine\nŒuvre : Fables : livre I\nlien: https://fr.wikisource.org/wiki/Fables\nCatégorie: Poésie\nsite:\ninconnu: x\nsans valeur\n-->${body}`;
+  assert.deepEqual(cardInfo(text), { author: 'Jean de La Fontaine', work: 'Fables : livre I', url: 'https://fr.wikisource.org/wiki/Fables', category: 'Poésie' });
+  assert.equal(cardBody(text), body);
+  assert.equal(wordCount(text), wordCount(body));
+  assert.equal(firstLine(text), 'La Cigale et la Fourmi');
+  assert.deepEqual(cardInfo('<!-- auteur: Hugo -->\r\n<!-- lien: javascript:alert(1) -->\r\n# Titre'), { author: 'Hugo' });
+  for (const plain of ['# Titre\n<!-- auteur: Hugo -->', '<!-- auteur: Hugo', '---\nauteur: Hugo\n---', '']) {
+    assert.deepEqual(cardInfo(plain), {});
+    assert.equal(cardBody(plain), plain);
+  }
 });
 
 test('webUrl accepts web pages only, with or without the scheme', () => {

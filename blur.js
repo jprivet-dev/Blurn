@@ -149,8 +149,25 @@ export function wordSegments(text, math = false, code = false) {
   return code ? joinMath(result, code) : joinOperations(joinMath(result, code));
 }
 
+const LEADING_COMMENTS = /^(?:\s*<!--[\s\S]*?-->)+/;
+const INFO_KEYS = { auteur: 'author', oeuvre: 'work', edition: 'edition', site: 'site', lien: 'url', categorie: 'category' };
+const infoKey = (label) => INFO_KEYS[label.trim().toLowerCase().replace('œ', 'oe').normalize('NFD').replace(/\p{M}/gu, '')];
+
+export const cardBody = (text) => text.replace(LEADING_COMMENTS, '');
+
+export function cardInfo(text) {
+  const info = {};
+  const comments = text.match(LEADING_COMMENTS)?.[0] ?? '';
+  for (const [, label, content] of comments.replace(/<!--|-->/g, '\n').matchAll(/^([^:\n]+):(.*)$/gm)) {
+    const key = infoKey(label);
+    const value = key === 'url' ? webUrl(content) : content.trim();
+    if (key && value) info[key] = value;
+  }
+  return info;
+}
+
 export function wordCount(text) {
-  return wordSegments(text.replace(/^\s*\d+[.)]\s+/gm, ''), true).filter(({ isWordLike }) => isWordLike).length;
+  return wordSegments(cardBody(text).replace(/^\s*\d+[.)]\s+/gm, ''), true).filter(({ isWordLike }) => isWordLike).length;
 }
 
 const ESSENTIALS_RULE = 'C’est une fiche de révision, pas un cours complet : reste sur l’essentiel, ce qu’il faut savoir par cœur.';
@@ -226,7 +243,7 @@ export function readingTime(count, speed) {
 }
 
 export function firstLine(markdown) {
-  for (const raw of markdown.split('\n')) {
+  for (const raw of cardBody(markdown).split('\n')) {
     let line = raw.trim();
     if (/^(`{3,}|~{3,})/.test(line) || /^[\s|:*_-]*$/.test(line)) continue;
     if (line.startsWith('|')) line = line.split('|').map((cell) => cell.trim()).filter(Boolean).join(' · ');
