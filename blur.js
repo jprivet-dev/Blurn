@@ -160,7 +160,7 @@ const KIND_RULES = {
     ESSENTIALS_RULE,
     'Fais des parties avec des titres « ## » si besoin.',
     'Écris des phrases courtes, une idée par puce, avec les mots importants à retenir.',
-    'Mets en gras seulement le mot ou la valeur à retenir, un par puce.',
+    'Mets en gras une ou deux expressions complètes maximum par puce, celles qu’on cacherait pour s’interroger : « L’eau bout à **100 °C** », « Le noyau contient des **protons** et des **neutrons** ».',
     'Ne répète pas une information déjà donnée.',
     'Définis chaque notion importante en une phrase courte et exacte, facile à réciter.',
     'Utilise un tableau pour des dates, des définitions ou des valeurs à comparer, avec une seule information par case.',
@@ -182,7 +182,7 @@ export function cardPrompt({ subject, kind, level, document }) {
     'Réponds avec la fiche dans un seul bloc de code Markdown.',
     level ? `Commence par un titre « # » qui se termine par le niveau : « # Titre (${level}) ».` : 'Commence par un titre « # ».',
     ...KIND_RULES[kind],
-    'Écris les formules en texte simple (10⁻¹⁹, H₂O), sans LaTeX.',
+    'Écris les formules en texte simple, avec des espaces autour des signes (1,6 × 10⁻¹⁹, H₂O), sans LaTeX.',
     'N’ajoute pas de lien, d’image, d’émoji ni de commentaire dans la fiche.',
     'N’invente rien : si tu as un doute ou s’il manque une information, dis-le avant la fiche.',
   ];
