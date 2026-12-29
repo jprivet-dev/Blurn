@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, masked, needsReplay, nextSteps, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+import { canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, masked, needsReplay, nextSteps, readingTime, scoreRate, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
 
 test('wordCount counts the words without the Markdown marks', () => {
   assert.equal(wordCount('# Le mot\n\n**Braves** gens, prenez garde'), 6);
@@ -279,11 +279,11 @@ test('wordSegments joins operations made only of numbers and basic operators, sp
   assert.deepEqual(words('5 + 3', true, true), ['5', '+', '3']);
 });
 
-test('scoreLabel lists only the counts above 0, in the plural from 2', () => {
-  assert.equal(scoreLabel(2, 1, 0), '2 erreurs, 1 aide');
-  assert.equal(scoreLabel(1, 0, 3), '1 erreur, 3 retours');
-  assert.equal(scoreLabel(0, 2, 0), '2 aides');
-  assert.equal(scoreLabel(0, 0, 0), '');
+test('scoreRate rounds down, so that 100 means no failed word', () => {
+  assert.equal(scoreRate(20, 0), 100);
+  assert.equal(scoreRate(20, 2), 90);
+  assert.equal(scoreRate(319, 1), 99);
+  assert.equal(scoreRate(7, 7), 0);
 });
 
 test('nextSteps gives the next step of each path, once when they agree, the current one at the end', () => {

@@ -742,7 +742,7 @@ body:has(#study:not([hidden])) main {
   position: absolute;
   inset: 0 4px;
   display: grid;
-  grid-template-rows: 1fr 1fr;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
   place-items: center;
   font-size: calc(1.15em / 1.3);
 }
@@ -751,13 +751,48 @@ body:has(#study:not([hidden])) main {
   --result-color: var(--bs-orange);
 }
 
-.word-result-text {
-  display: flex;
-  gap: 0.4em;
-  align-items: center;
+@property --score-shown {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.word-score {
+  --score-shown: var(--score);
+  counter-reset: score var(--score-shown);
+  display: grid;
+  place-items: center;
+  width: 5rem;
+  height: 5rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--bs-body-bg) 84%, transparent 86%),
+    conic-gradient(var(--result-color) calc(var(--score-shown) * 1%), var(--bs-secondary-bg) 0);
   color: var(--result-color);
-  font-size: calc(1.15rem * 1.35);
-  font-weight: 600;
+  font-size: 1.4rem;
+  font-weight: 700;
+  animation: score-fill 1s ease-out;
+}
+
+.word-list.ended {
+  overflow: visible;
+}
+
+@media (min-width: 576px) {
+  .word-score {
+    align-self: end;
+    margin-bottom: 0.25rem;
+  }
+}
+
+.word-score::before {
+  content: counter(score) "\202f%";
+}
+
+@keyframes score-fill {
+  from {
+    --score-shown: 0;
+  }
 }
 
 .word-tags .word-go::after {
@@ -778,12 +813,12 @@ body:has(#study:not([hidden])) main {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .word-score,
   .word-tags .word-go::after {
     animation: none;
   }
 }
 
-.word-result .icon,
 .word-go .icon {
   vertical-align: -0.125em;
 }

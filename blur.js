@@ -259,11 +259,8 @@ export function firstLine(markdown) {
   return '';
 }
 
-export function scoreLabel(mistakes, peeks, undos) {
-  return [[mistakes, 'erreur'], [peeks, 'aide'], [undos, 'retour']]
-    .filter(([count]) => count)
-    .map(([count, name]) => `${count} ${name}${count > 1 ? 's' : ''}`)
-    .join(', ');
+export function scoreRate(total, failed) {
+  return Math.floor((total - failed) * 100 / total);
 }
 
 export function needsReplay(repeat, done, faults) {
