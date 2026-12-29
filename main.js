@@ -1357,7 +1357,7 @@ const studyHead = [document.getElementById('study-top'), studySection.querySelec
 const blurDemo = document.getElementById('blur-demo');
 const DEMO_ORDER = ['Flouter', 'poèmes', 'chansons', 'Leçons', 'retrouver', 'mémoriser'];
 const demoWords = [...blurDemo.querySelectorAll('span')].sort((a, b) => DEMO_ORDER.indexOf(a.textContent) - DEMO_ORDER.indexOf(b.textContent));
-const DEMO_WORD_DELAY = 1500;
+const DEMO_WORD_DELAY = 1200;
 const DEMO_CLEAR_DELAY = 2000;
 let demoTimer;
 
