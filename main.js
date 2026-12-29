@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+import { canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, masked, needsReplay, nextSteps, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -641,16 +641,16 @@ function scrollToEnd(element) {
 }
 
 const BLUR_PRESETS = [
-  { name: 'Lire', hint: 'Rien de flouté', rule: { blurAll: false } },
-  { name: 'Mots en gras', hint: 'Mots en gras floutés', rule: { blurAll: false, blurBold: true } },
+  { name: 'Lire', hint: 'Rien de flouté', short: true, rule: { blurAll: false } },
+  { name: 'Mots en gras', hint: 'Mots en gras floutés', short: true, rule: { blurAll: false, blurBold: true } },
   { name: 'Le dernier', hint: 'Dernier mot flouté', rule: { blurAll: false, blurLast: 1 } },
   { name: 'Le premier', hint: 'Premier mot flouté', rule: { blurAll: false, blurFirst: 1 } },
   { name: 'Premier et dernier', hint: 'Premier et dernier mots floutés', rule: { blurAll: false, blurFirst: 1, blurLast: 1 } },
-  { name: 'Une moitié', hint: '1 mot sur 2 flouté, à partir du 2ème', rule: { blurAll: false, blurEvery: 2, blurStart: 1 } },
-  { name: 'L\'autre moitié', hint: '1 mot sur 2 flouté, à partir du 1er', rule: { blurAll: false, blurEvery: 2 } },
+  { name: 'Une moitié', hint: '1 mot sur 2 flouté, à partir du 2ème', short: true, rule: { blurAll: false, blurEvery: 2, blurStart: 1 } },
+  { name: 'L\'autre moitié', hint: '1 mot sur 2 flouté, à partir du 1er', short: true, rule: { blurAll: false, blurEvery: 2 } },
   { name: 'Sauf le premier', hint: 'Tous les mots floutés sauf le premier', rule: { blurStart: 1 } },
-  { name: 'Réciter', hint: 'Tout flouté', rule: {} },
-].map(({ name, hint, rule }) => ({ name, hint, rule: Object.fromEntries(BLUR_KEYS.map((key) => [key, rule[key] ?? DEFAULTS[key]])) }));
+  { name: 'Réciter', hint: 'Tout flouté', short: true, rule: {} },
+].map(({ rule, ...preset }) => ({ ...preset, rule: Object.fromEntries(BLUR_KEYS.map((key) => [key, rule[key] ?? DEFAULTS[key]])) }));
 const presetOf = (index) => BLUR_PRESETS[index] ?? { name: 'Personnalisé', hint: 'Réglage personnalisé', rule: state.customRule };
 const currentPreset = () => {
   const current = effectiveRule(state);
@@ -659,6 +659,10 @@ const currentPreset = () => {
 const nextPreset = (index = currentPreset()) => {
   if (index + 1 < BLUR_PRESETS.length) return index + 1;
   return state.customRule ? -1 : 0;
+};
+const stepsAfter = (index, hasBold) => {
+  const steps = [...BLUR_PRESETS.keys()].filter((step) => hasBold || !BLUR_PRESETS[step].rule.blurBold);
+  return nextSteps(index, [steps, steps.filter((step) => BLUR_PRESETS[step].short)]);
 };
 const PRESET_CLASS = 'btn btn-outline-primary word-preset w-100 h-100 d-flex align-items-center justify-content-center gap-2';
 const GO_LABEL = `${icon('rocket', 20)}<span class="go-text">Go</span>`;
@@ -732,8 +736,16 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   const resultGo = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100 fs-4 lh-1', innerHTML: GO_LABEL });
   const targetButton = Object.assign(document.createElement('button'), { type: 'button', className: `${PRESET_CLASS} py-0` });
   const actions = Object.assign(document.createElement('div'), { className: 'word-result-actions' });
-  actions.append(targetButton, resultGo);
   let choice = -1;
+  const offersSteps = () => flawless() && choice !== -1;
+  const stepButton = (index) => {
+    const { name, hint } = presetOf(index);
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go word-step w-100 h-100', title: hint });
+    button.setAttribute('aria-label', `Lancer : ${name} (${hint})`);
+    button.append(...presetContent(index));
+    button.addEventListener('click', () => applyPreset(index));
+    return button;
+  };
   const retry = () => {
     started = false;
     restart(true);
@@ -791,7 +803,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   };
   const showTopLine = (words, ended) => {
     const current = pending(words)[0];
-    repeatDots.classList.toggle('invisible', started && !ended && (!current || state.repeat === 1));
+    repeatDots.classList.toggle('invisible', started && (ended ? offersSteps() : !current || state.repeat === 1));
     if (!words.length) return showNote(NO_WORD, 'repeat-error text-danger');
     if (!started || ended) return showNote(presetOf(ended ? choice : currentPreset()).hint);
     if (!current) return;
@@ -841,7 +853,12 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     if (!ended) return result.remove();
     result.classList.toggle('failed', !perfect);
     result.innerHTML = `<div class="word-result-text">${perfect ? `${icon('circle-check')} Parfait !` : scoreLabel(mistakes, peeks, undos)}</div>`;
-    showPresetButton(targetButton, choice);
+    if (offersSteps()) {
+      actions.replaceChildren(...stepsAfter(choice, getZoned().some(isBold)).map(stepButton));
+    } else {
+      showPresetButton(targetButton, choice);
+      actions.replaceChildren(targetButton, resultGo);
+    }
     result.append(actions);
     if (result.isConnected) return;
     list.append(result);

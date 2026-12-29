@@ -889,6 +889,23 @@ body:has(#study:not([hidden])) main {
   gap: 0.35em;
 }
 
+.word-tags .word-step {
+  --bs-btn-padding-x: 0.5rem;
+  --bs-btn-line-height: 1.1;
+  gap: 0.5rem;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+}
+
+.word-step:only-child {
+  grid-column: 1 / -1;
+}
+
+.word-step > .preset-badge {
+  background: color-mix(in srgb, var(--bs-success) 60%, #000);
+}
+
 .word-tags .word-go:disabled,
 .word-setup .tag-all:disabled {
   --bs-btn-disabled-color: var(--bs-secondary);

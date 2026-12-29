@@ -270,6 +270,10 @@ export function needsReplay(repeat, done, faults) {
   return repeat === 'auto' ? faults > 0 : done < repeat;
 }
 
+export function nextSteps(current, paths) {
+  return [...new Set(paths.map((steps) => steps.find((step) => step > current) ?? current))];
+}
+
 export function sentenceGroups(counts, min) {
   const groups = [];
   let group = 0;
