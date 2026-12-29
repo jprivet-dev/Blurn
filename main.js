@@ -191,10 +191,14 @@ function currentText() {
   return state.source === 'custom' ? custom().text : examples[state.source].text;
 }
 
+function fitHeight(area) {
+  area.style.height = 'auto';
+  area.style.height = `${area.scrollHeight + area.offsetHeight - area.clientHeight}px`;
+}
+
 function fitText() {
   const top = scrollY;
-  text.style.height = 'auto';
-  text.style.height = `${text.scrollHeight + text.offsetHeight - text.clientHeight}px`;
+  fitHeight(text);
   scrollTo({ top, behavior: 'instant' });
 }
 
@@ -1905,11 +1909,30 @@ async function readClipboard(onDenied) {
 const askAi = document.getElementById('ask-ai');
 const askForm = document.getElementById('ask-ai-form');
 const askPrompt = document.getElementById('ask-ai-prompt');
+const askView = document.getElementById('ask-ai-view');
+let promptExpanded = false;
 
 function showPrompt() {
   askPrompt.value = cardPrompt(Object.fromEntries(new FormData(askForm)));
   document.getElementById('ask-ai-copy').disabled = !askPrompt.value;
+  showPromptSize();
 }
+
+function showPromptSize() {
+  const expanded = promptExpanded && Boolean(askPrompt.value);
+  askView.hidden = !askPrompt.value;
+  askView.textContent = expanded ? 'Réduire' : 'Tout voir';
+  askView.setAttribute('aria-expanded', expanded);
+  askPrompt.classList.toggle('prompt-preview', !expanded && Boolean(askPrompt.value));
+  if (expanded) return fitHeight(askPrompt);
+  askPrompt.style.height = '';
+  askPrompt.scrollTop = 0;
+}
+
+askView.addEventListener('click', () => {
+  promptExpanded = !promptExpanded;
+  showPromptSize();
+});
 
 for (const [name, key] of [['kind', 'askKind'], ['level', 'askLevel']]) {
   const field = askForm.elements[name];

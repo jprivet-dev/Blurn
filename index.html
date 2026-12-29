@@ -162,8 +162,11 @@
                 <div class="form-text mt-0">À ajouter dans l'IA, en même temps que la demande.</div>
               </div>
               <label for="ask-ai-prompt" class="form-label fw-semibold">Demande pour l'IA à copier</label>
-              <textarea id="ask-ai-prompt" class="form-control form-control-sm mb-3" rows="5" readonly placeholder="Indiquer un sujet ou joindre un fichier"></textarea>
-              <button id="ask-ai-copy" type="submit" class="btn btn-primary rounded-pill w-100 d-flex align-items-center justify-content-center gap-2">
+              <div class="position-relative mb-3">
+                <textarea id="ask-ai-prompt" class="form-control form-control-sm" rows="4" readonly placeholder="Indiquer un sujet ou joindre un fichier"></textarea>
+                <button id="ask-ai-view" type="button" class="btn btn-sm rounded-pill px-3 mb-2 position-absolute bottom-0 start-50 translate-middle-x text-nowrap" aria-expanded="false" aria-controls="ask-ai-prompt">Tout voir</button>
+              </div>
+              <button id="ask-ai-copy" type="submit" class="btn btn-primary rounded-pill px-4 mx-auto d-flex align-items-center justify-content-center gap-2">
                 <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clipboard"/></svg>
                 Copier la demande
               </button>
@@ -175,7 +178,7 @@
               <li>Revenir ici et cliquer sur « Coller et créer la fiche ».</li>
               <li>Relire ta fiche avant de l'apprendre : une IA peut se tromper.</li>
             </ol>
-            <button type="button" class="paste-card btn btn-outline-primary rounded-pill w-100 d-flex align-items-center justify-content-center gap-2">
+            <button type="button" class="paste-card btn btn-outline-primary rounded-pill px-4 mx-auto d-flex align-items-center justify-content-center gap-2">
               <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paste"/></svg>
               Coller et créer la fiche
             </button>

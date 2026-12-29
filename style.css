@@ -1105,6 +1105,29 @@ body:has(#options.show) {
   padding-left: 2.25rem;
 }
 
+#ask-ai-prompt {
+  padding-bottom: 3rem;
+  resize: none;
+}
+
+#ask-ai-view {
+  --bs-btn-color: var(--bs-secondary-color);
+  --bs-btn-bg: transparent;
+  --bs-btn-border-color: var(--bs-border-color);
+  --bs-btn-hover-color: var(--bs-body-color);
+  --bs-btn-hover-bg: rgba(var(--bs-secondary-rgb), 0.15);
+  --bs-btn-hover-border-color: var(--bs-border-color);
+  --bs-btn-active-color: var(--bs-body-color);
+  --bs-btn-active-bg: rgba(var(--bs-secondary-rgb), 0.25);
+  --bs-btn-active-border-color: var(--bs-border-color);
+  backdrop-filter: blur(4px);
+}
+
+.prompt-preview {
+  overflow: hidden;
+  mask-image: linear-gradient(#000 30%, transparent 90%);
+}
+
 .card-delete:hover {
   color: var(--bs-danger) !important;
 }
