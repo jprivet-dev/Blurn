@@ -266,6 +266,11 @@ body {
   overflow-wrap: break-word;
   padding-right: 1.5rem;
   padding-bottom: calc(var(--bar-height, 0px) + 4rem);
+  font-weight: 300;
+}
+
+#output strong {
+  font-weight: 700;
 }
 
 body:has(#study:not([hidden])) #game-band {
@@ -1395,6 +1400,7 @@ main,
 
 #output :is(h1, h2, h3, h4, h5, h6) {
   scroll-margin-top: 1rem;
+  font-weight: 400;
 }
 
 @media print {
