@@ -388,7 +388,7 @@ body:has(#study:not([hidden])) main {
 }
 
 #blur-demo > span {
-  transition: filter 0.5s ease-in-out;
+  transition: filter 0.25s ease-in-out;
 }
 
 #blur-demo > .blurred {
