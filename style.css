@@ -832,6 +832,11 @@ body:has(#study:not([hidden])) main {
 .word-preset {
   --bs-btn-font-size: 1em;
   --bs-btn-font-weight: 600;
+  --bs-btn-line-height: 1.1;
+}
+
+#blur-presets .btn {
+  --bs-btn-padding-y: calc(0.5rem + 0.2em);
 }
 
 .word-setup .btn-outline-primary,
@@ -1069,10 +1074,6 @@ body:has(#options.show) {
   filter: blur(3px);
 }
 
-.preset-grid {
-  grid-template-columns: repeat(3, auto);
-}
-
 .preset-slot {
   display: flex;
   padding-bottom: 0.2rem;
@@ -1094,10 +1095,6 @@ body:has(#options.show) {
 
 #blur-presets {
   font-size: 1.15rem;
-}
-
-#blur-presets .btn::before {
-  content: '\200b';
 }
 
 .follow-anim {
@@ -1293,7 +1290,7 @@ body:has(#options.show) {
   scale: 1.2;
 }
 
-.repeat-dots > .repeat-error {
+.repeat-dots > .repeat-note {
   width: auto;
   background: none;
   font-size: 0.875rem;
