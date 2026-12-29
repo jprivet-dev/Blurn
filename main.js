@@ -1841,10 +1841,10 @@ document.getElementById('export').addEventListener('click', () => {
 
 deleteButton.addEventListener('click', () => deleteCard(state.slot));
 
-function deleteCard(slot) {
+function deleteCard(slot, ask = !isSlotEmpty(slot)) {
   const title = firstLine(state.cards[slot - 1].text);
   const shortTitle = title.length > 60 ? `${title.slice(0, 60).trim()}…` : title;
-  if (!isSlotEmpty(slot) && !confirm(`Supprimer la fiche ${slot}${title && ` « ${shortTitle} »`} ? Son contenu sera perdu.`)) return;
+  if (ask && !confirm(`Supprimer la fiche ${slot}${title && ` « ${shortTitle} »`} ? Son contenu sera perdu.`)) return;
   const isCurrent = state.source === 'custom' && state.slot === slot;
   state.cards.splice(slot - 1, 1);
   if (state.last?.slot === slot) state.last = null;
@@ -1910,6 +1910,15 @@ askForm.addEventListener('submit', (event) => {
 askAi.addEventListener('shown.bs.modal', () => askForm.elements.subject.focus());
 showPrompt();
 
+const pasteToast = document.getElementById('paste-toast');
+let pasted = null;
+
+document.getElementById('paste-undo').addEventListener('click', () => {
+  bootstrap.Toast.getInstance(pasteToast).hide();
+  const index = state.cards.indexOf(pasted.card);
+  if (index >= 0) deleteCard(index + 1, pasted.card.text !== pasted.text);
+});
+
 for (const button of document.querySelectorAll('.paste-card')) {
   button.addEventListener('click', async () => {
     const closeAskAi = () => bootstrap.Modal.getInstance(askAi)?.hide();
@@ -1919,7 +1928,11 @@ for (const button of document.querySelectorAll('.paste-card')) {
     });
     if (!copied) return;
     closeAskAi();
+    const count = state.cards.length;
     createCard({ text: copied, fileName: '' }, 'le texte copié', 'study');
+    if (state.cards.length === count) return;
+    pasted = { card: custom(), text: custom().text };
+    bootstrap.Toast.getOrCreateInstance(pasteToast).show();
   });
 }
 
