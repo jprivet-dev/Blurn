@@ -2549,7 +2549,8 @@ function showEditor() {
 }
 
 const exampleList = document.getElementById('library-examples');
-exampleList.append(...[...Map.groupBy(Object.keys(examples), (key) => examples[key].category).values()].flat().map(exampleItem));
+const byLabel = (a, b) => examples[a].label.localeCompare(examples[b].label, 'fr');
+exampleList.append(...[...Map.groupBy(Object.keys(examples), (key) => examples[key].category).values()].flatMap((keys) => keys.sort(byLabel)).map(exampleItem));
 
 library.addEventListener('show.bs.offcanvas', ({ relatedTarget }) => {
   const showCustom = state.source === 'custom' && state.cards.length > 0;
