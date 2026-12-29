@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, cardPrompt, effectiveRule, firstLine, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, unwrapMarkdown, wordCount, wordSegments } from './blur.js';
+import { canInvert, cardPrompt, effectiveRule, firstLine, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -1943,13 +1943,18 @@ const askAi = document.getElementById('ask-ai');
 const askForm = document.getElementById('ask-ai-form');
 const askPrompt = document.getElementById('ask-ai-prompt');
 const askView = document.getElementById('ask-ai-view');
-const askClear = document.getElementById('ask-ai-clear');
+const askOpen = document.getElementById('ask-ai-open');
+const askUrlError = document.getElementById('ask-ai-url-error');
 let promptExpanded = false;
 
 function showPrompt() {
   askPrompt.value = cardPrompt(Object.fromEntries(new FormData(askForm)));
   document.getElementById('ask-ai-copy').disabled = !askPrompt.value;
-  askClear.hidden = !askForm.elements.subject.value;
+  const { subject, url } = askForm.elements;
+  for (const field of [subject, url]) field.nextElementSibling.hidden = !field.value;
+  askOpen.href = webUrl(url.value);
+  askOpen.hidden = !webUrl(url.value);
+  askUrlError.hidden ||= !url.value.trim() || Boolean(webUrl(url.value));
   showPromptSize();
 }
 
@@ -1978,10 +1983,15 @@ for (const [name, key] of [['kind', 'askKind'], ['level', 'askLevel']]) {
   });
 }
 askForm.addEventListener('input', showPrompt);
-askClear.addEventListener('click', () => {
-  askForm.elements.subject.value = '';
-  showPrompt();
-  askForm.elements.subject.focus();
+for (const field of [askForm.elements.subject, askForm.elements.url]) {
+  field.nextElementSibling.addEventListener('click', () => {
+    field.value = '';
+    showPrompt();
+    field.focus();
+  });
+}
+askForm.elements.url.addEventListener('change', ({ target }) => {
+  askUrlError.hidden = !target.value.trim() || Boolean(webUrl(target.value));
 });
 askForm.addEventListener('submit', (event) => {
   event.preventDefault();

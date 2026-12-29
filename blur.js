@@ -175,9 +175,20 @@ const KIND_RULES = {
   ],
 };
 
-export function cardPrompt({ subject, kind, level, document }) {
+export function webUrl(text) {
+  const address = text.trim();
+  try {
+    const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(address) ? address : `https://${address}`);
+    return /^https?:$/.test(url.protocol) && /[^.]\.[^.]/.test(url.hostname) ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
+export function cardPrompt({ subject, kind, level, document, url = '' }) {
   const topic = subject.trim();
-  if (!topic && !document) return '';
+  if (!topic) return '';
+  const page = webUrl(url);
   const rules = [
     'Réponds avec la fiche dans un seul bloc de code Markdown.',
     level ? `Commence par un titre « # » qui se termine par le niveau : « # Titre (${level}) ».` : 'Commence par un titre « # ».',
@@ -187,9 +198,13 @@ export function cardPrompt({ subject, kind, level, document }) {
     'N’invente rien : si tu as un doute ou s’il manque une information, dis-le avant la fiche.',
   ];
   return [
-    topic ? `Crée une fiche à mémoriser sur : ${topic}` : 'Crée une fiche à mémoriser à partir du document ci-joint.',
+    `Crée une fiche à mémoriser sur : ${topic}`,
     ...(level ? [`Niveau : ${level}, en France. Suis le programme officiel s’il y en a un.`] : []),
-    ...(document ? ['Appuie-toi uniquement sur le document ci-joint (texte ou photo).'] : []),
+    ...(document ? [`Appuie-toi uniquement sur le document ci-joint (texte ou photo)${page ? ' et sur la page ci-dessous' : ''}.`] : []),
+    ...(page ? [
+      `${document ? 'Page' : 'Appuie-toi uniquement sur cette page'} : ${page}`,
+      'Si tu ne peux pas ouvrir la page, dis-le et ne crée pas la fiche.',
+    ] : []),
     '',
     'Elle sera utilisée dans Blurn, une application qui floute des mots pour les retrouver de mémoire.',
     '',
