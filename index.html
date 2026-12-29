@@ -109,7 +109,10 @@
       <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
           <div class="modal-header">
-            <h2 class="modal-title h5" id="ask-ai-title">Demander une fiche à une IA</h2>
+            <h2 class="modal-title h5 d-flex align-items-center gap-2" id="ask-ai-title">
+              <svg width="20" height="20" fill="currentColor" class="icon flex-shrink-0" aria-hidden="true"><use href="vendor/icons.svg#wand-magic-sparkles"/></svg>
+              Demander une fiche à une IA
+            </h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
           </div>
           <div class="modal-body">
@@ -595,32 +598,32 @@
         <p id="blur-demo" class="fs-3 col-lg-8 mx-auto mb-5"><span>Leçons</span>, <span>poèmes</span>, <span>chansons</span>…<br>
           <span>Flouter</span>, <span>retrouver</span>, <span>mémoriser</span>.</p>
         <div class="row g-3 col-sm-8 col-lg-6 mx-auto">
-          <div class="col-4">
-            <button type="button" class="btn btn-outline-primary rounded-4 w-100 h-100 d-flex flex-column align-items-center gap-2 px-1 py-3 text-nowrap" data-bs-toggle="offcanvas" data-bs-target="#library" data-library-tab="library-custom-tab" aria-controls="library">
-              <svg width="32" height="32" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
-              Mes fiches
-            </button>
+          <div class="col-12">
+            <div class="btn-group w-100" role="group" aria-label="Bibliothèque">
+              <button type="button" class="btn btn-outline-primary rounded-start-4 w-50 d-flex flex-column align-items-center gap-2 px-1 py-3 text-nowrap" data-bs-toggle="offcanvas" data-bs-target="#library" data-library-tab="library-custom-tab" aria-controls="library">
+                <svg width="32" height="32" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
+                Mes fiches
+              </button>
+              <button type="button" class="btn btn-outline-primary rounded-end-4 w-50 d-flex flex-column align-items-center gap-2 px-1 py-3 text-nowrap" data-bs-toggle="offcanvas" data-bs-target="#library" data-library-tab="library-examples-tab" aria-controls="library">
+                <svg width="32" height="32" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#book"/></svg>
+                Exemples
+              </button>
+            </div>
           </div>
-          <div class="col-4">
-            <button type="button" class="btn btn-outline-primary rounded-4 w-100 h-100 d-flex flex-column align-items-center gap-2 px-1 py-3 text-nowrap" data-bs-toggle="offcanvas" data-bs-target="#library" data-library-tab="library-examples-tab" aria-controls="library">
-              <svg width="32" height="32" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#book"/></svg>
-              Exemples
-            </button>
-          </div>
-          <div class="col-4">
-            <button type="button" class="btn btn-outline-primary rounded-4 w-100 h-100 d-flex flex-column align-items-center gap-2 px-1 py-3 text-nowrap" data-bs-toggle="modal" data-bs-target="#ask-ai" title="Demander une fiche à une IA">
-              <svg width="32" height="32" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#wand-magic-sparkles"/></svg>
-              Avec l'IA
+          <div class="col-12">
+            <button type="button" class="btn btn-outline-primary btn-purple btn-lg rounded-4 w-100 d-flex align-items-center justify-content-center gap-2 px-1 py-3" data-bs-toggle="modal" data-bs-target="#ask-ai">
+              <svg width="24" height="24" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#wand-magic-sparkles"/></svg>
+              Demander une fiche à une IA
             </button>
           </div>
           <div class="col-12">
-            <button type="button" class="paste-card btn btn-primary btn-lg rounded-4 w-100 d-flex align-items-center justify-content-center gap-2 p-3">
+            <button type="button" class="paste-card btn btn-outline-primary btn-purple btn-lg rounded-4 w-100 d-flex align-items-center justify-content-center gap-2 p-3">
               <svg width="24" height="24" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paste"/></svg>
               Coller et créer la fiche
             </button>
           </div>
           <div id="resume" class="col-12" hidden>
-            <button type="button" class="btn btn-outline-primary rounded-4 w-100 h-100 d-flex flex-column align-items-center gap-2 p-3">
+            <button type="button" class="btn btn-primary rounded-4 w-100 h-100 d-flex flex-column align-items-center gap-2 p-3">
               <svg width="32" height="32" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clock-rotate-left"/></svg>
               <span class="visually-hidden">Reprendre</span>
               <span id="resume-title" class="text-truncate w-100"></span>

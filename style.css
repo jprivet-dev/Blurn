@@ -152,6 +152,11 @@
   --bs-btn-disabled-border-color: var(--blurn-btn);
 }
 
+.btn-purple {
+  --blurn-btn: var(--bs-purple);
+  --blurn-btn-rgb: 138, 107, 176;
+}
+
 :is(.btn-outline-primary, .btn-outline-success) {
   --bs-btn-color: var(--blurn-btn);
   --bs-btn-border-color: var(--blurn-btn);
