@@ -1284,17 +1284,14 @@ body:has(#options.show) {
   line-height: 1;
 }
 
-.repeat-dots > .active {
+.repeat-dots > :is(.active, .repeat-note) {
   background-color: var(--bs-warning);
   color: #000;
   scale: 1.2;
 }
 
-.repeat-dots > .repeat-note {
-  width: auto;
+.repeat-dots > .repeat-error {
   background: none;
-  font-size: 0.875rem;
-  font-weight: 600;
 }
 
 .word-tags:has(.repeat-error) .tag-all {
@@ -1302,7 +1299,7 @@ body:has(#options.show) {
   --blurn-btn-rgb: var(--bs-danger-rgb);
 }
 
-.repeat-dots > .auto {
+.repeat-dots > :is(.auto, .repeat-note) {
   width: auto;
   padding-inline: 0.5rem;
   border-radius: 1rem;
