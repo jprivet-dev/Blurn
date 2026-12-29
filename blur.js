@@ -267,6 +267,10 @@ export function blurRate(total, blurred) {
   return blurred && Math.max(1, Math.floor(blurred * 100 / total));
 }
 
+export function levelOrder(counts) {
+  return [...counts.keys()].filter((index) => index === 0 || counts[index] > 0).sort((a, b) => counts[a] - counts[b]);
+}
+
 export function needsReplay(repeat, done, faults) {
   return repeat === 'auto' ? faults > 0 : done < repeat;
 }

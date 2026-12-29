@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, masked, needsReplay, readingTime, scoreRate, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, levelOrder, masked, needsReplay, readingTime, scoreRate, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -325,17 +325,29 @@ function zonedWords() {
 
 const isBold = (word) => Boolean(word.closest('strong'));
 
-function blurredWords(rule = state) {
-  const zoned = zonedWords();
-  const blocks = Map.groupBy(zoned, (word) => {
+function zonedBlocks(zoned = zonedWords()) {
+  return [...Map.groupBy(zoned, (word) => {
     const cell = word.closest('td');
     return (state.codeLines && codeLineOf.get(word)) || (cell ? tableZone(cell) : blockOf.get(word));
-  });
-  const hidden = new Set([...blocks.values()].flatMap((block) => {
+  }).values()];
+}
+
+function maskedWords(blocks, rule) {
+  return blocks.flatMap((block) => {
     const flags = masked(block.map((word) => word.textContent), rule, block.map(isBold));
     return block.filter((_, index) => flags[index]);
-  }));
+  });
+}
+
+function blurredWords(rule = state) {
+  const zoned = zonedWords();
+  const hidden = new Set(maskedWords(zonedBlocks(zoned), rule));
   return zoned.filter((word) => hidden.has(word));
+}
+
+function presetOrder() {
+  const blocks = zonedBlocks();
+  return levelOrder(BLUR_PRESETS.map(({ rule }) => maskedWords(blocks, { ...state, ...rule }).length));
 }
 
 function blursNothing(rule) {
@@ -660,29 +672,35 @@ const PRESET_CLASS = 'btn btn-outline-primary word-preset w-100 h-100 d-flex ali
 const GO_LABEL = `${icon('rocket', 20)}<span class="go-text">Go</span>`;
 
 function levelBar(onPick) {
+  let order = [];
   let current = 0;
   const bar = Object.assign(document.createElement('div'), { className: 'word-levels' });
   const line = Object.assign(document.createElement('span'), { className: 'word-levels-line' });
-  const input = Object.assign(document.createElement('input'), { type: 'range', className: 'word-level', min: 0, max: BLUR_PRESETS.length - 1 });
+  const input = Object.assign(document.createElement('input'), { type: 'range', className: 'word-level', min: 0 });
   input.setAttribute('aria-label', 'Niveau de floutage');
-  input.addEventListener('input', () => onPick(input.valueAsNumber));
+  input.addEventListener('input', () => onPick(order[input.valueAsNumber]));
   line.append(input);
   const [easier, harder] = [['Plus facile', -1, '−'], ['Plus dur', 1, '+']].map(([label, step, sign]) => {
     const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary', title: label, innerHTML: `<span aria-hidden="true">Aa</span><small aria-hidden="true">${sign}</small>` });
     button.setAttribute('aria-label', label);
-    button.addEventListener('click', () => onPick(current + step));
+    button.addEventListener('click', () => onPick(order[current + step]));
     return button;
   });
   bar.append(easier, line, harder);
-  const show = (level) => {
+  const show = (preset) => {
+    order = presetOrder();
+    const level = order.indexOf(preset);
+    const last = order.length - 1;
     current = level;
+    input.max = last;
     input.value = Math.max(level, 0);
+    line.style.setProperty('--last', last);
     line.style.setProperty('--level', input.value);
     line.classList.toggle('opacity-50', level === -1);
-    input.title = presetLabel(level);
-    input.setAttribute('aria-valuetext', presetLabel(level));
+    input.title = presetLabel(preset);
+    input.setAttribute('aria-valuetext', presetLabel(preset));
     easier.disabled = level <= 0;
-    harder.disabled = level === BLUR_PRESETS.length - 1;
+    harder.disabled = level === last;
   };
   return { bar, show };
 }
@@ -847,7 +865,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     const ended = complete && started && words.length > 0;
     const perfect = ended ? scoreOf(words) === 100 : flawless();
     target.classList.toggle('playing', started);
-    setupLevels.show(currentPreset());
+    if (!started) setupLevels.show(currentPreset());
     presets.hidden = started;
     list.hidden = !started;
     goButton.disabled = !words.length;
@@ -1767,22 +1785,12 @@ const updateRule = (changes) => {
   showBlurRule();
   wordTags.restart();
 };
-const presetContent = (index) => {
-  const { name } = presetOf(index);
-  if (index === -1) return [name];
-  const badge = Object.assign(document.createElement('span'), {
-    className: 'preset-badge d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle text-white',
-    innerHTML: `<span>${index + 1}</span>`,
-  });
-  badge.setAttribute('aria-hidden', 'true');
-  return [badge, name];
-};
 const applyPreset = (index) => updateRule(presetOf(index).rule);
 const blurPresets = document.getElementById('blur-presets');
 const presetInputs = [...BLUR_PRESETS.keys(), -1].map((index) => {
   const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: `blur-preset-${index === -1 ? 'custom' : index}`, className: 'btn-check' });
   const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: PRESET_CLASS, title: presetOf(index).hint });
-  button.append(...presetContent(index));
+  button.append(presetOf(index).name);
   const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-4' });
   col.append(input, button);
   blurPresets.append(col);
