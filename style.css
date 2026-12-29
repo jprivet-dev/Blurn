@@ -533,18 +533,6 @@ body:has(#study:not([hidden])) main {
   color: var(--bs-danger);
 }
 
-.btn-orange {
-  --bs-btn-color: #fff;
-  --bs-btn-bg: var(--bs-orange);
-  --bs-btn-border-color: var(--bs-orange);
-  --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: var(--bs-orange);
-  --bs-btn-hover-border-color: var(--bs-orange);
-  --bs-btn-active-color: #fff;
-  --bs-btn-active-bg: var(--bs-orange);
-  --bs-btn-active-border-color: var(--bs-orange);
-}
-
 .bar-separator {
   --bs-bg-opacity: 0.95;
   backdrop-filter: blur(8px);

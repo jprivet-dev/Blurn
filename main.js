@@ -755,7 +755,6 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   };
   const undoButton = roundButton('reply', 'Reflouter le mot précédent');
   const peekButton = roundButton('eye', 'Voir le texte flouté en clair');
-  const resetButton = roundButton('rotate-left', 'Relancer');
   const clearBlur = roundButton('xmark', 'Arrêter et tout afficher');
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('share', 'Passer au mot suivant');
@@ -862,10 +861,9 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     alignButton.disabled = !started || words.every(isFound);
     skipButton.disabled = alignButton.disabled;
     peekButton.disabled = !started;
-    resetButton.disabled = !started;
-    for (const button of [undoButton, skipButton, alignButton, peekButton, resetButton]) button.hidden = !started;
-    resetButton.classList.toggle('btn-orange', !perfect);
-    resetButton.classList.toggle('btn-outline-primary', perfect);
+    for (const button of [undoButton, skipButton, alignButton, peekButton]) button.hidden = !started;
+    clearBlur.title = started && !ended ? 'Arrêter la partie' : 'Arrêter et tout afficher';
+    clearBlur.setAttribute('aria-label', clearBlur.title);
     const auto = state.repeat === 'auto';
     const rounds = auto ? 1 : state.repeat;
     const done = words.reduce((sum, word) => sum + (auto ? 0 : passesOf(word)) + (isFound(word) ? 1 : 0), 0);
@@ -935,10 +933,6 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     showTags(words);
     showStatus(words);
   };
-  resetButton.addEventListener('click', () => {
-    started = false;
-    restart(true);
-  });
   skipButton.addEventListener('click', () => {
     const words = getWords();
     const next = words.find((word) => !isFound(word));
@@ -961,6 +955,10 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     alignZone(next, words);
   });
   clearBlur.addEventListener('click', () => {
+    if (started && !complete) {
+      started = false;
+      return restart(true);
+    }
     for (const element of output.querySelectorAll('.blurred-block, .blurred-column')) element.classList.remove('blurred-block', 'blurred-column');
     for (const th of output.querySelectorAll('.hidden-column')) setColumnHidden(th, false);
     for (const show of blurButtons) show();
@@ -1008,10 +1006,10 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   const prepare = () => {
     started = false;
   };
-  for (const button of [clearBlur, resetButton, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
+  for (const button of [clearBlur, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
   tags.append(repeatDots, zoomFrame, score, presets, list);
   setPeek(false);
-  return { tags, presets, progress, refresh, restart, prepare, running: () => started && !complete, restyle: () => cells.forEach(styleTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
+  return { tags, presets, progress, refresh, restart, prepare, running: () => started && !complete, restyle: () => cells.forEach(styleTag), left: [clearBlur, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
 const wordTags = addWordTags(output, gameWords, zonedWords, openGame);
