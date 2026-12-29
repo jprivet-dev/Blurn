@@ -1019,7 +1019,7 @@ function showBlurAll() {
   const count = states.filter((state) => state === 'true').length;
   blurAllButton.hidden = !total;
   showPressed(blurAllButton, pressed, `${pressed === 'true' ? 'Afficher tous les blocs en clair' : 'Flouter tous les blocs'} (${count} sur ${total} floutés)`);
-  blurAllButton.innerHTML = `<span>Tout<span class="d-none d-sm-inline"> flouter</span> (${count}/${total})</span>${icon(BLUR_ICONS[pressed], 16)}`;
+  blurAllButton.innerHTML = `<span><span class="d-none d-sm-inline">Tout flouter </span>(${count}/${total})</span>${icon(BLUR_ICONS[pressed], 16)}`;
 }
 
 blurAllButton.addEventListener('click', () => {
