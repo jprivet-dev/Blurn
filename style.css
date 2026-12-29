@@ -437,6 +437,10 @@ body:has(#study:not([hidden])) main {
   -webkit-print-color-adjust: exact;
 }
 
+#study:has(#highlight:checked) #output strong:not(.hidden-cell *) :not(.missed) {
+  color: inherit !important;
+}
+
 :is(#output, .word-zoom) .word.missed {
   color: var(--bs-danger);
 }
