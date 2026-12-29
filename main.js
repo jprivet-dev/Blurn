@@ -660,17 +660,29 @@ const PRESET_CLASS = 'btn btn-outline-primary word-preset w-100 h-100 d-flex ali
 const GO_LABEL = `${icon('rocket', 20)}<span class="go-text">Go</span>`;
 
 function levelBar(onPick) {
-  const bar = Object.assign(document.createElement('div'), { className: 'word-levels', innerHTML: '<span aria-hidden="true">Aa</span><span class="word-levels-line"></span><span class="word-levels-end" aria-hidden="true">Aa</span>' });
+  let current = 0;
+  const bar = Object.assign(document.createElement('div'), { className: 'word-levels' });
+  const line = Object.assign(document.createElement('span'), { className: 'word-levels-line' });
   const input = Object.assign(document.createElement('input'), { type: 'range', className: 'word-level', min: 0, max: BLUR_PRESETS.length - 1 });
   input.setAttribute('aria-label', 'Niveau de floutage');
   input.addEventListener('input', () => onPick(input.valueAsNumber));
-  bar.children[1].append(input);
+  line.append(input);
+  const [easier, harder] = [['Plus facile', -1, '−'], ['Plus dur', 1, '+']].map(([label, step, sign]) => {
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary', title: label, innerHTML: `<span aria-hidden="true">Aa</span><small aria-hidden="true">${sign}</small>` });
+    button.setAttribute('aria-label', label);
+    button.addEventListener('click', () => onPick(current + step));
+    return button;
+  });
+  bar.append(easier, line, harder);
   const show = (level) => {
+    current = level;
     input.value = Math.max(level, 0);
-    bar.style.setProperty('--level', input.value);
+    line.style.setProperty('--level', input.value);
+    line.classList.toggle('opacity-50', level === -1);
     input.title = presetLabel(level);
     input.setAttribute('aria-valuetext', presetLabel(level));
-    bar.classList.toggle('opacity-50', level === -1);
+    easier.disabled = level <= 0;
+    harder.disabled = level === BLUR_PRESETS.length - 1;
   };
   return { bar, show };
 }
