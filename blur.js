@@ -162,7 +162,8 @@ const KIND_RULES = {
     'Écris des phrases courtes, une idée par puce, avec les mots importants à retenir.',
     'Mets en gras seulement le mot ou la valeur à retenir, un par puce.',
     'Ne répète pas une information déjà donnée.',
-    'Utilise un tableau pour des dates ou des définitions.',
+    'Définis chaque notion importante en une phrase courte et exacte, facile à réciter.',
+    'Utilise un tableau pour des dates, des définitions ou des valeurs à comparer, avec une seule information par case.',
   ],
   vocabulary: [
     ESSENTIALS_RULE,
