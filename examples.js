@@ -9,6 +9,11 @@ export const examples = {
     category: 'Anglais',
     lines: false,
   },
+  regularVerbs: {
+    label: 'Verbes réguliers anglais (3ᵉ)',
+    category: 'Anglais',
+    lines: false,
+  },
   elements: {
     label: 'Éléments chimiques',
     category: 'Sciences',
