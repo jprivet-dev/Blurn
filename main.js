@@ -672,7 +672,6 @@ const currentPreset = () => {
   const current = effectiveRule(state);
   return BLUR_PRESETS.findIndex(({ rule }) => BLUR_KEYS.every((key) => current[key] === rule[key]));
 };
-const createGo = (className = '') => Object.assign(document.createElement('button'), { type: 'button', className: `btn word-go fs-4 lh-1 ${className}`, innerHTML: `${icon('rocket', 20)}<span class="go-text">Go</span>` });
 
 function levelBar(onPick) {
   let order = [];
@@ -760,9 +759,9 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   const clearBlur = roundButton('xmark', 'Arrêter et tout afficher');
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('share', 'Passer au mot suivant');
-  const goButton = createGo('w-100 h-100');
-  const setupLevels = levelBar((index) => applyPreset(index));
-  presets.append(setupLevels.bar, goButton);
+  const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100 fs-4 lh-1', innerHTML: `${icon('rocket', 20)}<span class="go-text">Go</span>` });
+  const levels = levelBar((index) => applyPreset(index));
+  presets.append(levels.bar, goButton);
   const setPeek = (active) => {
     target.classList.toggle('peek-block', active);
     peekButton.setAttribute('aria-pressed', active);
@@ -776,17 +775,8 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   const flawless = () => !mistakes && !peeks && !undos;
   const failed = new Set();
   const scoreOf = (words) => scoreRate(words.length, words.filter((word) => failed.has(word)).length);
-  const result = Object.assign(document.createElement('div'), { className: 'word-result' });
-  const resultGo = createGo();
-  let choice = -1;
-  const resultLevels = levelBar((index) => {
-    choice = index;
-    showStatus(getWords());
-  });
-  const retry = () => {
-    started = false;
-    restart(true);
-  };
+  const score = Object.assign(document.createElement('div'), { className: 'word-score', hidden: true, innerHTML: '<span class="visually-hidden"> des mots trouvés du premier coup</span>' });
+  score.setAttribute('role', 'status');
   const passes = new Map();
   let passScore = [0, 0, 0];
   let replayShown = false;
@@ -807,11 +797,6 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     [mistakes, peeks, undos] = passScore;
     for (const item of own) item.classList.remove('found', 'missed');
   };
-  resultGo.addEventListener('click', () => {
-    if (choice === currentPreset()) return restart();
-    applyPreset(choice);
-  });
-  result.setAttribute('role', 'status');
   const progress = Object.assign(document.createElement('div'), { className: 'progress tags-progress' });
   const progressBar = Object.assign(document.createElement('div'), { className: 'progress-bar' });
   progress.setAttribute('role', 'progressbar');
@@ -836,8 +821,8 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     repeatDots.setAttribute('aria-label', text);
     return note;
   };
-  const showLevelNote = (index) => {
-    const { hint, rule } = presetOf(index);
+  const showLevelNote = () => {
+    const { hint, rule } = presetOf(currentPreset());
     const rate = `${blurRate(getZoned().length, countBlurred(rule))} %`;
     showNote(hint).prepend(Object.assign(document.createElement('b'), { textContent: rate }));
     repeatDots.setAttribute('aria-label', `${rate} des mots floutés, ${hint}`);
@@ -846,7 +831,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     const current = pending(words)[0];
     repeatDots.classList.toggle('invisible', started && !ended && (!current || state.repeat === 1));
     if (!words.length) return showNote(NO_WORD, 'repeat-error text-danger');
-    if (!started || ended) return showLevelNote(ended ? choice : currentPreset());
+    if (!started || ended) return showLevelNote();
     if (!current) return;
     const auto = state.repeat === 'auto';
     const pass = passesOf(current) + 1;
@@ -868,9 +853,9 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     const ended = complete && started && words.length > 0;
     const perfect = ended ? scoreOf(words) === 100 : flawless();
     target.classList.toggle('playing', started);
-    if (!started) setupLevels.show(currentPreset());
-    presets.hidden = started;
-    list.hidden = !started;
+    if (!started || ended) levels.show(currentPreset());
+    presets.hidden = started && !ended;
+    list.hidden = !presets.hidden;
     goButton.disabled = !words.length;
     goButton.title = words.length ? '' : NO_WORD;
     undoButton.disabled = !started || !anyFound;
@@ -879,7 +864,6 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     peekButton.disabled = !started;
     resetButton.disabled = !started;
     for (const button of [undoButton, skipButton, alignButton, peekButton, resetButton]) button.hidden = !started;
-    list.classList.toggle('locked', !started || words.every(isFound));
     resetButton.classList.toggle('btn-orange', !perfect);
     resetButton.classList.toggle('btn-outline-primary', perfect);
     const auto = state.repeat === 'auto';
@@ -889,20 +873,11 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     progressBar.style.width = `${percent}%`;
     progress.setAttribute('aria-valuenow', percent);
     progress.classList.toggle('failed', !perfect);
-    list.classList.toggle('ended', ended);
-    if (ended && !result.isConnected) choice = currentPreset();
     showTopLine(words, ended);
-    if (!ended) return result.remove();
-    result.classList.toggle('failed', !perfect);
-    if (!result.isConnected) {
-      const score = scoreOf(words);
-      result.innerHTML = `<div class="word-score" role="img" aria-label="${score} % des mots trouvés du premier coup" style="--score: ${score}"></div>`;
-      result.append(resultLevels.bar, resultGo);
-    }
-    resultLevels.show(choice);
-    if (result.isConnected) return;
-    list.append(result);
-    if (!reducedMotion.matches) result.animate({ opacity: [0, 1] }, { duration: TAG_FADE, easing: 'ease-out' });
+    tags.classList.toggle('ended', ended);
+    score.hidden = !ended;
+    score.classList.toggle('failed', !perfect);
+    if (ended) score.style.setProperty('--score', scoreOf(words));
   };
   undoButton.addEventListener('click', () => {
     const words = getWords();
@@ -929,6 +904,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     applyBlur(words);
   });
   const restart = (align = started) => {
+    if (complete) started = false;
     const words = getWords();
     for (const word of words) word.classList.remove('found', 'missed');
     cells = Array.from({ length: state.tagCount }, tagButton);
@@ -959,7 +935,10 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     showTags(words);
     showStatus(words);
   };
-  resetButton.addEventListener('click', retry);
+  resetButton.addEventListener('click', () => {
+    started = false;
+    restart(true);
+  });
   skipButton.addEventListener('click', () => {
     const words = getWords();
     const next = words.find((word) => !isFound(word));
@@ -1017,6 +996,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     if (complete && scoreOf(words) === 100) celebrate(tags);
   });
   goButton.addEventListener('click', () => {
+    if (complete) restart(false);
     started = true;
     const words = getWords();
     showTags(words);
@@ -1029,7 +1009,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     started = false;
   };
   for (const button of [clearBlur, resetButton, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
-  tags.append(repeatDots, zoomFrame, presets, list);
+  tags.append(repeatDots, zoomFrame, score, presets, list);
   setPeek(false);
   return { tags, presets, progress, refresh, restart, prepare, running: () => started && !complete, restyle: () => cells.forEach(styleTag), left: [clearBlur, resetButton, alignButton], right: [undoButton, skipButton, peekButton] };
 }
