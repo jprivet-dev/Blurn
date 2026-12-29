@@ -467,7 +467,7 @@ body:has(#study:not([hidden])) main {
 }
 
 [data-highlight] #output strong:not(.hidden-cell *) {
-  color: var(--bs-gray-900);
+  -webkit-text-fill-color: var(--bs-gray-900);
   margin-inline: -0.1em;
   padding-inline: 0.1em;
   background: var(--blurn-highlight);
@@ -477,11 +477,8 @@ body:has(#study:not([hidden])) main {
   -webkit-print-color-adjust: exact;
 }
 
-[data-highlight] #output strong:not(.hidden-cell *) :not(.missed) {
-  color: inherit !important;
-}
-
 [data-highlight] #output strong:not(.hidden-cell *) .missed {
+  -webkit-text-fill-color: currentColor;
   background: var(--bs-body-bg);
 }
 
