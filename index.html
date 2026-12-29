@@ -118,7 +118,10 @@
           <div class="modal-body">
             <form id="ask-ai-form">
               <label for="ask-ai-subject" class="form-label fw-semibold">Quel est le sujet de ta fiche ?</label>
-              <input id="ask-ai-subject" class="form-control mb-3" name="subject" type="text" maxlength="300" autocomplete="off" placeholder="La Révolution française">
+              <div class="position-relative mb-3">
+                <input id="ask-ai-subject" class="form-control pe-5" name="subject" type="text" maxlength="300" autocomplete="off" placeholder="La Révolution française">
+                <button id="ask-ai-clear" type="button" class="btn-close position-absolute top-50 end-0 translate-middle-y me-2" title="Effacer le sujet" aria-label="Effacer le sujet" hidden></button>
+              </div>
               <div class="row g-3 mb-3">
                 <div class="col-sm-6">
                   <label for="ask-ai-kind" class="form-label fw-semibold">Type de fiche</label>

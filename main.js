@@ -1910,11 +1910,13 @@ const askAi = document.getElementById('ask-ai');
 const askForm = document.getElementById('ask-ai-form');
 const askPrompt = document.getElementById('ask-ai-prompt');
 const askView = document.getElementById('ask-ai-view');
+const askClear = document.getElementById('ask-ai-clear');
 let promptExpanded = false;
 
 function showPrompt() {
   askPrompt.value = cardPrompt(Object.fromEntries(new FormData(askForm)));
   document.getElementById('ask-ai-copy').disabled = !askPrompt.value;
+  askClear.hidden = !askForm.elements.subject.value;
   showPromptSize();
 }
 
@@ -1943,6 +1945,11 @@ for (const [name, key] of [['kind', 'askKind'], ['level', 'askLevel']]) {
   });
 }
 askForm.addEventListener('input', showPrompt);
+askClear.addEventListener('click', () => {
+  askForm.elements.subject.value = '';
+  showPrompt();
+  askForm.elements.subject.focus();
+});
 askForm.addEventListener('submit', (event) => {
   event.preventDefault();
   copyWithToast(askPrompt.value, 'Demande copiée', 'Impossible de copier la demande.');
