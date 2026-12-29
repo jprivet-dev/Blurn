@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canInvert, effectiveRule, firstLine, fitsLength, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, unwrapMarkdown, wordCount, wordSegments } from './blur.js';
+import { canInvert, cardPrompt, effectiveRule, firstLine, fitsLength, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, unwrapMarkdown, wordCount, wordSegments } from './blur.js';
 
 test('wordCount counts the words without the Markdown marks', () => {
   assert.equal(wordCount('# Le mot\n\n**Braves** gens, prenez garde'), 6);
@@ -8,6 +8,19 @@ test('wordCount counts the words without the Markdown marks', () => {
   assert.equal(wordCount('1. Premier point\n2) Second'), 3);
   assert.equal(wordCount('| 7 × 8 | 56 |'), 2);
   assert.equal(wordCount(' \n'), 0);
+});
+
+test('cardPrompt includes the subject, the rules of the kind, and the document only when asked', () => {
+  const lesson = cardPrompt({ subject: ' La photosynthèse ', kind: 'lesson', document: false });
+  assert.match(lesson, /^Crée une fiche à mémoriser sur : La photosynthèse\n\n/);
+  assert.doesNotMatch(lesson, /ci-joint|un vers par ligne|Niveau/);
+  assert.match(lesson, /reste sur l’essentiel/);
+  assert.match(cardPrompt({ subject: 'Les animaux', kind: 'vocabulary', document: false }), /reste sur l’essentiel/);
+  assert.doesNotMatch(cardPrompt({ subject: 'Le Lac', kind: 'poem', document: false }), /essentiel/);
+  assert.match(cardPrompt({ subject: 'Les volcans', kind: 'lesson', level: 'collège', document: false }), /Les volcans\nNiveau : collège, programme français\.\n/);
+  assert.match(cardPrompt({ subject: 'Le Lac', kind: 'poem', document: true }), /uniquement sur le document ci-joint[\s\S]*un vers par ligne/);
+  assert.match(cardPrompt({ subject: '', kind: 'vocabulary', document: true }), /^Crée une fiche à mémoriser à partir du document/);
+  assert.equal(cardPrompt({ subject: '  ', kind: 'lesson', document: false }), '');
 });
 
 test('unwrapMarkdown removes the Markdown code block around a whole text, and nothing else', () => {

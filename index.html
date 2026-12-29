@@ -105,6 +105,62 @@
         </div>
       </div>
     </div>
+    <div class="modal fade" tabindex="-1" id="ask-ai" aria-labelledby="ask-ai-title" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 class="modal-title h5" id="ask-ai-title">Demander une fiche à une IA</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+          </div>
+          <div class="modal-body">
+            <form id="ask-ai-form">
+              <label for="ask-ai-subject" class="form-label fw-semibold">Quel est le sujet de la fiche ?</label>
+              <input id="ask-ai-subject" class="form-control mb-3" name="subject" type="text" maxlength="300" autocomplete="off" placeholder="La Révolution française">
+              <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                  <label for="ask-ai-kind" class="form-label fw-semibold">Type de fiche</label>
+                  <select id="ask-ai-kind" class="form-select" name="kind" autocomplete="off">
+                    <option value="lesson">Leçon</option>
+                    <option value="vocabulary">Vocabulaire</option>
+                    <option value="poem">Poème ou chanson</option>
+                  </select>
+                </div>
+                <div class="col-sm-6">
+                  <label for="ask-ai-level" class="form-label fw-semibold">Niveau</label>
+                  <select id="ask-ai-level" class="form-select" name="level" autocomplete="off">
+                    <option value="collège">Collège</option>
+                    <option value="lycée">Lycée</option>
+                    <option value="" selected>Autre</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-check form-switch mb-3">
+                <input id="ask-ai-document" class="form-check-input" type="checkbox" role="switch" name="document" autocomplete="off">
+                <label for="ask-ai-document" class="form-check-label">Joindre un cours ou un texte (fichier ou photo)</label>
+                <div class="form-text mt-0">À ajouter dans l'IA, en même temps que la demande.</div>
+              </div>
+              <label for="ask-ai-prompt" class="form-label fw-semibold">Demande à copier</label>
+              <textarea id="ask-ai-prompt" class="form-control form-control-sm mb-3" rows="5" readonly placeholder="Indiquer un sujet ou joindre un cours"></textarea>
+              <button id="ask-ai-copy" type="submit" class="btn btn-primary rounded-pill w-100 d-flex align-items-center justify-content-center gap-2">
+                <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clipboard"/></svg>
+                Copier la demande
+              </button>
+            </form>
+            <p class="fw-semibold mt-3 mb-2">Ensuite</p>
+            <ol class="ps-4 mb-3">
+              <li>Coller la demande dans l'IA de son choix.</li>
+              <li>Copier sa réponse.</li>
+              <li>Revenir ici et cliquer sur « Coller et créer une fiche ».</li>
+              <li>Relire la fiche avant de l'apprendre : une IA peut se tromper.</li>
+            </ol>
+            <button type="button" class="paste-card btn btn-outline-primary rounded-pill w-100 d-flex align-items-center justify-content-center gap-2">
+              <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paste"/></svg>
+              Coller et créer une fiche
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
     <div class="offcanvas offcanvas-bottom" tabindex="-1" id="options" aria-labelledby="options-title" data-bs-backdrop="false" data-bs-scroll="true">
       <div class="offcanvas-header px-0">
         <div class="container-fluid bar-inner d-flex justify-content-between align-items-center gap-3">
@@ -533,9 +589,15 @@
             </button>
           </div>
           <div class="col-4">
-            <button id="paste-card" type="button" class="btn btn-outline-primary rounded-4 w-100 h-100 d-flex flex-column align-items-center gap-2 px-1 py-3 text-nowrap" title="Créer une fiche avec le texte copié">
-              <svg width="32" height="32" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paste"/></svg>
-              Coller
+            <button type="button" class="btn btn-outline-primary rounded-4 w-100 h-100 d-flex flex-column align-items-center gap-2 px-1 py-3 text-nowrap" data-bs-toggle="modal" data-bs-target="#ask-ai" title="Demander une fiche à une IA">
+              <svg width="32" height="32" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#wand-magic-sparkles"/></svg>
+              Avec l'IA
+            </button>
+          </div>
+          <div class="col-12">
+            <button type="button" class="paste-card btn btn-primary btn-lg rounded-4 w-100 d-flex align-items-center justify-content-center gap-2 p-3">
+              <svg width="24" height="24" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paste"/></svg>
+              Coller et créer une fiche
             </button>
           </div>
           <div id="resume" class="col-12" hidden>

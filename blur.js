@@ -143,6 +143,46 @@ export function wordCount(text) {
   return wordSegments(text.replace(/^\s*\d+[.)]\s+/gm, ''), true).filter(({ isWordLike }) => isWordLike).length;
 }
 
+const ESSENTIALS_RULE = 'C’est une fiche de révision, pas un cours complet : reste sur l’essentiel, ce qu’il faut savoir par cœur.';
+
+const KIND_RULES = {
+  lesson: [
+    ESSENTIALS_RULE,
+    'Fais des parties avec des titres « ## » si besoin.',
+    'Écris des phrases courtes, une idée par puce, avec les mots importants à retenir.',
+    'Utilise un tableau pour des dates ou des définitions.',
+  ],
+  vocabulary: [
+    ESSENTIALS_RULE,
+    'Fais un tableau de 2 ou 3 colonnes : le mot, puis sa traduction ou sa définition.',
+  ],
+  poem: [
+    'Garde le texte exact et complet : un vers par ligne, une ligne vide entre les strophes.',
+    'Si tu ne connais pas le texte exact, ne l’invente pas : demande-le-moi.',
+  ],
+};
+
+export function cardPrompt({ subject, kind, level, document }) {
+  const topic = subject.trim();
+  if (!topic && !document) return '';
+  const rules = [
+    'Réponds avec la fiche dans un seul bloc de code Markdown.',
+    'Commence par un titre « # ».',
+    ...KIND_RULES[kind],
+    'N’ajoute pas de lien, d’image, d’émoji ni de commentaire dans la fiche.',
+    'N’invente rien : si tu as un doute ou s’il manque une information, dis-le avant la fiche.',
+  ];
+  return [
+    topic ? `Crée une fiche à mémoriser sur : ${topic}` : 'Crée une fiche à mémoriser à partir du document ci-joint.',
+    ...(level ? [`Niveau : ${level}, programme français.`] : []),
+    ...(document ? ['Appuie-toi uniquement sur le document ci-joint (texte ou photo).'] : []),
+    '',
+    'Elle sera utilisée dans Blurn, une application qui floute des mots pour les retrouver de mémoire.',
+    '',
+    ...rules.map((rule) => `- ${rule}`),
+  ].join('\n');
+}
+
 export function unwrapMarkdown(text) {
   return text.match(/^\s*(`{3,}|~{3,})(?:markdown|md)[^\S\n]*\n([\s\S]*)\n\1\s*$/i)?.[2] ?? text;
 }

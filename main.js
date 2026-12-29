@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, effectiveRule, firstLine, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, unwrapMarkdown, wordCount, wordSegments } from './blur.js';
+import { canInvert, cardPrompt, effectiveRule, firstLine, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, unwrapMarkdown, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -1884,16 +1884,44 @@ async function readClipboard(onDenied) {
     onDenied();
     return '';
   }
-  if (!copied.trim()) alert('Presse-papiers vide : copier d\'abord un texte.');
+  copied = copied.replace(/\r\n/g, '\n');
+  if (copied === askPrompt.value && copied) alert('Le texte copié est encore la demande : copier d\'abord la réponse de l\'IA.');
+  else if (!copied.trim()) alert('Presse-papiers vide : copier d\'abord un texte.');
   else if (copied.length > IMPORT_MAX_SIZE) alert('Texte trop long : 1 Mo maximum.');
   else return unwrapMarkdown(copied);
   return '';
 }
 
-document.getElementById('paste-card').addEventListener('click', async () => {
-  const copied = await readClipboard(() => !addButton.disabled && addButton.click());
-  if (copied) createCard({ text: copied, fileName: '' }, 'le texte copié', 'study');
+const askAi = document.getElementById('ask-ai');
+const askForm = document.getElementById('ask-ai-form');
+const askPrompt = document.getElementById('ask-ai-prompt');
+
+function showPrompt() {
+  const { subject, kind, level, document: attached } = askForm.elements;
+  askPrompt.value = cardPrompt({ subject: subject.value, kind: kind.value, level: level.value, document: attached.checked });
+  document.getElementById('ask-ai-copy').disabled = !askPrompt.value;
+}
+
+askForm.addEventListener('input', showPrompt);
+askForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  copyWithToast(askPrompt.value, 'Demande copiée', 'Impossible de copier la demande.');
 });
+askAi.addEventListener('shown.bs.modal', () => askForm.elements.subject.focus());
+showPrompt();
+
+for (const button of document.querySelectorAll('.paste-card')) {
+  button.addEventListener('click', async () => {
+    const closeAskAi = () => bootstrap.Modal.getInstance(askAi)?.hide();
+    const copied = await readClipboard(() => {
+      closeAskAi();
+      if (!addButton.disabled) addButton.click();
+    });
+    if (!copied) return;
+    closeAskAi();
+    createCard({ text: copied, fileName: '' }, 'le texte copié', 'study');
+  });
+}
 
 document.getElementById('paste').addEventListener('click', async () => {
   const copied = await readClipboard(() => text.focus());
