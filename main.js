@@ -641,21 +641,21 @@ function scrollToEnd(element) {
 }
 
 const BLUR_PRESETS = [
-  ['Lire', 'Rien de flouté', { blurAll: false }],
-  ['Mots en gras', 'Mots en gras floutés', { blurAll: false, blurBold: true }],
-  ['Une moitié', '1 mot sur 2 flouté, à partir du 2ème', { blurAll: false, blurEvery: 2, blurStart: 1 }],
-  ['L\'autre moitié', '1 mot sur 2 flouté, à partir du 1er', { blurAll: false, blurEvery: 2 }],
-  ['Réciter', 'Tout flouté', {}],
-  ['Sauf le premier', 'Tous les mots floutés sauf le premier', { blurStart: 1 }],
-  ['Le premier', 'Premier mot flouté', { blurAll: false, blurFirst: 1 }],
-  ['Le dernier', 'Dernier mot flouté', { blurAll: false, blurLast: 1 }],
-  ['Premier et dernier', 'Premier et dernier mots floutés', { blurAll: false, blurFirst: 1, blurLast: 1 }],
-].map(([name, hint, values]) => [name, hint, Object.fromEntries(BLUR_KEYS.map((key) => [key, values[key] ?? DEFAULTS[key]]))]);
+  { name: 'Lire', hint: 'Rien de flouté', rule: { blurAll: false } },
+  { name: 'Mots en gras', hint: 'Mots en gras floutés', rule: { blurAll: false, blurBold: true } },
+  { name: 'Une moitié', hint: '1 mot sur 2 flouté, à partir du 2ème', rule: { blurAll: false, blurEvery: 2, blurStart: 1 } },
+  { name: 'L\'autre moitié', hint: '1 mot sur 2 flouté, à partir du 1er', rule: { blurAll: false, blurEvery: 2 } },
+  { name: 'Réciter', hint: 'Tout flouté', rule: {} },
+  { name: 'Sauf le premier', hint: 'Tous les mots floutés sauf le premier', rule: { blurStart: 1 } },
+  { name: 'Le premier', hint: 'Premier mot flouté', rule: { blurAll: false, blurFirst: 1 } },
+  { name: 'Le dernier', hint: 'Dernier mot flouté', rule: { blurAll: false, blurLast: 1 } },
+  { name: 'Premier et dernier', hint: 'Premier et dernier mots floutés', rule: { blurAll: false, blurFirst: 1, blurLast: 1 } },
+].map(({ name, hint, rule }) => ({ name, hint, rule: Object.fromEntries(BLUR_KEYS.map((key) => [key, rule[key] ?? DEFAULTS[key]])) }));
 const WORK_PRESETS = 5;
-const presetHint = (index) => BLUR_PRESETS[index]?.[1] ?? 'Réglage personnalisé';
+const presetOf = (index) => BLUR_PRESETS[index] ?? { name: 'Personnalisé', hint: 'Réglage personnalisé', rule: state.customRule };
 const currentPreset = () => {
-  const rule = effectiveRule(state);
-  return BLUR_PRESETS.findIndex(([, , values]) => BLUR_KEYS.every((key) => rule[key] === values[key]));
+  const current = effectiveRule(state);
+  return BLUR_PRESETS.findIndex(({ rule }) => BLUR_KEYS.every((key) => current[key] === rule[key]));
 };
 const nextPreset = (index = currentPreset()) => {
   if (index + 1 < BLUR_PRESETS.length) return index + 1;
@@ -790,6 +790,27 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     repeatDots.replaceChildren(Object.assign(document.createElement('span'), { className: `repeat-note ${className}`, textContent: text }));
     repeatDots.setAttribute('aria-label', text);
   };
+  const showTopLine = (words, ended) => {
+    const current = pending(words)[0];
+    repeatDots.classList.toggle('invisible', started && !ended && (!current || state.repeat === 1));
+    if (!words.length) return showNote(NO_WORD, 'repeat-error text-danger');
+    if (!started || ended) return showNote(presetOf(ended ? choice : currentPreset()).hint);
+    if (!current) return;
+    const auto = state.repeat === 'auto';
+    const pass = passesOf(current) + 1;
+    const replay = auto && passFaults() > 0;
+    repeatDots.replaceChildren(...(auto ? ['×Auto'] : range(1, state.repeat)).map((value) => Object.assign(document.createElement('span'), { className: auto ? `auto${replay ? ' active' : ''}` : value === pass ? 'active' : '', textContent: value })));
+    repeatDots.setAttribute('aria-label', auto ? `Essai ${pass}${replay ? ', ligne à reprendre' : ''}` : `Répétition ${pass} sur ${state.repeat}`);
+    if (replay && !replayShown && !reducedMotion.matches) {
+      repeatDots.firstElementChild.animate({ backgroundColor: REPEAT_BLINK.map(([background]) => background), color: REPEAT_BLINK.map(([, color]) => color), easing: 'step-end' }, 600);
+      const tint = 'var(--bs-warning)';
+      for (const cell of cells.filter((cell) => cell.textContent && !cell.matches('.wrong, .right'))) {
+        const border = getComputedStyle(cell).borderColor;
+        cell.animate({ borderColor: [tint, border, tint, border], easing: 'step-end' }, 600);
+      }
+    }
+    replayShown = replay;
+  };
   const showStatus = (words) => {
     const anyFound = words.some(isFound);
     const perfect = flawless();
@@ -816,28 +837,8 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     progress.classList.toggle('failed', !perfect);
     const ended = complete && started && words.length > 0;
     list.classList.toggle('ended', ended);
-    const current = pending(words)[0];
     if (ended && !result.isConnected) choice = currentPreset();
-    repeatDots.classList.toggle('invisible', started && !ended && (!current || state.repeat === 1));
-    if (!words.length) {
-      showNote(NO_WORD, 'repeat-error text-danger');
-    } else if (!started || ended) {
-      showNote(presetHint(ended ? choice : currentPreset()));
-    } else if (current) {
-      const pass = passesOf(current) + 1;
-      const replay = auto && passFaults() > 0;
-      repeatDots.replaceChildren(...(auto ? ['×Auto'] : range(1, rounds)).map((value) => Object.assign(document.createElement('span'), { className: auto ? `auto${replay ? ' active' : ''}` : value === pass ? 'active' : '', textContent: value })));
-      repeatDots.setAttribute('aria-label', auto ? `Essai ${pass}${replay ? ', ligne à reprendre' : ''}` : `Répétition ${pass} sur ${rounds}`);
-      if (replay && !replayShown && !reducedMotion.matches) {
-        repeatDots.firstElementChild.animate({ backgroundColor: REPEAT_BLINK.map(([background]) => background), color: REPEAT_BLINK.map(([, color]) => color), easing: 'step-end' }, 600);
-        const tint = 'var(--bs-warning)';
-        for (const cell of cells.filter((cell) => cell.textContent && !cell.matches('.wrong, .right'))) {
-          const border = getComputedStyle(cell).borderColor;
-          cell.animate({ borderColor: [tint, border, tint, border], easing: 'step-end' }, 600);
-        }
-      }
-      replayShown = replay;
-    }
+    showTopLine(words, ended);
     if (!ended) return result.remove();
     result.classList.toggle('failed', !perfect);
     result.innerHTML = `<div class="word-result-text">${perfect ? `${icon('circle-check')} Parfait !` : scoreLabel(mistakes, peeks, undos)}</div>`;
@@ -1710,11 +1711,13 @@ const blurInvert = document.getElementById('blur-invert');
 const blurAll = document.getElementById('blur-all');
 const blurSelection = document.getElementById('blur-selection');
 const blurPreview = document.getElementById('blur-preview');
-const PREVIEW_SEGMENTS = [...wordSegments(
+const PREVIEW_BOLD = ['chat', 'gris', 'canapé', '2019', 'souris'];
+blurPreview.append(...wordSegments(
   'Le vieux chat gris dort 14 heures par jour sur le canapé du salon : depuis 2019, il ne chasse plus ! Et la souris ? Elle grignote ses 3 miettes… « Tranquille », dit-elle.',
-)];
-const PREVIEW_WORDS = PREVIEW_SEGMENTS.filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
-const PREVIEW_BOLD = PREVIEW_WORDS.map((word) => ['chat', 'gris', 'canapé', '2019', 'souris'].includes(word));
+).map(({ segment, isWordLike }) => (isWordLike
+  ? Object.assign(document.createElement('span'), { className: PREVIEW_BOLD.includes(segment) ? 'fw-bold' : '', textContent: segment })
+  : segment)));
+const previewWords = [...blurPreview.children];
 for (const [key, select] of Object.entries(blurSelects)) {
   const label = BLUR_OPTIONS[key] === marginValues
     ? (value) => (value ? `${value + 1}ème` : '1er')
@@ -1722,15 +1725,10 @@ for (const [key, select] of Object.entries(blurSelects)) {
   select.append(...BLUR_OPTIONS[key].map((value) => new Option(label(value), value)));
 }
 
-const presetBoxes = (flags, underlined) => {
+const tagSample = (all) => {
   const boxes = Object.assign(document.createElement('span'), { className: 'd-flex gap-1 justify-content-center' });
   boxes.setAttribute('aria-hidden', 'true');
-  boxes.append(...flags.map((flag, index) => {
-    const box = Object.assign(document.createElement('span'), { className: `preset-box${flag ? ' blurred' : ''}` });
-    const slot = Object.assign(document.createElement('span'), { className: `preset-slot${underlined[index] ? ' underlined' : ''}` });
-    slot.append(box);
-    return slot;
-  }));
+  boxes.innerHTML = `<span class="preset-slot${all ? ' underlined' : ''}"><span class="preset-box"></span></span><span class="preset-slot underlined"><span class="preset-box blurred"></span></span>`;
   return boxes;
 };
 const updateRule = (changes) => {
@@ -1740,7 +1738,7 @@ const updateRule = (changes) => {
   wordTags.restart();
 };
 const presetContent = (index) => {
-  const name = BLUR_PRESETS[index]?.[0] ?? 'Personnalisé';
+  const { name } = presetOf(index);
   if (index === -1) return [name];
   const badge = Object.assign(document.createElement('span'), {
     className: 'preset-badge d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle text-white',
@@ -1750,31 +1748,23 @@ const presetContent = (index) => {
   return [badge, name];
 };
 const showPresetButton = (button, index) => {
-  const content = presetContent(index);
-  button.title = presetHint(index);
-  button.setAttribute('aria-label', `Floutage : ${content.at(-1)} (${presetHint(index)}), passer au suivant`);
-  button.replaceChildren(...content);
-};
-const applyPreset = (index) => updateRule(index === -1 ? state.customRule : BLUR_PRESETS[index][2]);
-const blurPresets = document.getElementById('blur-presets');
-const presetInputs = BLUR_PRESETS.map(([, hint, values], index) => {
-  const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: `blur-preset-${index}`, className: 'btn-check' });
-  const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: PRESET_CLASS });
+  const { name, hint } = presetOf(index);
   button.title = hint;
+  button.setAttribute('aria-label', `Floutage : ${name} (${hint}), passer au suivant`);
+  button.replaceChildren(...presetContent(index));
+};
+const applyPreset = (index) => updateRule(presetOf(index).rule);
+const blurPresets = document.getElementById('blur-presets');
+const presetInputs = [...BLUR_PRESETS.keys(), -1].map((index) => {
+  const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: `blur-preset-${index === -1 ? 'custom' : index}`, className: 'btn-check' });
+  const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: PRESET_CLASS, title: presetOf(index).hint });
   button.append(...presetContent(index));
   const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-4' });
   col.append(input, button);
   blurPresets.append(col);
-  input.addEventListener('change', () => updateRule(values));
+  input.addEventListener('change', () => applyPreset(index));
   return input;
 });
-const CUSTOM_SAMPLE = [false, true];
-const customInput = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: 'blur-preset-custom', className: 'btn-check' });
-const customLabel = Object.assign(document.createElement('label'), { htmlFor: customInput.id, className: PRESET_CLASS, title: 'Personnalisé', textContent: 'Personnalisé' });
-const customCol = Object.assign(document.createElement('div'), { className: 'col-6 col-md-4' });
-customCol.append(customInput, customLabel);
-blurPresets.append(customCol);
-customInput.addEventListener('change', () => updateRule(state.customRule));
 
 const presetButton = Object.assign(document.createElement('button'), { type: 'button', className: `${PRESET_CLASS} py-0` });
 const tagAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary tag-all w-100 h-100 py-2' });
@@ -1782,7 +1772,7 @@ const followButton = Object.assign(document.createElement('button'), { type: 'bu
 const repeatButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2 fs-5 lh-1' });
 const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2 fs-5 lh-1 position-relative', title: 'Options', innerHTML: `${icon('gear', 20)} Options` });
 const customDot = Object.assign(document.createElement('span'), { className: 'custom-dot position-absolute top-0 start-100 translate-middle rounded-circle' });
-customDot.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: 'Réglage personnalisé' }));
+customDot.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: presetOf(-1).hint }));
 optionsButton.append(customDot);
 optionsButton.dataset.bsToggle = 'offcanvas';
 optionsButton.dataset.bsTarget = '#options';
@@ -1814,14 +1804,14 @@ bindSwitch(document.getElementById('sentences'), 'sentences', wordTags.restart);
 function openGame() {
   const preset = currentPreset();
   const moved = preset > 0 && preset < WORK_PRESETS;
-  if (moved) updateRule(BLUR_PRESETS[0][2]);
+  if (moved) updateRule(BLUR_PRESETS[0].rule);
   return moved;
 }
 
 function showGameSetup(index = currentPreset()) {
   showPresetButton(presetButton, index);
   customDot.hidden = index !== -1;
-  tagAllButton.replaceChildren(presetBoxes(CUSTOM_SAMPLE, playsAll() ? [true, true] : CUSTOM_SAMPLE));
+  tagAllButton.replaceChildren(tagSample(playsAll()));
   const tagLabel = `Mots proposés en tags : ${playsAll() ? 'tous' : 'floutés'}, cliquer pour changer`;
   tagAllButton.title = tagLabel;
   tagAllButton.setAttribute('aria-label', tagLabel);
@@ -1832,11 +1822,8 @@ function showGameSetup(index = currentPreset()) {
 function showBlurRule() {
   const preset = currentPreset();
   if (preset === -1) state.customRule = Object.fromEntries(BLUR_KEYS.map((key) => [key, state[key]]));
-  presetInputs.forEach((input, position) => {
-    input.checked = position === preset;
-  });
-  customInput.checked = preset === -1;
-  customInput.disabled = !state.customRule;
+  presetInputs.at(preset).checked = true;
+  presetInputs.at(-1).disabled = !state.customRule;
   showGameSetup(preset);
   for (const [key, input] of Object.entries(blurSelects)) {
     input.value = state[key];
@@ -1846,13 +1833,9 @@ function showBlurRule() {
   blurAll.checked = state.blurAll;
   blurSelection.hidden = state.blurAll;
   blurInvert.disabled = !canInvert(state);
-  const flags = masked(PREVIEW_WORDS, state, PREVIEW_BOLD);
-  let index = -1;
-  blurPreview.replaceChildren(...PREVIEW_SEGMENTS.map(({ segment, isWordLike }) => {
-    if (!isWordLike) return segment;
-    index++;
-    return Object.assign(document.createElement('span'), { className: `${flags[index] ? 'blurred' : ''}${PREVIEW_BOLD[index] ? ' fw-bold' : ''}`, textContent: segment });
-  }));
+  const texts = previewWords.map((word) => word.textContent);
+  const flags = masked(texts, state, texts.map((text) => PREVIEW_BOLD.includes(text)));
+  previewWords.forEach((word, index) => word.classList.toggle('blurred', flags[index]));
 }
 
 for (const input of [...Object.values(blurSelects), blurInvert, blurAll]) {
