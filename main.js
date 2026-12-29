@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, masked, needsReplay, readingTime, scoreRate, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, masked, needsReplay, readingTime, scoreRate, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -325,14 +325,14 @@ function zonedWords() {
 
 const isBold = (word) => Boolean(word.closest('strong'));
 
-function blurredWords() {
+function blurredWords(rule = state) {
   const zoned = zonedWords();
   const blocks = Map.groupBy(zoned, (word) => {
     const cell = word.closest('td');
     return (state.codeLines && codeLineOf.get(word)) || (cell ? tableZone(cell) : blockOf.get(word));
   });
   const hidden = new Set([...blocks.values()].flatMap((block) => {
-    const flags = masked(block.map((word) => word.textContent), state, block.map(isBold));
+    const flags = masked(block.map((word) => word.textContent), rule, block.map(isBold));
     return block.filter((_, index) => flags[index]);
   }));
   return zoned.filter((word) => hidden.has(word));
@@ -810,14 +810,22 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     setPeek(false);
   };
   const showNote = (text, className = '') => {
-    repeatDots.replaceChildren(Object.assign(document.createElement('span'), { className: `repeat-note ${className}`, textContent: text }));
+    const note = Object.assign(document.createElement('span'), { className: `repeat-note ${className}`, textContent: text });
+    repeatDots.replaceChildren(note);
     repeatDots.setAttribute('aria-label', text);
+    return note;
+  };
+  const showLevelNote = (index) => {
+    const { hint, rule } = presetOf(index);
+    const rate = `${blurRate(getZoned().length, blurredWords({ ...state, ...rule }).length)} %`;
+    showNote(hint).prepend(Object.assign(document.createElement('b'), { textContent: rate }));
+    repeatDots.setAttribute('aria-label', `${rate} des mots floutés, ${hint}`);
   };
   const showTopLine = (words, ended) => {
     const current = pending(words)[0];
     repeatDots.classList.toggle('invisible', started && !ended && (!current || state.repeat === 1));
     if (!words.length) return showNote(NO_WORD, 'repeat-error text-danger');
-    if (!started || ended) return showNote(presetOf(ended ? choice : currentPreset()).hint);
+    if (!started || ended) return showLevelNote(ended ? choice : currentPreset());
     if (!current) return;
     const auto = state.repeat === 'auto';
     const pass = passesOf(current) + 1;

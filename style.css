@@ -1326,6 +1326,21 @@ body:has(#options.show) {
   scale: 1.2;
 }
 
+.repeat-dots > .repeat-note {
+  display: flex;
+}
+
+.repeat-note > b {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  margin-inline: -0.5rem 0.4rem;
+  padding-inline: 0.5rem 0.4rem;
+  border-radius: 1rem 0 0 1rem;
+  background: color-mix(in srgb, var(--bs-warning) 30%, #000);
+  color: var(--bs-warning);
+}
+
 .btn-round {
   display: inline-flex;
   flex-shrink: 0;

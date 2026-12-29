@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, masked, needsReplay, readingTime, scoreRate, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, masked, needsReplay, readingTime, scoreRate, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
 
 test('wordCount counts the words without the Markdown marks', () => {
   assert.equal(wordCount('# Le mot\n\n**Braves** gens, prenez garde'), 6);
@@ -286,6 +286,13 @@ test('scoreRate rounds down, so that 100 means no failed word', () => {
   assert.equal(scoreRate(7, 7), 0);
 });
 
+test('blurRate keeps 0 for no blurred word and 100 for all of them', () => {
+  assert.equal(blurRate(12, 0), 0);
+  assert.equal(blurRate(319, 1), 1);
+  assert.equal(blurRate(12, 6), 50);
+  assert.equal(blurRate(319, 318), 99);
+  assert.equal(blurRate(12, 12), 100);
+});
 
 test('needsReplay counts the passes, or waits for a flawless one in auto', () => {
   assert.equal(needsReplay(1, 1, 2), false);

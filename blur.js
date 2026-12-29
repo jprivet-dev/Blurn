@@ -263,6 +263,10 @@ export function scoreRate(total, failed) {
   return Math.floor((total - failed) * 100 / total);
 }
 
+export function blurRate(total, blurred) {
+  return blurred && Math.max(1, Math.floor(blurred * 100 / total));
+}
+
 export function needsReplay(repeat, done, faults) {
   return repeat === 'auto' ? faults > 0 : done < repeat;
 }
