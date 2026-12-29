@@ -275,7 +275,6 @@ export function needsReplay(repeat, done, faults) {
   return repeat === 'auto' ? faults > 0 : done < repeat;
 }
 
-
 export function sentenceGroups(counts, min) {
   const groups = [];
   let group = 0;

@@ -706,6 +706,7 @@ body:has(#study:not([hidden])) main {
 .word-setup {
   grid-template-columns: repeat(2, minmax(0, 13.25em));
   font-size: 1.15em;
+  overflow: visible;
 }
 
 .word-levels {
@@ -737,6 +738,7 @@ body:has(#study:not([hidden])) main {
 
 .word-levels-line {
   --thumb: 1.75rem;
+  --step: calc((100% - var(--thumb)) / var(--last));
   position: relative;
   display: flex;
   flex: 1;
@@ -744,12 +746,12 @@ body:has(#study:not([hidden])) main {
 }
 
 .word-levels-line::before {
-  --stops: radial-gradient(circle, #000 0.27rem, transparent 0.32rem) calc(-50% / (var(--last) - 1) + var(--thumb) * var(--last) / (2 * (var(--last) - 1))) center / calc((100% - var(--thumb)) / var(--last)) 100% repeat-x;
+  --stops: radial-gradient(circle, #000 0.27rem, transparent 0.32rem) calc(-50% / (var(--last) - 1) + var(--thumb) * var(--last) / (2 * (var(--last) - 1))) center / var(--step) 100% repeat-x;
   --line: linear-gradient(#000, #000) center / calc(100% - var(--thumb)) 0.25rem no-repeat;
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to right, var(--blurn-red) calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--level) / var(--last)), color-mix(in srgb, var(--bs-body-color) 25%, var(--bs-body-bg)) 0);
+  background: linear-gradient(to right, var(--blurn-red) calc(var(--thumb) / 2 + var(--step) * var(--level)), color-mix(in srgb, var(--bs-body-color) 25%, var(--bs-body-bg)) 0);
   -webkit-mask: var(--stops), var(--line);
   mask: var(--stops), var(--line);
 }
@@ -759,7 +761,7 @@ body:has(#study:not([hidden])) main {
   content: counter(level);
   position: absolute;
   top: calc(50% - var(--thumb) / 2);
-  left: calc((100% - var(--thumb)) * var(--level) / var(--last));
+  left: calc(var(--step) * var(--level));
   display: grid;
   place-items: center;
   width: var(--thumb);
@@ -951,10 +953,6 @@ body:has(#study:not([hidden])) main {
   white-space: nowrap;
   border-bottom-width: 4px;
   transition: background-color 0.15s;
-}
-
-.word-setup {
-  overflow: visible;
 }
 
 .word-setup .btn,

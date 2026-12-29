@@ -339,15 +339,19 @@ function maskedWords(blocks, rule) {
   });
 }
 
-function blurredWords(rule = state) {
+function blurredWords() {
   const zoned = zonedWords();
-  const hidden = new Set(maskedWords(zonedBlocks(zoned), rule));
+  const hidden = new Set(maskedWords(zonedBlocks(zoned), state));
   return zoned.filter((word) => hidden.has(word));
+}
+
+function countBlurred(rule, blocks = zonedBlocks()) {
+  return maskedWords(blocks, { ...state, ...rule }).length;
 }
 
 function presetOrder() {
   const blocks = zonedBlocks();
-  return levelOrder(BLUR_PRESETS.map(({ rule }) => maskedWords(blocks, { ...state, ...rule }).length));
+  return levelOrder(BLUR_PRESETS.map(({ rule }) => countBlurred(rule, blocks)));
 }
 
 function blursNothing(rule) {
@@ -668,8 +672,7 @@ const currentPreset = () => {
   const current = effectiveRule(state);
   return BLUR_PRESETS.findIndex(({ rule }) => BLUR_KEYS.every((key) => current[key] === rule[key]));
 };
-const PRESET_CLASS = 'btn btn-outline-primary word-preset w-100 h-100 d-flex align-items-center justify-content-center gap-2';
-const GO_LABEL = `${icon('rocket', 20)}<span class="go-text">Go</span>`;
+const createGo = (className = '') => Object.assign(document.createElement('button'), { type: 'button', className: `btn word-go fs-4 lh-1 ${className}`, innerHTML: `${icon('rocket', 20)}<span class="go-text">Go</span>` });
 
 function levelBar(onPick) {
   let order = [];
@@ -757,7 +760,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   const clearBlur = roundButton('xmark', 'Arrêter et tout afficher');
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('share', 'Passer au mot suivant');
-  const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100 fs-4 lh-1', innerHTML: GO_LABEL });
+  const goButton = createGo('w-100 h-100');
   const setupLevels = levelBar((index) => applyPreset(index));
   presets.append(setupLevels.bar, goButton);
   const setPeek = (active) => {
@@ -774,7 +777,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   const failed = new Set();
   const scoreOf = (words) => scoreRate(words.length, words.filter((word) => failed.has(word)).length);
   const result = Object.assign(document.createElement('div'), { className: 'word-result' });
-  const resultGo = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go fs-4 lh-1', innerHTML: GO_LABEL });
+  const resultGo = createGo();
   let choice = -1;
   const resultLevels = levelBar((index) => {
     choice = index;
@@ -835,7 +838,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   };
   const showLevelNote = (index) => {
     const { hint, rule } = presetOf(index);
-    const rate = `${blurRate(getZoned().length, blurredWords({ ...state, ...rule }).length)} %`;
+    const rate = `${blurRate(getZoned().length, countBlurred(rule))} %`;
     showNote(hint).prepend(Object.assign(document.createElement('b'), { textContent: rate }));
     repeatDots.setAttribute('aria-label', `${rate} des mots floutés, ${hint}`);
   };
@@ -1789,7 +1792,7 @@ const applyPreset = (index) => updateRule(presetOf(index).rule);
 const blurPresets = document.getElementById('blur-presets');
 const presetInputs = [...BLUR_PRESETS.keys(), -1].map((index) => {
   const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: `blur-preset-${index === -1 ? 'custom' : index}`, className: 'btn-check' });
-  const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: PRESET_CLASS, title: presetOf(index).hint });
+  const button = Object.assign(document.createElement('label'), { htmlFor: input.id, className: 'btn btn-outline-primary word-preset w-100 h-100 d-flex align-items-center justify-content-center', title: presetOf(index).hint });
   button.append(presetOf(index).name);
   const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-4' });
   col.append(input, button);
