@@ -1386,9 +1386,15 @@ function startDemo() {
 const resume = document.getElementById('resume');
 const resumeList = document.getElementById('resume-list');
 
-function remember(source, slot) {
+function remember({ source, slot }) {
   const others = state.recent.filter((entry) => entry.source !== source || (source === 'custom' && entry.slot !== slot));
   state.recent = [{ source, slot }, ...others].slice(0, RECENT_COUNT);
+}
+
+function updateSlots(follow) {
+  state.slot = follow(state.slot);
+  for (const entry of state.recent) entry.slot = follow(entry.slot);
+  state.recent = state.recent.filter(({ source, slot }) => source !== 'custom' || slot);
 }
 
 function showResume() {
@@ -1547,7 +1553,7 @@ function setMode(mode) {
 const lines = document.getElementById('lines');
 
 function selectSource(key, slot = 0) {
-  if (currentText().trim()) remember(state.source, state.slot);
+  if (currentText().trim()) remember(state);
   state.source = key;
   state.slot = slot;
   if (examples[state.source]) state.lines = examples[state.source].lines;
@@ -1852,12 +1858,8 @@ function deleteCard(slot, ask = !isSlotEmpty(slot)) {
   if (ask && !confirm(`Supprimer la fiche ${slot}${title && ` « ${shortTitle} »`} ? Son contenu sera perdu.`)) return;
   const isCurrent = state.source === 'custom' && state.slot === slot;
   state.cards.splice(slot - 1, 1);
-  state.recent = state.recent.filter((entry) => entry.source !== 'custom' || entry.slot !== slot);
-  for (const entry of state.recent) if (entry.source === 'custom' && entry.slot > slot) entry.slot--;
-  if (isCurrent) {
-    state.slot = 0;
-    state.mode = 'study';
-  } else if (state.slot > slot) state.slot--;
+  updateSlots((value) => (value === slot ? 0 : value - (value > slot)));
+  if (isCurrent) state.mode = 'study';
   save();
   if (!isCurrent) {
     showSlots();
@@ -1890,8 +1892,8 @@ async function readClipboard(onDenied) {
     return '';
   }
   copied = copied.replace(/\r\n/g, '\n');
-  if (copied === askPrompt.value && copied) alert('Le texte copié est encore la demande : copier d\'abord la réponse de l\'IA.');
-  else if (!copied.trim()) alert('Presse-papiers vide : copier d\'abord un texte.');
+  if (!copied.trim()) alert('Presse-papiers vide : copier d\'abord un texte.');
+  else if (copied === askPrompt.value) alert('Le texte copié est encore la demande : copier d\'abord la réponse de l\'IA.');
   else if (copied.length > IMPORT_MAX_SIZE) alert('Texte trop long : 1 Mo maximum.');
   else return unwrapMarkdown(copied);
   return '';
@@ -1902,8 +1904,7 @@ const askForm = document.getElementById('ask-ai-form');
 const askPrompt = document.getElementById('ask-ai-prompt');
 
 function showPrompt() {
-  const { subject, kind, level, document: attached } = askForm.elements;
-  askPrompt.value = cardPrompt({ subject: subject.value, kind: kind.value, level: level.value, document: attached.checked });
+  askPrompt.value = cardPrompt(Object.fromEntries(new FormData(askForm)));
   document.getElementById('ask-ai-copy').disabled = !askPrompt.value;
 }
 
@@ -2275,28 +2276,24 @@ function infoTag(label, value) {
 
 const wordsTag = (count) => infoTag(count > 1 ? 'Mots' : 'Mot', count.toLocaleString('fr'));
 
-const libraryItem = (key, label, { work, author } = {}, category, select = () => selectSource(key), style = categoryStyle(category)) => {
+function libraryItem(key, label, category, select, style = categoryStyle(category)) {
   const [color] = style;
   const item = Object.assign(document.createElement('button'), { type: 'button', className: 'card card-body w-100 mb-2 text-start' });
   const heading = Object.assign(document.createElement('div'), { className: 'fw-semibold pe-5', textContent: label });
   item.style.setProperty('--card-color', `var(--bs-${color})`);
   heading.style.color = 'var(--card-color)';
-  item.append(heading);
-  for (const line of [work, author].filter(Boolean)) item.append(Object.assign(document.createElement('div'), { className: 'small text-body-secondary', textContent: line }));
-  if (category) {
-    const badge = categoryBadge(category, style);
-    badge.classList.add('ms-auto');
-    const count = Object.assign(document.createElement('span'), { className: 'word-count d-flex' });
-    const tags = Object.assign(document.createElement('div'), { className: 'd-flex align-items-center' });
-    tags.style.margin = '0.5rem -0.5rem -0.5rem';
-    tags.append(count, badge);
-    item.append(tags);
-    item.style.borderLeft = '3px solid var(--card-color)';
-  }
+  const badge = categoryBadge(category, style);
+  badge.classList.add('ms-auto');
+  const count = Object.assign(document.createElement('span'), { className: 'word-count d-flex' });
+  const tags = Object.assign(document.createElement('div'), { className: 'd-flex align-items-center' });
+  tags.style.margin = '0.5rem -0.5rem -0.5rem';
+  tags.append(count, badge);
+  item.append(heading, tags);
+  item.style.borderLeft = '3px solid var(--card-color)';
   item.dataset.source = key;
   item.addEventListener('click', select);
   return item;
-};
+}
 
 const textInfos = document.querySelectorAll('.text-info-tags');
 
@@ -2320,20 +2317,23 @@ function showWordCount(item, text) {
 }
 
 function exampleItem(key) {
-  const { label, source, category, text } = examples[key];
-  const item = libraryItem(key, label, source, category);
+  const { label, source: { work, author } = {}, category, text } = examples[key];
+  const item = libraryItem(key, label, category, () => selectSource(key));
+  const details = [work, author].filter(Boolean).map((line) => Object.assign(document.createElement('div'), { className: 'small text-body-secondary', textContent: line }));
+  item.firstElementChild.after(...details);
   showWordCount(item, text);
   return item;
 }
 
-const customItem = (slot, select) => {
-  const item = libraryItem(`custom-${slot}`, '', {}, customName(slot), select, CUSTOM_STYLE);
+function customItem(slot, select) {
+  const item = libraryItem(`custom-${slot}`, '', customName(slot), select, CUSTOM_STYLE);
   const heading = item.firstElementChild;
   heading.classList.add('custom-title', 'text-truncate');
   heading.after(Object.assign(document.createElement('div'), { className: 'custom-file small text-body-secondary text-truncate pe-5' }));
   updateCustomItem(item, slot);
   return item;
-};
+}
+
 const customList = document.getElementById('custom-list');
 const addButton = document.getElementById('add-card');
 const cardLimit = document.getElementById('card-limit');
@@ -2404,11 +2404,9 @@ function dragHandle(slot) {
 
 function moveSlot(slot, step) {
   const target = slot + step;
-  const { cards, recent } = state;
+  const { cards } = state;
   [cards[slot - 1], cards[target - 1]] = [cards[target - 1], cards[slot - 1]];
-  const follow = (value) => (value === slot ? target : value === target ? slot : value);
-  state.slot = follow(state.slot);
-  for (const entry of recent) if (entry.source === 'custom') entry.slot = follow(entry.slot);
+  updateSlots((value) => (value === slot ? target : value === target ? slot : value));
   save();
   showSlots();
   showResume();
