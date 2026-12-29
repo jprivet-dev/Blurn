@@ -427,19 +427,47 @@ body:has(#study:not([hidden])) main {
   }
 }
 
-#study:has(#highlight:checked) #output strong:not(.hidden-cell *) {
+[data-highlight="yellow"] {
+  --blurn-highlight: #ffec33;
+}
+
+[data-highlight="pink"] {
+  --blurn-highlight: #ff80b8;
+}
+
+[data-highlight="blue"] {
+  --blurn-highlight: #6ec6f2;
+}
+
+[data-highlight]:not([data-highlight="none"]) #highlight {
+  --bs-btn-color: var(--bs-gray-900);
+  --bs-btn-bg: var(--blurn-highlight);
+  --bs-btn-border-color: var(--blurn-highlight);
+  --bs-btn-hover-color: var(--bs-gray-900);
+  --bs-btn-hover-bg: var(--blurn-highlight);
+  --bs-btn-hover-border-color: var(--blurn-highlight);
+  --bs-btn-active-color: var(--bs-gray-900);
+  --bs-btn-active-bg: var(--blurn-highlight);
+  --bs-btn-active-border-color: var(--blurn-highlight);
+}
+
+[data-highlight]:not([data-highlight="none"]) #output strong:not(.hidden-cell *) {
   color: var(--bs-gray-900);
   margin-inline: -0.1em;
   padding-inline: 0.1em;
-  background: #ffec33;
+  background: var(--blurn-highlight);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
 }
 
-#study:has(#highlight:checked) #output strong:not(.hidden-cell *) :not(.missed) {
+[data-highlight]:not([data-highlight="none"]) #output strong:not(.hidden-cell *) :not(.missed) {
   color: inherit !important;
+}
+
+[data-highlight]:not([data-highlight="none"]) #output strong:not(.hidden-cell *) .missed {
+  background: var(--bs-body-bg);
 }
 
 :is(#output, .word-zoom) .word.missed {
