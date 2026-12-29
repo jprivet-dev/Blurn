@@ -54,8 +54,7 @@ const REPEAT_VALUES = [...range(1, 3), 'auto'];
 const REPEAT_GRAY = ['rgba(var(--bs-emphasis-color-rgb), 0.1)', 'var(--bs-secondary-color)'];
 const REPEAT_BLINK = [REPEAT_GRAY, ['var(--bs-warning)', '#000'], REPEAT_GRAY, ['var(--bs-warning)', '#000']];
 const FOLLOW_LABELS = { underline: 'Souligné', text: 'Page', zoom: 'Zoom' };
-const HIGHLIGHT_LABELS = { none: 'aucune couleur', yellow: 'jaune', pink: 'rose', blue: 'bleu' };
-const NEXT_HIGHLIGHT = { none: 'yellow', yellow: 'pink', pink: 'blue', blue: 'none' };
+const HIGHLIGHT_LABELS = { yellow: 'Jaune', green: 'Vert', orange: 'Orange', pink: 'Rose', blue: 'Bleu' };
 const NEXT_FOLLOW = { underline: 'text', text: 'zoom', zoom: 'underline' };
 const BLUR_RULE_MAX = 10;
 const ruleValues = (min) => [0, ...range(min, BLUR_RULE_MAX)];
@@ -86,7 +85,8 @@ const validators = {
   theme: (v) => v === null || v === 'light' || v === 'dark',
   font: (v) => v === 'roboto' || v === 'comic' || v === 'default',
   lines: isBoolean,
-  highlight: (v) => Object.hasOwn(HIGHLIGHT_LABELS, v),
+  highlight: isBoolean,
+  highlightColor: (v) => Object.hasOwn(HIGHLIGHT_LABELS, v),
   excludeComments: isBoolean,
   excludeHeadings: isBoolean,
   excludeMath: isBoolean,
@@ -112,7 +112,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: 'none', excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
+  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -1589,16 +1589,33 @@ linesToggle.addEventListener('change', () => {
 });
 
 const highlightButton = document.getElementById('highlight');
-function showHighlight() {
-  document.documentElement.dataset.highlight = state.highlight;
-  highlightButton.title = `Surligner les mots en gras : ${HIGHLIGHT_LABELS[state.highlight]}`;
-  highlightButton.setAttribute('aria-label', highlightButton.title);
-}
-highlightButton.addEventListener('click', () => {
-  state.highlight = NEXT_HIGHLIGHT[state.highlight];
+const highlightItems = Object.entries(HIGHLIGHT_LABELS).map(([color, label]) => {
+  const item = Object.assign(document.createElement('button'), { type: 'button', className: 'dropdown-item d-flex align-items-center gap-2' });
+  const swatch = Object.assign(document.createElement('span'), { className: 'highlight-swatch rounded-circle' });
+  swatch.dataset.highlight = color;
+  item.append(swatch, label);
+  item.addEventListener('click', () => setHighlight({ highlight: true, highlightColor: color }));
+  document.getElementById('highlight-colors').appendChild(document.createElement('li')).append(item);
+  return [item, color];
+});
+
+function setHighlight(changes) {
+  Object.assign(state, changes);
   save();
   showHighlight();
-});
+}
+
+function showHighlight() {
+  if (state.highlight) document.documentElement.dataset.highlight = state.highlightColor;
+  else delete document.documentElement.dataset.highlight;
+  highlightButton.setAttribute('aria-pressed', state.highlight);
+  highlightButton.nextElementSibling.dataset.highlight = state.highlightColor;
+  for (const [item, color] of highlightItems) {
+    item.classList.toggle('fw-bold', color === state.highlightColor);
+    item.setAttribute('aria-current', color === state.highlightColor);
+  }
+}
+highlightButton.addEventListener('click', () => setHighlight({ highlight: !state.highlight }));
 showHighlight();
 
 viewStudy.addEventListener('click', () => setMode('study'));

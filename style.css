@@ -431,6 +431,14 @@ body:has(#study:not([hidden])) main {
   --blurn-highlight: #ffec33;
 }
 
+[data-highlight="green"] {
+  --blurn-highlight: #8be37c;
+}
+
+[data-highlight="orange"] {
+  --blurn-highlight: #ffa552;
+}
+
 [data-highlight="pink"] {
   --blurn-highlight: #ff80b8;
 }
@@ -439,19 +447,26 @@ body:has(#study:not([hidden])) main {
   --blurn-highlight: #6ec6f2;
 }
 
-[data-highlight]:not([data-highlight="none"]) #highlight {
-  --bs-btn-color: var(--bs-gray-900);
-  --bs-btn-bg: var(--blurn-highlight);
-  --bs-btn-border-color: var(--blurn-highlight);
-  --bs-btn-hover-color: var(--bs-gray-900);
-  --bs-btn-hover-bg: var(--blurn-highlight);
-  --bs-btn-hover-border-color: var(--blurn-highlight);
-  --bs-btn-active-color: var(--bs-gray-900);
-  --bs-btn-active-bg: var(--blurn-highlight);
-  --bs-btn-active-border-color: var(--blurn-highlight);
+.highlight-swatch {
+  width: 1.25rem;
+  height: 1.25rem;
+  background: var(--blurn-highlight);
 }
 
-[data-highlight]:not([data-highlight="none"]) #output strong:not(.hidden-cell *) {
+[data-highlight] #highlight,
+#highlight-group > .dropdown-toggle {
+  --bs-btn-color: var(--bs-gray-900);
+  --bs-btn-bg: var(--blurn-highlight);
+  --bs-btn-border-color: color-mix(in srgb, var(--blurn-highlight) 80%, #000);
+  --bs-btn-hover-color: var(--bs-gray-900);
+  --bs-btn-hover-bg: var(--blurn-highlight);
+  --bs-btn-hover-border-color: color-mix(in srgb, var(--blurn-highlight) 80%, #000);
+  --bs-btn-active-color: var(--bs-gray-900);
+  --bs-btn-active-bg: var(--blurn-highlight);
+  --bs-btn-active-border-color: color-mix(in srgb, var(--blurn-highlight) 80%, #000);
+}
+
+[data-highlight] #output strong:not(.hidden-cell *) {
   color: var(--bs-gray-900);
   margin-inline: -0.1em;
   padding-inline: 0.1em;
@@ -462,11 +477,11 @@ body:has(#study:not([hidden])) main {
   -webkit-print-color-adjust: exact;
 }
 
-[data-highlight]:not([data-highlight="none"]) #output strong:not(.hidden-cell *) :not(.missed) {
+[data-highlight] #output strong:not(.hidden-cell *) :not(.missed) {
   color: inherit !important;
 }
 
-[data-highlight]:not([data-highlight="none"]) #output strong:not(.hidden-cell *) .missed {
+[data-highlight] #output strong:not(.hidden-cell *) .missed {
   background: var(--bs-body-bg);
 }
 
@@ -1264,7 +1279,15 @@ body:has(#options.show) {
   border-radius: 50%;
 }
 
+#highlight-group > .dropdown-toggle {
+  padding-inline: 0.5rem;
+}
+
 @media (min-width: 576px) {
+  #highlight-group > .dropdown-toggle {
+    padding-inline: 0.75rem;
+  }
+
   .btn-round.btn-labeled {
     width: auto;
     gap: 0.375rem;
