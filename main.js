@@ -2341,6 +2341,7 @@ const CATEGORY_STYLES = {
   Mathématiques: ['success', 'calculator'],
   Anglais: ['pink', 'language'],
   Sciences: ['orange', 'atom'],
+  Histoire: ['brown', 'landmark'],
   Journalisme: ['danger', 'newspaper'],
   Droit: ['primary', 'scale-balanced'],
 };

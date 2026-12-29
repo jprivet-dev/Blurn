@@ -20,6 +20,11 @@ export const examples = {
     category: 'Sciences',
     lines: false,
   },
+  revolutionFrancaise: {
+    label: 'La Révolution française (4ᵉ)',
+    category: 'Histoire',
+    lines: false,
+  },
   jeVisJeMeurs: {
     label: 'Je vis, je meurs (version modernisée)',
     category: 'Poésie',
