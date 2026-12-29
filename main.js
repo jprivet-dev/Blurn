@@ -84,6 +84,7 @@ const validators = {
   theme: (v) => v === null || v === 'light' || v === 'dark',
   font: (v) => v === 'roboto' || v === 'comic' || v === 'default',
   lines: isBoolean,
+  highlight: isBoolean,
   excludeComments: isBoolean,
   excludeHeadings: isBoolean,
   excludeMath: isBoolean,
@@ -109,7 +110,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
+  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -1584,6 +1585,8 @@ linesToggle.addEventListener('change', () => {
   lines.checked = linesToggle.checked;
   lines.dispatchEvent(new Event('change'));
 });
+
+bindSwitch(document.getElementById('highlight'), 'highlight', () => {});
 
 viewStudy.addEventListener('click', () => setMode('study'));
 

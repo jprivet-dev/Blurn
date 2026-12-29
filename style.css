@@ -427,6 +427,16 @@ body:has(#study:not([hidden])) main {
   }
 }
 
+#study:has(#highlight:checked) #output strong:not(.hidden-cell *) {
+  color: var(--bs-gray-900);
+  background: #ffec33;
+  border-radius: 0.2em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
 :is(#output, .word-zoom) .word.missed {
   color: var(--bs-danger);
 }

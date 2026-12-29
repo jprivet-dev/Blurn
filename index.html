@@ -562,28 +562,33 @@
     </section>
 
     <section id="study" hidden>
-      <div id="study-top" class="d-flex align-items-center gap-2 mb-3">
+      <div id="study-top" class="d-flex align-items-center gap-1 gap-sm-2 mb-3">
         <button id="edit-copy" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Modifier une copie" title="Modifier une copie">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
-          <span class="d-none d-sm-inline">Modifier</span>
+          <span class="d-none d-lg-inline">Modifier</span>
         </button>
         <input id="math-toggle" class="btn-check" type="checkbox" autocomplete="off" aria-label="Caractères mathématiques">
         <label for="math-toggle" class="btn btn-sm btn-outline-primary btn-round btn-labeled" title="Caractères mathématiques">
           <span class="fw-bold lh-1" aria-hidden="true">Σ</span>
-          <span class="d-none d-sm-inline">Maths</span>
+          <span class="d-none d-lg-inline">Maths</span>
         </label>
         <input id="lines-toggle" class="btn-check" type="checkbox" autocomplete="off" aria-label="Retours à la ligne">
         <label for="lines-toggle" class="btn btn-sm btn-outline-primary btn-round btn-labeled" title="Retours à la ligne">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paragraph"/></svg>
-          <span class="d-none d-sm-inline">Retours</span>
+          <span class="d-none d-lg-inline">Retours</span>
+        </label>
+        <input id="highlight" class="btn-check" type="checkbox" autocomplete="off" aria-label="Surligner les mots en gras">
+        <label for="highlight" class="btn btn-sm btn-outline-primary btn-round btn-labeled" title="Surligner les mots en gras">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#highlighter"/></svg>
+          <span class="d-none d-lg-inline">Surligner</span>
         </label>
         <button id="share" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Partager le lien vers cette fiche" title="Partager le lien vers cette fiche" hidden>
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#share-nodes"/></svg>
-          <span class="d-none d-sm-inline">Partager</span>
+          <span class="d-none d-lg-inline">Partager</span>
         </button>
         <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled me-auto" aria-label="Imprimer" title="Imprimer">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#print"/></svg>
-          <span class="d-none d-sm-inline">Imprimer</span>
+          <span class="d-none d-lg-inline">Imprimer</span>
         </button>
       </div>
       <div class="text-info-tags d-flex flex-wrap gap-2 mb-3"></div>
