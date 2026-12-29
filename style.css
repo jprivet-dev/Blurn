@@ -482,8 +482,8 @@ body:has(#study:not([hidden])) main {
 }
 
 [data-highlight] #output strong:not(.hidden-cell *) .missed {
-  -webkit-text-fill-color: currentColor;
-  background: var(--bs-body-bg);
+  -webkit-text-fill-color: #fff;
+  background: var(--bs-danger);
 }
 
 :is(#output, .word-zoom) .word.missed {
