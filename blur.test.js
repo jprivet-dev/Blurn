@@ -30,6 +30,22 @@ test('unwrapMarkdown removes the Markdown code block around a whole text, and no
   assert.equal(unwrapMarkdown('# Titre\n\n```md\na\n```'), '# Titre\n\n```md\na\n```');
 });
 
+test('wordSegments keeps a minus sign with its number or its letter when math is enabled outside code, text unchanged', () => {
+  const words = (text, math = true, code = false) => wordSegments(text, math, code).filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
+  assert.deepEqual(words('de charge -e et (-e)'), ['de', 'charge', '-e', 'et', '-e']);
+  assert.deepEqual(words('x = -b'), ['x', '-b']);
+  assert.deepEqual(words('-5 °C, -2x, -x²'), ['-5', 'C', '-2x', '-x²']);
+  assert.deepEqual(words('-5 + 3'), ['-5 + 3']);
+  assert.deepEqual(words('N = A - Z'), ['N', 'A', 'Z']);
+  assert.deepEqual(words("- oui -non -l'eau"), ['oui', 'non', "l'eau"]);
+  assert.deepEqual(words('peut-être a-b 2-3'), ['peut-être', 'a-b', '2-3']);
+  assert.deepEqual(words('charge -e', false), ['charge', 'e']);
+  assert.deepEqual(words('ls -l', true, true), ['ls', '-l']);
+  for (const text of ['de charge -e et (-e)', '-5 + 3', 'x = -b', '-x²', "-l'eau"]) {
+    assert.equal(wordSegments(text, true).map(({ segment }) => segment).join(''), text);
+  }
+});
+
 test('readingTime rounds to the minute, and says when it is shorter', () => {
   assert.equal(readingTime(771, 250), '3 min');
   assert.equal(readingTime(771, 100), '8 min');

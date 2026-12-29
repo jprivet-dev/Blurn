@@ -62,7 +62,7 @@ function joinMath(parts, code) {
 }
 
 const NUMBER = String.raw`(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)|\d+)(?:[.,]\d+)*%?`;
-const OPERATION = new RegExp(String.raw`${NUMBER}(?:[^\S\n]*[+\-−×÷*/][^\S\n]*${NUMBER})*`, 'gu');
+const OPERATION = new RegExp(String.raw`[+\-−]?${NUMBER}(?:[^\S\n]*[+\-−×÷*/][^\S\n]*${NUMBER})*`, 'gu');
 
 function joinOperations(parts) {
   const starts = [0];
@@ -86,6 +86,7 @@ function joinOperations(parts) {
   return result;
 }
 
+const SIGNED = /^(?:\p{L}$|\p{N})/u;
 const ELISIONS = '(?:[ldjmtsnc]|qu|jusqu|lorsqu|puisqu|quoiqu|quelqu|presqu|aujourd)';
 const APOSTROPHES = '[\'’‘´`′]';
 const ELISION = new RegExp(`^${ELISIONS}$`, 'iu');
@@ -128,6 +129,9 @@ export function wordSegments(text, math = false, code = false) {
       i = end - 1;
     } else if (part.segment === '-' && previous?.isWordLike && next?.isWordLike) {
       previous.segment += part.segment + next.segment;
+      i++;
+    } else if (math && !code && part.segment === '-' && next?.isWordLike && SIGNED.test(next.segment) && !APOSTROPHE.test(parts[i + 2]?.segment)) {
+      result.push({ segment: part.segment + next.segment, isWordLike: true });
       i++;
     } else if (part.segment === '%' && previous?.isWordLike && /^\p{N}/u.test(previous.segment)) {
       previous.segment += part.segment;
