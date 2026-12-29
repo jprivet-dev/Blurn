@@ -29,6 +29,16 @@ export const examples = {
     category: 'Histoire',
     lines: false,
   },
+  laCigaleEtLaFourmi: {
+    label: 'La Cigale et la Fourmi',
+    category: 'Poésie',
+    lines: true,
+  },
+  leCorbeauEtLeRenard: {
+    label: 'Le Corbeau et le Renard',
+    category: 'Poésie',
+    lines: true,
+  },
   jeVisJeMeurs: {
     label: 'Je vis, je meurs (version modernisée)',
     category: 'Poésie',
