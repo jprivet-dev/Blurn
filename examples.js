@@ -1,19 +1,24 @@
 export const examples = {
   multiplicationTables: {
     label: 'Tables de multiplication',
-    category: 'Révisions',
+    category: 'Mathématiques',
     lines: false,
   },
   irregularVerbs: {
     label: 'Verbes irréguliers anglais (3ᵉ)',
-    category: 'Révisions',
+    category: 'Anglais',
     lines: false,
   },
   elements: {
     label: 'Éléments chimiques',
-    category: 'Révisions',
+    category: 'Sciences',
     lines: false,
     source: { title: 'Liste des éléments chimiques', site: 'Wikipédia', url: 'https://fr.wikipedia.org/wiki/Liste_des_%C3%A9l%C3%A9ments_chimiques' },
+  },
+  atome: {
+    label: 'L’atome (2de)',
+    category: 'Sciences',
+    lines: false,
   },
   jeVisJeMeurs: {
     label: 'Je vis, je meurs (version modernisée)',

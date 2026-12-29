@@ -2328,7 +2328,9 @@ for (const button of scrollBottoms) button.addEventListener('click', scrollToBot
 const CATEGORY_STYLES = {
   Poésie: ['info', 'feather'],
   Théâtre: ['warning', 'masks-theater'],
-  Révisions: ['success', 'graduation-cap'],
+  Mathématiques: ['success', 'calculator'],
+  Anglais: ['secondary', 'language'],
+  Sciences: ['orange', 'atom'],
   Journalisme: ['danger', 'newspaper'],
   Droit: ['primary', 'scale-balanced'],
 };
