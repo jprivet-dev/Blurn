@@ -643,15 +643,14 @@ function scrollToEnd(element) {
 const BLUR_PRESETS = [
   { name: 'Lire', hint: 'Rien de flouté', rule: { blurAll: false } },
   { name: 'Mots en gras', hint: 'Mots en gras floutés', rule: { blurAll: false, blurBold: true } },
+  { name: 'Le dernier', hint: 'Dernier mot flouté', rule: { blurAll: false, blurLast: 1 } },
+  { name: 'Le premier', hint: 'Premier mot flouté', rule: { blurAll: false, blurFirst: 1 } },
+  { name: 'Premier et dernier', hint: 'Premier et dernier mots floutés', rule: { blurAll: false, blurFirst: 1, blurLast: 1 } },
   { name: 'Une moitié', hint: '1 mot sur 2 flouté, à partir du 2ème', rule: { blurAll: false, blurEvery: 2, blurStart: 1 } },
   { name: 'L\'autre moitié', hint: '1 mot sur 2 flouté, à partir du 1er', rule: { blurAll: false, blurEvery: 2 } },
-  { name: 'Réciter', hint: 'Tout flouté', rule: {} },
   { name: 'Sauf le premier', hint: 'Tous les mots floutés sauf le premier', rule: { blurStart: 1 } },
-  { name: 'Le premier', hint: 'Premier mot flouté', rule: { blurAll: false, blurFirst: 1 } },
-  { name: 'Le dernier', hint: 'Dernier mot flouté', rule: { blurAll: false, blurLast: 1 } },
-  { name: 'Premier et dernier', hint: 'Premier et dernier mots floutés', rule: { blurAll: false, blurFirst: 1, blurLast: 1 } },
+  { name: 'Réciter', hint: 'Tout flouté', rule: {} },
 ].map(({ name, hint, rule }) => ({ name, hint, rule: Object.fromEntries(BLUR_KEYS.map((key) => [key, rule[key] ?? DEFAULTS[key]])) }));
-const WORK_PRESETS = 5;
 const presetOf = (index) => BLUR_PRESETS[index] ?? { name: 'Personnalisé', hint: 'Réglage personnalisé', rule: state.customRule };
 const currentPreset = () => {
   const current = effectiveRule(state);
@@ -1802,8 +1801,7 @@ repeatButton.addEventListener('click', () => setRepeat(REPEAT_VALUES[(REPEAT_VAL
 bindSwitch(document.getElementById('sentences'), 'sentences', wordTags.restart);
 
 function openGame() {
-  const preset = currentPreset();
-  const moved = preset > 0 && preset < WORK_PRESETS;
+  const moved = currentPreset() > 0;
   if (moved) updateRule(BLUR_PRESETS[0].rule);
   return moved;
 }
