@@ -813,10 +813,6 @@ body:has(#study:not([hidden])) main {
     grid-auto-rows: clamp(2.25rem, calc((45svh - (var(--tag-rows) - 1) * 0.5rem) / var(--tag-rows)), calc(3.1rem + 6px));
     max-height: none;
   }
-
-  .word-setup > .word-levels {
-    grid-row: span 2;
-  }
 }
 
 @property --score-shown {
