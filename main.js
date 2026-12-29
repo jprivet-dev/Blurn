@@ -683,13 +683,22 @@ function levelBar(onPick) {
   input.addEventListener('input', () => onPick(order[input.valueAsNumber]));
   line.append(input);
   const [easier, harder] = [['Plus facile', -1, '−'], ['Plus dur', 1, '+']].map(([label, step, sign]) => {
-    const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary', title: label, innerHTML: `<span aria-hidden="true">Aa</span><small aria-hidden="true">${sign}</small>` });
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: 'word-levels-end', title: label, innerHTML: `<span aria-hidden="true">Aa</span><small aria-hidden="true">${sign}</small>` });
     button.setAttribute('aria-label', label);
     button.addEventListener('click', () => onPick(order[current + step]));
     return button;
   });
-  bar.append(easier, line, harder);
-  const show = (preset) => {
+  const note = Object.assign(document.createElement('div'), { className: 'word-levels-note' });
+  const center = Object.assign(document.createElement('div'), { className: 'word-levels-center' });
+  center.append(note, line);
+  bar.append(easier, center, harder);
+  const show = (preset, playable) => {
+    const { hint, rule } = presetOf(preset);
+    const rate = `${blurRate(zonedWords().length, countBlurred(rule))} %`;
+    note.replaceChildren(
+      Object.assign(document.createElement('b'), { textContent: rate }),
+      Object.assign(document.createElement('span'), { className: playable ? 'text-truncate' : 'text-truncate text-danger', textContent: playable ? hint : NO_WORD }),
+    );
     order = presetOrder();
     const level = order.indexOf(preset);
     const last = order.length - 1;
@@ -700,7 +709,7 @@ function levelBar(onPick) {
     line.style.setProperty('--level', input.value);
     line.classList.toggle('opacity-50', level === -1);
     input.title = presetLabel(preset);
-    input.setAttribute('aria-valuetext', presetLabel(preset));
+    input.setAttribute('aria-valuetext', `${presetLabel(preset)}, ${rate} des mots floutés`);
     easier.disabled = level <= 0;
     harder.disabled = level === last;
   };
@@ -809,23 +818,11 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     passStart = 0;
     setPeek(false);
   };
-  const showNote = (text, className = '') => {
-    const note = Object.assign(document.createElement('span'), { className: `repeat-note ${className}`, textContent: text });
-    repeatDots.replaceChildren(note);
-    repeatDots.setAttribute('aria-label', text);
-    return note;
-  };
-  const showLevelNote = () => {
-    const { hint, rule } = presetOf(currentPreset());
-    const rate = `${blurRate(getZoned().length, countBlurred(rule))} %`;
-    showNote(hint).prepend(Object.assign(document.createElement('b'), { textContent: rate }));
-    repeatDots.setAttribute('aria-label', `${rate} des mots floutés, ${hint}`);
-  };
   const showTopLine = (words, ended) => {
     const current = pending(words)[0];
-    repeatDots.classList.toggle('invisible', started && !ended && (!current || state.repeat === 1));
-    if (!words.length) return showNote(NO_WORD, 'repeat-error text-danger');
-    if (!started || ended) return showLevelNote();
+    repeatDots.hidden = !started || ended;
+    if (repeatDots.hidden) return;
+    repeatDots.classList.toggle('invisible', !current || state.repeat === 1);
     if (!current) return;
     const auto = state.repeat === 'auto';
     const pass = passesOf(current) + 1;
@@ -846,7 +843,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     const ended = complete && started && words.length > 0;
     const perfect = ended ? scoreOf(words) === 100 : !faults;
     target.classList.toggle('playing', started);
-    if (!started || ended) levels.show(currentPreset());
+    if (!started || ended) levels.show(currentPreset(), words.length > 0);
     presets.hidden = started && !ended;
     list.hidden = !presets.hidden;
     goButton.disabled = !words.length;

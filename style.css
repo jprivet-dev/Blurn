@@ -693,6 +693,7 @@ body:has(#study:not([hidden])) main {
 
 .word-setup {
   grid-template-columns: repeat(2, minmax(0, 13.25em));
+  grid-template-rows: auto;
   font-size: 1.15em;
   overflow: visible;
 }
@@ -700,28 +701,75 @@ body:has(#study:not([hidden])) main {
 .word-levels {
   display: flex;
   grid-column: 1 / -1;
-  align-items: center;
-  gap: 0.5rem;
+  min-height: 4.25rem;
+  border-radius: 0.75rem;
+  background: var(--bs-tertiary-bg);
   font-weight: 700;
 }
 
-.word-levels > .btn {
-  --bs-btn-padding-x: 0.5rem;
-  --bs-btn-padding-y: 0.25rem;
-  --bs-btn-font-size: 1.35rem;
-  --bs-btn-font-weight: 700;
-  --bs-btn-line-height: 1;
+.word-levels-center {
   display: grid;
-  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  align-content: center;
+  min-width: 0;
+  padding: 0.4rem 0.5rem 0;
 }
 
-.word-levels > .btn > small {
+.word-levels-note {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+  font-size: clamp(0.7rem, 3.3vw, 0.9rem);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.word-levels-note > b {
+  flex-shrink: 0;
+  color: var(--bs-primary);
+}
+
+.word-levels-end {
+  display: grid;
+  flex: 0 0 2.75rem;
+  align-content: center;
+  justify-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0.75rem 0 0 0.75rem;
+  background: var(--bs-primary);
+  color: #fff;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1;
+  transition: background-color 0.15s;
+}
+
+.word-levels-end:last-child {
+  border-radius: 0 0.75rem 0.75rem 0;
+}
+
+.word-levels-end:hover {
+  background: color-mix(in srgb, var(--bs-primary) 85%, #000);
+}
+
+.word-levels-end:active {
+  background: color-mix(in srgb, var(--bs-primary) 70%, #000);
+}
+
+.word-levels-end:disabled {
+  background: var(--bs-secondary-bg);
+  color: rgba(var(--bs-emphasis-color-rgb), 0.3);
+}
+
+.word-levels-end > small {
   font-size: 1.1rem;
   line-height: 0.8;
 }
 
-.word-levels > .btn:last-child > span {
-  filter: blur(0.2em);
+.word-levels-end:last-child > span {
+  filter: blur(0.1em);
 }
 
 .word-levels-line {
@@ -729,8 +777,6 @@ body:has(#study:not([hidden])) main {
   --step: calc((100% - var(--thumb)) / var(--last));
   position: relative;
   display: flex;
-  flex: 1;
-  min-width: 0;
 }
 
 .word-levels-line::before {
@@ -739,7 +785,7 @@ body:has(#study:not([hidden])) main {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to right, var(--blurn-red) calc(var(--thumb) / 2 + var(--step) * var(--level)), color-mix(in srgb, var(--bs-body-color) 25%, var(--bs-body-bg)) 0);
+  background: linear-gradient(to right, var(--bs-primary) calc(var(--thumb) / 2 + var(--step) * var(--level)), color-mix(in srgb, var(--bs-body-color) 25%, var(--bs-body-bg)) 0);
   -webkit-mask: var(--stops), var(--line);
   mask: var(--stops), var(--line);
 }
@@ -766,7 +812,7 @@ body:has(#study:not([hidden])) main {
 .word-level {
   position: relative;
   width: 100%;
-  height: 2.75rem;
+  height: 2.25rem;
   margin: 0;
   appearance: none;
   background: none;
@@ -779,7 +825,7 @@ body:has(#study:not([hidden])) main {
   appearance: none;
   border: 0;
   border-radius: 50%;
-  background: var(--blurn-red);
+  background: var(--bs-primary);
 }
 
 .word-level::-moz-range-thumb {
@@ -787,7 +833,7 @@ body:has(#study:not([hidden])) main {
   height: var(--thumb);
   border: 0;
   border-radius: 50%;
-  background: var(--blurn-red);
+  background: var(--bs-primary);
 }
 
 @media (max-width: 575.98px) {
@@ -1236,36 +1282,17 @@ body:has(#options.show) {
   line-height: 1;
 }
 
-.repeat-dots > :is(.active, .repeat-note) {
+.repeat-dots > .active {
   background-color: var(--bs-warning);
   color: #000;
   scale: 1.2;
 }
 
-.repeat-dots > .repeat-error {
-  background: none;
-}
-
-.repeat-dots > :is(.auto, .repeat-note) {
+.repeat-dots > .auto {
   width: auto;
   padding-inline: 0.5rem;
   border-radius: 1rem;
   scale: 1.2;
-}
-
-.repeat-dots > .repeat-note {
-  display: flex;
-}
-
-.repeat-note > b {
-  display: grid;
-  place-items: center;
-  align-self: stretch;
-  margin-inline: -0.5rem 0.4rem;
-  padding-inline: 0.5rem 0.4rem;
-  border-radius: 1rem 0 0 1rem;
-  background: color-mix(in srgb, var(--bs-warning) 30%, #000);
-  color: var(--bs-warning);
 }
 
 .btn-round {
