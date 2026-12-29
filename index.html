@@ -114,7 +114,7 @@
           </div>
           <div class="modal-body">
             <form id="ask-ai-form">
-              <label for="ask-ai-subject" class="form-label fw-semibold">Quel est le sujet de la fiche ?</label>
+              <label for="ask-ai-subject" class="form-label fw-semibold">Quel est le sujet de ta fiche ?</label>
               <input id="ask-ai-subject" class="form-control mb-3" name="subject" type="text" maxlength="300" autocomplete="off" placeholder="La Révolution française">
               <div class="row g-3 mb-3">
                 <div class="col-sm-6">
@@ -128,9 +128,28 @@
                 <div class="col-sm-6">
                   <label for="ask-ai-level" class="form-label fw-semibold">Niveau</label>
                   <select id="ask-ai-level" class="form-select" name="level" autocomplete="off">
-                    <option value="collège">Collège</option>
-                    <option value="lycée">Lycée</option>
-                    <option value="" selected>Autre</option>
+                    <option value="" selected>Non précisé</option>
+                    <optgroup label="Primaire">
+                      <option>CP</option>
+                      <option>CE1</option>
+                      <option>CE2</option>
+                      <option>CM1</option>
+                      <option>CM2</option>
+                    </optgroup>
+                    <optgroup label="Collège">
+                      <option>6e</option>
+                      <option>5e</option>
+                      <option>4e</option>
+                      <option>3e</option>
+                    </optgroup>
+                    <optgroup label="Lycée">
+                      <option>2de</option>
+                      <option>1re</option>
+                      <option>Terminale</option>
+                    </optgroup>
+                    <optgroup label="Après le bac">
+                      <option>Études supérieures</option>
+                    </optgroup>
                   </select>
                 </div>
               </div>
@@ -148,10 +167,10 @@
             </form>
             <p class="fw-semibold mt-3 mb-2">Ensuite</p>
             <ol class="ps-4 mb-3">
-              <li>Coller la demande dans l'IA de son choix.</li>
+              <li>Coller la demande dans l'IA de ton choix.</li>
               <li>Copier sa réponse.</li>
               <li>Revenir ici et cliquer sur « Coller et créer une fiche ».</li>
-              <li>Relire la fiche avant de l'apprendre : une IA peut se tromper.</li>
+              <li>Relire ta fiche avant de l'apprendre : une IA peut se tromper.</li>
             </ol>
             <button type="button" class="paste-card btn btn-outline-primary rounded-pill w-100 d-flex align-items-center justify-content-center gap-2">
               <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paste"/></svg>

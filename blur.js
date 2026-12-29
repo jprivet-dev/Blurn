@@ -174,7 +174,7 @@ export function cardPrompt({ subject, kind, level, document }) {
   ];
   return [
     topic ? `Crée une fiche à mémoriser sur : ${topic}` : 'Crée une fiche à mémoriser à partir du document ci-joint.',
-    ...(level ? [`Niveau : ${level}, programme français.`] : []),
+    ...(level ? [`Niveau : ${level}, en France. Suis le programme officiel s’il y en a un.`] : []),
     ...(document ? ['Appuie-toi uniquement sur le document ci-joint (texte ou photo).'] : []),
     '',
     'Elle sera utilisée dans Blurn, une application qui floute des mots pour les retrouver de mémoire.',
