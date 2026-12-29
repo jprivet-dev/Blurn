@@ -150,7 +150,7 @@ export function wordSegments(text, math = false, code = false) {
 }
 
 const LEADING_COMMENTS = /^(?:\s*<!--[\s\S]*?-->)+/;
-const INFO_KEYS = { auteur: 'author', oeuvre: 'work', edition: 'edition', site: 'site', lien: 'url', categorie: 'category' };
+const INFO_KEYS = { auteur: 'author', oeuvre: 'work', edition: 'edition', lien: 'url' };
 const infoKey = (label) => INFO_KEYS[label.trim().toLowerCase().replace('œ', 'oe').normalize('NFD').replace(/\p{M}/gu, '')];
 
 export const cardBody = (text) => text.replace(LEADING_COMMENTS, '');
@@ -207,30 +207,35 @@ const pageRules = (page, isSource) => (isSource ? [
   'Si tu ne peux pas ouvrir la page, dis-le et ne crée pas la fiche.',
 ] : [
   `Vérifie les dates, les chiffres et les termes avec cette page : ${page}`,
-  'En cas de différence, suis la page et signale-le avant la fiche. Si tu ne peux pas ouvrir la page, dis-le aussi.',
+  'En cas de différence, suis la page et signale-le avant la fiche. Si tu ne peux pas ouvrir la page, dis-le aussi et retire la ligne « lien » du commentaire.',
 ]);
 
 export function cardPrompt({ subject, kind, level, document, url = '' }) {
   const topic = subject.trim();
   if (!topic) return '';
   const page = webUrl(url);
+  const isPoem = kind === 'poem';
+  const info = [...(isPoem ? ['auteur: …', 'oeuvre: …', 'edition: …'] : []), ...(page ? [`lien: ${page}`] : [])];
   const rules = [
     'Réponds avec la fiche dans un seul bloc de code Markdown.',
-    level ? `Commence par un titre « # » qui se termine par le niveau : « # Titre (${level}) ».` : 'Commence par un titre « # ».',
+    ...(info.length ? ['Au début du bloc, avant le titre, mets le commentaire donné à la fin.'] : []),
+    ...(isPoem ? ['Dans ce commentaire, remplace les « … » (oeuvre : le recueil ou la pièce ; edition : l’éditeur et l’année) et retire les lignes dont tu n’es pas sûr.'] : []),
+    level ? `Écris un titre « # » qui se termine par le niveau : « # Titre (${level}) ».` : 'Écris un titre « # ».',
     ...KIND_RULES[kind],
     'Écris les formules en texte simple, avec des espaces autour des signes (1,6 × 10⁻¹⁹, H₂O), sans LaTeX.',
-    'N’ajoute pas de lien, d’image, d’émoji ni de commentaire dans la fiche.',
+    `N’ajoute pas de lien, d’image, d’émoji ni ${info.length ? 'd’autre' : 'de'} commentaire dans la fiche.`,
     'N’invente rien : si tu as un doute ou s’il manque une information, dis-le avant la fiche.',
   ];
   return [
     `Crée une fiche à mémoriser sur : ${topic}`,
     ...(level ? [`Niveau : ${level}, en France. Suis le programme officiel s’il y en a un.`] : []),
     ...(document ? ['Appuie-toi uniquement sur le document ci-joint (texte ou photo).'] : []),
-    ...(page ? pageRules(page, kind === 'poem' && !document) : []),
+    ...(page ? pageRules(page, isPoem && !document) : []),
     '',
     'Elle sera utilisée dans Blurn, une application qui floute des mots pour les retrouver de mémoire.',
     '',
     ...rules.map((rule) => `- ${rule}`),
+    ...(info.length ? ['', 'Commentaire à mettre avant le titre :', '<!--', ...info, '-->'] : []),
   ].join('\n');
 }
 

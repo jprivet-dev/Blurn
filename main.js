@@ -2349,13 +2349,6 @@ const CATEGORY_STYLES = {
 const CUSTOM_STYLE = ['purple', 'pen-to-square'];
 const categoryStyle = (category) => CATEGORY_STYLES[category] ?? ['secondary', 'book'];
 
-function customCategory(text) {
-  const { category } = cardInfo(text);
-  if (!category) return [];
-  const known = Object.keys(CATEGORY_STYLES).find((name) => !name.localeCompare(category, 'fr', { sensitivity: 'base' }));
-  return [categoryBadge(known ?? category)];
-}
-
 function categoryBadge(category, [color, iconName] = categoryStyle(category)) {
   const badge = Object.assign(document.createElement('span'), { className: `badge rounded-pill bg-${color}-subtle text-${color}-emphasis d-inline-flex align-items-center gap-1`, textContent: category });
   badge.insertAdjacentHTML('afterbegin', icon(iconName, 12));
@@ -2380,7 +2373,7 @@ function libraryItem(key, label, category, select, style = categoryStyle(categor
   const badge = categoryBadge(category, style);
   badge.classList.add('ms-auto');
   const count = Object.assign(document.createElement('span'), { className: 'word-count d-flex' });
-  const tags = Object.assign(document.createElement('div'), { className: 'd-flex flex-wrap align-items-center row-gap-1' });
+  const tags = Object.assign(document.createElement('div'), { className: 'd-flex align-items-center' });
   tags.style.margin = '0.5rem -0.5rem -0.5rem';
   tags.append(count, badge);
   item.append(heading, tags);
@@ -2401,7 +2394,7 @@ function showTextInfo() {
         infoTag('Lecture silencieuse', readingTime(count, SILENT_READING)),
         infoTag('Lecture voix haute', readingTime(count, ALOUD_READING)),
       ] : []),
-      ...(state.source === 'custom' ? [...customCategory(currentText()), categoryBadge(customName(), CUSTOM_STYLE)] : [categoryBadge(examples[state.source].category)]),
+      state.source === 'custom' ? categoryBadge(customName(), CUSTOM_STYLE) : categoryBadge(examples[state.source].category),
     );
   }
 }
@@ -2426,7 +2419,6 @@ function customItem(slot, select) {
   const heading = item.firstElementChild;
   heading.classList.add('custom-title', 'text-truncate');
   heading.after(Object.assign(document.createElement('div'), { className: 'custom-file small text-body-secondary text-truncate pe-5' }), Object.assign(document.createElement('div'), { className: 'custom-details' }));
-  item.querySelector('.word-count').after(Object.assign(document.createElement('span'), { className: 'custom-category d-flex ms-2' }));
   updateCustomItem(item, slot);
   return item;
 }
@@ -2520,7 +2512,6 @@ function updateCustomItem(item, slot) {
   title.classList.toggle('text-body-secondary', empty);
   showWordCount(item, text);
   item.querySelector('.custom-details').replaceChildren(...detailLines(cardInfo(text)));
-  item.querySelector('.custom-category').replaceChildren(...customCategory(text));
   const file = item.querySelector('.custom-file');
   file.textContent = fileName;
   file.hidden = empty || !fileName || Object.values(examples).some(({ label }) => label === fileName);
