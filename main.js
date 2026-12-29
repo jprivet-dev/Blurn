@@ -767,19 +767,16 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     peekButton.classList.toggle('btn-primary', active);
     peekButton.classList.toggle('btn-outline-primary', !active);
   };
-  let mistakes = 0;
-  let peeks = 0;
-  let undos = 0;
+  let faults = 0;
   let complete = false;
-  const flawless = () => !mistakes && !peeks && !undos;
   const failed = new Set();
   const scoreOf = (words) => scoreRate(words.length, words.filter((word) => failed.has(word)).length);
   const score = Object.assign(document.createElement('div'), { className: 'word-score', hidden: true, innerHTML: '<span class="visually-hidden"> des mots trouvés du premier coup</span>' });
   score.setAttribute('role', 'status');
   const passes = new Map();
-  let passScore = [0, 0, 0];
+  let passStart = 0;
   let replayShown = false;
-  const passFaults = () => [mistakes, peeks, undos].reduce((sum, count, index) => sum + count - passScore[index], 0);
+  const passFaults = () => faults - passStart;
   const unitOf = (word) => codeLineOf.get(word) ?? ((state.sentences && sentenceOf.get(word)) || zoneOf(word));
   const passesOf = (word) => passes.get(unitOf(word)) ?? 0;
   const replayBlock = (word, words) => {
@@ -788,12 +785,12 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     if (!own.every(isFound)) return;
     const done = passesOf(word) + 1;
     if (!needsReplay(state.repeat, done, passFaults())) {
-      passScore = [mistakes, peeks, undos];
+      passStart = faults;
       return;
     }
     if (state.repeat === 'auto') setPeek(false);
     passes.set(block, done);
-    [mistakes, peeks, undos] = passScore;
+    faults = passStart;
     for (const item of own) item.classList.remove('found', 'missed');
   };
   const progress = Object.assign(document.createElement('div'), { className: 'progress tags-progress' });
@@ -806,12 +803,10 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   const repeatDots = Object.assign(document.createElement('div'), { className: 'repeat-dots' });
   repeatDots.setAttribute('role', 'img');
   const clearScore = () => {
-    mistakes = 0;
-    peeks = 0;
-    undos = 0;
+    faults = 0;
     passes.clear();
     failed.clear();
-    passScore = [0, 0, 0];
+    passStart = 0;
     setPeek(false);
   };
   const showNote = (text, className = '') => {
@@ -848,19 +843,17 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     replayShown = replay;
   };
   const showStatus = (words) => {
-    const anyFound = words.some(isFound);
     const ended = complete && started && words.length > 0;
-    const perfect = ended ? scoreOf(words) === 100 : flawless();
+    const perfect = ended ? scoreOf(words) === 100 : !faults;
     target.classList.toggle('playing', started);
     if (!started || ended) levels.show(currentPreset());
     presets.hidden = started && !ended;
     list.hidden = !presets.hidden;
     goButton.disabled = !words.length;
     goButton.title = words.length ? '' : NO_WORD;
-    undoButton.disabled = !started || !anyFound;
-    alignButton.disabled = !started || words.every(isFound);
+    undoButton.disabled = !words.some(isFound);
+    alignButton.disabled = words.every(isFound);
     skipButton.disabled = alignButton.disabled;
-    peekButton.disabled = !started;
     for (const button of [undoButton, skipButton, alignButton, peekButton]) button.hidden = !started;
     clearBlur.title = started && !ended ? 'Arrêter la partie' : 'Arrêter et tout afficher';
     clearBlur.setAttribute('aria-label', clearBlur.title);
@@ -882,7 +875,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     const last = words.filter(isFound).at(-1);
     if (!last) return;
     last.classList.remove('found');
-    undos++;
+    faults++;
     failed.add(last);
     complete = false;
     showTags(words);
@@ -893,7 +886,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   peekButton.addEventListener('click', () => {
     const active = !target.classList.contains('peek-block');
     if (active && !complete) {
-      peeks++;
+      faults++;
       failed.add(pending(getWords())[0]);
     }
     setPeek(active);
@@ -938,7 +931,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     const next = words.find((word) => !isFound(word));
     if (!next) return;
     next.classList.add('found');
-    peeks++;
+    faults++;
     failed.add(next);
     replayBlock(next, words);
     complete = words.every(isFound);
@@ -972,7 +965,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     const words = getWords();
     const next = words.find((word) => !isFound(word));
     if (!next || cellKey(tag) !== tagKey(next)) {
-      mistakes++;
+      faults++;
       if (next) failed.add(next);
       next?.classList.add('missed');
       showZoom();
@@ -1535,8 +1528,7 @@ function render() {
   showBlurAll();
   blurButtons.push(showBlurAll);
   updateAutoZoom();
-  wordTags.prepare();
-  wordTags.restart();
+  stopGame();
   showToc();
   showLinesNotice();
   showLinesToggle();
@@ -1597,8 +1589,7 @@ function showMode() {
     startDemo();
     showResume();
     updateAutoZoom();
-    wordTags.prepare();
-    wordTags.restart();
+    stopGame();
   }
   scrollToText('instant');
 }
