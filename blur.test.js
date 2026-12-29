@@ -147,6 +147,11 @@ test('masked picks the blurred words of a block between its margins, rules addin
   assert.equal(show(2, { blurFirst: 2 }), '00');
   assert.equal(show(1, { blurFirst: 2, blurStart: 3 }), '0');
   assert.equal(show(0, { blurAll: true }), '');
+  const bold = [true, false, true, true];
+  const showBold = (changes) => masked(Array(4).fill('x'), { ...rule, blurStart: 0, blurEnd: 0, ...changes }, bold).map(Number).join('');
+  assert.equal(showBold({ blurBold: true }), '1011');
+  assert.equal(showBold({ blurBold: false }), '0000');
+  assert.equal(show(4, { blurBold: true }), '0000');
   const texts = ['le', 'chat', 'dort', '14', 'heures'];
   const filtered = (changes) => masked(texts, { ...rule, blurAll: true, blurStart: 0, blurEnd: 0, ...changes }).map(Number).join('');
   assert.equal(filtered({ blurShortLetters: 3 }), '01111');

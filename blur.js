@@ -11,14 +11,15 @@ export function effectiveRule(rule) {
   };
 }
 
-export function masked(texts, rule) {
-  const { blurAll, blurStart, blurEnd, blurFirst, blurLast, blurEvery, blurInvert } = rule;
+export function masked(texts, rule, bold = []) {
+  const { blurAll, blurBold, blurStart, blurEnd, blurFirst, blurLast, blurEvery, blurInvert } = rule;
   const inner = Math.max(0, texts.length - blurStart - blurEnd);
   const invert = blurInvert && canInvert(rule);
   return texts.map((text, index) => {
     const rank = index - blurStart;
     const hit = rank >= 0 && rank < inner && (
       blurAll
+      || (blurBold && bold[index])
       || rank < blurFirst
       || rank >= inner - blurLast
       || (blurEvery > 0 && rank % blurEvery === 0));

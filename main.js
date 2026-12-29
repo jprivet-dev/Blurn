@@ -106,6 +106,7 @@ const validators = {
   tagStyle: isBoolean,
   repeat: (v) => REPEAT_VALUES.includes(v),
   blurAll: isBoolean,
+  blurBold: isBoolean,
   blurInvert: isBoolean,
   ...Object.fromEntries(Object.entries(BLUR_OPTIONS).map(([key, values]) => [key, (v) => values.includes(v)])),
   customRule: (v) => v === null || (typeof v === 'object' && BLUR_KEYS.every((key) => validators[key](v[key]))),
@@ -113,7 +114,7 @@ const validators = {
 
 const DEFAULTS = {
   source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
-  blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
+  blurAll: true, blurBold: false, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
@@ -136,6 +137,7 @@ function load() {
     saved.slot = cardSlot(saved.slot);
     if (validators.recent(saved.recent)) for (const entry of saved.recent) entry.slot = cardSlot(entry.slot);
   }
+  if (saved?.customRule) saved.customRule = { blurBold: false, ...saved.customRule };
   const loaded = Object.fromEntries(
     Object.entries(DEFAULTS).map(([key, value]) => [key, structuredClone(validators[key](saved?.[key]) ? saved[key] : value)]),
   );
@@ -322,6 +324,8 @@ function zonedWords() {
   return [...output.querySelectorAll('.word')].filter((word) => wordSet.has(word) && inBlur(word));
 }
 
+const isBold = (word) => Boolean(word.closest('strong'));
+
 function blurredWords() {
   const zoned = zonedWords();
   const blocks = Map.groupBy(zoned, (word) => {
@@ -329,14 +333,14 @@ function blurredWords() {
     return (state.codeLines && codeLineOf.get(word)) || (cell ? tableZone(cell) : blockOf.get(word));
   });
   const hidden = new Set([...blocks.values()].flatMap((block) => {
-    const flags = masked(block.map((word) => word.textContent), state);
+    const flags = masked(block.map((word) => word.textContent), state, block.map(isBold));
     return block.filter((_, index) => flags[index]);
   }));
   return zoned.filter((word) => hidden.has(word));
 }
 
 function blursNothing(rule) {
-  return !rule.blurInvert && !rule.blurAll && !rule.blurFirst && !rule.blurLast && !rule.blurEvery;
+  return !rule.blurInvert && !rule.blurAll && !rule.blurBold && !rule.blurFirst && !rule.blurLast && !rule.blurEvery;
 }
 
 function playsAll() {
@@ -638,6 +642,7 @@ function scrollToEnd(element) {
 
 const BLUR_PRESETS = [
   ['Lire', 'Rien de flouté', { blurAll: false }],
+  ['Mots en gras', 'Mots en gras floutés', { blurAll: false, blurBold: true }],
   ['Une moitié', '1 mot sur 2 flouté, à partir du 2ème', { blurAll: false, blurEvery: 2, blurStart: 1 }],
   ['L\'autre moitié', '1 mot sur 2 flouté, à partir du 1er', { blurAll: false, blurEvery: 2 }],
   ['Réciter', 'Tout flouté', {}],
@@ -646,14 +651,13 @@ const BLUR_PRESETS = [
   ['Le dernier', 'Dernier mot flouté', { blurAll: false, blurLast: 1 }],
   ['Premier et dernier', 'Premier et dernier mots floutés', { blurAll: false, blurFirst: 1, blurLast: 1 }],
 ].map(([name, hint, values]) => [name, hint, Object.fromEntries(BLUR_KEYS.map((key) => [key, values[key] ?? DEFAULTS[key]]))]);
-const WORK_PRESETS = 4;
+const WORK_PRESETS = 5;
 const presetHint = (index) => BLUR_PRESETS[index]?.[1] ?? 'Réglage personnalisé';
 const currentPreset = () => {
   const rule = effectiveRule(state);
   return BLUR_PRESETS.findIndex(([, , values]) => BLUR_KEYS.every((key) => rule[key] === values[key]));
 };
 const nextPreset = (index = currentPreset()) => {
-  if (index === -1) return 0;
   if (index + 1 < BLUR_PRESETS.length) return index + 1;
   return state.customRule ? -1 : 0;
 };
@@ -1710,6 +1714,7 @@ const PREVIEW_SEGMENTS = [...wordSegments(
   'Le vieux chat gris dort 14 heures par jour sur le canapé du salon : depuis 2019, il ne chasse plus ! Et la souris ? Elle grignote ses 3 miettes… « Tranquille », dit-elle.',
 )];
 const PREVIEW_WORDS = PREVIEW_SEGMENTS.filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
+const PREVIEW_BOLD = PREVIEW_WORDS.map((word) => ['chat', 'gris', 'canapé', '2019', 'souris'].includes(word));
 for (const [key, select] of Object.entries(blurSelects)) {
   const label = BLUR_OPTIONS[key] === marginValues
     ? (value) => (value ? `${value + 1}ème` : '1er')
@@ -1841,11 +1846,13 @@ function showBlurRule() {
   blurAll.checked = state.blurAll;
   blurSelection.hidden = state.blurAll;
   blurInvert.disabled = !canInvert(state);
-  const flags = masked(PREVIEW_WORDS, state);
-  let index = 0;
-  blurPreview.replaceChildren(...PREVIEW_SEGMENTS.map(({ segment, isWordLike }) => (isWordLike
-    ? Object.assign(document.createElement('span'), { className: flags[index++] ? 'blurred' : '', textContent: segment })
-    : segment)));
+  const flags = masked(PREVIEW_WORDS, state, PREVIEW_BOLD);
+  let index = -1;
+  blurPreview.replaceChildren(...PREVIEW_SEGMENTS.map(({ segment, isWordLike }) => {
+    if (!isWordLike) return segment;
+    index++;
+    return Object.assign(document.createElement('span'), { className: `${flags[index] ? 'blurred' : ''}${PREVIEW_BOLD[index] ? ' fw-bold' : ''}`, textContent: segment });
+  }));
 }
 
 for (const input of [...Object.values(blurSelects), blurInvert, blurAll]) {
@@ -1853,6 +1860,7 @@ for (const input of [...Object.values(blurSelects), blurInvert, blurAll]) {
     for (const [key, field] of Object.entries(blurSelects)) state[key] = Number(field.value);
     state.blurInvert = blurInvert.checked;
     state.blurAll = blurAll.checked;
+    state.blurBold = false;
     save();
     showBlurRule();
     wordTags.restart();
