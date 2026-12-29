@@ -1,3 +1,9 @@
+<!--
+auteur: Victor Hugo
+source: Toute la lyre, Ollendorf, 1935
+lien: https://fr.wikisource.org/wiki/Toute_la_lyre/III/XXI
+-->
+
 # Le mot
 
 Jeunes gens, prenez garde aux choses que vous dites.

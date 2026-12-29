@@ -1,3 +1,9 @@
+<!--
+auteur: Louise Labé
+source: Les Muses françaises, t. I, version modernisée, Louis-Michaud, 1908
+lien: https://fr.wikisource.org/wiki/Les_Muses_fran%C3%A7aises/Louise_Labb%C3%A9
+-->
+
 # Je vis, je meurs
 
 Je vis, je meurs ; je me brûle et me noie.

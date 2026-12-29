@@ -1,3 +1,7 @@
+<!--
+lien: https://fr.wikipedia.org/wiki/Liste_des_%C3%A9l%C3%A9ments_chimiques
+-->
+
 # Éléments chimiques
 
 | #   | Nom           | Symbole |

@@ -236,13 +236,11 @@ function sourceName() {
 }
 
 function sourceReference() {
-  const example = examples[state.source];
-  const { title = firstLine(currentText()), author, work, edition, site, url } = (example ? example.source : cardInfo(currentText())) ?? {};
-  const details = [work, edition].filter(Boolean).join(', ');
-  if (!author && !details && !site && !url) return [];
-  const cite = Object.assign(document.createElement('i'), { textContent: title });
-  const link = url ? Object.assign(document.createElement('a'), { href: url, textContent: site ?? new URL(url).hostname, target: '_blank', rel: 'noopener' }) : site;
-  return [cite, author ? `, ${author}` : '', details ? ` — ${details}` : '', ...(link ? [' — ', link] : [])];
+  const { author, source, url } = cardInfo(currentText());
+  if (!author && !source && !url) return [];
+  const cite = Object.assign(document.createElement('i'), { textContent: firstLine(currentText()) });
+  const link = url ? Object.assign(document.createElement('a'), { href: url, textContent: new URL(url).hostname.replace(/^www\./, ''), target: '_blank', rel: 'noopener' }) : '';
+  return [cite, author ? `, ${author}` : '', source ? ` — ${source}` : '', link && ' — ', link];
 }
 
 function joinElisions(nodes) {
@@ -2404,12 +2402,15 @@ function showWordCount(item, text) {
   item.querySelector('.word-count').replaceChildren(...(count ? [wordsTag(count)] : []));
 }
 
-const detailLines = ({ work, author } = {}) => [work, author].filter(Boolean).map((line) => Object.assign(document.createElement('div'), { className: 'small text-body-secondary', textContent: line }));
+function detailLines(text) {
+  const { author, source } = cardInfo(text);
+  return [author, source].filter(Boolean).map((line) => Object.assign(document.createElement('div'), { className: 'small text-body-secondary', textContent: line }));
+}
 
 function exampleItem(key) {
-  const { label, source, category, text } = examples[key];
+  const { label, category, text } = examples[key];
   const item = libraryItem(key, label, category, () => selectSource(key));
-  item.firstElementChild.after(...detailLines(source));
+  item.firstElementChild.after(...detailLines(text));
   showWordCount(item, text);
   return item;
 }
@@ -2511,7 +2512,7 @@ function updateCustomItem(item, slot) {
   title.textContent = firstLine(text) || (empty ? 'Vide' : customName(slot));
   title.classList.toggle('text-body-secondary', empty);
   showWordCount(item, text);
-  item.querySelector('.custom-details').replaceChildren(...detailLines(cardInfo(text)));
+  item.querySelector('.custom-details').replaceChildren(...detailLines(text));
   const file = item.querySelector('.custom-file');
   file.textContent = fileName;
   file.hidden = empty || !fileName || Object.values(examples).some(({ label }) => label === fileName);

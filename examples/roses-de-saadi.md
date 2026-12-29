@@ -1,3 +1,9 @@
+<!--
+auteur: Marceline Desbordes-Valmore
+source: Poésies inédites, Jules Fick, 1860
+lien: https://fr.wikisource.org/wiki/Po%C3%A9sies_in%C3%A9dites_(Marceline_Desbordes-Valmore)/Les_Roses_de_Saadi
+-->
+
 # Les Roses de Saadi
 
 J’ai voulu, ce matin, te rapporter des roses ;
