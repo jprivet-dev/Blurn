@@ -17,7 +17,8 @@ test('cardPrompt includes the subject, the rules of the kind, and the document o
   assert.match(lesson, /reste sur l’essentiel[\s\S]*en gras[\s\S]*Ne répète pas[\s\S]*Définis chaque notion[\s\S]*une seule information par case[\s\S]*sans LaTeX/);
   assert.match(cardPrompt({ subject: 'Les animaux', kind: 'vocabulary', document: false }), /reste sur l’essentiel/);
   assert.doesNotMatch(cardPrompt({ subject: 'Le Lac', kind: 'poem', document: false }), /essentiel|en gras/);
-  assert.match(cardPrompt({ subject: 'Les volcans', kind: 'lesson', level: '4e', document: false }), /Les volcans\nNiveau : 4e, en France\./);
+  assert.match(cardPrompt({ subject: 'Les volcans', kind: 'lesson', level: '4e', document: false }), /Les volcans\nNiveau : 4e, en France\.[\s\S]*« # Titre \(4e\) »/);
+  assert.match(lesson, /un titre « # »\.\n/);
   assert.match(cardPrompt({ subject: 'Le Lac', kind: 'poem', document: true }), /uniquement sur le document ci-joint[\s\S]*un vers par ligne/);
   assert.match(cardPrompt({ subject: '', kind: 'vocabulary', document: true }), /^Crée une fiche à mémoriser à partir du document/);
   assert.equal(cardPrompt({ subject: '  ', kind: 'lesson', document: false }), '');

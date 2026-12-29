@@ -180,7 +180,7 @@ export function cardPrompt({ subject, kind, level, document }) {
   if (!topic && !document) return '';
   const rules = [
     'Réponds avec la fiche dans un seul bloc de code Markdown.',
-    'Commence par un titre « # ».',
+    level ? `Commence par un titre « # » qui se termine par le niveau : « # Titre (${level}) ».` : 'Commence par un titre « # ».',
     ...KIND_RULES[kind],
     'Écris les formules en texte simple (10⁻¹⁹, H₂O), sans LaTeX.',
     'N’ajoute pas de lien, d’image, d’émoji ni de commentaire dans la fiche.',
