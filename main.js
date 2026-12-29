@@ -8,7 +8,7 @@ import { examples } from './examples.js';
 const STORAGE_KEY = 'blurn';
 const ACTIVITY_KEY = 'blurn-activity';
 const IDLE_LIMIT = 60 * 60 * 1000;
-const MAX_TEXTS = 8;
+const MAX_CARDS = 30;
 const SILENT_READING = 250;
 const ALOUD_READING = 100;
 
@@ -19,7 +19,7 @@ const libraryList = document.getElementById('library-list');
 const text = document.getElementById('text');
 const viewStudy = document.getElementById('view-study');
 const editCopy = document.getElementById('edit-copy');
-const clearButton = document.getElementById('clear');
+const deleteButton = document.getElementById('delete-card');
 const copyButton = document.getElementById('copy');
 const shareButton = document.getElementById('share');
 const output = document.getElementById('output');
@@ -40,7 +40,6 @@ const SENTENCE_MIN_WORDS = 7;
 const range = (from, to, step = 1) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, index) => from + index * step);
 const SIZE_LIMITS = { textSize: [80, 200], siteSize: [80, 150] };
 const SIZE_STEP = 10;
-const SLOTS = range(1, MAX_TEXTS);
 const AUTO_MAX_VALUES = range(100, 200, SIZE_STEP);
 const SIZE_RESET = ['autoSize', 'autoMin', 'autoMinMobile', 'autoMax', 'tableAuto', 'textSize', 'snapBack'];
 const MAX_CELL_LINES = 3;
@@ -74,9 +73,9 @@ const isBoolean = (v) => typeof v === 'boolean';
 
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
-  slot: (v) => Number.isInteger(v) && v >= 1,
-  last: (v) => v === null || (SLOTS.includes(v?.slot) && validators.source(v.source)),
-  texts: (v) => Array.isArray(v) && v.length >= 1 && v.length <= MAX_TEXTS && v.every((entry) => typeof entry?.text === 'string' && typeof entry.fileName === 'string'),
+  slot: (v) => Number.isInteger(v) && v >= 0,
+  last: (v) => v === null || (validators.slot(v?.slot) && validators.source(v.source)),
+  cards: (v) => Array.isArray(v) && v.every((entry) => typeof entry?.text === 'string' && typeof entry.fileName === 'string'),
   mode: (v) => v === 'edit' || v === 'study',
   theme: (v) => v === null || v === 'light' || v === 'dark',
   font: (v) => v === 'roboto' || v === 'comic' || v === 'default',
@@ -106,7 +105,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 1, last: null, texts: [{ text: '', fileName: '' }], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
+  source: 'custom', slot: 0, last: null, cards: [], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -123,11 +122,17 @@ function load() {
   if (typeof saved?.text === 'string' && !saved.texts) {
     saved.texts = [{ text: saved.text, fileName: typeof saved.fileName === 'string' ? saved.fileName : '' }];
   }
+  if (!saved?.cards && validators.cards(saved?.texts)) {
+    saved.cards = saved.texts.filter(({ text }) => text.trim());
+    const cardSlot = (slot) => saved.cards.indexOf(saved.texts[slot - 1]) + 1;
+    saved.slot = cardSlot(saved.slot);
+    if (validators.last(saved.last) && saved.last) saved.last.slot = cardSlot(saved.last.slot);
+  }
   const loaded = Object.fromEntries(
     Object.entries(DEFAULTS).map(([key, value]) => [key, structuredClone(validators[key](saved?.[key]) ? saved[key] : value)]),
   );
-  while (loaded.texts.length < MAX_TEXTS) loaded.texts.push({ text: '', fileName: '' });
-  loaded.slot = Math.min(loaded.slot, loaded.texts.length);
+  if (loaded.slot > loaded.cards.length) loaded.slot = 0;
+  if (loaded.last?.slot > loaded.cards.length || (loaded.last?.source === 'custom' && !loaded.last.slot)) loaded.last = null;
   const slug = new URLSearchParams(location.search).get('ex');
   const source = Object.keys(examples).find((key) => examples[key].slug === slug);
   if (source && source !== loaded.source) Object.assign(loaded, { source, lines: examples[source].lines });
@@ -135,10 +140,11 @@ function load() {
 }
 
 const state = load();
-const custom = () => state.texts[state.slot - 1];
+const custom = () => state.cards[state.slot - 1] ?? { text: '', fileName: '' };
 const customName = (slot = state.slot) => `Ma fiche ${slot}`;
-const isSlotEmpty = (slot = state.slot) => !state.texts[slot - 1].text.trim();
-const fillSlot = (slot, text = '', fileName = '') => Object.assign(state.texts[slot - 1], { text, fileName });
+const isSlotEmpty = (slot = state.slot) => !state.cards[slot - 1].text.trim();
+const fillSlot = (slot, text, fileName) => Object.assign(state.cards[slot - 1], { text, fileName });
+const addCard = () => state.cards.push({ text: '', fileName: '' });
 const confirmReplace = (slot, content) => isSlotEmpty(slot) || confirm(`Remplacer « ${customName(slot)} » par ${content} ?`);
 
 let saveFailed = false;
@@ -200,7 +206,7 @@ function showSource() {
 
 function showSlots() {
   const isCustom = state.source === 'custom';
-  for (const slot of SLOTS) showCustomItem(slot);
+  showCards();
   showTextInfo();
   const copyLabel = isCustom ? `Modifier « ${customName()} »` : 'Modifier une copie';
   editCopy.title = copyLabel;
@@ -1382,7 +1388,7 @@ function showResume() {
   const { source, slot } = state.last ?? {};
   resume.hidden = !source || (source === 'custom' && isSlotEmpty(slot));
   if (resume.hidden) return;
-  resumeTitle.textContent = examples[source]?.label ?? (firstLine(state.texts[slot - 1].text) || customName(slot));
+  resumeTitle.textContent = examples[source]?.label ?? (firstLine(state.cards[slot - 1].text) || customName(slot));
   resumeTitle.title = resumeTitle.textContent;
 }
 
@@ -1535,7 +1541,7 @@ function setMode(mode) {
 
 const lines = document.getElementById('lines');
 
-function selectSource(key, slot = state.slot) {
+function selectSource(key, slot = 0) {
   if (currentText().trim()) state.last = { source: state.source, slot: state.slot };
   state.source = key;
   state.slot = slot;
@@ -1805,12 +1811,13 @@ for (const input of [...Object.values(blurSelects), blurInvert, blurAll]) {
 const IMPORT_MAX_SIZE = 1024 * 1024;
 const importFile = document.getElementById('import-file');
 document.getElementById('import').addEventListener('click', () => importFile.click());
-document.getElementById('home').addEventListener('click', () => {
-  const slot = SLOTS.find((candidate) => isSlotEmpty(candidate));
-  if (!slot) return bootstrap.Offcanvas.getOrCreateInstance(library).show();
-  selectSource('custom', slot);
+document.getElementById('home').addEventListener('click', goHome);
+
+function goHome() {
+  selectSource('custom');
   setMode('study');
-});
+}
+
 importFile.addEventListener('change', async () => {
   const [file] = importFile.files;
   importFile.value = '';
@@ -1832,11 +1839,16 @@ document.getElementById('export').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url));
 });
 
-clearButton.addEventListener('click', () => {
-  if (!confirm(`Vider « ${customName()} » ? Son contenu sera perdu.`)) return;
-  fillSlot(state.slot);
-  save();
-  showSource();
+deleteButton.addEventListener('click', () => {
+  const { slot, last } = state;
+  const title = firstLine(custom().text);
+  const shortTitle = title.length > 60 ? `${title.slice(0, 60).trim()}…` : title;
+  if (!isSlotEmpty() && !confirm(`Supprimer la fiche ${slot}${title && ` « ${shortTitle} »`} ? Son contenu sera perdu.`)) return;
+  state.cards.splice(slot - 1, 1);
+  state.slot = 0;
+  if (last?.slot === slot) state.last = null;
+  else if (last?.slot > slot) last.slot--;
+  goHome();
 });
 
 const toast = document.getElementById('toast');
@@ -2233,15 +2245,33 @@ const customItem = (slot, select) => {
   return item;
 };
 const customList = document.getElementById('custom-list');
-customList.append(...SLOTS.map((slot) => {
-  const item = customItem(slot, () => {
+const addButton = document.getElementById('add-card');
+const cardLimit = document.getElementById('card-limit');
+
+function customRow(slot) {
+  const row = Object.assign(document.createElement('div'), { className: 'd-flex' });
+  row.append(dragHandle(slot), customItem(slot, () => {
     selectSource('custom', slot);
     if (isSlotEmpty()) setMode('edit');
-  });
-  const row = Object.assign(document.createElement('div'), { className: 'd-flex' });
-  row.append(dragHandle(slot), item);
+  }));
   return row;
-}));
+}
+
+function showCards() {
+  const count = state.cards.length;
+  while (customList.children.length > count) customList.lastElementChild.remove();
+  while (customList.children.length < count) customList.append(customRow(customList.children.length + 1));
+  for (let slot = 1; slot <= count; slot++) showCustomItem(slot);
+  const full = count >= MAX_CARDS;
+  reorderButton.classList.toggle('d-none', count < 2);
+  addButton.disabled = full;
+  cardLimit.textContent = full ? `Limite de ${MAX_CARDS} fiches atteinte : en supprimer une pour en ajouter` : `${MAX_CARDS} fiches maximum`;
+}
+
+addButton.addEventListener('click', () => {
+  selectSource('custom', addCard());
+  setMode('edit');
+});
 
 function dragHandle(slot) {
   const handle = roundButton('grip-vertical', `Déplacer « ${customName(slot)} » (glisser, ou touches ↑ et ↓)`, 'drag-handle border-0 ps-0 pe-2 mb-2 text-body-tertiary');
@@ -2261,7 +2291,7 @@ function dragHandle(slot) {
   });
   handle.addEventListener('pointermove', ({ clientY }) => {
     if (!dragged) return;
-    while (dragged < SLOTS.length && clientY > middle(dragged + 1)) drag(moveSlot(dragged, 1));
+    while (dragged < state.cards.length && clientY > middle(dragged + 1)) drag(moveSlot(dragged, 1));
     while (dragged > 1 && clientY < middle(dragged - 1)) drag(moveSlot(dragged, -1));
   });
   handle.addEventListener('lostpointercapture', () => drag(0));
@@ -2269,15 +2299,15 @@ function dragHandle(slot) {
     const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
     if (!step) return;
     event.preventDefault();
-    if (SLOTS.includes(slot + step)) customList.children[moveSlot(slot, step) - 1].querySelector('.drag-handle').focus();
+    if (state.cards[slot + step - 1]) customList.children[moveSlot(slot, step) - 1].querySelector('.drag-handle').focus();
   });
   return handle;
 }
 
 function moveSlot(slot, step) {
   const target = slot + step;
-  const { texts, last } = state;
-  [texts[slot - 1], texts[target - 1]] = [texts[target - 1], texts[slot - 1]];
+  const { cards, last } = state;
+  [cards[slot - 1], cards[target - 1]] = [cards[target - 1], cards[slot - 1]];
   const follow = (value) => (value === slot ? target : value === target ? slot : value);
   state.slot = follow(state.slot);
   if (last) last.slot = follow(last.slot);
@@ -2290,7 +2320,7 @@ function moveSlot(slot, step) {
 const showCustomItem = (slot) => updateCustomItem(customList.children[slot - 1], slot);
 
 function updateCustomItem(item, slot) {
-  const { text, fileName } = state.texts[slot - 1];
+  const { text, fileName } = state.cards[slot - 1];
   const empty = isSlotEmpty(slot);
   const title = item.querySelector('.custom-title');
   title.textContent = firstLine(text) || (empty ? 'Vide' : customName(slot));
@@ -2307,11 +2337,8 @@ copyTarget.addEventListener('hidden.bs.modal', () => editCopy.focus({ preventScr
 
 editCopy.addEventListener('click', () => {
   if (state.source === 'custom') return setMode('edit');
-  copyTargetList.replaceChildren(...SLOTS.map((slot) => {
-    const item = customItem(slot, () => copyExample(slot));
-    if (!isSlotEmpty(slot)) item.querySelector('.custom-file').after(Object.assign(document.createElement('div'), { className: 'small text-danger', textContent: 'Sera remplacé' }));
-    return item;
-  }));
+  if (state.cards.length < MAX_CARDS) return copyExample(addCard());
+  copyTargetList.replaceChildren(...state.cards.map((_, index) => customItem(index + 1, () => copyExample(index + 1))));
   bootstrap.Modal.getOrCreateInstance(copyTarget).show();
 });
 
@@ -2320,13 +2347,13 @@ function copyExample(slot) {
   if (!confirmReplace(slot, `une copie de « ${label} »`)) return;
   fillSlot(slot, text, label);
   linesKeptText = text;
-  bootstrap.Modal.getInstance(copyTarget).hide();
+  bootstrap.Modal.getInstance(copyTarget)?.hide();
   selectSource('custom', slot);
   setMode('edit');
 }
 
 function showEditor() {
-  for (const button of [copyButton, clearButton]) button.disabled = !custom().text;
+  copyButton.disabled = !custom().text;
   sourceFileName.textContent = firstLine(custom().text);
   sourceFile.hidden = !sourceFileName.textContent;
 }
@@ -2345,10 +2372,10 @@ library.addEventListener('hidden.bs.offcanvas', () => {
 });
 
 library.addEventListener('show.bs.offcanvas', ({ relatedTarget }) => {
-  const showCustom = state.source === 'custom' && SLOTS.some((slot) => !isSlotEmpty(slot));
+  const showCustom = state.source === 'custom' && state.cards.length > 0;
   const tab = relatedTarget?.dataset.libraryTab ?? (showCustom ? 'library-custom-tab' : 'library-examples-tab');
   bootstrap.Tab.getOrCreateInstance(document.getElementById(tab)).show();
-  libraryList.querySelector('[aria-current]').scrollIntoView({ block: 'center', behavior: 'instant' });
+  libraryList.querySelector('[aria-current]')?.scrollIntoView({ block: 'center', behavior: 'instant' });
 });
 
 bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollLines', 'wordFollow', 'repeat', 'sentences'], () => {
@@ -2382,15 +2409,14 @@ function wasIdle() {
   }
 }
 
-const homeSlot = wasIdle() && SLOTS.find((slot) => isSlotEmpty(slot));
-if (homeSlot) {
+if (wasIdle()) {
   state.mode = 'study';
-  selectSource('custom', homeSlot);
+  selectSource('custom');
 }
 saveActivity();
 for (const type of ['click', 'input', 'scrollend']) addEventListener(type, saveActivity, true);
 
-if (state.source !== 'custom') state.mode = 'study';
+if (state.source !== 'custom' || !state.slot) state.mode = 'study';
 showSource();
 showScrollSteps();
 showTagGrid();

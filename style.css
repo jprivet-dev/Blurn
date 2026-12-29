@@ -1257,7 +1257,7 @@ main,
   padding-right: 5rem;
 }
 
-:is(#copy, #clear) {
+:is(#copy, #delete-card) {
   --bs-btn-bg: var(--bs-body-bg);
 }
 

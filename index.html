@@ -87,6 +87,13 @@
             Réorganiser
           </button>
           <div id="custom-list"></div>
+          <div class="d-flex align-items-center gap-2">
+            <button id="add-card" type="button" class="btn btn-sm btn-primary btn-round w-auto px-3 rounded-pill gap-2 flex-shrink-0">
+              <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#plus"/></svg>
+              Ajouter
+            </button>
+            <span id="card-limit" class="form-text mt-0"></span>
+          </div>
         </div>
         <div id="library-examples" class="tab-pane" role="tabpanel" aria-labelledby="library-examples-tab" tabindex="0"></div>
       </div>
@@ -95,7 +102,7 @@
       <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
           <div class="modal-header">
-            <h2 class="modal-title h5" id="copy-target-title">Choisir où copier la fiche</h2>
+            <h2 class="modal-title h5" id="copy-target-title">Choisir la fiche à remplacer</h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
           </div>
           <div id="copy-target-list" class="modal-body"></div>
@@ -455,8 +462,8 @@
           <button id="copy" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Copier le texte" title="Copier le texte">
             <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clipboard"/></svg>
           </button>
-          <button id="clear" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Vider le texte" title="Vider le texte">
-            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg>
+          <button id="delete-card" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Supprimer la fiche" title="Supprimer la fiche">
+            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#trash-can"/></svg>
           </button>
         </div>
       </div>
