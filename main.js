@@ -2329,7 +2329,7 @@ const CATEGORY_STYLES = {
   Poésie: ['info', 'feather'],
   Théâtre: ['warning', 'masks-theater'],
   Mathématiques: ['success', 'calculator'],
-  Anglais: ['secondary', 'language'],
+  Anglais: ['pink', 'language'],
   Sciences: ['orange', 'atom'],
   Journalisme: ['danger', 'newspaper'],
   Droit: ['primary', 'scale-balanced'],

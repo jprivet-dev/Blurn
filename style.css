@@ -59,6 +59,9 @@
   --bs-info: #5c9fb0;
   --bs-orange-text-emphasis: color-mix(in srgb, var(--bs-orange) 40%, #000);
   --bs-orange-bg-subtle: color-mix(in srgb, var(--bs-orange) 20%, #fff);
+  --bs-pink: #cc5f9c;
+  --bs-pink-text-emphasis: color-mix(in srgb, var(--bs-pink) 40%, #000);
+  --bs-pink-bg-subtle: color-mix(in srgb, var(--bs-pink) 20%, #fff);
   --bs-purple: #8a6bb0;
   --bs-purple-text-emphasis: color-mix(in srgb, var(--bs-purple) 40%, #000);
   --bs-purple-bg-subtle: color-mix(in srgb, var(--bs-purple) 20%, #fff);
@@ -97,6 +100,8 @@
 [data-bs-theme="dark"] {
   --bs-orange-text-emphasis: color-mix(in srgb, var(--bs-orange) 60%, #fff);
   --bs-orange-bg-subtle: color-mix(in srgb, var(--bs-orange) 20%, #000);
+  --bs-pink-text-emphasis: color-mix(in srgb, var(--bs-pink) 60%, #fff);
+  --bs-pink-bg-subtle: color-mix(in srgb, var(--bs-pink) 20%, #000);
   --bs-purple-text-emphasis: color-mix(in srgb, var(--bs-purple) 60%, #fff);
   --bs-purple-bg-subtle: color-mix(in srgb, var(--bs-purple) 20%, #000);
   --bs-primary-text-emphasis: color-mix(in srgb, var(--bs-primary) 60%, #fff);
@@ -130,6 +135,14 @@
 
 .text-orange-emphasis {
   color: var(--bs-orange-text-emphasis);
+}
+
+.bg-pink-subtle {
+  background-color: var(--bs-pink-bg-subtle);
+}
+
+.text-pink-emphasis {
+  color: var(--bs-pink-text-emphasis);
 }
 
 .bg-purple-subtle {
