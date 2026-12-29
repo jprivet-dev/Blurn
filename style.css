@@ -1088,7 +1088,7 @@ body:has(#options.show) {
   }
 }
 
-#library-list .card:hover {
+:is(#library-list, #resume) .card:hover {
   background-color: var(--bs-tertiary-bg);
 }
 

@@ -7,6 +7,7 @@ import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
 const ACTIVITY_KEY = 'blurn-activity';
+const RECENT_COUNT = 3;
 const IDLE_LIMIT = 60 * 60 * 1000;
 const MAX_CARDS = 30;
 const SILENT_READING = 250;
@@ -74,7 +75,7 @@ const isBoolean = (v) => typeof v === 'boolean';
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
   slot: (v) => Number.isInteger(v) && v >= 0,
-  last: (v) => v === null || (validators.slot(v?.slot) && validators.source(v.source)),
+  recent: (v) => Array.isArray(v) && v.every((entry) => validators.slot(entry?.slot) && validators.source(entry.source)),
   cards: (v) => Array.isArray(v) && v.every((entry) => typeof entry?.text === 'string' && typeof entry.fileName === 'string'),
   mode: (v) => v === 'edit' || v === 'study',
   theme: (v) => v === null || v === 'light' || v === 'dark',
@@ -105,7 +106,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 0, last: null, cards: [], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
+  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -122,17 +123,18 @@ function load() {
   if (typeof saved?.text === 'string' && !saved.texts) {
     saved.texts = [{ text: saved.text, fileName: typeof saved.fileName === 'string' ? saved.fileName : '' }];
   }
+  if (!saved?.recent && validators.recent([saved?.last])) saved.recent = [saved.last];
   if (!saved?.cards && validators.cards(saved?.texts)) {
     saved.cards = saved.texts.filter(({ text }) => text.trim());
     const cardSlot = (slot) => saved.cards.indexOf(saved.texts[slot - 1]) + 1;
     saved.slot = cardSlot(saved.slot);
-    if (validators.last(saved.last) && saved.last) saved.last.slot = cardSlot(saved.last.slot);
+    if (validators.recent(saved.recent)) for (const entry of saved.recent) entry.slot = cardSlot(entry.slot);
   }
   const loaded = Object.fromEntries(
     Object.entries(DEFAULTS).map(([key, value]) => [key, structuredClone(validators[key](saved?.[key]) ? saved[key] : value)]),
   );
   if (loaded.slot > loaded.cards.length) loaded.slot = 0;
-  if (loaded.last?.slot > loaded.cards.length || (loaded.last?.source === 'custom' && !loaded.last.slot)) loaded.last = null;
+  loaded.recent = loaded.recent.filter(({ source, slot }) => source !== 'custom' || loaded.cards[slot - 1]);
   const slug = new URLSearchParams(location.search).get('ex');
   const source = Object.keys(examples).find((key) => examples[key].slug === slug);
   if (source && source !== loaded.source) Object.assign(loaded, { source, lines: examples[source].lines });
@@ -1382,17 +1384,20 @@ function startDemo() {
 }
 
 const resume = document.getElementById('resume');
-const resumeTitle = document.getElementById('resume-title');
+const resumeList = document.getElementById('resume-list');
 
-function showResume() {
-  const { source, slot } = state.last ?? {};
-  resume.hidden = !source || (source === 'custom' && isSlotEmpty(slot));
-  if (resume.hidden) return;
-  resumeTitle.textContent = examples[source]?.label ?? (firstLine(state.cards[slot - 1].text) || customName(slot));
-  resumeTitle.title = resumeTitle.textContent;
+function remember(source, slot) {
+  const others = state.recent.filter((entry) => entry.source !== source || (source === 'custom' && entry.slot !== slot));
+  state.recent = [{ source, slot }, ...others].slice(0, RECENT_COUNT);
 }
 
-resume.querySelector('button').addEventListener('click', () => selectSource(state.last.source, state.last.slot));
+function showResume() {
+  const entries = state.recent.filter(({ source, slot }) => source !== 'custom' || !isSlotEmpty(slot));
+  resume.hidden = !entries.length;
+  resumeList.replaceChildren(...entries.map(({ source, slot }) => (
+    source === 'custom' ? customItem(slot, () => selectSource('custom', slot)) : exampleItem(source)
+  )));
+}
 
 function render() {
   startDemo();
@@ -1542,7 +1547,7 @@ function setMode(mode) {
 const lines = document.getElementById('lines');
 
 function selectSource(key, slot = 0) {
-  if (currentText().trim()) state.last = { source: state.source, slot: state.slot };
+  if (currentText().trim()) remember(state.source, state.slot);
   state.source = key;
   state.slot = slot;
   if (examples[state.source]) state.lines = examples[state.source].lines;
@@ -1847,8 +1852,8 @@ function deleteCard(slot, ask = !isSlotEmpty(slot)) {
   if (ask && !confirm(`Supprimer la fiche ${slot}${title && ` « ${shortTitle} »`} ? Son contenu sera perdu.`)) return;
   const isCurrent = state.source === 'custom' && state.slot === slot;
   state.cards.splice(slot - 1, 1);
-  if (state.last?.slot === slot) state.last = null;
-  else if (state.last?.slot > slot) state.last.slot--;
+  state.recent = state.recent.filter((entry) => entry.source !== 'custom' || entry.slot !== slot);
+  for (const entry of state.recent) if (entry.source === 'custom' && entry.slot > slot) entry.slot--;
   if (isCurrent) {
     state.slot = 0;
     state.mode = 'study';
@@ -2314,6 +2319,13 @@ function showWordCount(item, text) {
   item.querySelector('.word-count').replaceChildren(...(count ? [wordsTag(count)] : []));
 }
 
+function exampleItem(key) {
+  const { label, source, category, text } = examples[key];
+  const item = libraryItem(key, label, source, category);
+  showWordCount(item, text);
+  return item;
+}
+
 const customItem = (slot, select) => {
   const item = libraryItem(`custom-${slot}`, '', {}, customName(slot), select, CUSTOM_STYLE);
   const heading = item.firstElementChild;
@@ -2392,11 +2404,11 @@ function dragHandle(slot) {
 
 function moveSlot(slot, step) {
   const target = slot + step;
-  const { cards, last } = state;
+  const { cards, recent } = state;
   [cards[slot - 1], cards[target - 1]] = [cards[target - 1], cards[slot - 1]];
   const follow = (value) => (value === slot ? target : value === target ? slot : value);
   state.slot = follow(state.slot);
-  if (last) last.slot = follow(last.slot);
+  for (const entry of recent) if (entry.source === 'custom') entry.slot = follow(entry.slot);
   save();
   showSlots();
   showResume();
@@ -2448,11 +2460,7 @@ function showEditor() {
 }
 
 const exampleList = document.getElementById('library-examples');
-for (const [key, example] of [...Map.groupBy(Object.entries(examples), ([, entry]) => entry.category).values()].flat()) {
-  const item = libraryItem(key, example.label, example.source, example.category);
-  showWordCount(item, example.text);
-  exampleList.append(item);
-}
+exampleList.append(...[...Map.groupBy(Object.keys(examples), (key) => examples[key].category).values()].flat().map(exampleItem));
 
 library.addEventListener('show.bs.offcanvas', ({ relatedTarget }) => {
   const showCustom = state.source === 'custom' && state.cards.length > 0;
