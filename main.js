@@ -71,6 +71,7 @@ const BLUR_OPTIONS = {
 };
 
 const isBoolean = (v) => typeof v === 'boolean';
+const isOption = (id) => (v) => [...document.getElementById(id).options].some(({ value }) => value === v);
 
 const validators = {
   source: (v) => v === 'custom' || Object.hasOwn(examples, v),
@@ -78,6 +79,8 @@ const validators = {
   recent: (v) => Array.isArray(v) && v.every((entry) => validators.slot(entry?.slot) && validators.source(entry.source)),
   cards: (v) => Array.isArray(v) && v.every((entry) => typeof entry?.text === 'string' && typeof entry.fileName === 'string'),
   mode: (v) => v === 'edit' || v === 'study',
+  askKind: isOption('ask-ai-kind'),
+  askLevel: isOption('ask-ai-level'),
   theme: (v) => v === null || v === 'light' || v === 'dark',
   font: (v) => v === 'roboto' || v === 'comic' || v === 'default',
   lines: isBoolean,
@@ -106,7 +109,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
+  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
   blurAll: true, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -1908,6 +1911,14 @@ function showPrompt() {
   document.getElementById('ask-ai-copy').disabled = !askPrompt.value;
 }
 
+for (const [name, key] of [['kind', 'askKind'], ['level', 'askLevel']]) {
+  const field = askForm.elements[name];
+  field.value = state[key];
+  field.addEventListener('change', () => {
+    state[key] = field.value;
+    save();
+  });
+}
 askForm.addEventListener('input', showPrompt);
 askForm.addEventListener('submit', (event) => {
   event.preventDefault();
