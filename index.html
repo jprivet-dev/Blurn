@@ -431,6 +431,10 @@
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#file-arrow-up"/></svg>
           <span>Importer</span>
         </button>
+        <button id="paste" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Coller le texte copié" title="Coller le texte copié">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paste"/></svg>
+          <span class="d-none d-sm-inline">Coller</span>
+        </button>
         <button id="export" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Exporter en .md" title="Exporter en .md">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#file-arrow-down"/></svg>
           <span class="d-none d-sm-inline">Exporter</span>
@@ -516,16 +520,22 @@
         <p id="blur-demo" class="fs-3 col-lg-8 mx-auto mb-5"><span>Leçons</span>, <span>poèmes</span>, <span>chansons</span>…<br>
           <span>Flouter</span>, <span>retrouver</span>, <span>mémoriser</span>.</p>
         <div class="row g-3 col-sm-8 col-lg-6 mx-auto">
-          <div class="col-6">
-            <button type="button" class="btn btn-outline-primary rounded-4 w-100 h-100 d-flex flex-column align-items-center gap-2 p-3" data-bs-toggle="offcanvas" data-bs-target="#library" data-library-tab="library-custom-tab" aria-controls="library">
+          <div class="col-4">
+            <button type="button" class="btn btn-outline-primary rounded-4 w-100 h-100 d-flex flex-column align-items-center gap-2 px-1 py-3 text-nowrap" data-bs-toggle="offcanvas" data-bs-target="#library" data-library-tab="library-custom-tab" aria-controls="library">
               <svg width="32" height="32" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
               Mes fiches
             </button>
           </div>
-          <div class="col-6">
-            <button type="button" class="btn btn-outline-primary rounded-4 w-100 h-100 d-flex flex-column align-items-center gap-2 p-3" data-bs-toggle="offcanvas" data-bs-target="#library" data-library-tab="library-examples-tab" aria-controls="library">
+          <div class="col-4">
+            <button type="button" class="btn btn-outline-primary rounded-4 w-100 h-100 d-flex flex-column align-items-center gap-2 px-1 py-3 text-nowrap" data-bs-toggle="offcanvas" data-bs-target="#library" data-library-tab="library-examples-tab" aria-controls="library">
               <svg width="32" height="32" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#book"/></svg>
               Exemples
+            </button>
+          </div>
+          <div class="col-4">
+            <button id="paste-card" type="button" class="btn btn-outline-primary rounded-4 w-100 h-100 d-flex flex-column align-items-center gap-2 px-1 py-3 text-nowrap" title="Créer une fiche avec le texte copié">
+              <svg width="32" height="32" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paste"/></svg>
+              Coller
             </button>
           </div>
           <div id="resume" class="col-12" hidden>

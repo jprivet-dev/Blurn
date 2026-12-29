@@ -143,6 +143,10 @@ export function wordCount(text) {
   return wordSegments(text.replace(/^\s*\d+[.)]\s+/gm, ''), true).filter(({ isWordLike }) => isWordLike).length;
 }
 
+export function unwrapMarkdown(text) {
+  return text.match(/^\s*(`{3,}|~{3,})(?:markdown|md)[^\S\n]*\n([\s\S]*)\n\1\s*$/i)?.[2] ?? text;
+}
+
 export function readingTime(count, speed) {
   return `${Math.round(count / speed) || '< 1'} min`;
 }

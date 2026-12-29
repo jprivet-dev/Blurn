@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { canInvert, effectiveRule, firstLine, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, wordCount, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, unwrapMarkdown, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -1875,6 +1875,34 @@ async function copyWithToast(content, success, failure) {
   bootstrap.Toast.getOrCreateInstance(toast).show();
 }
 
+async function readClipboard(onDenied) {
+  let copied;
+  try {
+    copied = await navigator.clipboard.readText();
+  } catch {
+    alert('Presse-papiers inaccessible : coller le texte à la main dans une fiche.');
+    onDenied();
+    return '';
+  }
+  if (!copied.trim()) alert('Presse-papiers vide : copier d\'abord un texte.');
+  else if (copied.length > IMPORT_MAX_SIZE) alert('Texte trop long : 1 Mo maximum.');
+  else return unwrapMarkdown(copied);
+  return '';
+}
+
+document.getElementById('paste-card').addEventListener('click', async () => {
+  const copied = await readClipboard(() => !addButton.disabled && addButton.click());
+  if (copied) createCard({ text: copied, fileName: '' }, 'le texte copié', 'study');
+});
+
+document.getElementById('paste').addEventListener('click', async () => {
+  const copied = await readClipboard(() => text.focus());
+  if (!copied || !confirmReplace(state.slot, 'le texte copié')) return;
+  fillSlot(state.slot, copied, '');
+  save();
+  showSource();
+});
+
 copyButton.addEventListener('click', () => copyWithToast(currentText(), 'Texte copié', 'Impossible de copier le texte.'));
 
 shareButton.addEventListener('click', async () => {
@@ -2354,19 +2382,22 @@ copyTarget.addEventListener('hidden.bs.modal', () => editCopy.focus({ preventScr
 
 editCopy.addEventListener('click', () => {
   if (state.source === 'custom') return setMode('edit');
-  if (state.cards.length < MAX_CARDS) return copyExample(addCard());
-  copyTargetList.replaceChildren(...state.cards.map((_, index) => customItem(index + 1, () => copyExample(index + 1))));
-  bootstrap.Modal.getOrCreateInstance(copyTarget).show();
+  const { label, text } = examples[state.source];
+  linesKeptText = text;
+  createCard({ text, fileName: label }, `une copie de « ${label} »`, 'edit');
 });
 
-function copyExample(slot) {
-  const { label, text } = examples[state.source];
-  if (!confirmReplace(slot, `une copie de « ${label} »`)) return;
-  fillSlot(slot, text, label);
-  linesKeptText = text;
-  bootstrap.Modal.getInstance(copyTarget)?.hide();
-  selectSource('custom', slot);
-  setMode('edit');
+function createCard({ text, fileName }, content, mode) {
+  const fill = (slot) => {
+    if (!confirmReplace(slot, content)) return;
+    fillSlot(slot, text, fileName);
+    bootstrap.Modal.getInstance(copyTarget)?.hide();
+    selectSource('custom', slot);
+    setMode(mode);
+  };
+  if (state.cards.length < MAX_CARDS) return fill(addCard());
+  copyTargetList.replaceChildren(...state.cards.map((_, index) => customItem(index + 1, () => fill(index + 1))));
+  bootstrap.Modal.getOrCreateInstance(copyTarget).show();
 }
 
 function showEditor() {

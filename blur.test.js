@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canInvert, effectiveRule, firstLine, fitsLength, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, wordCount, wordSegments } from './blur.js';
+import { canInvert, effectiveRule, firstLine, fitsLength, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, unwrapMarkdown, wordCount, wordSegments } from './blur.js';
 
 test('wordCount counts the words without the Markdown marks', () => {
   assert.equal(wordCount('# Le mot\n\n**Braves** gens, prenez garde'), 6);
@@ -8,6 +8,13 @@ test('wordCount counts the words without the Markdown marks', () => {
   assert.equal(wordCount('1. Premier point\n2) Second'), 3);
   assert.equal(wordCount('| 7 × 8 | 56 |'), 2);
   assert.equal(wordCount(' \n'), 0);
+});
+
+test('unwrapMarkdown removes the Markdown code block around a whole text, and nothing else', () => {
+  assert.equal(unwrapMarkdown('```markdown\n# Titre\n\nTexte\n```\n'), '# Titre\n\nTexte');
+  assert.equal(unwrapMarkdown('````md\n```js\na\n```\n````'), '```js\na\n```');
+  assert.equal(unwrapMarkdown('```js\nconst a = 1;\n```'), '```js\nconst a = 1;\n```');
+  assert.equal(unwrapMarkdown('# Titre\n\n```md\na\n```'), '# Titre\n\n```md\na\n```');
 });
 
 test('readingTime rounds to the minute, and says when it is shorter', () => {
