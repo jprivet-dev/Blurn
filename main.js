@@ -1003,7 +1003,7 @@ const blurState = ({ block }) => commonState(blurTargets(block).map((target) => 
 const isBlockBlurred = (entry) => blurState(entry) === 'true';
 const BLUR_ICONS = { true: 'square-check', mixed: 'square-minus', false: 'square-regular' };
 const activeEntries = () => blockEntries.filter(({ button }) => !button.disabled);
-const blurAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'blur-all' });
+const blurAllButton = Object.assign(document.createElement('button'), { type: 'button', className: 'blur-all ms-auto' });
 document.getElementById('study-top').append(blurAllButton);
 
 function showPressed(button, pressed, label) {
