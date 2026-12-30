@@ -820,7 +820,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   progress.setAttribute('aria-valuemax', 100);
   progress.append(progressBar);
   const repeatDots = Object.assign(document.createElement('div'), { className: 'repeat-dots' });
-  repeatDots.setAttribute('role', 'img');
+  const repeatButton = Object.assign(document.createElement('button'), { type: 'button', className: 'auto', title: 'Changer la répétition' });
   const clearScore = () => {
     faults = 0;
     passes.clear();
@@ -830,8 +830,17 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   };
   const showTopLine = (words, ended) => {
     const current = pending(words)[0];
-    repeatDots.hidden = ended;
-    if (ended) return;
+    if (!started || ended) {
+      repeatButton.textContent = state.repeat === 'auto' ? '×Auto' : `×${state.repeat}`;
+      repeatButton.setAttribute('aria-label', `Changer la répétition, ${repeatButton.textContent}`);
+      repeatDots.classList.remove('invisible');
+      repeatDots.removeAttribute('role');
+      repeatDots.removeAttribute('aria-label');
+      if (!repeatDots.contains(repeatButton)) repeatDots.replaceChildren(repeatButton);
+      replayShown = false;
+      return;
+    }
+    repeatDots.setAttribute('role', 'img');
     repeatDots.classList.toggle('invisible', !current || state.repeat === 1);
     if (!current) return;
     const auto = state.repeat === 'auto';
@@ -1011,7 +1020,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   for (const button of [clearBlur, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
   tags.append(repeatDots, zoomFrame, score, presets, list);
   setPeek(false);
-  return { tags, presets, progress, refresh, restart, prepare, running: () => started && !complete, restyle: () => cells.forEach(styleTag), left: [clearBlur, alignButton], right: [undoButton, skipButton, peekButton] };
+  return { tags, presets, progress, repeatButton, refresh, restart, prepare, running: () => started && !complete, restyle: () => cells.forEach(styleTag), left: [clearBlur, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
 const wordTags = addWordTags(output, gameWords, zonedWords, openGame);
@@ -1795,6 +1804,10 @@ repeatSelect.addEventListener('change', () => {
   state.repeat = REPEAT_VALUES[repeatSelect.selectedIndex];
   save();
   wordTags.refresh();
+});
+wordTags.repeatButton.addEventListener('click', () => {
+  repeatSelect.selectedIndex = (repeatSelect.selectedIndex + 1) % REPEAT_VALUES.length;
+  repeatSelect.dispatchEvent(new Event('change'));
 });
 bindSwitch(document.getElementById('tag-all'), 'tagAll', wordTags.restart);
 bindSwitch(document.getElementById('sentences'), 'sentences', wordTags.restart);
