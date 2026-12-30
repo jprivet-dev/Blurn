@@ -573,14 +573,136 @@
           </button>
         </div>
       </div>
-      <div class="fixed-bottom">
-        <button type="button" class="btn btn-sm btn-outline-primary rounded-circle bg-body scroll-jump scroll-top" aria-label="Aller au début du texte" title="Aller au début du texte">
-          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-up"/></svg>
-        </button>
-        <button type="button" class="btn btn-sm btn-outline-primary rounded-circle bg-body scroll-jump scroll-bottom" aria-label="Aller à la fin du texte" title="Aller à la fin du texte">
-          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-down"/></svg>
-        </button>
+    </section>
+
+    <section id="method" class="col-lg-8 mx-auto pt-3" aria-labelledby="method-title" hidden>
+      <h2 class="mb-3 d-flex align-items-center gap-2" id="method-title">
+        <svg width="28" height="28" fill="currentColor" class="icon flex-shrink-0" aria-hidden="true"><use href="vendor/icons.svg#brain"/></svg>
+        Mémoriser avec Blurn
+      </h2>
+      <ul class="nav nav-underline mb-4" role="tablist" aria-labelledby="method-title">
+        <li class="nav-item" role="presentation">
+          <button id="method-phases-tab" class="nav-link active" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#method-phases" aria-controls="method-phases" aria-selected="true">Les 3 phases</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button id="method-tips-tab" class="nav-link" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#method-tips" aria-controls="method-tips" aria-selected="false">Conseils</button>
+        </li>
+      </ul>
+      <div class="tab-content">
+        <div id="method-phases" class="tab-pane active" role="tabpanel" aria-labelledby="method-phases-tab" tabindex="0">
+          <p class="mb-4">Avec Blurn, cherche et trouve les mots pour mieux les ancrer en mémoire. Travaille de façon active, en 3 phases :</p>
+          <h3 class="mb-3"><svg width="24" height="24" fill="currentColor" class="icon me-2" aria-hidden="true"><use href="vendor/icons.svg#eye"/></svg>Phase 1 : sans flou</h3>
+          <p class="mb-2">Lis le texte, comprends-le, replace les mots en les ayant sous les yeux.</p>
+          <img src="images/phase-1.png" width="390" height="142" loading="lazy" class="d-block img-fluid mx-auto rounded-4" alt="Niveau 1 sur 8, 0 % de flou : tous les mots sont nets.">
+          <h3 class="mb-3"><svg width="24" height="24" fill="currentColor" class="icon me-2" aria-hidden="true"><use href="vendor/icons.svg#circle-half-stroke"/></svg>Phase 2 : de plus en plus flou</h3>
+          <p class="mb-2">Augmente petit à petit le niveau de flou et retrouve les mots de mémoire.</p>
+          <img src="images/phase-2.png" width="390" height="142" loading="lazy" class="d-block img-fluid mx-auto rounded-4" alt="Niveau 5 sur 8, 50 % de flou : un mot sur deux est flouté.">
+          <h3 class="mb-3"><svg width="24" height="24" fill="currentColor" class="icon me-2" aria-hidden="true"><use href="vendor/icons.svg#eye-slash"/></svg>Phase 3 : tout flou</h3>
+          <p class="mb-2">Floute tout et récite.</p>
+          <img src="images/phase-3.png" width="390" height="142" loading="lazy" class="d-block img-fluid mx-auto rounded-4" alt="Niveau 8 sur 8, 100 % de flou : tous les mots sont floutés.">
+          <button id="method-tips-open" type="button" class="btn btn-outline-primary btn-yellow rounded-pill px-4 d-block mx-auto">Conseils pour mémoriser</button>
+        </div>
+        <div id="method-tips" class="tab-pane" role="tabpanel" aria-labelledby="method-tips-tab" tabindex="0">
+          <h3 class="mb-3"><svg width="24" height="24" fill="currentColor" class="icon me-2" aria-hidden="true"><use href="vendor/icons.svg#wind"/></svg>Respire</h3>
+          <p class="mb-5">Avant de commencer, inspire par le nez et expire par la bouche, lentement, au moins 3 fois : ça t'aide à te calmer et à te concentrer.</p>
+          <h3 class="mb-3"><svg width="24" height="24" fill="currentColor" class="icon me-2" aria-hidden="true"><use href="vendor/icons.svg#ear-listen"/></svg>Écoute-toi</h3>
+          <p class="mb-2">Rien ne t'oblige à faire les 3 phases d'un coup. Selon le sujet, ta fatigue ou l'endroit où tu es, tu iras plus ou moins vite. Adapte le niveau à ton ressenti :</p>
+          <ul class="list-unstyled mb-5">
+            <li class="d-flex gap-2 mb-2"><span aria-hidden="true">🥱</span><span><strong>« C'est trop facile »</strong> : monte d'un niveau.</span></li>
+            <li class="d-flex gap-2 mb-2"><span aria-hidden="true">💪</span><span><strong>« C'est dur, mais j'y arrive »</strong> : tu es au bon niveau, c'est là que tu progresses le plus.</span></li>
+            <li class="d-flex gap-2"><span aria-hidden="true">🤯</span><span><strong>« C'est trop dur »</strong> : ça arrive à tout le monde ! Baisse d'un niveau. Si tu bloques encore, fais une pause ou change de sujet.</span></li>
+          </ul>
+          <h3 class="mb-3"><svg width="24" height="24" fill="currentColor" class="icon me-2" aria-hidden="true"><use href="vendor/icons.svg#brain"/></svg>Fais confiance à ton cerveau</h3>
+          <p class="mb-2">Apprendre n'est pas qu'une question de volonté, c'est aussi biologique : ton cerveau se transforme vraiment. Chaque fois que tu cherches un mot, des connexions entre tes neurones se renforcent, comme un chemin qui se trace à force de passer. Ça prend du temps, ton cerveau a besoin de beaucoup d'énergie, et ça continue pendant tes pauses et ton sommeil.</p>
+          <p class="mb-5">Voilà pourquoi, si tu bloques, une pause ou un autre sujet peut vraiment t'aider.</p>
+          <h3 class="mb-3"><svg width="24" height="24" fill="currentColor" class="icon me-2" aria-hidden="true"><use href="vendor/icons.svg#repeat"/></svg>Répète</h3>
+          <p><strong class="d-block">Pourquoi travailler un sujet peu de temps, mais souvent ?</strong>Parce que chaque fois que tu y reviens, tu l'oublies moins vite. C'est comme ça que tu construis ta « mémoire à long terme ».</p>
+          <figure class="my-4">
+            <svg id="memory-curve" viewBox="0 0 360 165" fill="currentColor" class="d-block w-100 text-body-secondary" role="img" aria-label="Schéma : ce que tu retiens baisse vite après la première fois, puis de moins en moins vite à chaque fois que tu y reviens. Sans y revenir, presque tout s'efface.">
+              <path class="axis" d="M6 26L10 20L14 26M10 20V140H356M350 136L356 140L350 144"/>
+              <path class="guide" d="M80 103V140M155 78V140M245 60V140"/>
+              <path class="text-danger" d="M80 102.7C105 116.4 140 128 350 130"/>
+              <path class="text-success" d="M10 30C31.7 73.3 58.3 90.9 80 102.7V30C105 51.7 130 66.6 155 77.9V30C185 41.5 215 51.1 245 59.3V30C280 35 315 39.6 350 43.9"/>
+              <circle cx="80" cy="140" r="3"/>
+              <circle cx="155" cy="140" r="3"/>
+              <circle cx="245" cy="140" r="3"/>
+              <text x="4" y="12">Ce que tu retiens</text>
+              <text class="text-success" x="350" y="24" text-anchor="end">En y revenant</text>
+              <text class="text-danger" x="350" y="121" text-anchor="end">Sans y revenir</text>
+              <text x="4" y="158">Début</text>
+              <text x="80" y="158" text-anchor="middle">Tu y reviens</text>
+              <text x="155" y="158" text-anchor="middle">Tu y reviens</text>
+              <text x="245" y="158" text-anchor="middle">Tu y reviens</text>
+              <text x="356" y="158" text-anchor="end">Temps</text>
+            </svg>
+            <figcaption class="mt-2 small text-body-secondary">Schéma inspiré de la courbe de l'oubli d'Hermann Ebbinghaus (1885).</figcaption>
+          </figure>
+          <p class="mb-4"><strong class="d-block">Et pourquoi changer de sujet ?</strong>Pour casser la monotonie ! Pendant que tu travailles le sujet B, le sujet A a le temps de se poser. Tu y reviendras plus tard.</p>
+          <div class="table-responsive mb-4">
+            <table class="table table-sm text-center text-nowrap mb-0">
+              <caption class="caption-top text-wrap text-body pt-0"><strong class="d-block">Interrogation vendredi ?</strong>C'est un peu court, mais c'est gérable !</caption>
+              <thead>
+                <tr>
+                  <td></td>
+                  <th scope="col"><span aria-hidden="true">L</span><span class="visually-hidden">Lundi</span></th>
+                  <th scope="col"><span aria-hidden="true">M</span><span class="visually-hidden">Mardi</span></th>
+                  <th scope="col"><span aria-hidden="true">M</span><span class="visually-hidden">Mercredi</span></th>
+                  <th scope="col"><span aria-hidden="true">J</span><span class="visually-hidden">Jeudi</span></th>
+                  <th scope="col"><span aria-hidden="true">V</span><span class="visually-hidden">Vendredi</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row" class="px-0"><svg width="16" height="16" fill="currentColor" class="icon text-success" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span class="visually-hidden">À faire</span></th>
+                  <td>15 min</td>
+                  <td>15 min</td>
+                  <td>15 min</td>
+                  <td>15 min</td>
+                  <td rowspan="2" class="align-middle"><svg width="32" height="32" fill="currentColor" class="icon text-warning" aria-hidden="true"><use href="vendor/icons.svg#star"/></svg><span class="visually-hidden">Interrogation</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-0"><svg width="16" height="16" fill="currentColor" class="icon text-danger" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg><span class="visually-hidden">À éviter</span></th>
+                  <td>–</td>
+                  <td>–</td>
+                  <td>–</td>
+                  <td>1 h</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-responsive mb-4">
+            <table class="table table-sm text-center text-nowrap mb-0">
+              <caption class="caption-top text-wrap text-body pt-0"><strong class="d-block">On est déjà jeudi ? 😜</strong>C'est chaud, mais ça se tente !</caption>
+              <thead>
+                <tr>
+                  <td></td>
+                  <th scope="col"><span aria-hidden="true">J</span><span class="visually-hidden">Jeudi</span></th>
+                  <th scope="col"><span aria-hidden="true">V</span><span class="visually-hidden">Vendredi</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row" class="px-0"><svg width="16" height="16" fill="currentColor" class="icon text-success" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span class="visually-hidden">À faire</span></th>
+                  <td>4 × 15 min</td>
+                  <td rowspan="2" class="align-middle"><svg width="32" height="32" fill="currentColor" class="icon text-warning" aria-hidden="true"><use href="vendor/icons.svg#star"/></svg><span class="visually-hidden">Interrogation</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-0"><svg width="16" height="16" fill="currentColor" class="icon text-danger" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg><span class="visually-hidden">À éviter</span></th>
+                  <td>1 h</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="mb-0"><strong class="d-block">Le lendemain, tu te souviens encore de tout ?</strong>Tu peux te faire confiance : change de sujet, et retente dans 2 ou 3 jours si tu veux.</p>
+        </div>
       </div>
+      <h3 class="mt-5 mb-3"><svg width="24" height="24" fill="currentColor" class="icon me-2" aria-hidden="true"><use href="vendor/icons.svg#rocket"/></svg>À toi de jouer !</h3>
+      <p class="mb-4">Choisis un texte, respire un grand coup, et c'est parti.</p>
+      <button type="button" class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2 mx-auto mb-3" data-bs-toggle="offcanvas" data-bs-target="#library" data-library-tab="library-examples-tab" aria-controls="library">
+        <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#book"/></svg>
+        Choisir un exemple
+      </button>
+      <button id="method-try" type="button" class="btn btn-outline-primary rounded-pill px-4 d-block mx-auto">Tester avec Le Corbeau et le Renard</button>
     </section>
 
     <section id="study" hidden>
@@ -658,6 +780,12 @@
               Coller et créer la fiche
             </button>
           </div>
+          <div class="col-12">
+            <button id="method-open" type="button" class="btn btn-outline-primary btn-yellow btn-lg rounded-4 w-100 d-flex align-items-center justify-content-center gap-2 p-3">
+              <svg width="24" height="24" fill="currentColor" class="icon flex-shrink-0" aria-hidden="true"><use href="vendor/icons.svg#brain"/></svg>
+              Mémoriser avec Blurn
+            </button>
+          </div>
           <div id="resume" class="col-12" hidden>
             <h2 class="h6 d-flex align-items-center gap-2 mt-3 mb-2">
               <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clock-rotate-left"/></svg>
@@ -696,6 +824,32 @@
             </div>
           </div>
         </div>
+        <div id="session" class="position-relative bg-body border-top small" data-status="idle">
+          <div class="container-fluid bar-inner d-flex align-items-center gap-2">
+            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clock"/></svg>
+            <span class="session-message fw-semibold" role="timer"></span>
+            <button id="session-stop" type="button" class="btn btn-sm btn-round position-relative z-1 ms-auto">
+              <svg width="12" height="12" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg>
+            </button>
+            <div class="dropup flex-grow-1">
+              <button id="session-set" type="button" class="d-block w-100 border-0 bg-transparent p-0 text-start fw-semibold" data-bs-toggle="dropdown" aria-expanded="false">
+                <span class="session-pill d-inline-flex align-items-center gap-1 px-2 rounded-pill text-black">
+                  <span>Lancer<span class="visually-hidden"> le chrono</span></span>
+                  <svg width="10" height="10" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-up"/></svg>
+                </span>
+              </button>
+              <ul id="session-menu" class="dropdown-menu">
+                <li><h2 class="dropdown-header">Je veux réviser cette fiche :</h2></li>
+              </ul>
+            </div>
+          </div>
+          <div id="session-fill" class="position-absolute top-0 start-0 w-100 h-100 pe-none" aria-hidden="true">
+            <div class="container-fluid bar-inner d-flex align-items-center gap-2">
+              <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clock"/></svg>
+              <span class="session-message fw-semibold"></span>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="offcanvas offcanvas-start" tabindex="-1" id="toc" aria-labelledby="toc-title">
         <div class="offcanvas-header">
@@ -707,6 +861,14 @@
         </nav>
       </div>
     </section>
+    <div class="fixed-bottom">
+      <button type="button" class="btn btn-sm btn-outline-primary rounded-circle bg-body scroll-jump scroll-top" aria-label="Aller au début du texte" title="Aller au début du texte">
+        <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-up"/></svg>
+      </button>
+      <button type="button" class="btn btn-sm btn-outline-primary rounded-circle bg-body scroll-jump scroll-bottom" aria-label="Aller à la fin du texte" title="Aller à la fin du texte">
+        <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-down"/></svg>
+      </button>
+    </div>
   </main>
   <div class="toast-container position-fixed bottom-0 start-0 p-3 d-print-none">
     <div id="toast" class="toast w-auto text-bg-success border-0" role="status" aria-live="polite" aria-atomic="true" data-bs-delay="2000">

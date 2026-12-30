@@ -247,6 +247,11 @@ export function readingTime(count, speed) {
   return `${Math.round(count / speed) || '< 1'} min`;
 }
 
+export function sessionTime(end, duration, now) {
+  const left = Math.min(duration, Math.max(0, end - now));
+  return { minutes: Math.ceil(left / 60000), rate: left * 100 / duration };
+}
+
 export function firstLine(markdown) {
   for (const raw of cardBody(markdown).split('\n')) {
     let line = raw.trim();
@@ -269,11 +274,6 @@ export function blurRate(total, blurred) {
 
 export function levelOrder(counts) {
   return [...counts.keys()].filter((index) => index === 0 || counts[index] > 0).sort((a, b) => counts[a] - counts[b]);
-}
-
-export function nearestLevel(rates, value, current) {
-  const gap = (level) => Math.abs(rates[level] - value);
-  return rates.reduce((nearest, _, level) => (gap(level) < gap(nearest) ? level : nearest), Math.max(current, 0));
 }
 
 export function needsReplay(repeat, done, faults) {

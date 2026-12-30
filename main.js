@@ -2,12 +2,14 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, levelOrder, masked, nearestLevel, needsReplay, readingTime, scoreRate, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, levelOrder, masked, needsReplay, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
 const ACTIVITY_KEY = 'blurn-activity';
 const RECENT_COUNT = 3;
+const SESSION_MINUTES = [3, 5, 10, 12, 15];
+const SESSION_TICK = 1000;
 const IDLE_LIMIT = 60 * 60 * 1000;
 const MAX_CARDS = 30;
 const SILENT_READING = 250;
@@ -26,6 +28,7 @@ const shareButton = document.getElementById('share');
 const output = document.getElementById('output');
 const editSection = document.getElementById('edit');
 const studySection = document.getElementById('study');
+const methodSection = document.getElementById('method');
 const gameBand = document.getElementById('game-band');
 const bandVisible = () => scrollY < gameBand.offsetHeight - 1;
 const scrollToText = (behavior) => scrollTo({ top: gameBand.offsetHeight, behavior });
@@ -543,7 +546,7 @@ function celebrate(element) {
 const isFound = (word) => word.classList.contains('found');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-const NO_WORD = 'Aucun mot flouté avec ce réglage';
+const NO_WORD = 'Aucun mot à flouter';
 const tagButton = () => Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-secondary', disabled: true });
 const fadeTag = (tag, opacity) => {
   const frames = reducedMotion.matches ? [1, 1] : opacity;
@@ -651,18 +654,17 @@ function scrollToEnd(element) {
 }
 
 const BLUR_PRESETS = [
-  { name: 'Lire', hint: 'Rien de flouté', rule: { blurAll: false } },
-  { name: 'Mots en gras', hint: 'Mots en gras floutés', rule: { blurAll: false, blurBold: true } },
-  { name: 'Le dernier', hint: 'Dernier mot flouté', rule: { blurAll: false, blurLast: 1 } },
-  { name: 'Le premier', hint: 'Premier mot flouté', rule: { blurAll: false, blurFirst: 1 } },
-  { name: 'Premier et dernier', hint: 'Premier et dernier mots floutés', rule: { blurAll: false, blurFirst: 1, blurLast: 1 } },
-  { name: 'Une moitié', hint: '1 mot sur 2 flouté, à partir du 2ème', rule: { blurAll: false, blurEvery: 2, blurStart: 1 } },
-  { name: 'L\'autre moitié', hint: '1 mot sur 2 flouté, à partir du 1er', rule: { blurAll: false, blurEvery: 2 } },
-  { name: 'Sauf le premier', hint: 'Tous les mots floutés sauf le premier', rule: { blurStart: 1 } },
-  { name: 'Réciter', hint: 'Tout flouté', rule: {} },
+  { name: 'Lire', hint: 'Rien de flouté', short: 'Rien de flouté', why: 'Parfait pour débuter !', rule: { blurAll: false } },
+  { name: 'Mots en gras', hint: 'Mots en gras floutés', short: 'Mots en gras', why: 'Retenir les mots clés', rule: { blurAll: false, blurBold: true } },
+  { name: 'Le dernier', hint: 'Dernier mot flouté', short: 'Dernier mot', why: 'Terminer de mémoire', rule: { blurAll: false, blurLast: 1 } },
+  { name: 'Le premier', hint: 'Premier mot flouté', short: 'Premier mot', why: 'Retrouver le début', rule: { blurAll: false, blurFirst: 1 } },
+  { name: 'Premier et dernier', hint: 'Premier et dernier mots floutés', short: 'Premier et dernier mots', why: 'Le milieu sert d\'indice', rule: { blurAll: false, blurFirst: 1, blurLast: 1 } },
+  { name: 'Une moitié', hint: '1 mot sur 2 flouté, à partir du 2ème', short: '1 mot sur 2, dès le 2ème', why: 'La moitié pour s\'aider', rule: { blurAll: false, blurEvery: 2, blurStart: 1 } },
+  { name: 'L\'autre moitié', hint: '1 mot sur 2 flouté, à partir du 1er', short: '1 mot sur 2, dès le 1er', why: 'L\'autre moitié à trouver', rule: { blurAll: false, blurEvery: 2 } },
+  { name: 'Sauf le premier', hint: 'Tous les mots floutés sauf le premier', short: 'Tout sauf le premier mot', why: 'Un mot pour se lancer', rule: { blurStart: 1 } },
+  { name: 'Réciter', hint: 'Tout flouté', short: 'Tous les mots', why: 'Le grand défi !', rule: {} },
 ].map(({ rule, ...preset }) => ({ ...preset, rule: Object.fromEntries(BLUR_KEYS.map((key) => [key, rule[key] ?? DEFAULTS[key]])) }));
-const presetOf = (index) => BLUR_PRESETS[index] ?? { name: 'Personnalisé', hint: 'Réglage personnalisé', rule: state.customRule };
-const presetLabel = (index) => `${presetOf(index).name} (${presetOf(index).hint})`;
+const presetOf = (index) => BLUR_PRESETS[index] ?? { name: 'Personnalisé', hint: 'Réglage personnalisé', short: 'Réglage personnalisé', why: 'Fait sur mesure', rule: state.customRule };
 const currentPreset = () => {
   const current = effectiveRule(state);
   return BLUR_PRESETS.findIndex(({ rule }) => BLUR_KEYS.every((key) => current[key] === rule[key]));
@@ -670,57 +672,46 @@ const currentPreset = () => {
 
 function levelBar(onPick) {
   let order = [];
-  let rates = [];
   let current = 0;
-  const move = (step) => {
-    if (current + step in order) onPick(order[current + step]);
-  };
+  const span = (className, textContent = '') => Object.assign(document.createElement('span'), { className, textContent });
+  const muted = (textContent) => span('fw-normal text-body-tertiary', textContent);
   const bar = Object.assign(document.createElement('div'), { className: 'word-levels' });
-  const input = Object.assign(document.createElement('input'), { type: 'range', className: 'word-level', min: 0, max: 100 });
-  input.setAttribute('aria-label', 'Niveau de floutage');
-  input.addEventListener('input', () => {
-    const level = nearestLevel(rates, input.valueAsNumber, current);
-    if (level !== current) onPick(order[level]);
-  });
-  input.addEventListener('keydown', (event) => {
-    const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key];
-    if (!step) return;
-    event.preventDefault();
-    move(step);
-  });
-  const gauge = Object.assign(document.createElement('span'), { className: 'word-levels-gauge' });
-  const share = Object.assign(document.createElement('b'), { className: 'word-levels-share' });
-  gauge.append(input, share);
   const [easier, harder] = [['Plus facile', -1, '−'], ['Plus dur', 1, '+']].map(([label, step, sign]) => {
     const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-levels-end', title: label, innerHTML: `<span aria-hidden="true">Aa</span><small aria-hidden="true">${sign}</small>` });
     button.setAttribute('aria-label', label);
-    button.addEventListener('click', () => move(step));
+    button.addEventListener('click', () => onPick(order[current + step]));
     return button;
   });
-  const note = Object.assign(document.createElement('div'), { className: 'word-levels-note' });
-  const center = Object.assign(document.createElement('div'), { className: 'word-levels-center' });
-  center.append(note, gauge);
-  bar.append(easier, center, harder);
+  const capsule = Object.assign(document.createElement('div'), { className: 'word-levels-capsule mx-2 text-center' });
+  capsule.setAttribute('role', 'status');
+  capsule.setAttribute('aria-atomic', 'true');
+  const label = span('word-levels-label px-1 fw-normal overflow-hidden');
+  const [number, share] = [span('px-1 text-truncate'), span('px-1 text-truncate')];
+  capsule.append(label, number, share);
+  bar.append(easier, capsule, harder);
+  harder.insertAdjacentHTML('beforebegin', icon('star', 56));
+  const star = harder.previousElementSibling;
   const show = (preset, playable) => {
-    const { hint } = presetOf(preset);
+    const { short, why, rule } = presetOf(preset);
     const zoned = zonedWords();
     const blocks = zonedBlocks(zoned);
     const count = ({ rule }) => countBlurred(rule, blocks);
     const counts = BLUR_PRESETS.map(count);
-    const rate = blurRate(zoned.length, count(presetOf(preset)));
+    const rate = blurRate(zoned.length, count({ rule }));
     order = levelOrder(counts);
-    rates = order.map((index) => blurRate(zoned.length, counts[index]));
     current = order.indexOf(preset);
-    const number = Object.assign(document.createElement('b'), { className: 'rounded-circle text-bg-warning', textContent: current + 1, hidden: current === -1 });
-    const label = Object.assign(document.createElement('span'), { className: playable ? 'text-truncate' : 'text-truncate text-danger', textContent: playable ? hint : NO_WORD });
-    note.replaceChildren(number, label);
-    input.value = rate;
-    gauge.style.setProperty('--rate', rate);
-    share.textContent = `${rate} %`;
-    input.title = presetLabel(preset);
-    input.setAttribute('aria-valuetext', `${presetLabel(preset)}, ${rate} % des mots floutés`);
+    number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), `${current + 1} / ${order.length}`]));
+    share.replaceChildren(muted('Flou '), `${rate} %`);
+    capsule.style.setProperty('--rate', `${rate}%`);
+    const lines = playable ? [short, why] : [NO_WORD];
+    if (label.textContent !== lines.join('')) label.replaceChildren(...lines.map((line) => span('text-truncate', line)));
+    label.classList.toggle('text-body-tertiary', playable);
+    label.classList.toggle('text-danger', !playable);
     easier.disabled = current <= 0;
     harder.disabled = current === order.length - 1;
+    const full = harder.disabled && rate === 100;
+    harder.classList.toggle('d-none', full);
+    star.classList.toggle('d-none', !full);
   };
   return { bar, show };
 }
@@ -1598,8 +1589,7 @@ toc.addEventListener('hidden.bs.offcanvas', () => {
 });
 
 function showMode() {
-  editSection.hidden = state.mode !== 'edit';
-  studySection.hidden = state.mode !== 'study';
+  for (const section of [editSection, studySection, methodSection]) section.hidden = section.id !== state.mode;
   if (state.mode === 'edit') fitText();
   else if (renderKey() !== renderedKey) render();
   else {
@@ -1608,6 +1598,7 @@ function showMode() {
     updateAutoZoom();
     stopGame();
   }
+  if (!session) showIdle();
   scrollToText('instant');
 }
 
@@ -1625,12 +1616,11 @@ function selectSource(key, slot = 0) {
   state.slot = slot;
   if (examples[state.source]) state.lines = examples[state.source].lines;
   lines.checked = state.lines;
-  const leaveEdit = key !== 'custom' && state.mode === 'edit';
-  if (leaveEdit) state.mode = 'study';
+  if (state.mode === 'method' || (key !== 'custom' && state.mode === 'edit')) state.mode = 'study';
+  studySection.hidden = true;
   save();
   showSource();
-  if (leaveEdit) showMode();
-  scrollToText('instant');
+  showMode();
   bootstrap.Offcanvas.getInstance(library)?.hide();
 }
 
@@ -1674,6 +1664,66 @@ function showHighlight() {
 }
 highlightButton.addEventListener('click', () => setHighlight({ highlight: !state.highlight }));
 showHighlight();
+
+const sessionBand = document.getElementById('session');
+const sessionFill = document.getElementById('session-fill');
+const sessionMessages = sessionBand.querySelectorAll('.session-message');
+const sessionStop = document.getElementById('session-stop');
+const cardExits = [document.getElementById('home'), document.querySelector('#top-bar [data-bs-target="#library"]'), editCopy];
+let session = null;
+
+for (const minutes of SESSION_MINUTES) {
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'dropdown-item', textContent: `${minutes} min max` });
+  button.addEventListener('click', () => startSession(minutes));
+  const item = document.createElement('li');
+  item.append(button);
+  document.getElementById('session-menu').append(item);
+}
+
+function showBand(message, rate, status) {
+  const ended = status === 'ended';
+  sessionBand.dataset.status = status;
+  sessionMessages[0].setAttribute('aria-live', ended ? 'polite' : 'off');
+  for (const element of sessionMessages) element.textContent = message;
+  sessionFill.style.clipPath = `inset(0 ${100 - rate}% 0 0)`;
+  sessionStop.title = ended ? 'Fermer le message' : 'Arrêter le chrono';
+  sessionStop.setAttribute('aria-label', sessionStop.title);
+  for (const button of cardExits) button.disabled = status === 'running';
+}
+
+const showIdle = () => showBand('Chrono', 0, 'idle');
+
+function showSession() {
+  const now = Date.now();
+  const { minutes } = sessionTime(session.end, session.duration, now);
+  if (!minutes) return stopSession('Fin de séance');
+  showBand(`Encore ${minutes} min`, sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running');
+}
+
+function startSession(minutes) {
+  const duration = minutes * 60000;
+  session = { duration, end: Date.now() + duration, ticker: setInterval(showSession, SESSION_TICK) };
+  showBand('', 100, 'running');
+  getComputedStyle(sessionFill).clipPath;
+  showSession();
+  bootstrap.Toast.getInstance(pasteToast)?.hide();
+}
+
+function stopSession(message) {
+  clearInterval(session.ticker);
+  session = null;
+  if (message) showBand(message, 100, 'ended');
+  else showIdle();
+}
+
+addEventListener('beforeunload', (event) => {
+  if (session) event.preventDefault();
+});
+
+sessionStop.addEventListener('click', () => {
+  if (!session) showIdle();
+  else if (confirm('Arrêter le chrono ?')) stopSession();
+});
 
 viewStudy.addEventListener('click', () => setMode('study'));
 
@@ -1787,7 +1837,7 @@ const presetInputs = [...BLUR_PRESETS.keys(), -1].map((index) => {
   return input;
 });
 
-const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2 fs-5 lh-1 position-relative', title: 'Options', innerHTML: `${icon('gear', 20)} Options` });
+const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go word-options px-0 w-100 h-100 fs-4 lh-1', title: 'Options', innerHTML: `${icon('gear', 20)}<span class="go-text">Options</span>` });
 const customDot = Object.assign(document.createElement('span'), { className: 'custom-dot position-absolute top-0 start-100 translate-middle rounded-circle' });
 customDot.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: presetOf(-1).hint }));
 optionsButton.append(customDot);
@@ -1989,6 +2039,20 @@ askForm.addEventListener('submit', (event) => {
 });
 askAi.addEventListener('shown.bs.modal', () => askForm.elements.subject.focus());
 showPrompt();
+
+function showMethodTab(name) {
+  const tab = document.getElementById(`method-${name}-tab`);
+  bootstrap.Tab.getOrCreateInstance(tab).show();
+  return tab;
+}
+
+document.getElementById('method-open').addEventListener('click', () => {
+  setMode('method');
+  showMethodTab('phases');
+});
+document.getElementById('method-tips-open').addEventListener('click', () => showMethodTab('tips').focus());
+document.getElementById('method-try').addEventListener('click', () => selectSource('leCorbeauEtLeRenard'));
+methodSection.addEventListener('shown.bs.tab', () => scrollToText('instant'));
 
 const pasteToast = document.getElementById('paste-toast');
 let pasted = null;
