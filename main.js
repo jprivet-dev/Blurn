@@ -8,6 +8,8 @@ import { examples } from './examples.js';
 const STORAGE_KEY = 'blurn';
 const ACTIVITY_KEY = 'blurn-activity';
 const RECENT_COUNT = 3;
+const SESSION_MINUTES = [3, 5, 10, 12, 15, 0];
+const SESSION_TICK = 1000;
 const IDLE_LIMIT = 60 * 60 * 1000;
 const MAX_CARDS = 30;
 const SILENT_READING = 250;
@@ -92,6 +94,7 @@ const validators = {
   excludeMath: isBoolean,
   codeLines: isBoolean,
   sentences: isBoolean,
+  sessionMinutes: (v) => SESSION_MINUTES.includes(v),
   sessionGoal: isBoolean,
   ...Object.fromEntries(Object.entries(SIZE_LIMITS).map(([key, [min, max]]) => [key, (v) => Number.isInteger(v) && v >= min && v <= max])),
   autoSize: isBoolean,
@@ -114,7 +117,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true, sessionGoal: true,
+  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true, sessionMinutes: 5, sessionGoal: true,
   blurAll: true, blurBold: false, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -715,7 +718,7 @@ function levelBar(onPick) {
   return { bar, show };
 }
 
-function addWordTags(target, getWords, getZoned, onOpen, onPerfect) {
+function addWordTags(target, getWords, getZoned, onOpen, onStart, onPerfect) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
   const presets = Object.assign(document.createElement('div'), { className: 'word-setup' });
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
@@ -768,9 +771,7 @@ function addWordTags(target, getWords, getZoned, onOpen, onPerfect) {
   const skipButton = roundButton('share', 'Passer au mot suivant');
   const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100 fs-4 lh-1', innerHTML: `${icon('rocket', 20)}<span class="go-text">Go</span>` });
   const levels = levelBar((index) => applyPreset(index));
-  const goGroup = Object.assign(document.createElement('div'), { className: 'dropup' });
-  goGroup.append(goButton);
-  presets.append(levels.bar, goGroup);
+  presets.append(levels.bar, goButton);
   const setPeek = (active) => {
     target.classList.toggle('peek-block', active);
     peekButton.setAttribute('aria-pressed', active);
@@ -999,7 +1000,7 @@ function addWordTags(target, getWords, getZoned, onOpen, onPerfect) {
     }
   });
   goButton.addEventListener('click', () => {
-    if (goButton.dataset.bsToggle) return;
+    onStart();
     if (complete) restart(false);
     started = true;
     const words = getWords();
@@ -1015,10 +1016,10 @@ function addWordTags(target, getWords, getZoned, onOpen, onPerfect) {
   for (const button of [clearBlur, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
   tags.append(repeatDots, zoomFrame, score, presets, list);
   setPeek(false);
-  return { tags, presets, goButton, progress, repeatButton, refresh, restart, prepare, running: () => started && !complete, restyle: () => cells.forEach(styleTag), left: [clearBlur, alignButton], right: [undoButton, skipButton, peekButton] };
+  return { tags, presets, progress, repeatButton, refresh, restart, prepare, running: () => started && !complete, restyle: () => cells.forEach(styleTag), left: [clearBlur, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
-const wordTags = addWordTags(output, gameWords, zonedWords, openGame, reachGoal);
+const wordTags = addWordTags(output, gameWords, zonedWords, openGame, startSession, reachGoal);
 const studyBar = studySection.querySelector('.fixed-bottom');
 const controls = document.getElementById('controls');
 const studyMenu = studyBar.querySelector('.bottom-menu');
@@ -1603,8 +1604,7 @@ function showMode() {
     updateAutoZoom();
     stopGame();
   }
-  if (!session) sessionBand.hidden = true;
-  showGo();
+  if (!session) showIdle();
   scrollToText('instant');
 }
 
@@ -1671,63 +1671,71 @@ function showHighlight() {
 highlightButton.addEventListener('click', () => setHighlight({ highlight: !state.highlight }));
 showHighlight();
 
-const SESSION_MINUTES = [3, 5, 10, 12, 15];
-const { goButton } = wordTags;
 const sessionBand = document.getElementById('session');
 const sessionFill = document.getElementById('session-fill');
-const sessionLeft = document.getElementById('session-left');
+const sessionMessages = sessionBand.querySelectorAll('.session-message');
+const sessionSet = document.getElementById('session-set');
 const sessionStop = document.getElementById('session-stop');
 const cardExits = [document.getElementById('home'), document.querySelector('#top-bar [data-bs-target="#library"]'), editCopy];
+const durationLabel = (minutes) => (minutes ? `${minutes} min max` : 'Temps libre');
 let session = null;
-let freeCard = null;
-const cardKey = () => `${state.source}/${state.slot}`;
 
-function showGo() {
-  for (const button of cardExits) button.disabled = Boolean(session);
-  if (freeCard !== cardKey()) freeCard = null;
-  if (session || freeCard) {
-    delete goButton.dataset.bsToggle;
-    goButton.removeAttribute('aria-expanded');
-  } else {
-    goButton.dataset.bsToggle = 'dropdown';
-    goButton.setAttribute('aria-expanded', false);
+const sessionItems = SESSION_MINUTES.map((minutes) => {
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'dropdown-item', textContent: durationLabel(minutes) });
+  button.addEventListener('click', () => {
+    state.sessionMinutes = minutes;
+    save();
+    showIdle();
+    bootstrap.Dropdown.getInstance(sessionSet).hide();
+  });
+  const item = document.createElement('li');
+  item.append(button);
+  document.getElementById('session-divider').before(item);
+  return [button, minutes];
+});
+
+function showBand(message, rate, status) {
+  const ended = status === 'ended';
+  sessionBand.dataset.status = status;
+  sessionMessages[0].setAttribute('aria-live', ended ? 'polite' : 'off');
+  for (const element of sessionMessages) element.textContent = message;
+  sessionFill.style.clipPath = `inset(0 ${100 - rate}% 0 0)`;
+  sessionStop.title = ended ? 'Fermer le message' : 'Arrêter le chrono';
+  sessionStop.setAttribute('aria-label', sessionStop.title);
+  for (const button of cardExits) button.disabled = status === 'running';
+}
+
+function showIdle() {
+  showBand(state.sessionMinutes ? 'Fin de séance' : 'Chrono : temps libre', 0, 'idle');
+  document.getElementById('session-choice').textContent = durationLabel(state.sessionMinutes);
+  for (const [button, minutes] of sessionItems) {
+    button.classList.toggle('active', minutes === state.sessionMinutes);
+    button.setAttribute('aria-current', minutes === state.sessionMinutes);
   }
 }
 
 function showSession() {
-  const { minutes, rate } = sessionTime(session.end, session.duration, Date.now());
-  if (!minutes) return stopSession('Séance terminée');
-  showBand(`Encore ${minutes} min`, rate);
+  const now = Date.now();
+  const { minutes } = sessionTime(session.end, session.duration, now);
+  if (!minutes) return stopSession('Fin de séance');
+  showBand(`Encore ${minutes} min`, sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running');
 }
 
-function showBand(message, rate, ended = false) {
-  sessionLeft.setAttribute('aria-live', ended ? 'polite' : 'off');
-  if (sessionLeft.textContent !== message) sessionLeft.textContent = message;
-  sessionFill.style.clipPath = `inset(0 ${100 - rate}% 0 0)`;
-  sessionFill.classList.toggle('bg-success-subtle', ended);
-  sessionFill.classList.toggle('bg-warning', !ended);
-  sessionStop.textContent = ended ? 'Fermer' : 'Arrêter';
-  sessionStop.title = ended ? 'Fermer le message' : 'Arrêter le chrono';
-  sessionStop.setAttribute('aria-label', sessionStop.title);
-  const [leftCopy, stopCopy] = sessionFill.querySelectorAll('span');
-  leftCopy.textContent = message;
-  stopCopy.textContent = sessionStop.textContent;
-}
-
-function startSession(minutes) {
-  const duration = minutes * 60000;
-  session = { duration, end: Date.now() + duration, ticker: setInterval(showSession, 1000) };
+function startSession() {
+  if (session || !state.sessionMinutes) return;
+  const duration = state.sessionMinutes * 60000;
+  session = { duration, end: Date.now() + duration, ticker: setInterval(showSession, SESSION_TICK) };
+  showBand('', 100, 'running');
+  getComputedStyle(sessionFill).clipPath;
   showSession();
-  sessionBand.hidden = false;
   bootstrap.Toast.getInstance(pasteToast)?.hide();
 }
 
 function stopSession(message) {
   clearInterval(session.ticker);
   session = null;
-  if (message) showBand(message, 100, true);
-  else sessionBand.hidden = true;
-  showGo();
+  if (message) showBand(message, 100, 'ended');
+  else showIdle();
 }
 
 function reachGoal() {
@@ -1736,30 +1744,6 @@ function reachGoal() {
   if (countBlurred(state, zonedBlocks(zoned)) === zoned.length) stopSession('Objectif atteint');
 }
 
-const sessionMenu = Object.assign(document.createElement('ul'), { className: 'dropdown-menu dropdown-menu-end', innerHTML: '<li><h2 class="dropdown-header">Je veux réviser cette fiche :</h2></li>' });
-for (const minutes of [...SESSION_MINUTES, 0]) {
-  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'dropdown-item', textContent: minutes ? `${minutes} min max` : 'Libre' });
-  button.addEventListener('click', () => {
-    bootstrap.Dropdown.getInstance(goButton).hide();
-    sessionBand.hidden = true;
-    if (minutes) startSession(minutes);
-    else freeCard = cardKey();
-    showGo();
-    goButton.click();
-  });
-  const item = document.createElement('li');
-  item.append(button);
-  sessionMenu.append(item);
-}
-sessionMenu.insertAdjacentHTML('beforeend', `<li><hr class="dropdown-divider"></li>
-  <li class="px-3 py-1">
-    <div class="form-check small mb-0">
-      <input id="session-goal" class="form-check-input" type="checkbox">
-      <label class="form-check-label" for="session-goal">Arrêter le chrono automatiquement dès que je réussis à 100&nbsp;%, tout flouté</label>
-    </div>
-  </li>`);
-goButton.dataset.bsAutoClose = 'outside';
-goButton.after(sessionMenu);
 bindSwitch(document.getElementById('session-goal'), 'sessionGoal', () => {});
 
 addEventListener('beforeunload', (event) => {
@@ -1767,7 +1751,7 @@ addEventListener('beforeunload', (event) => {
 });
 
 sessionStop.addEventListener('click', () => {
-  if (!session) sessionBand.hidden = true;
+  if (!session) showIdle();
   else if (confirm('Arrêter le chrono avant la fin ? Seul le chrono s\'arrête, pas le jeu.')) stopSession();
 });
 

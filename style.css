@@ -591,7 +591,7 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   transform: translateY(-100%);
 }
 
-.bars-hidden #study > .fixed-bottom:not(:has(:is(.word-tags, #session):not([hidden]))) {
+.bars-hidden #study > .fixed-bottom:not(:has(.word-tags:not([hidden]), #session:not([data-status="idle"]))) {
   transform: translateY(100%);
 }
 
@@ -600,24 +600,78 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   backdrop-filter: blur(8px);
 }
 
+#session .bar-inner {
+  height: 1.8rem;
+}
+
+.fixed-bottom:not(:has(.word-tags:not([hidden]))) #session[data-status="idle"],
+#session[data-status="idle"] :is(#session-fill, #session-stop),
+#session:not([data-status="idle"]) .dropup,
+.fixed-bottom:has(.word-setup[hidden]) #session .dropup,
+.fixed-bottom:not(:has(.word-setup[hidden])) #session[data-status="idle"] .session-message {
+  display: none;
+}
+
+.session-pill {
+  font-size: 0.75rem;
+  background: var(--bs-warning);
+  transition: background-color 0.15s;
+}
+
+#session-set:hover .session-pill {
+  background: color-mix(in srgb, var(--bs-warning) 90%, #fff);
+}
+
+@media (max-width: 575.98px) {
+  #session-set {
+    font-size: 0.75rem;
+  }
+}
+
 #session-fill {
+  color: #000;
+  background: var(--bs-warning);
   transition: clip-path 1s linear;
 }
 
-#session .btn {
-  --bs-btn-padding-x: 0.625rem;
-  --bs-btn-padding-y: 0;
-  --bs-btn-font-size: 0.75rem;
-  --bs-btn-font-weight: 600;
-  border-color: currentColor;
+[data-status="ended"] #session-fill {
+  transition: none;
+  animation: session-blink 3s step-end infinite;
 }
 
-#session:has(#session-stop:hover) .btn {
-  background-color: color-mix(in srgb, currentColor 15%, transparent);
+@keyframes session-blink {
+  0%,
+  20%,
+  40% {
+    color: var(--bs-warning);
+    background: #000;
+  }
+
+  10%,
+  30%,
+  50% {
+    color: #000;
+    background: var(--bs-warning);
+  }
 }
 
-#session:has(#session-stop:focus-visible) #session-fill .btn {
-  outline: 2px solid;
+#session-stop {
+  width: 1.25rem;
+  height: 1.25rem;
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #8a4b08;
+  --bs-btn-border-width: 0;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #a65c0f;
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--bs-btn-hover-bg);
+  --bs-btn-focus-box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff;
+}
+
+#session-stop::after {
+  content: "";
+  position: absolute;
+  inset: -0.35rem -0.75rem;
 }
 
 #scroll-jump-bar {
@@ -625,7 +679,7 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   transition: translate 0.25s ease, color 0.15s, background-color 0.15s, border-color 0.15s;
 }
 
-.bars-hidden #study > .fixed-bottom:not(:has(:is(.word-tags, #session):not([hidden]))) #scroll-jump-bar {
+.bars-hidden #study > .fixed-bottom:not(:has(.word-tags:not([hidden]), #session:not([data-status="idle"]))) #scroll-jump-bar {
   translate: 0 calc(-1 * var(--bar-height, 0px));
 }
 
@@ -635,6 +689,10 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   #session-fill,
   #scroll-jump-bar {
     transition: none;
+  }
+
+  [data-status="ended"] #session-fill {
+    animation: none;
   }
 }
 

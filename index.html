@@ -824,17 +824,36 @@
             </div>
           </div>
         </div>
-        <div id="session" class="position-relative bg-body small" hidden>
-          <div class="container-fluid bar-inner d-flex align-items-center gap-2 py-1">
+        <div id="session" class="position-relative bg-body small" data-status="idle">
+          <div class="container-fluid bar-inner d-flex align-items-center gap-2">
             <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clock"/></svg>
-            <span id="session-left" class="fw-semibold" role="timer"></span>
-            <button id="session-stop" type="button" class="btn btn-sm text-reset ms-auto"></button>
+            <span class="session-message fw-semibold" role="timer"></span>
+            <button id="session-stop" type="button" class="btn btn-sm btn-round position-relative z-1 ms-auto">
+              <svg width="12" height="12" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg>
+            </button>
+            <div class="dropup flex-grow-1">
+              <button id="session-set" type="button" class="d-flex align-items-center gap-1 w-100 border-0 bg-transparent p-0 text-reset text-start fw-semibold" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                <span class="text-nowrap">Je veux réviser cette fiche :</span>
+                <span class="session-pill d-inline-flex align-items-center gap-1 px-2 ms-1 rounded-pill text-black text-nowrap">
+                  <span id="session-choice"></span>
+                  <svg width="10" height="10" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-up"/></svg>
+                </span>
+              </button>
+              <ul class="dropdown-menu">
+                <li id="session-divider"><hr class="dropdown-divider"></li>
+                <li class="px-3 py-1">
+                  <div class="form-check small mb-0">
+                    <input id="session-goal" class="form-check-input" type="checkbox">
+                    <label class="form-check-label" for="session-goal">Arrêter le chrono automatiquement dès que je réussis à 100&nbsp;%, tout flouté</label>
+                  </div>
+                </li>
+              </ul>
+            </div>
           </div>
-          <div id="session-fill" class="position-absolute top-0 start-0 w-100 h-100 bg-warning text-body pe-none" data-bs-theme="light" aria-hidden="true">
-            <div class="container-fluid bar-inner d-flex align-items-center gap-2 py-1">
+          <div id="session-fill" class="position-absolute top-0 start-0 w-100 h-100 pe-none" aria-hidden="true">
+            <div class="container-fluid bar-inner d-flex align-items-center gap-2">
               <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clock"/></svg>
-              <span class="fw-semibold"></span>
-              <span class="btn btn-sm text-reset ms-auto"></span>
+              <span class="session-message fw-semibold"></span>
             </div>
           </div>
         </div>
