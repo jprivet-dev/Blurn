@@ -304,6 +304,10 @@ body:has(#study:not([hidden])) main {
   }
 }
 
+main:has(#study:not([hidden])) > .fixed-bottom {
+  display: none;
+}
+
 #output .block-blur {
   position: absolute;
   right: 0;
