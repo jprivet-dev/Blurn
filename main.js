@@ -662,7 +662,6 @@ const BLUR_PRESETS = [
   { name: 'Réciter', hint: 'Tout flouté', rule: {} },
 ].map(({ rule, ...preset }) => ({ ...preset, rule: Object.fromEntries(BLUR_KEYS.map((key) => [key, rule[key] ?? DEFAULTS[key]])) }));
 const presetOf = (index) => BLUR_PRESETS[index] ?? { name: 'Personnalisé', hint: 'Réglage personnalisé', rule: state.customRule };
-const presetLabel = (index) => `${presetOf(index).name} (${presetOf(index).hint})`;
 const currentPreset = () => {
   const current = effectiveRule(state);
   return BLUR_PRESETS.findIndex(({ rule }) => BLUR_KEYS.every((key) => current[key] === rule[key]));
@@ -670,37 +669,24 @@ const currentPreset = () => {
 
 function levelBar(onPick) {
   let order = [];
-  let rates = [];
   let current = 0;
   const move = (step) => {
     if (current + step in order) onPick(order[current + step]);
   };
   const bar = Object.assign(document.createElement('div'), { className: 'word-levels' });
-  const input = Object.assign(document.createElement('input'), { type: 'range', className: 'word-level', min: 0, max: 100 });
-  input.setAttribute('aria-label', 'Niveau de floutage');
-  input.addEventListener('input', () => {
-    const level = nearestLevel(rates, input.valueAsNumber, current);
-    if (level !== current) onPick(order[level]);
-  });
-  input.addEventListener('keydown', (event) => {
-    const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key];
-    if (!step) return;
-    event.preventDefault();
-    move(step);
-  });
-  const gauge = Object.assign(document.createElement('span'), { className: 'word-levels-gauge' });
-  const share = Object.assign(document.createElement('b'), { className: 'word-levels-share' });
-  gauge.append(input, share);
   const [easier, harder] = [['Plus facile', -1, '−'], ['Plus dur', 1, '+']].map(([label, step, sign]) => {
     const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-levels-end', title: label, innerHTML: `<span aria-hidden="true">Aa</span><small aria-hidden="true">${sign}</small>` });
     button.setAttribute('aria-label', label);
     button.addEventListener('click', () => move(step));
     return button;
   });
-  const note = Object.assign(document.createElement('div'), { className: 'word-levels-note' });
-  const center = Object.assign(document.createElement('div'), { className: 'word-levels-center' });
-  center.append(note, gauge);
-  bar.append(easier, center, harder);
+  const capsule = Object.assign(document.createElement('div'), { className: 'word-levels-capsule mx-2 border rounded-4 overflow-hidden text-center' });
+  capsule.setAttribute('role', 'status');
+  capsule.setAttribute('aria-atomic', 'true');
+  const [number, share, label] = Array.from({ length: 3 }, () => Object.assign(document.createElement('span'), { className: 'px-2 text-truncate' }));
+  label.classList.add('fw-normal');
+  capsule.append(number, share, label);
+  bar.append(easier, capsule, harder);
   const show = (preset, playable) => {
     const { hint } = presetOf(preset);
     const zoned = zonedWords();
@@ -709,16 +695,11 @@ function levelBar(onPick) {
     const counts = BLUR_PRESETS.map(count);
     const rate = blurRate(zoned.length, count(presetOf(preset)));
     order = levelOrder(counts);
-    rates = order.map((index) => blurRate(zoned.length, counts[index]));
     current = order.indexOf(preset);
-    const number = Object.assign(document.createElement('b'), { className: 'rounded-circle text-bg-warning', textContent: current + 1, hidden: current === -1 });
-    const label = Object.assign(document.createElement('span'), { className: playable ? 'text-truncate' : 'text-truncate text-danger', textContent: playable ? hint : NO_WORD });
-    note.replaceChildren(number, label);
-    input.value = rate;
-    gauge.style.setProperty('--rate', rate);
-    share.textContent = `${rate} %`;
-    input.title = presetLabel(preset);
-    input.setAttribute('aria-valuetext', `${presetLabel(preset)}, ${rate} % des mots floutés`);
+    number.textContent = current === -1 ? 'Perso' : `Niveau ${current + 1}`;
+    share.textContent = `Flou ${rate} %`;
+    label.textContent = playable ? hint : NO_WORD;
+    label.classList.toggle('text-danger', !playable);
     easier.disabled = current <= 0;
     harder.disabled = current === order.length - 1;
   };
