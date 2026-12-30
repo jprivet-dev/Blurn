@@ -1238,15 +1238,15 @@ body:has(#options.show) {
   width: 1%;
 }
 
-#memory-curve {
+#memory-curve path {
   fill: none;
+  stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 #memory-curve :is(.axis, .guide) {
-  stroke: var(--bs-secondary-color);
   stroke-width: 1;
 }
 
@@ -1254,29 +1254,8 @@ body:has(#options.show) {
   stroke-dasharray: 1 4;
 }
 
-#memory-curve path.fading {
-  stroke: var(--bs-danger);
-}
-
-#memory-curve path.kept {
-  stroke: var(--bs-success);
-}
-
-#memory-curve circle {
-  fill: var(--bs-secondary-color);
-}
-
 #memory-curve text {
-  fill: var(--bs-secondary-color);
   font-size: 11px;
-}
-
-#memory-curve text.kept {
-  fill: var(--bs-success);
-}
-
-#memory-curve text.fading {
-  fill: var(--bs-danger);
 }
 
 #ask-ai-prompt {

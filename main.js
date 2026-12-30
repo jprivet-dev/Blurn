@@ -1587,9 +1587,7 @@ toc.addEventListener('hidden.bs.offcanvas', () => {
 });
 
 function showMode() {
-  editSection.hidden = state.mode !== 'edit';
-  studySection.hidden = state.mode !== 'study';
-  methodSection.hidden = state.mode !== 'method';
+  for (const section of [editSection, studySection, methodSection]) section.hidden = section.id !== state.mode;
   if (state.mode === 'edit') fitText();
   else if (renderKey() !== renderedKey) render();
   else {
@@ -1980,18 +1978,19 @@ askForm.addEventListener('submit', (event) => {
 askAi.addEventListener('shown.bs.modal', () => askForm.elements.subject.focus());
 showPrompt();
 
-const methodPhasesTab = document.getElementById('method-phases-tab');
+function showMethodTab(name) {
+  const tab = document.getElementById(`method-${name}-tab`);
+  bootstrap.Tab.getOrCreateInstance(tab).show();
+  return tab;
+}
+
 document.getElementById('method-open').addEventListener('click', () => {
   setMode('method');
-  bootstrap.Tab.getOrCreateInstance(methodPhasesTab).show();
+  showMethodTab('phases');
 });
-methodSection.addEventListener('shown.bs.tab', () => scrollToText('instant'));
+document.getElementById('method-tips-open').addEventListener('click', () => showMethodTab('tips').focus());
 document.getElementById('method-try').addEventListener('click', () => selectSource('leCorbeauEtLeRenard'));
-document.getElementById('method-tips-open').addEventListener('click', () => {
-  const tab = document.getElementById('method-tips-tab');
-  bootstrap.Tab.getOrCreateInstance(tab).show();
-  tab.focus();
-});
+methodSection.addEventListener('shown.bs.tab', () => scrollToText('instant'));
 
 const pasteToast = document.getElementById('paste-toast');
 let pasted = null;
