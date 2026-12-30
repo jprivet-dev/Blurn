@@ -644,6 +644,7 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   right: 0;
   left: 0;
   --bs-progress-height: 0.375rem;
+  --bs-progress-border-radius: 0;
   --bs-progress-bar-bg: var(--bs-success);
   --bs-progress-bar-transition: width 0.25s ease-out;
 }
