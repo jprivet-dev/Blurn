@@ -693,7 +693,6 @@ body:has(#study:not([hidden])) main {
 
 .word-setup {
   grid-template-columns: repeat(2, minmax(0, 13.25em));
-  grid-template-rows: auto;
   font-size: 1.15em;
   overflow: visible;
 }
@@ -710,7 +709,7 @@ body:has(#study:not([hidden])) main {
   container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: repeat(2, 2.125rem);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
   flex: 1;
   min-width: 0;
 }
@@ -728,7 +727,6 @@ body:has(#study:not([hidden])) main {
 
 .word-levels-note > b {
   flex-shrink: 0;
-  color: var(--bs-primary);
 }
 
 .word-levels-end {
@@ -739,8 +737,8 @@ body:has(#study:not([hidden])) main {
   padding: 0;
   border: 0;
   border-radius: 0.75rem 0 0 0.75rem;
-  background: var(--bs-primary);
-  color: #fff;
+  background: var(--bs-warning);
+  color: #000;
   font-size: 1.35rem;
   font-weight: 700;
   line-height: 1;
@@ -752,11 +750,11 @@ body:has(#study:not([hidden])) main {
 }
 
 .word-levels-end:hover {
-  background: color-mix(in srgb, var(--bs-primary) 85%, #000);
+  background: color-mix(in srgb, var(--bs-warning) 85%, #000);
 }
 
 .word-levels-end:active {
-  background: color-mix(in srgb, var(--bs-primary) 70%, #000);
+  background: color-mix(in srgb, var(--bs-warning) 70%, #000);
 }
 
 .word-levels-end:disabled {
@@ -779,14 +777,28 @@ body:has(#study:not([hidden])) main {
   display: flex;
 }
 
-.word-levels-line::before {
-  --blocks: repeating-linear-gradient(to right, #000 0 calc(var(--block) - 1px), transparent calc(var(--block) - 1px) var(--block));
-  content: "";
+.word-levels-dots {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to right, color-mix(in srgb, var(--bs-primary) 70%, #000) calc(var(--block) * (var(--level) + 1)), rgba(var(--bs-emphasis-color-rgb), 0.12) 0);
-  -webkit-mask: var(--blocks);
-  mask: var(--blocks);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  place-items: center;
+}
+
+.word-levels-dots > span {
+  width: 0.5rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(var(--bs-emphasis-color-rgb), 0.25);
+}
+
+.word-levels-dots > :is(.active, :has(~ .active)) {
+  background: var(--bs-warning);
+}
+
+.word-levels-dots > .active {
+  width: min(var(--block), 1.6rem);
 }
 
 .word-levels-line::after {
@@ -798,7 +810,7 @@ body:has(#study:not([hidden])) main {
   display: grid;
   place-items: center;
   width: var(--block);
-  color: #fff;
+  color: #000;
   font-size: 1rem;
   pointer-events: none;
 }
@@ -819,7 +831,7 @@ body:has(#study:not([hidden])) main {
 
 .word-level::-webkit-slider-thumb {
   width: var(--block);
-  height: 2.125rem;
+  height: 1.6rem;
   appearance: none;
   border: 0;
   background: none;
@@ -827,7 +839,7 @@ body:has(#study:not([hidden])) main {
 
 .word-level::-moz-range-thumb {
   width: var(--block);
-  height: 2.125rem;
+  height: 1.6rem;
   border: 0;
   background: none;
 }
