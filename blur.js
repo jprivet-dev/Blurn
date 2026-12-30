@@ -247,6 +247,11 @@ export function readingTime(count, speed) {
   return `${Math.round(count / speed) || '< 1'} min`;
 }
 
+export function sessionTime(end, duration, now) {
+  const left = Math.min(duration, Math.max(0, end - now));
+  return { minutes: Math.ceil(left / 60000), rate: left * 100 / duration };
+}
+
 export function firstLine(markdown) {
   for (const raw of cardBody(markdown).split('\n')) {
     let line = raw.trim();

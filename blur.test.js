@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, levelOrder, masked, needsReplay, readingTime, scoreRate, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, levelOrder, masked, needsReplay, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+
+test('sessionTime gives the minutes left, rounded up, and stays within the session', () => {
+  const duration = 5 * 60000;
+  assert.deepEqual(sessionTime(duration, duration, 0), { minutes: 5, rate: 100 });
+  assert.deepEqual(sessionTime(duration, duration, 150000), { minutes: 3, rate: 50 });
+  assert.equal(sessionTime(duration, duration, duration - 1).minutes, 1);
+  assert.deepEqual(sessionTime(duration, duration, duration * 2), { minutes: 0, rate: 0 });
+  assert.deepEqual(sessionTime(duration, duration, -duration), { minutes: 5, rate: 100 });
+});
 
 test('wordCount counts the words without the Markdown marks', () => {
   assert.equal(wordCount('# Le mot\n\n**Braves** gens, prenez garde'), 6);

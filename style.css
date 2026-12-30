@@ -574,7 +574,7 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   box-shadow: 0 0.5em 1.5em rgba(0, 0, 0, 0.05), 0 0.125em 0.5em rgba(0, 0, 0, 0.075);
 }
 
-[data-bs-theme="dark"] :is(.bar-separator, #top-bar) {
+[data-bs-theme="dark"] :is(.bar-separator, #top-bar, #session) {
   --bs-bg-opacity: 0.85;
 }
 
@@ -587,8 +587,33 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   transform: translateY(-100%);
 }
 
-.bars-hidden #study > .fixed-bottom:not(:has(.word-tags:not([hidden]))) {
+.bars-hidden #study > .fixed-bottom:not(:has(:is(.word-tags, #session):not([hidden]))) {
   transform: translateY(100%);
+}
+
+#session {
+  --bs-bg-opacity: 0.95;
+  backdrop-filter: blur(8px);
+}
+
+#session-fill {
+  transition: clip-path 1s linear;
+}
+
+#session .btn {
+  --bs-btn-padding-x: 0.625rem;
+  --bs-btn-padding-y: 0;
+  --bs-btn-font-size: 0.75rem;
+  --bs-btn-font-weight: 600;
+  border-color: currentColor;
+}
+
+#session:has(#session-stop:hover) .btn {
+  background-color: color-mix(in srgb, currentColor 15%, transparent);
+}
+
+#session:has(#session-stop:focus-visible) #session-fill .btn {
+  outline: 2px solid;
 }
 
 #scroll-jump-bar {
@@ -596,13 +621,14 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   transition: translate 0.25s ease, color 0.15s, background-color 0.15s, border-color 0.15s;
 }
 
-.bars-hidden #study > .fixed-bottom:not(:has(.word-tags:not([hidden]))) #scroll-jump-bar {
+.bars-hidden #study > .fixed-bottom:not(:has(:is(.word-tags, #session):not([hidden]))) #scroll-jump-bar {
   translate: 0 calc(-1 * var(--bar-height, 0px));
 }
 
 @media (prefers-reduced-motion: reduce) {
   #top-bar,
   #study > .fixed-bottom,
+  #session-fill,
   #scroll-jump-bar {
     transition: none;
   }

@@ -824,6 +824,20 @@
             </div>
           </div>
         </div>
+        <div id="session" class="position-relative bg-body small" hidden>
+          <div class="container-fluid bar-inner d-flex align-items-center gap-2 py-1">
+            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clock"/></svg>
+            <span id="session-left" class="fw-semibold" role="timer"></span>
+            <button id="session-stop" type="button" class="btn btn-sm text-reset ms-auto"></button>
+          </div>
+          <div id="session-fill" class="position-absolute top-0 start-0 w-100 h-100 bg-warning text-body pe-none" data-bs-theme="light" aria-hidden="true">
+            <div class="container-fluid bar-inner d-flex align-items-center gap-2 py-1">
+              <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clock"/></svg>
+              <span class="fw-semibold"></span>
+              <span class="btn btn-sm text-reset ms-auto"></span>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="offcanvas offcanvas-start" tabindex="-1" id="toc" aria-labelledby="toc-title">
         <div class="offcanvas-header">
