@@ -719,8 +719,57 @@ body:has(#study:not([hidden])) main {
 }
 
 .word-levels-capsule > :first-child {
+  display: grid;
   grid-column: 1 / -1;
-  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  align-self: start;
+}
+
+.word-levels-capsule > :first-child > span {
+  grid-area: 1 / 1;
+}
+
+.word-levels-capsule > :first-child > :not(:only-child) {
+  animation: level-line 7.5s ease-in-out infinite;
+}
+
+.word-levels-capsule > :first-child > :nth-child(2) {
+  animation-delay: -3.75s;
+}
+
+@media (hover: hover) {
+  .word-levels-capsule:hover > :first-child > span {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes level-line {
+  0%,
+  40% {
+    opacity: 1;
+    translate: 0;
+  }
+
+  50% {
+    opacity: 0;
+    translate: 0 -100%;
+  }
+
+  50.01%,
+  90% {
+    opacity: 0;
+    translate: 0 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word-levels-capsule > :first-child > :not(:only-child) {
+    animation: none;
+  }
+
+  .word-levels-capsule > :first-child > :nth-child(2) {
+    display: none;
+  }
 }
 
 .word-levels-capsule::before,
