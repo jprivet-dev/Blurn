@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, levelOrder, masked, nearestLevel, needsReplay, readingTime, scoreRate, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, levelOrder, masked, needsReplay, readingTime, scoreRate, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
