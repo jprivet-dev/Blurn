@@ -684,7 +684,7 @@ function levelBar(onPick) {
   const dots = Object.assign(document.createElement('div'), { className: 'word-levels-dots' });
   line.append(dots, input);
   const [easier, harder] = [['Plus facile', -1, '−'], ['Plus dur', 1, '+']].map(([label, step, sign]) => {
-    const button = Object.assign(document.createElement('button'), { type: 'button', className: 'word-levels-end', title: label, innerHTML: `<span aria-hidden="true">Aa</span><small aria-hidden="true">${sign}</small>` });
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-levels-end', title: label, innerHTML: `<span aria-hidden="true">Aa</span><small aria-hidden="true">${sign}</small>` });
     button.setAttribute('aria-label', label);
     button.addEventListener('click', () => onPick(order[current + step]));
     return button;

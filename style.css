@@ -700,8 +700,6 @@ body:has(#study:not([hidden])) main {
 .word-levels {
   display: flex;
   grid-column: 1 / -1;
-  border-radius: 0.75rem;
-  background: var(--bs-secondary-bg);
   font-weight: 700;
 }
 
@@ -717,7 +715,7 @@ body:has(#study:not([hidden])) main {
 .word-levels-note {
   display: flex;
   gap: 0.4rem;
-  align-items: center;
+  align-items: start;
   justify-content: center;
   padding-inline: 0.5rem;
   font-size: clamp(0.7rem, 3.3vw, 0.9rem);
@@ -730,36 +728,28 @@ body:has(#study:not([hidden])) main {
 }
 
 .word-levels-end {
+  --bs-btn-padding-x: 0;
+  --bs-btn-padding-y: 0;
+  --bs-btn-font-size: 1.35rem;
+  --bs-btn-font-weight: 700;
+  --bs-btn-line-height: 1;
+  --bs-btn-color: #000;
+  --bs-btn-bg: var(--bs-warning);
+  --bs-btn-border-color: color-mix(in srgb, var(--bs-warning) 70%, #000);
+  --bs-btn-hover-color: #000;
+  --bs-btn-hover-bg: color-mix(in srgb, var(--bs-warning) 90%, #fff);
+  --bs-btn-hover-border-color: var(--bs-btn-border-color);
+  --bs-btn-active-color: #000;
+  --bs-btn-active-bg: var(--bs-btn-hover-bg);
+  --bs-btn-active-border-color: var(--bs-btn-border-color);
+  --bs-btn-disabled-color: var(--bs-secondary);
+  --bs-btn-disabled-bg: transparent;
+  --bs-btn-disabled-border-color: var(--bs-secondary);
+  --bs-btn-disabled-opacity: 0.5;
   display: grid;
-  flex: 0 0 2.75rem;
+  flex: 0 0 3rem;
   align-content: center;
   justify-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 0.75rem 0 0 0.75rem;
-  background: var(--bs-warning);
-  color: #000;
-  font-size: 1.35rem;
-  font-weight: 700;
-  line-height: 1;
-  transition: background-color 0.15s;
-}
-
-.word-levels-end:last-child {
-  border-radius: 0 0.75rem 0.75rem 0;
-}
-
-.word-levels-end:hover {
-  background: color-mix(in srgb, var(--bs-warning) 85%, #000);
-}
-
-.word-levels-end:active {
-  background: color-mix(in srgb, var(--bs-warning) 70%, #000);
-}
-
-.word-levels-end:disabled {
-  background: none;
-  color: rgba(var(--bs-emphasis-color-rgb), 0.3);
 }
 
 .word-levels-end > small {
