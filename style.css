@@ -728,31 +728,6 @@ body:has(#study:not([hidden])) main {
   text-align: center;
 }
 
-.word-levels-end {
-  --bs-btn-padding-x: 0;
-  --bs-btn-padding-y: 0;
-  --bs-btn-font-size: 1.35rem;
-  --bs-btn-font-weight: 700;
-  --bs-btn-line-height: 1;
-  --bs-btn-color: #000;
-  --bs-btn-bg: var(--bs-warning);
-  --bs-btn-border-color: color-mix(in srgb, var(--bs-warning) 70%, #000);
-  --bs-btn-hover-color: #000;
-  --bs-btn-hover-bg: color-mix(in srgb, var(--bs-warning) 90%, #fff);
-  --bs-btn-hover-border-color: var(--bs-btn-border-color);
-  --bs-btn-active-color: #000;
-  --bs-btn-active-bg: var(--bs-btn-hover-bg);
-  --bs-btn-active-border-color: var(--bs-btn-border-color);
-  --bs-btn-disabled-color: var(--bs-secondary);
-  --bs-btn-disabled-bg: transparent;
-  --bs-btn-disabled-border-color: var(--bs-secondary);
-  --bs-btn-disabled-opacity: 0.5;
-  display: grid;
-  flex: 0 0 3rem;
-  align-content: center;
-  justify-items: center;
-}
-
 .word-levels-end > small {
   font-size: 1.1rem;
   line-height: 0.8;
@@ -907,7 +882,7 @@ body:has(#study:not([hidden])) main {
   text-box: trim-both cap alphabetic;
 }
 
-:is(.word-list .btn, .word-tags .word-go) {
+:is(.word-list .btn, .word-tags .word-go, .word-levels-end) {
   --bs-btn-font-size: 1em;
   --bs-btn-font-weight: 600;
   --bs-btn-padding-x: 0.75em;
@@ -978,12 +953,19 @@ body:has(#study:not([hidden])) main {
   --bs-btn-font-family: var(--word-font);
 }
 
+:is(.word-tags .word-go, .word-levels-end) {
+  --bs-btn-bg: var(--btn-tone);
+  --bs-btn-border-color: color-mix(in srgb, var(--btn-tone) 70%, #000);
+  --bs-btn-hover-color: var(--bs-btn-color);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--btn-tone) 90%, #fff);
+  --bs-btn-disabled-color: var(--bs-secondary);
+  --bs-btn-disabled-border-color: var(--bs-secondary);
+  --bs-btn-disabled-opacity: 0.5;
+}
+
 .word-tags .word-go {
   --bs-btn-color: #fff;
-  --bs-btn-bg: var(--bs-success);
-  --bs-btn-border-color: color-mix(in srgb, var(--bs-success) 70%, #000);
-  --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: color-mix(in srgb, var(--bs-success) 90%, #fff);
+  --btn-tone: var(--bs-success);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   position: relative;
@@ -993,10 +975,18 @@ body:has(#study:not([hidden])) main {
   gap: 0.35em;
 }
 
-.word-tags .word-go:disabled {
-  --bs-btn-disabled-color: var(--bs-secondary);
-  --bs-btn-disabled-border-color: var(--bs-secondary);
-  opacity: 0.5;
+.word-levels > .word-levels-end {
+  --btn-tone: var(--bs-warning);
+  --bs-btn-color: #000;
+  --bs-btn-padding-x: 0;
+  --bs-btn-padding-y: 0;
+  --bs-btn-font-size: 1.35rem;
+  --bs-btn-font-weight: 700;
+  --bs-btn-line-height: 1;
+  display: grid;
+  flex: 0 0 3rem;
+  align-content: center;
+  justify-items: center;
 }
 
 .word-tags .word-go:disabled::after {

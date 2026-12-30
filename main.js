@@ -345,13 +345,8 @@ function blurredWords() {
   return zoned.filter((word) => hidden.has(word));
 }
 
-function countBlurred(rule, blocks = zonedBlocks()) {
+function countBlurred(rule, blocks) {
   return maskedWords(blocks, { ...state, ...rule }).length;
-}
-
-function presetOrder() {
-  const blocks = zonedBlocks();
-  return levelOrder(BLUR_PRESETS.map(({ rule }) => countBlurred(rule, blocks)));
 }
 
 function blursNothing(rule) {
@@ -677,6 +672,9 @@ function levelBar(onPick) {
   let order = [];
   let rates = [];
   let current = 0;
+  const move = (step) => {
+    if (current + step in order) onPick(order[current + step]);
+  };
   const bar = Object.assign(document.createElement('div'), { className: 'word-levels' });
   const input = Object.assign(document.createElement('input'), { type: 'range', className: 'word-level', min: 0, max: 100 });
   input.setAttribute('aria-label', 'Niveau de floutage');
@@ -688,7 +686,7 @@ function levelBar(onPick) {
     const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key];
     if (!step) return;
     event.preventDefault();
-    if (current + step in order) onPick(order[current + step]);
+    move(step);
   });
   const gauge = Object.assign(document.createElement('span'), { className: 'word-levels-gauge' });
   const share = Object.assign(document.createElement('b'), { className: 'word-levels-share' });
@@ -696,7 +694,7 @@ function levelBar(onPick) {
   const [easier, harder] = [['Plus facile', -1, '−'], ['Plus dur', 1, '+']].map(([label, step, sign]) => {
     const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-levels-end', title: label, innerHTML: `<span aria-hidden="true">Aa</span><small aria-hidden="true">${sign}</small>` });
     button.setAttribute('aria-label', label);
-    button.addEventListener('click', () => onPick(order[current + step]));
+    button.addEventListener('click', () => move(step));
     return button;
   });
   const note = Object.assign(document.createElement('div'), { className: 'word-levels-note' });
@@ -705,12 +703,13 @@ function levelBar(onPick) {
   bar.append(easier, center, harder);
   const show = (preset, playable) => {
     const { hint } = presetOf(preset);
-    const total = zonedWords().length;
-    const blocks = zonedBlocks();
-    const rateOf = (index) => blurRate(total, countBlurred(presetOf(index).rule, blocks));
-    const rate = rateOf(preset);
-    order = presetOrder();
-    rates = order.map(rateOf);
+    const zoned = zonedWords();
+    const blocks = zonedBlocks(zoned);
+    const count = ({ rule }) => countBlurred(rule, blocks);
+    const counts = BLUR_PRESETS.map(count);
+    const rate = blurRate(zoned.length, count(presetOf(preset)));
+    order = levelOrder(counts);
+    rates = order.map((index) => blurRate(zoned.length, counts[index]));
     current = order.indexOf(preset);
     const number = Object.assign(document.createElement('b'), { className: 'rounded-circle text-bg-warning', textContent: current + 1, hidden: current === -1 });
     const label = Object.assign(document.createElement('span'), { className: playable ? 'text-truncate' : 'text-truncate text-danger', textContent: playable ? hint : NO_WORD });
@@ -828,9 +827,8 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     passStart = 0;
     setPeek(false);
   };
-  const showTopLine = (words, ended) => {
-    const current = pending(words)[0];
-    if (!started || ended) {
+  const showTopLine = (words, playing) => {
+    if (!playing) {
       repeatButton.textContent = state.repeat === 'auto' ? '×Auto' : `×${state.repeat}`;
       repeatButton.setAttribute('aria-label', `Changer la répétition, ${repeatButton.textContent}`);
       repeatDots.classList.remove('invisible');
@@ -840,6 +838,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
       replayShown = false;
       return;
     }
+    const current = pending(words)[0];
     repeatDots.setAttribute('role', 'img');
     repeatDots.classList.toggle('invisible', !current || state.repeat === 1);
     if (!current) return;
@@ -860,18 +859,18 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   };
   const showStatus = (words) => {
     const ended = complete && started && words.length > 0;
+    const playing = started && !ended;
     const perfect = ended ? scoreOf(words) === 100 : !faults;
     target.classList.toggle('playing', started);
-    if (!started || ended) levels.show(currentPreset(), words.length > 0);
-    presets.hidden = started && !ended;
-    list.hidden = !presets.hidden;
+    if (!playing) levels.show(currentPreset(), words.length > 0);
+    presets.hidden = playing;
+    list.hidden = !playing;
     goButton.disabled = !words.length;
     goButton.title = words.length ? '' : NO_WORD;
     undoButton.disabled = !words.some(isFound);
     alignButton.disabled = words.every(isFound);
     skipButton.disabled = alignButton.disabled;
     for (const button of [undoButton, skipButton, alignButton, peekButton]) button.hidden = !started;
-    const playing = started && !ended;
     clearBlur.title = playing ? 'Revenir au choix du niveau' : 'Arrêter et tout afficher';
     clearBlur.querySelector('use').setAttribute('href', `vendor/icons.svg#${playing ? 'chevron-left' : 'xmark'}`);
     clearBlur.setAttribute('aria-label', clearBlur.title);
@@ -882,7 +881,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     progressBar.style.width = `${percent}%`;
     progress.setAttribute('aria-valuenow', percent);
     progress.classList.toggle('failed', !perfect);
-    showTopLine(words, ended);
+    showTopLine(words, playing);
     tags.classList.toggle('ended', ended);
     score.hidden = !ended;
     score.classList.toggle('failed', !perfect);
