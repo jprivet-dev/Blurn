@@ -783,11 +783,11 @@ body:has(#study:not([hidden])) main {
 .word-levels-capsule::after {
   width: var(--rate);
   background: var(--bs-warning);
+  transition: width 0.25s ease-out;
 }
 
 .word-levels-capsule:has(+ .icon:not(.d-none))::after {
-  width: auto;
-  margin-right: calc(-0.5rem - (3.1rem + 6px) / 2);
+  width: calc(100% + 0.5rem + (3.1rem + 6px) / 2);
 }
 
 .word-levels > .icon {
@@ -819,6 +819,10 @@ body:has(#study:not([hidden])) main {
 @media (prefers-reduced-motion: reduce) {
   .word-levels > .icon {
     animation: none;
+  }
+
+  .word-levels-capsule::after {
+    transition: none;
   }
 }
 
