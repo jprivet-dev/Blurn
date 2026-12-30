@@ -208,6 +208,14 @@
   --bs-btn-disabled-opacity: 0.45;
 }
 
+.btn-yellow {
+  --blurn-btn: var(--bs-warning);
+  --blurn-btn-rgb: var(--bs-warning-rgb);
+  --bs-btn-color: var(--bs-warning-text-emphasis);
+  --bs-btn-hover-color: #000;
+  --bs-btn-active-color: #000;
+}
+
 :is(.form-control, .form-select, .form-check-input):focus {
   border-color: var(--blurn-focus-border);
   box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
@@ -1220,6 +1228,10 @@ body:has(#options.show) {
 
 #custom-list .card {
   padding-left: 2.25rem;
+}
+
+#method img {
+  margin-block: 2rem 4rem;
 }
 
 #ask-ai-prompt {

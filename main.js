@@ -1978,6 +1978,18 @@ askForm.addEventListener('submit', (event) => {
 askAi.addEventListener('shown.bs.modal', () => askForm.elements.subject.focus());
 showPrompt();
 
+const method = document.getElementById('method');
+method.addEventListener('hidden.bs.modal', () => bootstrap.Tab.getOrCreateInstance(document.getElementById('method-phases-tab')).show());
+method.addEventListener('shown.bs.tab', () => {
+  method.querySelector('.modal-body').scrollTop = 0;
+});
+document.getElementById('method-try').addEventListener('click', () => selectSource('leCorbeauEtLeRenard'));
+document.getElementById('method-tips-open').addEventListener('click', () => {
+  const tab = document.getElementById('method-tips-tab');
+  bootstrap.Tab.getOrCreateInstance(tab).show();
+  tab.focus();
+});
+
 const pasteToast = document.getElementById('paste-toast');
 let pasted = null;
 
