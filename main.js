@@ -1978,22 +1978,6 @@ askForm.addEventListener('submit', (event) => {
 askAi.addEventListener('shown.bs.modal', () => askForm.elements.subject.focus());
 showPrompt();
 
-const method = document.getElementById('method');
-const phaseButtons = method.querySelectorAll('.phase-play');
-
-function playPhase(target) {
-  for (const button of phaseButtons) {
-    const playing = button === target && button.getAttribute('aria-pressed') === 'false';
-    const image = button.querySelector('img');
-    const src = image.src.replace(/\w+$/, playing ? 'gif' : 'png');
-    if (image.src !== src) image.src = src;
-    button.setAttribute('aria-pressed', playing);
-    button.querySelector('.phase-icon').classList.toggle('d-none', playing);
-  }
-}
-for (const button of phaseButtons) button.addEventListener('click', () => playPhase(button));
-method.addEventListener('hidden.bs.modal', () => playPhase());
-
 const pasteToast = document.getElementById('paste-toast');
 let pasted = null;
 
