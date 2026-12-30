@@ -864,12 +864,8 @@ body:has(#study:not([hidden])) main {
 .word-setup .btn,
 #blur-presets .btn {
   --bs-btn-border-width: 2px;
-  --bs-btn-border-radius: 0.75rem;
-  border-bottom-width: 4px;
-}
-
-.word-setup .btn {
   --bs-btn-border-radius: 50rem;
+  border-bottom-width: 4px;
 }
 
 .word-preset {
@@ -879,6 +875,7 @@ body:has(#study:not([hidden])) main {
 }
 
 #blur-presets .btn {
+  --bs-btn-padding-x: 0.25rem;
   --bs-btn-padding-y: calc(0.5rem + 0.2em);
 }
 
