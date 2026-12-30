@@ -271,6 +271,11 @@ export function levelOrder(counts) {
   return [...counts.keys()].filter((index) => index === 0 || counts[index] > 0).sort((a, b) => counts[a] - counts[b]);
 }
 
+export function nearestLevel(rates, value, current) {
+  const gap = (level) => Math.abs(rates[level] - value);
+  return rates.reduce((nearest, _, level) => (gap(level) < gap(nearest) ? level : nearest), Math.max(current, 0));
+}
+
 export function needsReplay(repeat, done, faults) {
   return repeat === 'auto' ? faults > 0 : done < repeat;
 }

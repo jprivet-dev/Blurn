@@ -704,7 +704,6 @@ body:has(#study:not([hidden])) main {
 }
 
 .word-levels-center {
-  container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: repeat(2, minmax(0, 1fr));
@@ -720,11 +719,13 @@ body:has(#study:not([hidden])) main {
   padding-inline: 0.5rem;
   font-size: clamp(0.7rem, 3.3vw, 0.9rem);
   font-weight: 400;
-  line-height: 1.2;
+  line-height: 1.5;
 }
 
 .word-levels-note > b {
   flex-shrink: 0;
+  width: 1.5em;
+  text-align: center;
 }
 
 .word-levels-end {
@@ -761,52 +762,32 @@ body:has(#study:not([hidden])) main {
   filter: blur(0.1em);
 }
 
-.word-levels-line {
-  --block: calc(100cqi / (var(--last) + 1));
+.word-levels-gauge {
   position: relative;
   display: flex;
+  margin-inline: 0.5rem;
 }
 
-.word-levels-dots {
+.word-levels-gauge::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 0.6rem) 0;
+  border-radius: 1rem;
+  background: linear-gradient(to right, var(--bs-warning) calc(var(--rate) * 1%), rgba(var(--bs-emphasis-color-rgb), 0.15) 0);
+}
+
+.word-levels-share {
   position: absolute;
   inset: 0;
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
   place-items: center;
-}
-
-.word-levels-dots > span {
-  width: 0.5rem;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: rgba(var(--bs-emphasis-color-rgb), 0.25);
-}
-
-.word-levels-dots > :is(.active, :has(~ .active)) {
-  background: var(--bs-warning);
-}
-
-.word-levels-dots > .active {
-  width: min(var(--block), 1.6rem);
-}
-
-.word-levels-line::after {
-  counter-reset: level calc(var(--level) + 1);
-  content: counter(level);
-  position: absolute;
-  inset-block: 0;
-  left: calc(var(--block) * var(--level));
-  display: grid;
-  place-items: center;
-  width: var(--block);
-  color: #000;
-  font-size: 1rem;
+  background: linear-gradient(to right, #000 calc(var(--rate) * 1%), var(--bs-body-color) 0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: 0.85rem;
+  line-height: 1;
   pointer-events: none;
-}
-
-.word-levels-line.opacity-50::after {
-  content: none;
 }
 
 .word-level {
@@ -820,7 +801,7 @@ body:has(#study:not([hidden])) main {
 }
 
 .word-level::-webkit-slider-thumb {
-  width: var(--block);
+  width: 1.6rem;
   height: 1.6rem;
   appearance: none;
   border: 0;
@@ -828,7 +809,7 @@ body:has(#study:not([hidden])) main {
 }
 
 .word-level::-moz-range-thumb {
-  width: var(--block);
+  width: 1.6rem;
   height: 1.6rem;
   border: 0;
   background: none;

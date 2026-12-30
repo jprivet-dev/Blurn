@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, levelOrder, masked, needsReplay, readingTime, scoreRate, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, levelOrder, masked, nearestLevel, needsReplay, readingTime, scoreRate, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -675,14 +675,24 @@ const currentPreset = () => {
 
 function levelBar(onPick) {
   let order = [];
+  let rates = [];
   let current = 0;
   const bar = Object.assign(document.createElement('div'), { className: 'word-levels' });
-  const line = Object.assign(document.createElement('span'), { className: 'word-levels-line' });
-  const input = Object.assign(document.createElement('input'), { type: 'range', className: 'word-level', min: 0 });
+  const input = Object.assign(document.createElement('input'), { type: 'range', className: 'word-level', min: 0, max: 100 });
   input.setAttribute('aria-label', 'Niveau de floutage');
-  input.addEventListener('input', () => onPick(order[input.valueAsNumber]));
-  const dots = Object.assign(document.createElement('div'), { className: 'word-levels-dots' });
-  line.append(dots, input);
+  input.addEventListener('input', () => {
+    const level = nearestLevel(rates, input.valueAsNumber, current);
+    if (level !== current) onPick(order[level]);
+  });
+  input.addEventListener('keydown', (event) => {
+    const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    if (current + step in order) onPick(order[current + step]);
+  });
+  const gauge = Object.assign(document.createElement('span'), { className: 'word-levels-gauge' });
+  const share = Object.assign(document.createElement('b'), { className: 'word-levels-share' });
+  gauge.append(input, share);
   const [easier, harder] = [['Plus facile', -1, '−'], ['Plus dur', 1, '+']].map(([label, step, sign]) => {
     const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-levels-end', title: label, innerHTML: `<span aria-hidden="true">Aa</span><small aria-hidden="true">${sign}</small>` });
     button.setAttribute('aria-label', label);
@@ -691,29 +701,27 @@ function levelBar(onPick) {
   });
   const note = Object.assign(document.createElement('div'), { className: 'word-levels-note' });
   const center = Object.assign(document.createElement('div'), { className: 'word-levels-center' });
-  center.append(note, line);
+  center.append(note, gauge);
   bar.append(easier, center, harder);
   const show = (preset, playable) => {
-    const { hint, rule } = presetOf(preset);
-    const rate = `${blurRate(zonedWords().length, countBlurred(rule))} %`;
-    note.replaceChildren(
-      Object.assign(document.createElement('b'), { className: 'px-2 rounded-pill text-bg-warning', textContent: rate }),
-      Object.assign(document.createElement('span'), { className: playable ? 'text-truncate' : 'text-truncate text-danger', textContent: playable ? hint : NO_WORD }),
-    );
+    const { hint } = presetOf(preset);
+    const total = zonedWords().length;
+    const blocks = zonedBlocks();
+    const rateOf = (index) => blurRate(total, countBlurred(presetOf(index).rule, blocks));
+    const rate = rateOf(preset);
     order = presetOrder();
-    const level = order.indexOf(preset);
-    const last = order.length - 1;
-    current = level;
-    input.max = last;
-    input.value = Math.max(level, 0);
-    line.style.setProperty('--last', last);
-    line.style.setProperty('--level', input.value);
-    line.classList.toggle('opacity-50', level === -1);
-    dots.replaceChildren(...order.map((_, index) => Object.assign(document.createElement('span'), { className: index === level ? 'active' : '' })));
+    rates = order.map(rateOf);
+    current = order.indexOf(preset);
+    const number = Object.assign(document.createElement('b'), { className: 'rounded-circle text-bg-warning', textContent: current + 1, hidden: current === -1 });
+    const label = Object.assign(document.createElement('span'), { className: playable ? 'text-truncate' : 'text-truncate text-danger', textContent: playable ? hint : NO_WORD });
+    note.replaceChildren(number, label);
+    input.value = rate;
+    gauge.style.setProperty('--rate', rate);
+    share.textContent = `${rate} %`;
     input.title = presetLabel(preset);
-    input.setAttribute('aria-valuetext', `${presetLabel(preset)}, ${rate} des mots floutés`);
-    easier.disabled = level <= 0;
-    harder.disabled = level === last;
+    input.setAttribute('aria-valuetext', `${presetLabel(preset)}, ${rate} % des mots floutés`);
+    easier.disabled = current <= 0;
+    harder.disabled = current === order.length - 1;
   };
   return { bar, show };
 }
