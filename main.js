@@ -687,6 +687,8 @@ function levelBar(onPick) {
   label.classList.add('fw-normal');
   capsule.append(label, number, share);
   bar.append(easier, capsule, harder);
+  harder.insertAdjacentHTML('beforebegin', icon('star', 56));
+  const star = harder.previousElementSibling;
   const muted = (textContent) => Object.assign(document.createElement('span'), { className: 'fw-normal text-body-tertiary', textContent });
   const show = (preset, playable) => {
     const { short, why } = presetOf(preset);
@@ -706,6 +708,9 @@ function levelBar(onPick) {
     label.classList.toggle('text-danger', !playable);
     easier.disabled = current <= 0;
     harder.disabled = current === order.length - 1;
+    const full = harder.disabled && rate === 100;
+    harder.classList.toggle('d-none', full);
+    star.classList.toggle('d-none', !full);
   };
   return { bar, show };
 }
