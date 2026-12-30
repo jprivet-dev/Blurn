@@ -1613,12 +1613,11 @@ function selectSource(key, slot = 0) {
   state.slot = slot;
   if (examples[state.source]) state.lines = examples[state.source].lines;
   lines.checked = state.lines;
-  const leaveMode = state.mode === 'method' || (key !== 'custom' && state.mode === 'edit');
-  if (leaveMode) state.mode = 'study';
+  if (state.mode === 'method' || (key !== 'custom' && state.mode === 'edit')) state.mode = 'study';
+  studySection.hidden = true;
   save();
   showSource();
-  if (leaveMode) showMode();
-  scrollToText('instant');
+  showMode();
   bootstrap.Offcanvas.getInstance(library)?.hide();
 }
 
