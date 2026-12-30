@@ -254,6 +254,7 @@ body {
 .custom-dot {
   width: 1rem;
   height: 1rem;
+  margin: 0.5rem 0 0 -0.5rem;
   background: var(--bs-orange);
 }
 
@@ -867,6 +868,10 @@ body:has(#study:not([hidden])) main {
   border-bottom-width: 4px;
 }
 
+.word-setup .btn {
+  --bs-btn-border-radius: 50rem;
+}
+
 .word-preset {
   --bs-btn-font-size: 1em;
   --bs-btn-font-weight: 600;
@@ -937,7 +942,6 @@ body:has(#study:not([hidden])) main {
   --bs-btn-font-size: 1.35rem;
   --bs-btn-font-weight: 700;
   --bs-btn-line-height: 1;
-  --bs-btn-border-radius: 50%;
   display: grid;
   flex: 0 0 calc(3.1rem + 6px);
   align-content: center;
