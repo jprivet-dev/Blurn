@@ -1677,11 +1677,13 @@ const sessionBand = document.getElementById('session');
 const sessionFill = document.getElementById('session-fill');
 const sessionLeft = document.getElementById('session-left');
 const sessionStop = document.getElementById('session-stop');
+const cardExits = [document.getElementById('home'), document.querySelector('#top-bar [data-bs-target="#library"]'), editCopy];
 let session = null;
 let freeCard = null;
 const cardKey = () => `${state.source}/${state.slot}`;
 
 function showGo() {
+  for (const button of cardExits) button.disabled = Boolean(session);
   if (freeCard !== cardKey()) freeCard = null;
   if (session || freeCard) {
     delete goButton.dataset.bsToggle;
@@ -1717,6 +1719,7 @@ function startSession(minutes) {
   session = { duration, end: Date.now() + duration, ticker: setInterval(showSession, 1000) };
   showSession();
   sessionBand.hidden = false;
+  bootstrap.Toast.getInstance(pasteToast)?.hide();
 }
 
 function stopSession(message) {
@@ -1758,6 +1761,10 @@ sessionMenu.insertAdjacentHTML('beforeend', `<li><hr class="dropdown-divider"></
 goButton.dataset.bsAutoClose = 'outside';
 goButton.after(sessionMenu);
 bindSwitch(document.getElementById('session-goal'), 'sessionGoal', () => {});
+
+addEventListener('beforeunload', (event) => {
+  if (session) event.preventDefault();
+});
 
 sessionStop.addEventListener('click', () => {
   if (!session) sessionBand.hidden = true;
