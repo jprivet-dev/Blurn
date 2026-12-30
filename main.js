@@ -1771,7 +1771,7 @@ const presetInputs = [...BLUR_PRESETS.keys(), -1].map((index) => {
   return input;
 });
 
-const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-primary w-100 h-100 py-2 fs-5 lh-1 position-relative', title: 'Options', innerHTML: `${icon('gear', 20)} Options` });
+const optionsButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go word-options px-0 w-100 h-100 fs-4 lh-1', title: 'Options', innerHTML: `${icon('gear', 20)}<span class="go-text">Options</span>` });
 const customDot = Object.assign(document.createElement('span'), { className: 'custom-dot position-absolute top-0 start-100 translate-middle rounded-circle' });
 customDot.append(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: presetOf(-1).hint }));
 optionsButton.append(customDot);

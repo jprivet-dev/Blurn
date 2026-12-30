@@ -882,7 +882,6 @@ body:has(#study:not([hidden])) main {
   --bs-btn-padding-y: calc(0.5rem + 0.2em);
 }
 
-.word-setup .btn-outline-primary,
 #blur-presets .btn-outline-primary {
   --bs-btn-hover-border-color: color-mix(in srgb, var(--blurn-btn) 70%, #000);
   --bs-btn-active-border-color: var(--bs-btn-hover-border-color);
@@ -932,6 +931,17 @@ body:has(#study:not([hidden])) main {
   align-items: center;
   justify-content: center;
   gap: 0.35em;
+}
+
+.word-tags .word-options {
+  --btn-tone: var(--bs-primary);
+  overflow: visible;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.word-tags .word-options::after {
+  content: none;
 }
 
 .word-levels > .word-levels-end {
