@@ -670,40 +670,38 @@ const currentPreset = () => {
 function levelBar(onPick) {
   let order = [];
   let current = 0;
-  const move = (step) => {
-    if (current + step in order) onPick(order[current + step]);
-  };
+  const span = (className, textContent = '') => Object.assign(document.createElement('span'), { className, textContent });
+  const muted = (textContent) => span('fw-normal text-body-tertiary', textContent);
   const bar = Object.assign(document.createElement('div'), { className: 'word-levels' });
   const [easier, harder] = [['Plus facile', -1, '−'], ['Plus dur', 1, '+']].map(([label, step, sign]) => {
     const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-levels-end', title: label, innerHTML: `<span aria-hidden="true">Aa</span><small aria-hidden="true">${sign}</small>` });
     button.setAttribute('aria-label', label);
-    button.addEventListener('click', () => move(step));
+    button.addEventListener('click', () => onPick(order[current + step]));
     return button;
   });
   const capsule = Object.assign(document.createElement('div'), { className: 'word-levels-capsule mx-2 text-center' });
   capsule.setAttribute('role', 'status');
   capsule.setAttribute('aria-atomic', 'true');
-  const [label, number, share] = Array.from({ length: 3 }, () => Object.assign(document.createElement('span'), { className: 'px-1 text-truncate' }));
-  label.classList.add('fw-normal');
+  const label = span('word-levels-label px-1 fw-normal overflow-hidden');
+  const [number, share] = [span('px-1 text-truncate'), span('px-1 text-truncate')];
   capsule.append(label, number, share);
   bar.append(easier, capsule, harder);
   harder.insertAdjacentHTML('beforebegin', icon('star', 56));
   const star = harder.previousElementSibling;
-  const muted = (textContent) => Object.assign(document.createElement('span'), { className: 'fw-normal text-body-tertiary', textContent });
   const show = (preset, playable) => {
-    const { short, why } = presetOf(preset);
+    const { short, why, rule } = presetOf(preset);
     const zoned = zonedWords();
     const blocks = zonedBlocks(zoned);
     const count = ({ rule }) => countBlurred(rule, blocks);
     const counts = BLUR_PRESETS.map(count);
-    const rate = blurRate(zoned.length, count(presetOf(preset)));
+    const rate = blurRate(zoned.length, count({ rule }));
     order = levelOrder(counts);
     current = order.indexOf(preset);
     number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), `${current + 1} / ${order.length}`]));
     share.replaceChildren(muted('Flou '), `${rate} %`);
     capsule.style.setProperty('--rate', `${rate}%`);
     const lines = playable ? [short, why] : [NO_WORD];
-    if (label.textContent !== lines.join('')) label.replaceChildren(...lines.map((textContent) => Object.assign(document.createElement('span'), { className: 'text-truncate', textContent })));
+    if (label.textContent !== lines.join('')) label.replaceChildren(...lines.map((line) => span('text-truncate', line)));
     label.classList.toggle('text-body-tertiary', playable);
     label.classList.toggle('text-danger', !playable);
     easier.disabled = current <= 0;
