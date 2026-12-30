@@ -543,7 +543,7 @@ function celebrate(element) {
 const isFound = (word) => word.classList.contains('found');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-const NO_WORD = 'Aucun mot flouté avec ce réglage';
+const NO_WORD = 'Aucun mot à flouter';
 const tagButton = () => Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-outline-secondary', disabled: true });
 const fadeTag = (tag, opacity) => {
   const frames = reducedMotion.matches ? [1, 1] : opacity;
@@ -651,17 +651,17 @@ function scrollToEnd(element) {
 }
 
 const BLUR_PRESETS = [
-  { name: 'Lire', hint: 'Rien de flouté', rule: { blurAll: false } },
-  { name: 'Mots en gras', hint: 'Mots en gras floutés', rule: { blurAll: false, blurBold: true } },
-  { name: 'Le dernier', hint: 'Dernier mot flouté', rule: { blurAll: false, blurLast: 1 } },
-  { name: 'Le premier', hint: 'Premier mot flouté', rule: { blurAll: false, blurFirst: 1 } },
-  { name: 'Premier et dernier', hint: 'Premier et dernier mots floutés', rule: { blurAll: false, blurFirst: 1, blurLast: 1 } },
-  { name: 'Une moitié', hint: '1 mot sur 2 flouté, à partir du 2ème', rule: { blurAll: false, blurEvery: 2, blurStart: 1 } },
-  { name: 'L\'autre moitié', hint: '1 mot sur 2 flouté, à partir du 1er', rule: { blurAll: false, blurEvery: 2 } },
-  { name: 'Sauf le premier', hint: 'Tous les mots floutés sauf le premier', rule: { blurStart: 1 } },
-  { name: 'Réciter', hint: 'Tout flouté', rule: {} },
+  { name: 'Lire', hint: 'Rien de flouté', short: 'Rien de flouté', rule: { blurAll: false } },
+  { name: 'Mots en gras', hint: 'Mots en gras floutés', short: 'Mots en gras', rule: { blurAll: false, blurBold: true } },
+  { name: 'Le dernier', hint: 'Dernier mot flouté', short: 'Dernier mot', rule: { blurAll: false, blurLast: 1 } },
+  { name: 'Le premier', hint: 'Premier mot flouté', short: 'Premier mot', rule: { blurAll: false, blurFirst: 1 } },
+  { name: 'Premier et dernier', hint: 'Premier et dernier mots floutés', short: 'Premier et dernier mots', rule: { blurAll: false, blurFirst: 1, blurLast: 1 } },
+  { name: 'Une moitié', hint: '1 mot sur 2 flouté, à partir du 2ème', short: '1 mot sur 2, dès le 2ème', rule: { blurAll: false, blurEvery: 2, blurStart: 1 } },
+  { name: 'L\'autre moitié', hint: '1 mot sur 2 flouté, à partir du 1er', short: '1 mot sur 2, dès le 1er', rule: { blurAll: false, blurEvery: 2 } },
+  { name: 'Sauf le premier', hint: 'Tous les mots floutés sauf le premier', short: 'Tout sauf le premier mot', rule: { blurStart: 1 } },
+  { name: 'Réciter', hint: 'Tout flouté', short: 'Tous les mots', rule: {} },
 ].map(({ rule, ...preset }) => ({ ...preset, rule: Object.fromEntries(BLUR_KEYS.map((key) => [key, rule[key] ?? DEFAULTS[key]])) }));
-const presetOf = (index) => BLUR_PRESETS[index] ?? { name: 'Personnalisé', hint: 'Réglage personnalisé', rule: state.customRule };
+const presetOf = (index) => BLUR_PRESETS[index] ?? { name: 'Personnalisé', hint: 'Réglage personnalisé', short: 'Réglage personnalisé', rule: state.customRule };
 const currentPreset = () => {
   const current = effectiveRule(state);
   return BLUR_PRESETS.findIndex(({ rule }) => BLUR_KEYS.every((key) => current[key] === rule[key]));
@@ -680,15 +680,16 @@ function levelBar(onPick) {
     button.addEventListener('click', () => move(step));
     return button;
   });
-  const capsule = Object.assign(document.createElement('div'), { className: 'word-levels-capsule mx-2 border rounded-4 overflow-hidden text-center' });
+  const capsule = Object.assign(document.createElement('div'), { className: 'word-levels-capsule mx-2 text-center' });
   capsule.setAttribute('role', 'status');
   capsule.setAttribute('aria-atomic', 'true');
-  const [number, share, label] = Array.from({ length: 3 }, () => Object.assign(document.createElement('span'), { className: 'px-2 text-truncate' }));
+  const [label, number, share] = Array.from({ length: 3 }, () => Object.assign(document.createElement('span'), { className: 'px-1 text-truncate' }));
   label.classList.add('fw-normal');
-  capsule.append(number, share, label);
+  capsule.append(label, number, share);
   bar.append(easier, capsule, harder);
+  const muted = (textContent) => Object.assign(document.createElement('span'), { className: 'fw-normal text-body-tertiary', textContent });
   const show = (preset, playable) => {
-    const { hint } = presetOf(preset);
+    const { short } = presetOf(preset);
     const zoned = zonedWords();
     const blocks = zonedBlocks(zoned);
     const count = ({ rule }) => countBlurred(rule, blocks);
@@ -696,9 +697,11 @@ function levelBar(onPick) {
     const rate = blurRate(zoned.length, count(presetOf(preset)));
     order = levelOrder(counts);
     current = order.indexOf(preset);
-    number.textContent = current === -1 ? 'Perso' : `Niveau ${current + 1}`;
-    share.textContent = `Flou ${rate} %`;
-    label.textContent = playable ? hint : NO_WORD;
+    number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), `${current + 1} / ${order.length}`]));
+    share.replaceChildren(muted('Flou '), `${rate} %`);
+    capsule.style.setProperty('--rate', `${rate}%`);
+    label.textContent = playable ? short : NO_WORD;
+    label.classList.toggle('text-body-tertiary', playable);
     label.classList.toggle('text-danger', !playable);
     easier.disabled = current <= 0;
     harder.disabled = current === order.length - 1;

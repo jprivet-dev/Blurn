@@ -705,21 +705,34 @@ body:has(#study:not([hidden])) main {
 
 .word-levels-capsule {
   display: grid;
-  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
-  gap: var(--bs-border-width);
+  grid-template: minmax(0, 1fr) 0.4rem minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
   flex: 1;
   min-width: 0;
-  background: var(--bs-border-color);
-  font-size: clamp(0.7rem, 3.3vw, 0.9rem);
+  font-size: clamp(0.8rem, 3.8vw, 1rem);
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .word-levels-capsule > span {
-  align-content: center;
-  background: var(--bs-body-bg);
+  align-content: end;
 }
 
-.word-levels-capsule > :last-child {
+.word-levels-capsule > :first-child {
   grid-column: 1 / -1;
+  align-content: start;
+}
+
+.word-levels-capsule::before,
+.word-levels-capsule::after {
+  content: "";
+  grid-area: 2 / 1 / auto / -1;
+  border-radius: 1rem;
+  background: rgba(var(--bs-emphasis-color-rgb), 0.15);
+}
+
+.word-levels-capsule::after {
+  width: var(--rate);
+  background: var(--bs-warning);
 }
 
 .word-levels-end > small {
