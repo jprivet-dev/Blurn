@@ -608,8 +608,7 @@
           <h3 class="mb-3"><svg width="24" height="24" fill="currentColor" class="icon me-2" aria-hidden="true"><use href="vendor/icons.svg#eye-slash"/></svg>Phase 3 : tout flou</h3>
           <p class="mb-2">Floute tout et récite.</p>
           <img src="images/phase-3.png" width="390" height="142" loading="lazy" class="d-block img-fluid mx-auto rounded-4" alt="Niveau 8 sur 8, 100 % de flou : tous les mots sont floutés.">
-          <button id="method-try" type="button" class="btn btn-primary rounded-pill px-4 d-block mx-auto mb-3">Tester avec Le Corbeau et le Renard</button>
-          <button id="method-tips-open" type="button" class="btn btn-outline-primary rounded-pill px-4 d-block mx-auto">Conseils pour mémoriser</button>
+          <button id="method-tips-open" type="button" class="btn btn-outline-primary btn-yellow rounded-pill px-4 d-block mx-auto">Conseils pour mémoriser</button>
         </div>
         <div id="method-tips" class="tab-pane" role="tabpanel" aria-labelledby="method-tips-tab" tabindex="0">
           <h3 class="mb-3"><svg width="24" height="24" fill="currentColor" class="icon me-2" aria-hidden="true"><use href="vendor/icons.svg#wind"/></svg>Respire</h3>
@@ -647,56 +646,71 @@
             <figcaption class="mt-2 small text-body-secondary">Schéma inspiré de la courbe de l'oubli d'Hermann Ebbinghaus (1885).</figcaption>
           </figure>
           <p class="mb-4"><strong class="d-block">Et pourquoi changer de sujet ?</strong>Pour casser la monotonie ! Pendant que tu travailles le sujet B, le sujet A a le temps de se poser. Tu y reviendras plus tard.</p>
-          <table class="table text-center mb-4">
-            <caption class="caption-top text-body pt-0"><strong class="d-block">Interrogation vendredi ?</strong>C'est un peu court, mais c'est gérable !</caption>
-            <thead>
-              <tr>
-                <td></td>
-                <th scope="col">Lundi</th>
-                <th scope="col">Mardi</th>
-                <th scope="col">Mercredi</th>
-                <th scope="col">Jeudi</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row"><svg width="16" height="16" fill="currentColor" class="icon text-success" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span class="visually-hidden">À faire</span></th>
-                <td>15 min</td>
-                <td>15 min</td>
-                <td>15 min</td>
-                <td>15 min</td>
-              </tr>
-              <tr>
-                <th scope="row"><svg width="16" height="16" fill="currentColor" class="icon text-danger" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg><span class="visually-hidden">À éviter</span></th>
-                <td>–</td>
-                <td>–</td>
-                <td>–</td>
-                <td>1 h</td>
-              </tr>
-            </tbody>
-          </table>
-          <table class="table text-center mb-4">
-            <caption class="caption-top text-body pt-0"><strong class="d-block">On est déjà jeudi ? 😜</strong>C'est chaud, mais ça se tente !</caption>
-            <thead>
-              <tr>
-                <td></td>
-                <th scope="col">Jeudi</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row"><svg width="16" height="16" fill="currentColor" class="icon text-success" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span class="visually-hidden">À faire</span></th>
-                <td>4 × 15 min</td>
-              </tr>
-              <tr>
-                <th scope="row"><svg width="16" height="16" fill="currentColor" class="icon text-danger" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg><span class="visually-hidden">À éviter</span></th>
-                <td>1 h</td>
-              </tr>
-            </tbody>
-          </table>
-          <p class="mb-0"><strong class="d-block">Le lendemain, tu te souviens encore ?</strong>Tu peux te faire confiance : change de sujet, et retente dans 2 ou 3 jours si tu veux.</p>
+          <div class="table-responsive mb-4">
+            <table class="table table-sm text-center text-nowrap mb-0">
+              <caption class="caption-top text-wrap text-body pt-0"><strong class="d-block">Interrogation vendredi ?</strong>C'est un peu court, mais c'est gérable !</caption>
+              <thead>
+                <tr>
+                  <td></td>
+                  <th scope="col"><span aria-hidden="true">L</span><span class="visually-hidden">Lundi</span></th>
+                  <th scope="col"><span aria-hidden="true">M</span><span class="visually-hidden">Mardi</span></th>
+                  <th scope="col"><span aria-hidden="true">M</span><span class="visually-hidden">Mercredi</span></th>
+                  <th scope="col"><span aria-hidden="true">J</span><span class="visually-hidden">Jeudi</span></th>
+                  <th scope="col"><span aria-hidden="true">V</span><span class="visually-hidden">Vendredi</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row" class="px-0"><svg width="16" height="16" fill="currentColor" class="icon text-success" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span class="visually-hidden">À faire</span></th>
+                  <td>15 min</td>
+                  <td>15 min</td>
+                  <td>15 min</td>
+                  <td>15 min</td>
+                  <td rowspan="2" class="align-middle"><svg width="32" height="32" fill="currentColor" class="icon text-warning" aria-hidden="true"><use href="vendor/icons.svg#star"/></svg><span class="visually-hidden">Interrogation</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-0"><svg width="16" height="16" fill="currentColor" class="icon text-danger" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg><span class="visually-hidden">À éviter</span></th>
+                  <td>–</td>
+                  <td>–</td>
+                  <td>–</td>
+                  <td>1 h</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-responsive mb-4">
+            <table class="table table-sm text-center text-nowrap mb-0">
+              <caption class="caption-top text-wrap text-body pt-0"><strong class="d-block">On est déjà jeudi ? 😜</strong>C'est chaud, mais ça se tente !</caption>
+              <thead>
+                <tr>
+                  <td></td>
+                  <th scope="col"><span aria-hidden="true">J</span><span class="visually-hidden">Jeudi</span></th>
+                  <th scope="col"><span aria-hidden="true">V</span><span class="visually-hidden">Vendredi</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row" class="px-0"><svg width="16" height="16" fill="currentColor" class="icon text-success" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span class="visually-hidden">À faire</span></th>
+                  <td>4 × 15 min</td>
+                  <td rowspan="2" class="align-middle"><svg width="32" height="32" fill="currentColor" class="icon text-warning" aria-hidden="true"><use href="vendor/icons.svg#star"/></svg><span class="visually-hidden">Interrogation</span></td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-0"><svg width="16" height="16" fill="currentColor" class="icon text-danger" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg><span class="visually-hidden">À éviter</span></th>
+                  <td>1 h</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="mb-0"><strong class="d-block">Le lendemain, tu te souviens encore de tout ?</strong>Tu peux te faire confiance : change de sujet, et retente dans 2 ou 3 jours si tu veux.</p>
         </div>
       </div>
+      <h3 class="mt-5 mb-3"><svg width="24" height="24" fill="currentColor" class="icon me-2" aria-hidden="true"><use href="vendor/icons.svg#rocket"/></svg>À toi de jouer !</h3>
+      <p class="mb-4">Choisis un texte, respire un grand coup, et c'est parti.</p>
+      <button type="button" class="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2 mx-auto mb-3" data-bs-toggle="offcanvas" data-bs-target="#library" data-library-tab="library-examples-tab" aria-controls="library">
+        <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#book"/></svg>
+        Choisir un exemple
+      </button>
+      <button id="method-try" type="button" class="btn btn-outline-primary rounded-pill px-4 d-block mx-auto">Tester avec Le Corbeau et le Renard</button>
     </section>
 
     <section id="study" hidden>
