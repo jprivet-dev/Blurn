@@ -8,7 +8,7 @@ import { examples } from './examples.js';
 const STORAGE_KEY = 'blurn';
 const ACTIVITY_KEY = 'blurn-activity';
 const RECENT_COUNT = 3;
-const SESSION_MINUTES = [3, 5, 10, 12, 15, 0];
+const SESSION_MINUTES = [3, 5, 10, 12, 15];
 const SESSION_TICK = 1000;
 const IDLE_LIMIT = 60 * 60 * 1000;
 const MAX_CARDS = 30;
@@ -94,8 +94,6 @@ const validators = {
   excludeMath: isBoolean,
   codeLines: isBoolean,
   sentences: isBoolean,
-  sessionMinutes: (v) => SESSION_MINUTES.includes(v),
-  sessionGoal: isBoolean,
   ...Object.fromEntries(Object.entries(SIZE_LIMITS).map(([key, [min, max]]) => [key, (v) => Number.isInteger(v) && v >= min && v <= max])),
   autoSize: isBoolean,
   autoMin: (v) => AUTO_MAX_VALUES.includes(v),
@@ -117,7 +115,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true, sessionMinutes: 5, sessionGoal: true,
+  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
   blurAll: true, blurBold: false, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -718,7 +716,7 @@ function levelBar(onPick) {
   return { bar, show };
 }
 
-function addWordTags(target, getWords, getZoned, onOpen, onStart, onPerfect) {
+function addWordTags(target, getWords, getZoned, onOpen) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
   const presets = Object.assign(document.createElement('div'), { className: 'word-setup' });
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
@@ -994,13 +992,9 @@ function addWordTags(target, getWords, getZoned, onOpen, onStart, onPerfect) {
     showStatus(words);
     applyBlur(words);
     alignZone(pending(words)[0], words);
-    if (complete && scoreOf(words) === 100) {
-      celebrate(tags);
-      onPerfect();
-    }
+    if (complete && scoreOf(words) === 100) celebrate(tags);
   });
   goButton.addEventListener('click', () => {
-    onStart();
     if (complete) restart(false);
     started = true;
     const words = getWords();
@@ -1019,7 +1013,7 @@ function addWordTags(target, getWords, getZoned, onOpen, onStart, onPerfect) {
   return { tags, presets, progress, repeatButton, refresh, restart, prepare, running: () => started && !complete, restyle: () => cells.forEach(styleTag), left: [clearBlur, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
-const wordTags = addWordTags(output, gameWords, zonedWords, openGame, startSession, reachGoal);
+const wordTags = addWordTags(output, gameWords, zonedWords, openGame);
 const studyBar = studySection.querySelector('.fixed-bottom');
 const controls = document.getElementById('controls');
 const studyMenu = studyBar.querySelector('.bottom-menu');
@@ -1674,25 +1668,17 @@ showHighlight();
 const sessionBand = document.getElementById('session');
 const sessionFill = document.getElementById('session-fill');
 const sessionMessages = sessionBand.querySelectorAll('.session-message');
-const sessionSet = document.getElementById('session-set');
 const sessionStop = document.getElementById('session-stop');
 const cardExits = [document.getElementById('home'), document.querySelector('#top-bar [data-bs-target="#library"]'), editCopy];
-const durationLabel = (minutes) => (minutes ? `${minutes} min max` : 'Temps libre');
 let session = null;
 
-const sessionItems = SESSION_MINUTES.map((minutes) => {
-  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'dropdown-item', textContent: durationLabel(minutes) });
-  button.addEventListener('click', () => {
-    state.sessionMinutes = minutes;
-    save();
-    showIdle();
-    bootstrap.Dropdown.getInstance(sessionSet).hide();
-  });
+for (const minutes of SESSION_MINUTES) {
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'dropdown-item', textContent: `${minutes} min max` });
+  button.addEventListener('click', () => startSession(minutes));
   const item = document.createElement('li');
   item.append(button);
-  document.getElementById('session-divider').before(item);
-  return [button, minutes];
-});
+  document.getElementById('session-menu').append(item);
+}
 
 function showBand(message, rate, status) {
   const ended = status === 'ended';
@@ -1705,14 +1691,7 @@ function showBand(message, rate, status) {
   for (const button of cardExits) button.disabled = status === 'running';
 }
 
-function showIdle() {
-  showBand(state.sessionMinutes ? 'Fin de séance' : 'Chrono : temps libre', 0, 'idle');
-  document.getElementById('session-choice').textContent = durationLabel(state.sessionMinutes);
-  for (const [button, minutes] of sessionItems) {
-    button.classList.toggle('active', minutes === state.sessionMinutes);
-    button.setAttribute('aria-current', minutes === state.sessionMinutes);
-  }
-}
+const showIdle = () => showBand('Chrono', 0, 'idle');
 
 function showSession() {
   const now = Date.now();
@@ -1721,9 +1700,8 @@ function showSession() {
   showBand(`Encore ${minutes} min`, sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running');
 }
 
-function startSession() {
-  if (session || !state.sessionMinutes) return;
-  const duration = state.sessionMinutes * 60000;
+function startSession(minutes) {
+  const duration = minutes * 60000;
   session = { duration, end: Date.now() + duration, ticker: setInterval(showSession, SESSION_TICK) };
   showBand('', 100, 'running');
   getComputedStyle(sessionFill).clipPath;
@@ -1738,21 +1716,13 @@ function stopSession(message) {
   else showIdle();
 }
 
-function reachGoal() {
-  if (!session || !state.sessionGoal) return;
-  const zoned = zonedWords();
-  if (countBlurred(state, zonedBlocks(zoned)) === zoned.length) stopSession('Objectif atteint');
-}
-
-bindSwitch(document.getElementById('session-goal'), 'sessionGoal', () => {});
-
 addEventListener('beforeunload', (event) => {
   if (session) event.preventDefault();
 });
 
 sessionStop.addEventListener('click', () => {
   if (!session) showIdle();
-  else if (confirm('Arrêter le chrono avant la fin ? Seul le chrono s\'arrête, pas le jeu.')) stopSession();
+  else if (confirm('Arrêter le chrono ?')) stopSession();
 });
 
 viewStudy.addEventListener('click', () => setMode('study'));

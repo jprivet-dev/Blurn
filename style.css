@@ -604,11 +604,9 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   height: 1.8rem;
 }
 
-.fixed-bottom:not(:has(.word-tags:not([hidden]))) #session[data-status="idle"],
+#study:has(#empty-state:not([hidden])) #session,
 #session[data-status="idle"] :is(#session-fill, #session-stop),
-#session:not([data-status="idle"]) .dropup,
-.fixed-bottom:has(.word-setup[hidden]) #session .dropup,
-.fixed-bottom:not(:has(.word-setup[hidden])) #session[data-status="idle"] .session-message {
+#session:not([data-status="idle"]) .dropup {
   display: none;
 }
 
@@ -620,12 +618,6 @@ main:has(#study:not([hidden])) > .fixed-bottom {
 
 #session-set:hover .session-pill {
   background: color-mix(in srgb, var(--bs-warning) 90%, #fff);
-}
-
-@media (max-width: 575.98px) {
-  #session-set {
-    font-size: 0.75rem;
-  }
 }
 
 #session-fill {
