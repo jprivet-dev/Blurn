@@ -26,6 +26,7 @@ const shareButton = document.getElementById('share');
 const output = document.getElementById('output');
 const editSection = document.getElementById('edit');
 const studySection = document.getElementById('study');
+const methodSection = document.getElementById('method');
 const gameBand = document.getElementById('game-band');
 const bandVisible = () => scrollY < gameBand.offsetHeight - 1;
 const scrollToText = (behavior) => scrollTo({ top: gameBand.offsetHeight, behavior });
@@ -1588,6 +1589,7 @@ toc.addEventListener('hidden.bs.offcanvas', () => {
 function showMode() {
   editSection.hidden = state.mode !== 'edit';
   studySection.hidden = state.mode !== 'study';
+  methodSection.hidden = state.mode !== 'method';
   if (state.mode === 'edit') fitText();
   else if (renderKey() !== renderedKey) render();
   else {
@@ -1613,11 +1615,11 @@ function selectSource(key, slot = 0) {
   state.slot = slot;
   if (examples[state.source]) state.lines = examples[state.source].lines;
   lines.checked = state.lines;
-  const leaveEdit = key !== 'custom' && state.mode === 'edit';
-  if (leaveEdit) state.mode = 'study';
+  const leaveMode = state.mode === 'method' || (key !== 'custom' && state.mode === 'edit');
+  if (leaveMode) state.mode = 'study';
   save();
   showSource();
-  if (leaveEdit) showMode();
+  if (leaveMode) showMode();
   scrollToText('instant');
   bootstrap.Offcanvas.getInstance(library)?.hide();
 }
@@ -1978,11 +1980,12 @@ askForm.addEventListener('submit', (event) => {
 askAi.addEventListener('shown.bs.modal', () => askForm.elements.subject.focus());
 showPrompt();
 
-const method = document.getElementById('method');
-method.addEventListener('hidden.bs.modal', () => bootstrap.Tab.getOrCreateInstance(document.getElementById('method-phases-tab')).show());
-method.addEventListener('shown.bs.tab', () => {
-  method.querySelector('.modal-body').scrollTop = 0;
+const methodPhasesTab = document.getElementById('method-phases-tab');
+document.getElementById('method-open').addEventListener('click', () => {
+  setMode('method');
+  bootstrap.Tab.getOrCreateInstance(methodPhasesTab).show();
 });
+methodSection.addEventListener('shown.bs.tab', () => scrollToText('instant'));
 document.getElementById('method-try').addEventListener('click', () => selectSource('leCorbeauEtLeRenard'));
 document.getElementById('method-tips-open').addEventListener('click', () => {
   const tab = document.getElementById('method-tips-tab');
