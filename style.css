@@ -1234,6 +1234,10 @@ body:has(#options.show) {
   margin-block: 2rem 4rem;
 }
 
+#method th[scope="row"] {
+  width: 1%;
+}
+
 #memory-curve {
   fill: none;
   stroke-width: 2;
