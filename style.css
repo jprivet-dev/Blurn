@@ -937,8 +937,9 @@ body:has(#study:not([hidden])) main {
   --bs-btn-font-size: 1.35rem;
   --bs-btn-font-weight: 700;
   --bs-btn-line-height: 1;
+  --bs-btn-border-radius: 50%;
   display: grid;
-  flex: 0 0 3rem;
+  flex: 0 0 calc(3.1rem + 6px);
   align-content: center;
   justify-items: center;
 }
