@@ -82,11 +82,14 @@
       </ul>
       <div id="library-list" class="offcanvas-body tab-content">
         <div id="library-custom" class="tab-pane active" role="tabpanel" aria-labelledby="library-custom-tab" tabindex="0">
-          <button id="reorder" type="button" class="btn btn-sm btn-outline-primary btn-round d-flex w-auto px-3 rounded-pill gap-2 ms-auto mb-2" data-bs-toggle="button" aria-pressed="false">
-            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#sort"/></svg>
-            Réorganiser
-          </button>
           <div id="custom-list"></div>
+          <div class="d-flex align-items-center gap-2">
+            <button id="add-card" type="button" class="btn btn-sm btn-primary btn-round w-auto px-3 rounded-pill gap-2 flex-shrink-0">
+              <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#plus"/></svg>
+              Ajouter
+            </button>
+            <span id="card-limit" class="form-text mt-0"></span>
+          </div>
         </div>
         <div id="library-examples" class="tab-pane" role="tabpanel" aria-labelledby="library-examples-tab" tabindex="0"></div>
       </div>
@@ -95,10 +98,108 @@
       <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
           <div class="modal-header">
-            <h2 class="modal-title h5" id="copy-target-title">Choisir où copier la fiche</h2>
+            <h2 class="modal-title h5" id="copy-target-title">Choisir la fiche à remplacer</h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
           </div>
           <div id="copy-target-list" class="modal-body"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal fade" tabindex="-1" id="ask-ai" aria-labelledby="ask-ai-title" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 class="modal-title h5 d-flex align-items-center gap-2" id="ask-ai-title">
+              <svg width="20" height="20" fill="currentColor" class="icon flex-shrink-0" aria-hidden="true"><use href="vendor/icons.svg#wand-magic-sparkles"/></svg>
+              Demander une fiche à une IA
+            </h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+          </div>
+          <div class="modal-body">
+            <form id="ask-ai-form">
+              <label for="ask-ai-subject" class="form-label fw-semibold">Quel est le sujet de ta fiche ? (obligatoire)</label>
+              <div class="position-relative mb-3">
+                <input id="ask-ai-subject" class="form-control pe-5" name="subject" type="text" required maxlength="300" autocomplete="off" placeholder="La Révolution française">
+                <button type="button" class="btn-close position-absolute top-50 end-0 translate-middle-y me-2" title="Effacer le sujet" aria-label="Effacer le sujet" hidden></button>
+              </div>
+              <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                  <label for="ask-ai-kind" class="form-label fw-semibold">Type de fiche</label>
+                  <select id="ask-ai-kind" class="form-select" name="kind" autocomplete="off">
+                    <option value="lesson">Leçon</option>
+                    <option value="vocabulary">Vocabulaire</option>
+                    <option value="poem">Poème ou chanson</option>
+                  </select>
+                </div>
+                <div class="col-sm-6">
+                  <label for="ask-ai-level" class="form-label fw-semibold">Niveau</label>
+                  <select id="ask-ai-level" class="form-select" name="level" autocomplete="off">
+                    <option value="" selected>Non précisé</option>
+                    <optgroup label="Primaire">
+                      <option>CP</option>
+                      <option>CE1</option>
+                      <option>CE2</option>
+                      <option>CM1</option>
+                      <option>CM2</option>
+                    </optgroup>
+                    <optgroup label="Collège">
+                      <option>6e</option>
+                      <option>5e</option>
+                      <option>4e</option>
+                      <option>3e</option>
+                    </optgroup>
+                    <optgroup label="Lycée">
+                      <option>2de</option>
+                      <option>1re</option>
+                      <option>Terminale</option>
+                    </optgroup>
+                    <optgroup label="Après le bac">
+                      <option>Études supérieures</option>
+                    </optgroup>
+                  </select>
+                </div>
+              </div>
+              <div class="form-check form-switch mb-3">
+                <input id="ask-ai-document" class="form-check-input" type="checkbox" role="switch" name="document" autocomplete="off">
+                <label for="ask-ai-document" class="form-check-label">Joindre un fichier (photo de ton cours, PDF…)</label>
+                <div class="form-text mt-0">À ajouter dans l'IA, en même temps que la demande.</div>
+              </div>
+              <label id="ask-ai-url-label" for="ask-ai-url" class="form-label fw-semibold">Lien vers une page pour vérifier (facultatif)</label>
+              <div class="d-flex align-items-center gap-2">
+                <div class="position-relative flex-grow-1">
+                  <input id="ask-ai-url" class="form-control pe-5" name="url" type="text" inputmode="url" maxlength="2000" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://www.parismusees.paris.fr" aria-describedby="ask-ai-url-help">
+                  <button type="button" class="btn-close position-absolute top-50 end-0 translate-middle-y me-2" title="Effacer le lien" aria-label="Effacer le lien" hidden></button>
+                </div>
+                <a id="ask-ai-open" class="btn btn-outline-primary btn-round" target="_blank" rel="noopener noreferrer" title="Ouvrir la page dans un nouvel onglet" aria-label="Ouvrir la page dans un nouvel onglet" hidden>
+                  <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#arrow-up-right-from-square"/></svg>
+                </a>
+              </div>
+              <div id="ask-ai-url-help" class="form-text mb-3">
+                <div id="ask-ai-url-error" class="text-danger" hidden>Ce lien n'est pas valide, il ne sera pas ajouté à la demande.</div>
+                Vérifie que la page s'ouvre sans compte ni abonnement, sinon l'IA ne pourra pas la lire.
+              </div>
+              <label for="ask-ai-prompt" class="form-label fw-semibold">Demande pour l'IA à copier</label>
+              <div class="position-relative mb-3">
+                <textarea id="ask-ai-prompt" class="form-control form-control-sm" rows="4" readonly placeholder="Indique d'abord le sujet de ta fiche"></textarea>
+                <button id="ask-ai-view" type="button" class="btn btn-sm rounded-pill px-3 mb-2 position-absolute bottom-0 start-50 translate-middle-x text-nowrap" aria-expanded="false" aria-controls="ask-ai-prompt">Tout voir</button>
+              </div>
+              <button id="ask-ai-copy" type="submit" class="btn btn-primary rounded-pill px-4 mx-auto d-flex align-items-center justify-content-center gap-2">
+                <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clipboard"/></svg>
+                Copier la demande
+              </button>
+            </form>
+            <p class="fw-semibold mt-3 mb-2">Ensuite</p>
+            <ol class="ps-4 mb-3">
+              <li>Colle la demande dans l'IA de ton choix.</li>
+              <li>Copie sa réponse.</li>
+              <li>Reviens ici et clique sur « Coller et créer la fiche ».</li>
+              <li>Relis ta fiche avant de l'apprendre : une IA peut se tromper.</li>
+            </ol>
+            <button type="button" class="paste-card btn btn-outline-primary rounded-pill px-4 mx-auto d-flex align-items-center justify-content-center gap-2">
+              <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paste"/></svg>
+              Coller et créer la fiche
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -130,6 +231,14 @@
                 <table class="table table-sm align-middle caption-top mb-0">
                   <caption class="small text-uppercase text-body-secondary pt-0">Tags</caption>
                   <tbody>
+                    <tr>
+                      <td class="w-100"><label for="tag-all">Retrouver tous les mots, pas seulement les floutés</label></td>
+                      <td>
+                        <div class="form-check form-switch mb-0">
+                          <input id="tag-all" class="form-check-input" type="checkbox" role="switch">
+                        </div>
+                      </td>
+                    </tr>
                     <tr>
                       <td class="w-100"><label for="tag-style">Reprendre le style du texte dans les tags</label></td>
                       <td>
@@ -428,6 +537,10 @@
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#file-arrow-up"/></svg>
           <span>Importer</span>
         </button>
+        <button id="paste" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Coller le texte copié" title="Coller le texte copié">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paste"/></svg>
+          <span class="d-none d-sm-inline">Coller</span>
+        </button>
         <button id="export" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Exporter en .md" title="Exporter en .md">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#file-arrow-down"/></svg>
           <span class="d-none d-sm-inline">Exporter</span>
@@ -455,8 +568,8 @@
           <button id="copy" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Copier le texte" title="Copier le texte">
             <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clipboard"/></svg>
           </button>
-          <button id="clear" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Vider le texte" title="Vider le texte">
-            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg>
+          <button id="delete-card" type="button" class="btn btn-sm btn-outline-primary btn-round" aria-label="Supprimer la fiche" title="Supprimer la fiche">
+            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#trash-can"/></svg>
           </button>
         </div>
       </div>
@@ -471,29 +584,37 @@
     </section>
 
     <section id="study" hidden>
-      <div id="study-top" class="d-flex align-items-center gap-2 mb-3">
+      <div id="study-top" class="d-flex align-items-center gap-1 gap-sm-2 mb-3">
         <button id="edit-copy" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Modifier une copie" title="Modifier une copie">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
-          <span class="d-none d-sm-inline">Modifier</span>
+          <span class="d-none d-lg-inline">Modifier</span>
+        </button>
+        <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Imprimer" title="Imprimer">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#print"/></svg>
+          <span class="d-none d-lg-inline">Imprimer</span>
         </button>
         <input id="math-toggle" class="btn-check" type="checkbox" autocomplete="off" aria-label="Caractères mathématiques">
         <label for="math-toggle" class="btn btn-sm btn-outline-primary btn-round btn-labeled" title="Caractères mathématiques">
           <span class="fw-bold lh-1" aria-hidden="true">Σ</span>
-          <span class="d-none d-sm-inline">Maths</span>
+          <span class="d-none d-lg-inline">Maths</span>
         </label>
         <input id="lines-toggle" class="btn-check" type="checkbox" autocomplete="off" aria-label="Retours à la ligne">
         <label for="lines-toggle" class="btn btn-sm btn-outline-primary btn-round btn-labeled" title="Retours à la ligne">
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paragraph"/></svg>
-          <span class="d-none d-sm-inline">Retours</span>
+          <span class="d-none d-lg-inline">Retours</span>
         </label>
         <button id="share" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Partager le lien vers cette fiche" title="Partager le lien vers cette fiche" hidden>
           <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#share-nodes"/></svg>
-          <span class="d-none d-sm-inline">Partager</span>
+          <span class="d-none d-lg-inline">Partager</span>
         </button>
-        <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled me-auto" aria-label="Imprimer" title="Imprimer">
-          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#print"/></svg>
-          <span class="d-none d-sm-inline">Imprimer</span>
-        </button>
+        <div id="highlight-group" class="btn-group" role="group" aria-label="Surlignage">
+          <button id="highlight" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled rounded-start-pill rounded-end-0" aria-label="Surligner les mots en gras" title="Surligner les mots en gras">
+            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#highlighter"/></svg>
+            <span class="d-none d-lg-inline">Surligner</span>
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle dropdown-toggle-split rounded-start-0 rounded-end-pill" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Choisir la couleur du surlignage" title="Choisir la couleur du surlignage"></button>
+          <ul id="highlight-colors" class="dropdown-menu"></ul>
+        </div>
       </div>
       <div class="text-info-tags d-flex flex-wrap gap-2 mb-3"></div>
       <div id="lines-notice" class="alert alert-info small py-2 rounded-pill" role="status" hidden>
@@ -513,24 +634,36 @@
         <p id="blur-demo" class="fs-3 col-lg-8 mx-auto mb-5"><span>Leçons</span>, <span>poèmes</span>, <span>chansons</span>…<br>
           <span>Flouter</span>, <span>retrouver</span>, <span>mémoriser</span>.</p>
         <div class="row g-3 col-sm-8 col-lg-6 mx-auto">
-          <div class="col-6">
-            <button type="button" class="btn btn-outline-primary rounded-4 w-100 h-100 d-flex flex-column align-items-center gap-2 p-3" data-bs-toggle="offcanvas" data-bs-target="#library" data-library-tab="library-custom-tab" aria-controls="library">
-              <svg width="32" height="32" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
-              Mes fiches
+          <div class="col-12">
+            <div class="btn-group w-100" role="group" aria-label="Bibliothèque">
+              <button type="button" class="btn btn-outline-primary rounded-start-4 w-50 d-flex flex-column align-items-center gap-2 px-1 py-3 text-nowrap" data-bs-toggle="offcanvas" data-bs-target="#library" data-library-tab="library-custom-tab" aria-controls="library">
+                <svg width="32" height="32" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
+                Mes fiches
+              </button>
+              <button type="button" class="btn btn-outline-primary rounded-end-4 w-50 d-flex flex-column align-items-center gap-2 px-1 py-3 text-nowrap" data-bs-toggle="offcanvas" data-bs-target="#library" data-library-tab="library-examples-tab" aria-controls="library">
+                <svg width="32" height="32" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#book"/></svg>
+                Exemples
+              </button>
+            </div>
+          </div>
+          <div class="col-12">
+            <button type="button" class="btn btn-outline-primary btn-purple btn-lg rounded-4 w-100 d-flex align-items-center justify-content-center gap-2 px-1 py-3" data-bs-toggle="modal" data-bs-target="#ask-ai">
+              <svg width="24" height="24" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#wand-magic-sparkles"/></svg>
+              Demander une fiche à une IA
             </button>
           </div>
-          <div class="col-6">
-            <button type="button" class="btn btn-outline-primary rounded-4 w-100 h-100 d-flex flex-column align-items-center gap-2 p-3" data-bs-toggle="offcanvas" data-bs-target="#library" data-library-tab="library-examples-tab" aria-controls="library">
-              <svg width="32" height="32" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#book"/></svg>
-              Exemples
+          <div class="col-12">
+            <button type="button" class="paste-card btn btn-outline-primary btn-purple btn-lg rounded-4 w-100 d-flex align-items-center justify-content-center gap-2 p-3">
+              <svg width="24" height="24" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paste"/></svg>
+              Coller et créer la fiche
             </button>
           </div>
           <div id="resume" class="col-12" hidden>
-            <button type="button" class="btn btn-outline-primary rounded-4 w-100 h-100 d-flex flex-column align-items-center gap-2 p-3">
-              <svg width="32" height="32" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clock-rotate-left"/></svg>
-              <span class="visually-hidden">Reprendre</span>
-              <span id="resume-title" class="text-truncate w-100"></span>
-            </button>
+            <h2 class="h6 d-flex align-items-center gap-2 mt-3 mb-2">
+              <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clock-rotate-left"/></svg>
+              Reprendre
+            </h2>
+            <div id="resume-list"></div>
           </div>
         </div>
       </div>
@@ -580,6 +713,13 @@
       <div class="d-flex align-items-center gap-2 p-3">
         <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#circle-check"/></svg>
         <span id="toast-message"></span>
+      </div>
+    </div>
+    <div id="paste-toast" class="toast w-auto text-bg-success border-0" role="status" aria-live="polite" aria-atomic="true" data-bs-delay="8000">
+      <div class="d-flex align-items-center gap-2 p-3">
+        <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#circle-check"/></svg>
+        Fiche créée avec le texte copié
+        <button id="paste-undo" type="button" class="btn btn-sm btn-light rounded-pill ms-2">Annuler</button>
       </div>
     </div>
   </div>

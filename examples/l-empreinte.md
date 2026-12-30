@@ -1,3 +1,9 @@
+<!--
+auteur: Anna de Noailles
+source: Le Cœur innombrable, Calmann Lévy, 1901
+lien: https://fr.wikisource.org/wiki/Le_C%C5%93ur_innombrable/L%E2%80%99Empreinte
+-->
+
 # L’Empreinte
 
 Je m’appuierai si bien et si fort à la vie,

@@ -1,3 +1,8 @@
+<!--
+source: 26 août 1789
+lien: https://www.conseil-constitutionnel.fr/le-bloc-de-constitutionnalite/declaration-des-droits-de-l-homme-et-du-citoyen-de-1789
+-->
+
 # Déclaration des Droits de l'Homme et du Citoyen de 1789
 
 Les représentants du peuple français, constitués en Assemblée nationale, considérant que l'ignorance, l'oubli ou le

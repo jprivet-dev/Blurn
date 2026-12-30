@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canInvert, effectiveRule, firstLine, fitsLength, masked, needsReplay, readingTime, scoreLabel, sentenceGroups, shuffle, splitElision, wordCount, wordSegments } from './blur.js';
+import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, levelOrder, masked, nearestLevel, needsReplay, readingTime, scoreRate, sentenceGroups, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
 
 test('wordCount counts the words without the Markdown marks', () => {
   assert.equal(wordCount('# Le mot\n\n**Braves** gens, prenez garde'), 6);
@@ -8,6 +8,72 @@ test('wordCount counts the words without the Markdown marks', () => {
   assert.equal(wordCount('1. Premier point\n2) Second'), 3);
   assert.equal(wordCount('| 7 × 8 | 56 |'), 2);
   assert.equal(wordCount(' \n'), 0);
+});
+
+test('cardInfo reads the leading comment and cardBody removes it', () => {
+  const body = '\n\n# La Cigale et la Fourmi\n\nLa cigale <!-- note: reste -->';
+  const text = `<!--\nauteur: Jean de La Fontaine\nSource : Fables : livre I\nlien: https://fr.wikisource.org/wiki/Fables\ninconnu: x\nsans valeur\n-->${body}`;
+  assert.deepEqual(cardInfo(text), { author: 'Jean de La Fontaine', source: 'Fables : livre I', url: 'https://fr.wikisource.org/wiki/Fables' });
+  assert.equal(cardBody(text), body);
+  assert.equal(wordCount(text), wordCount(body));
+  assert.equal(firstLine(text), 'La Cigale et la Fourmi');
+  assert.deepEqual(cardInfo('<!-- auteur: Hugo -->\r\n<!-- lien: javascript:alert(1) -->\r\n# Titre'), { author: 'Hugo' });
+  for (const plain of ['# Titre\n<!-- auteur: Hugo -->', '<!-- auteur: Hugo', '---\nauteur: Hugo\n---', '']) {
+    assert.deepEqual(cardInfo(plain), {});
+    assert.equal(cardBody(plain), plain);
+  }
+});
+
+test('webUrl accepts web pages only, with or without the scheme', () => {
+  assert.equal(webUrl(' https://fr.wikipedia.org/wiki/Atome '), 'https://fr.wikipedia.org/wiki/Atome');
+  assert.equal(webUrl('fr.wikipedia.org/wiki/Atome'), 'https://fr.wikipedia.org/wiki/Atome');
+  for (const text of ['', 'atome', 'https://', 'deux mots.fr', 'javascript:alert(1)', 'file:///etc/hosts.txt', 'data:text/html,a.b']) assert.equal(webUrl(text), '', text);
+});
+
+test('cardPrompt includes the subject, the rules of the kind, and the document only when asked', () => {
+  const lesson = cardPrompt({ subject: ' La photosynthèse ', kind: 'lesson', document: false });
+  assert.match(lesson, /^Crée une fiche à mémoriser sur : La photosynthèse\n\n/);
+  assert.doesNotMatch(lesson, /ci-joint|un vers par ligne|Niveau/);
+  assert.match(lesson, /reste sur l’essentiel[\s\S]*en gras[\s\S]*Ne répète pas[\s\S]*Définis chaque notion[\s\S]*une seule information par case[\s\S]*sans LaTeX/);
+  assert.match(cardPrompt({ subject: 'Les animaux', kind: 'vocabulary', document: false }), /reste sur l’essentiel/);
+  assert.doesNotMatch(cardPrompt({ subject: 'Le Lac', kind: 'poem', document: false }), /essentiel|en gras/);
+  assert.match(cardPrompt({ subject: 'Les volcans', kind: 'lesson', level: '4e', document: false }), /Les volcans\nNiveau : 4e, en France\.[\s\S]*« # Titre \(4e\) »/);
+  assert.match(lesson, /un titre « # »\.\n/);
+  assert.match(cardPrompt({ subject: 'Le Lac', kind: 'poem', document: true }), /uniquement sur le document ci-joint[\s\S]*un vers par ligne/);
+  assert.equal(cardPrompt({ subject: '  ', kind: 'lesson', document: false }), '');
+  const url = 'https://fr.wikipedia.org/wiki/Atome';
+  assert.equal(cardPrompt({ subject: '  ', kind: 'lesson', document: true, url }), '');
+  assert.match(cardPrompt({ subject: 'L’atome', kind: 'lesson', url }), /^Crée une fiche à mémoriser sur : L’atome\nVérifie les dates, les chiffres et les termes avec cette page : https:\/\/fr\.wikipedia\.org\/wiki\/Atome\nEn cas de différence/);
+  assert.match(cardPrompt({ subject: 'L’atome', kind: 'lesson', document: true, url }), /uniquement sur le document ci-joint \(texte ou photo\)\.\nVérifie les dates/);
+  assert.match(cardPrompt({ subject: 'Le Lac', kind: 'poem', url }), /mot pour mot depuis cette page : https[^\n]*\n[^\n]*ne crée pas la fiche/);
+  assert.match(cardPrompt({ subject: 'Le Lac', kind: 'poem', document: true, url }), /ci-joint \(texte ou photo\)\.\nVérifie/);
+  assert.doesNotMatch(cardPrompt({ subject: 'L’atome', kind: 'lesson', url: 'atome' }), /page/);
+  assert.match(cardPrompt({ subject: 'Le Lac', kind: 'poem', url }), /<!--\nauteur: …\nsource: …\nlien: https:\/\/fr\.wikipedia\.org\/wiki\/Atome\n-->$/);
+  assert.match(cardPrompt({ subject: 'L’atome', kind: 'lesson', url }), /ni d’autre commentaire[\s\S]*:\n<!--\nlien: [^\n]*\n-->$/);
+  assert.doesNotMatch(lesson, /<!--|mets le commentaire|autre commentaire/);
+});
+
+test('unwrapMarkdown removes the Markdown code block around a whole text, and nothing else', () => {
+  assert.equal(unwrapMarkdown('```markdown\n# Titre\n\nTexte\n```\n'), '# Titre\n\nTexte');
+  assert.equal(unwrapMarkdown('````md\n```js\na\n```\n````'), '```js\na\n```');
+  assert.equal(unwrapMarkdown('```js\nconst a = 1;\n```'), '```js\nconst a = 1;\n```');
+  assert.equal(unwrapMarkdown('# Titre\n\n```md\na\n```'), '# Titre\n\n```md\na\n```');
+});
+
+test('wordSegments keeps a minus sign with its number or its letter when math is enabled outside code, text unchanged', () => {
+  const words = (text, math = true, code = false) => wordSegments(text, math, code).filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
+  assert.deepEqual(words('de charge -e et (-e)'), ['de', 'charge', '-e', 'et', '-e']);
+  assert.deepEqual(words('x = -b'), ['x', '=', '-b']);
+  assert.deepEqual(words('-5 °C, -2x, -x²'), ['-5', 'C', '-2x', '-x²']);
+  assert.deepEqual(words('-5 + 3'), ['-5 + 3']);
+  assert.deepEqual(words('N = A - Z'), ['N', '=', 'A', '-', 'Z']);
+  assert.deepEqual(words("- oui -non -l'eau"), ['oui', 'non', "l'eau"]);
+  assert.deepEqual(words('peut-être a-b 2-3'), ['peut-être', 'a-b', '2-3']);
+  assert.deepEqual(words('charge -e', false), ['charge', 'e']);
+  assert.deepEqual(words('ls -l', true, true), ['ls', '-l']);
+  for (const text of ['de charge -e et (-e)', '-5 + 3', 'x = -b', '-x²', "-l'eau"]) {
+    assert.equal(wordSegments(text, true).map(({ segment }) => segment).join(''), text);
+  }
 });
 
 test('readingTime rounds to the minute, and says when it is shorter', () => {
@@ -81,6 +147,11 @@ test('masked picks the blurred words of a block between its margins, rules addin
   assert.equal(show(2, { blurFirst: 2 }), '00');
   assert.equal(show(1, { blurFirst: 2, blurStart: 3 }), '0');
   assert.equal(show(0, { blurAll: true }), '');
+  const bold = [true, false, true, true];
+  const showBold = (changes) => masked(Array(4).fill('x'), { ...rule, blurStart: 0, blurEnd: 0, ...changes }, bold).map(Number).join('');
+  assert.equal(showBold({ blurBold: true }), '1011');
+  assert.equal(showBold({ blurBold: false }), '0000');
+  assert.equal(show(4, { blurBold: true }), '0000');
   const texts = ['le', 'chat', 'dort', '14', 'heures'];
   const filtered = (changes) => masked(texts, { ...rule, blurAll: true, blurStart: 0, blurEnd: 0, ...changes }).map(Number).join('');
   assert.equal(filtered({ blurShortLetters: 3 }), '01111');
@@ -145,15 +216,18 @@ test('wordSegments joins math expressions into blocks only when math is enabled,
   const join = (text) => wordSegments(text, true).map(({ segment }) => segment).join('');
   const samples = {
     'x²+1=y et x² + 1': ['x²+1', 'y', 'et', 'x²', '+', '1'],
-    'Si a = b alors': ['Si', 'a', 'b', 'alors'],
+    'Si a = b alors': ['Si', 'a', '=', 'b', 'alors'],
     'f(x)=√x': ['f', 'x', '√x'],
     '(a+b)², ∞': ['a+b', '²', '∞'],
     '½+¼ et ½ litre': ['½+¼', 'et', '½', 'litre'],
-    'x - 1, 10-20, x² - 1, a − b': ['x', '1', '10-20', 'x²', '1', 'a', '−', 'b'],
+    'x - 1, 10-20, x² - 1, a − b': ['x', '-', '1', '10-20', 'x²', '-', '1', 'a', '−', 'b'],
     'Paris - Lyon, c\'est-à-dire - fin': ['Paris', 'Lyon', 'c\'est-à-dire', 'fin'],
+    'm(X) - m(Y), 2x - (a+b)': ['m', 'X', '-', 'm', 'Y', '2x', '-', 'a+b'],
+    'Hugo (1802) - (1885), - a, plan A - Paris': ['Hugo', '1802', '1885', 'a', 'plan', 'A', 'Paris'],
     'x → ∞': ['x', '∞'],
-    'x =\ny': ['x', 'y'],
-    '$c = &$a; $c++ (&)': ['$c', '&$a', '$c++', '&'],
+    'x =\ny': ['x', '=', 'y'],
+    'a == b, ===': ['a', 'b'],
+    '$c = &$a; $c++ (&)': ['$c', '=', '&$a', '$c++', '&'],
     '<html>...</html>, a < b, c>d, a=b': ['html', 'html', 'a', 'b', 'c', 'd', 'a', 'b'],
     'a || b, x|y': ['a', 'b', 'x', 'y'],
   };
@@ -167,6 +241,7 @@ test('wordSegments joins math expressions into blocks only when math is enabled,
   assert.deepEqual(code('$this->headers->get(\'a\')'), ['$this', 'headers', 'get', 'a']);
   assert.deepEqual(code('->headers->'), ['headers']);
   assert.deepEqual(code('$a?->b, [\'k\' => 1, $x=>$y]'), ['$a', 'b', 'k', '1', '$x', '$y']);
+  assert.deepEqual(code('$a = 1'), ['$a', '1']);
   assert.deepEqual(code('$a <=> $b; $a >= 2'), ['$a', '$b', '$a', '2']);
   assert.deepEqual(words('x => x² -> y'), ['x', 'x²', 'y']);
   for (const text of ['$this->headers->get(\'a\')', '$a?->b => $c <=> $d-->']) {
@@ -179,7 +254,7 @@ test('wordSegments joins operations made only of numbers and basic operators, sp
   const samples = {
     '7 × 8': ['7 × 8'],
     '7×8': ['7×8'],
-    '7 × 8 = 56': ['7 × 8', '56'],
+    '7 × 8 = 56': ['7 × 8', '=', '56'],
     'Soit 12 + 3 - 5 pommes': ['Soit', '12 + 3 - 5', 'pommes'],
     '16 ÷ 4, 8 / 2, 3 * 2, 9 − 1': ['16 ÷ 4', '8 / 2', '3 * 2', '9 − 1'],
     '2,5 + 50 %, 10% × 3': ['2,5 + 50', '10% × 3'],
@@ -189,7 +264,7 @@ test('wordSegments joins operations made only of numbers and basic operators, sp
     '5 × 3 + y': ['5 × 3', '+', 'y'],
     'y + 5 × 3': ['y', '+', '5 × 3'],
     '12 + 3x': ['12', '+', '3x'],
-    '1 000 + 5 = 1 005': ['1 000 + 5', '1 005'],
+    '1 000 + 5 = 1 005': ['1 000 + 5', '=', '1 005'],
     '10 000 000 × 2,5': ['10 000 000 × 2,5'],
     '1\u202f000 + 5': ['1\u202f000 + 5'],
     'En 2020 300 personnes': ['En', '2020', '300', 'personnes'],
@@ -204,11 +279,32 @@ test('wordSegments joins operations made only of numbers and basic operators, sp
   assert.deepEqual(words('5 + 3', true, true), ['5', '+', '3']);
 });
 
-test('scoreLabel lists only the counts above 0, in the plural from 2', () => {
-  assert.equal(scoreLabel(2, 1, 0), '2 erreurs, 1 aide');
-  assert.equal(scoreLabel(1, 0, 3), '1 erreur, 3 retours');
-  assert.equal(scoreLabel(0, 2, 0), '2 aides');
-  assert.equal(scoreLabel(0, 0, 0), '');
+test('scoreRate rounds down, so that 100 means no failed word', () => {
+  assert.equal(scoreRate(20, 0), 100);
+  assert.equal(scoreRate(20, 2), 90);
+  assert.equal(scoreRate(319, 1), 99);
+  assert.equal(scoreRate(7, 7), 0);
+});
+
+test('blurRate keeps 0 for no blurred word and 100 for all of them', () => {
+  assert.equal(blurRate(12, 0), 0);
+  assert.equal(blurRate(319, 1), 1);
+  assert.equal(blurRate(12, 6), 50);
+  assert.equal(blurRate(319, 318), 99);
+  assert.equal(blurRate(12, 12), 100);
+});
+
+test('levelOrder sorts by blurred words, keeps ties in place, and drops the empty levels but the first', () => {
+  assert.deepEqual(levelOrder([0, 3, 1, 1, 2, 5, 5, 9, 10]), [0, 2, 3, 4, 1, 5, 6, 7, 8]);
+  assert.deepEqual(levelOrder([0, 0, 1, 1, 2, 5, 5, 9, 10]), [0, 2, 3, 4, 5, 6, 7, 8]);
+});
+
+test('nearestLevel finds the closest share and keeps the current level on a tie', () => {
+  const rates = [0, 12, 12, 50, 100];
+  assert.equal(nearestLevel(rates, 60, 0), 3);
+  assert.equal(nearestLevel(rates, 12, 2), 2);
+  assert.equal(nearestLevel(rates, 12, 4), 1);
+  assert.equal(nearestLevel(rates, 0, -1), 0);
 });
 
 test('needsReplay counts the passes, or waits for a flawless one in auto', () => {

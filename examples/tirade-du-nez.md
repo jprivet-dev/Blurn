@@ -1,3 +1,9 @@
+<!--
+auteur: Edmond Rostand
+source: Cyrano de Bergerac, acte I, scène IV, E. Fasquelle, 1926
+lien: https://fr.wikisource.org/wiki/Cyrano_de_Bergerac_(Rostand)/Acte_I#Sc%C3%A8ne_IV
+-->
+
 # La tirade du nez
 
 Ah! non! c’est un peu court, jeune homme!

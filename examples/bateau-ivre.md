@@ -1,3 +1,9 @@
+<!--
+auteur: Arthur Rimbaud
+source: Poésies complètes, L. Vanier, 1895
+lien: https://fr.wikisource.org/wiki/Po%C3%A9sies_(Rimbaud)/%C3%A9d._Vanier,_1895/Le_Bateau_ivre
+-->
+
 # Le Bateau ivre
 
 Comme je descendais des Fleuves impassibles,

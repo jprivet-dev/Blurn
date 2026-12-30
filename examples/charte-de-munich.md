@@ -1,3 +1,8 @@
+<!--
+source: 24 et 25 novembre 1971
+lien: https://www.ajp.be/telechargements/droitsdevoirs.pdf
+-->
+
 # Déclaration des devoirs et des droits des journalistes
 
 *Texte adopté par les représentants des syndicats des journalistes des 6 pays membres de la Communauté Européenne à
