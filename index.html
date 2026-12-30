@@ -251,18 +251,75 @@
               <p class="mb-5">Voilà pourquoi, si tu bloques, une pause ou un autre sujet peut vraiment t'aider.</p>
               <h3 class="mb-3"><svg width="24" height="24" fill="currentColor" class="icon me-2" aria-hidden="true"><use href="vendor/icons.svg#repeat"/></svg>Répète</h3>
               <p>Travaille un sujet peu de temps, mais souvent. Et change de sujet pour casser la monotonie !</p>
-              <p class="mb-1"><strong>Interrogation vendredi ?</strong></p>
-              <ul class="list-unstyled">
-                <li class="d-flex align-items-center gap-2"><svg width="16" height="16" fill="currentColor" class="icon flex-shrink-0 text-success" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span><span class="visually-hidden">À faire : </span>15 minutes par jour, du lundi au jeudi</span></li>
-                <li class="d-flex align-items-center gap-2"><svg width="16" height="16" fill="currentColor" class="icon flex-shrink-0 text-danger" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg><span><span class="visually-hidden">À éviter : </span>1 heure d'un coup, le jeudi soir</span></li>
-              </ul>
-              <p class="mb-1"><strong>On est déjà jeudi ?</strong> 😜</p>
-              <ul class="list-unstyled">
-                <li class="d-flex align-items-center gap-2"><svg width="16" height="16" fill="currentColor" class="icon flex-shrink-0 text-success" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span><span class="visually-hidden">À faire : </span>4 × 15 minutes dans la journée</span></li>
-                <li class="d-flex align-items-center gap-2"><svg width="16" height="16" fill="currentColor" class="icon flex-shrink-0 text-danger" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg><span><span class="visually-hidden">À éviter : </span>1 heure d'un coup, le jeudi soir</span></li>
-              </ul>
-              <p class="mb-2">Entre deux séances, tu oublies un peu, et c'est normal : en y revenant, tu construis ta mémoire à long terme.</p>
-              <p class="mb-0">Le lendemain, tu y arrives encore ? Tu peux te faire confiance.</p>
+              <figure class="my-4">
+                <svg id="memory-curve" viewBox="0 0 360 165" class="d-block w-100" role="img" aria-label="Schéma : ce que tu retiens baisse vite après la première fois, puis de moins en moins vite à chaque fois que tu y reviens. Sans y revenir, presque tout s'efface.">
+                  <path class="axis" d="M6 26L10 20L14 26M10 20V140H356M350 136L356 140L350 144"/>
+                  <path class="guide" d="M80 103V140M155 78V140M245 60V140"/>
+                  <path class="fading" d="M80 102.7C105 116.4 140 128 350 130"/>
+                  <path class="kept" d="M10 30C31.7 73.3 58.3 90.9 80 102.7V30C105 51.7 130 66.6 155 77.9V30C185 41.5 215 51.1 245 59.3V30C280 35 315 39.6 350 43.9"/>
+                  <circle cx="80" cy="140" r="3"/>
+                  <circle cx="155" cy="140" r="3"/>
+                  <circle cx="245" cy="140" r="3"/>
+                  <text x="4" y="12">Ce que tu retiens</text>
+                  <text class="kept" x="350" y="24" text-anchor="end">En y revenant</text>
+                  <text class="fading" x="350" y="121" text-anchor="end">Sans y revenir</text>
+                  <text x="4" y="158">Début</text>
+                  <text x="80" y="158" text-anchor="middle">Tu y reviens</text>
+                  <text x="155" y="158" text-anchor="middle">Tu y reviens</text>
+                  <text x="245" y="158" text-anchor="middle">Tu y reviens</text>
+                  <text x="356" y="158" text-anchor="end">Temps</text>
+                </svg>
+                <figcaption class="mt-2 small text-body-secondary">Schéma inspiré de la courbe de l'oubli d'Hermann Ebbinghaus (1885).</figcaption>
+              </figure>
+              <p class="mb-4">Chaque fois que tu y reviens, tu oublies moins vite : c'est ta mémoire à long terme.</p>
+              <table class="table text-center mb-4">
+                <caption class="caption-top text-body fw-bold pt-0">Interrogation vendredi ?</caption>
+                <thead>
+                  <tr>
+                    <td></td>
+                    <th scope="col">Lundi</th>
+                    <th scope="col">Mardi</th>
+                    <th scope="col">Mercredi</th>
+                    <th scope="col">Jeudi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row"><svg width="16" height="16" fill="currentColor" class="icon text-success" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span class="visually-hidden">À faire</span></th>
+                    <td>15 min</td>
+                    <td>15 min</td>
+                    <td>15 min</td>
+                    <td>15 min</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><svg width="16" height="16" fill="currentColor" class="icon text-danger" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg><span class="visually-hidden">À éviter</span></th>
+                    <td>–</td>
+                    <td>–</td>
+                    <td>–</td>
+                    <td>1 h</td>
+                  </tr>
+                </tbody>
+              </table>
+              <table class="table text-center w-auto mb-4">
+                <caption class="caption-top text-body fw-bold text-nowrap pt-0">On est déjà jeudi ? 😜</caption>
+                <thead>
+                  <tr>
+                    <td></td>
+                    <th scope="col">Jeudi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row"><svg width="16" height="16" fill="currentColor" class="icon text-success" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg><span class="visually-hidden">À faire</span></th>
+                    <td>4 × 15 min</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><svg width="16" height="16" fill="currentColor" class="icon text-danger" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg><span class="visually-hidden">À éviter</span></th>
+                    <td>1 h</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="mb-0">Le lendemain, tu te souviens encore ? Tu peux te faire confiance : change de sujet, et retente dans 2 ou 3 jours si tu veux.</p>
             </div>
           </div>
         </div>
