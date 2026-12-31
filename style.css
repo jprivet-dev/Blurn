@@ -487,9 +487,6 @@ pre:not(.picking) > .code-checks {
 
 :is(.table-bar, .code-bar) .btn {
   --btn-tone: var(--bs-border-color);
-  --bs-btn-font-weight: 600;
-  --bs-btn-border-width: 2px;
-  --bs-btn-border-radius: 0.75rem;
   --bs-btn-color: var(--bs-body-color);
   --bs-btn-bg: var(--btn-tone);
   --bs-btn-border-color: color-mix(in srgb, var(--btn-tone) 80%, #000);
@@ -499,7 +496,6 @@ pre:not(.picking) > .code-checks {
   --bs-btn-active-color: var(--bs-btn-color);
   --bs-btn-active-bg: var(--bs-btn-hover-bg);
   --bs-btn-active-border-color: var(--bs-btn-border-color);
-  border-bottom-width: 4px;
 }
 
 .table-bar .btn-primary {
@@ -1203,7 +1199,7 @@ pre:not(.picking) > .code-checks {
   --bs-btn-active-border-color: var(--bs-btn-hover-border-color);
 }
 
-:is(.word-list, .word-setup, .table-bar, .code-bar) .btn:active:not(:disabled),
+:is(.word-list, .word-setup) .btn:active:not(:disabled),
 #blur-presets .btn:active {
   margin-top: 2px;
   border-bottom-width: 2px;
@@ -1322,7 +1318,7 @@ pre:not(.picking) > .code-checks {
     animation: none;
   }
 
-  :is(.word-list, .word-setup, .table-bar, .code-bar) .btn:active:not(:disabled),
+  :is(.word-list, .word-setup) .btn:active:not(:disabled),
   #blur-presets .btn:active {
     margin-top: 0;
     border-bottom-width: 4px;
