@@ -1356,6 +1356,26 @@ function makeSortable(table, wrapper) {
   const orderLabel = Object.assign(document.createElement('label'), { className: 'flex-grow-1' });
   orderLabel.append(Object.assign(document.createElement('span'), { className: 'd-block mb-1', textContent: 'Ordonner par' }), orderSelect);
   const orderButton = roundButton('shuffle', 'Mélanger à nouveau', 'btn-outline-primary');
+  const optionsButton = barButton('sliders', 'Réglages du tableau', 'btn-sm gap-2 keeps-game');
+  optionsButton.append('Réglages');
+  const resetButton = barButton('rotate-left', 'Réinitialiser le tableau', 'btn-sm btn-primary btn-orange');
+  resetButton.addEventListener('click', () => {
+    reset();
+    optionsButton.focus();
+  });
+  const optionsGroup = Object.assign(document.createElement('div'), { className: 'btn-group' });
+  optionsGroup.setAttribute('role', 'group');
+  optionsGroup.append(optionsButton);
+  const showOptions = () => {
+    const changed = orderSelect.value !== 'none' || table.dataset.blurScope !== 'row' || headers.some((th) => th.classList.contains('hidden-column'));
+    const label = `Réglages du tableau${changed ? ' (modifiés)' : ''}`;
+    optionsButton.title = label;
+    optionsButton.setAttribute('aria-label', label);
+    for (const name of ['btn-primary', 'btn-orange']) optionsButton.classList.toggle(name, changed);
+    optionsButton.classList.toggle('btn-outline-primary', !changed);
+    if (changed) optionsGroup.append(resetButton);
+    else resetButton.remove();
+  };
   const orderedRows = (order) => {
     if (order === 'none') return original;
     if (order === 'shuffle') return withinRange(shuffle);
@@ -1377,6 +1397,7 @@ function makeSortable(table, wrapper) {
       if (String(column) === order) th.setAttribute('aria-sort', descending ? 'descending' : 'ascending');
       else th.removeAttribute('aria-sort');
     });
+    showOptions();
   };
   orderSelect.addEventListener('change', () => {
     descending = false;
@@ -1407,6 +1428,7 @@ function makeSortable(table, wrapper) {
       button.classList.toggle('active', scope === current);
       button.setAttribute('aria-pressed', scope === current);
     }
+    showOptions();
   };
   setScope('row');
 
@@ -1433,8 +1455,6 @@ function makeSortable(table, wrapper) {
     showColumns();
     reblur();
   };
-  const optionsButton = barButton('sliders', 'Réglages du tableau', 'btn-sm btn-outline-primary gap-2 keeps-game');
-  optionsButton.append('Réglages');
   optionsButton.dataset.bsToggle = 'modal';
   optionsButton.dataset.bsTarget = '#table-options';
   optionsButton.addEventListener('click', () => {
@@ -1442,9 +1462,9 @@ function makeSortable(table, wrapper) {
     tableOptionsBody.replaceChildren(panel);
   });
 
-  addBar('table-bar', wrapper, linesButton, optionsButton);
+  addBar('table-bar', wrapper, linesButton, optionsGroup);
   const entry = addBlockBlurButton(wrapper);
-  columnShows.push(...columns.map(({ show }) => show), entry.show, showBlurAll);
+  columnShows.push(...columns.map(({ show }) => show), entry.show, showBlurAll, showOptions);
   entry.show = showColumns;
   blurButtons.push(showColumns);
   for (const { show } of columns) show();

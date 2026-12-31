@@ -195,6 +195,18 @@
   --blurn-btn-rgb: 138, 107, 176;
 }
 
+.btn-orange {
+  --blurn-btn: var(--bs-orange);
+  --blurn-btn-rgb: 232, 134, 58;
+  --bs-btn-color: #000;
+  --bs-btn-hover-color: #000;
+  --bs-btn-active-color: #000;
+}
+
+.btn-orange + .btn-orange {
+  border-left-color: rgba(0, 0, 0, 0.5);
+}
+
 :is(.btn-outline-primary, .btn-outline-success) {
   --bs-btn-color: var(--blurn-btn);
   --bs-btn-border-color: var(--blurn-btn);
