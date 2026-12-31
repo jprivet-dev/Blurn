@@ -448,7 +448,7 @@ main:has(#study:not([hidden])) > .fixed-bottom {
 #output > .table-responsive {
   width: fit-content;
   max-width: 100%;
-  border: 2px solid var(--bs-border-color);
+  border: 2px solid color-mix(in srgb, var(--bs-primary) 45%, var(--bs-border-color));
   border-bottom-width: 4px;
   border-radius: 1rem;
 }
@@ -491,10 +491,27 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   border-left-color: rgba(0, 0, 0, 0.5);
 }
 
+#output .table tr > :nth-child(even of :not(.hidden-column, .hidden-cell)) {
+  --column-color: var(--bs-primary);
+}
+
+#output .table tr > :nth-child(odd of :not(.hidden-column, .hidden-cell)):not(.row-check) {
+  --column-color: var(--bs-lime);
+}
+
 #output .table th {
-  --bs-table-bg: var(--bs-secondary-bg);
-  border-bottom-width: 2px;
+  --column-color: var(--bs-secondary);
+  --bs-table-bg: color-mix(in srgb, var(--column-color) 30%, var(--bs-body-bg));
+  border-bottom: 2px solid color-mix(in srgb, var(--column-color) 60%, var(--bs-body-bg));
   font-weight: 700;
+}
+
+#output .table .blurred-cell {
+  --bs-table-bg: color-mix(in srgb, var(--column-color) 10%, var(--bs-body-bg));
+}
+
+.column-checks > .table-check {
+  color: color-mix(in srgb, var(--column-color) 60%, var(--bs-body-bg));
 }
 
 #output .table tbody tr:last-child > * {

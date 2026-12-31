@@ -1244,6 +1244,7 @@ function addColumnControls(th, name, showColumns) {
   const show = () => {
     showPressed(button, blurred(), `${blurred() ? 'Afficher en clair' : 'Flouter'} la colonne ${name}`);
     button.innerHTML = icon(BLUR_ICONS[blurred()], 16);
+    for (const { cells } of th.closest('table').tBodies[0].rows) cells[th.cellIndex]?.classList.toggle('blurred-cell', blurred());
     blurInput.disabled = hidden();
     blurInput.checked = blurred();
     visibleInput.checked = !hidden();
