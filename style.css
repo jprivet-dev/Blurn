@@ -1472,13 +1472,17 @@ body:has(:is(#options, #table-options).show) {
   color: var(--bs-danger) !important;
 }
 
-#custom-list .drag-handle {
+.btn.drag-handle {
   cursor: grab;
   touch-action: none;
 }
 
-#custom-list .drag-handle:active {
+.btn.drag-handle:active {
   cursor: grabbing;
+}
+
+tr.dragging {
+  --bs-table-bg: rgba(var(--bs-primary-rgb), 0.15);
 }
 
 @media (min-width: 768px) {

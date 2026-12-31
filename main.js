@@ -1227,13 +1227,24 @@ function addBlockBlurButton(block) {
   return entry;
 }
 
+function placeTableBlur(card) {
+  blurTargets(card).at(-1).querySelector('.column-checks').append(card.querySelector('.block-blur'));
+}
+
 function setColumnHidden(th, hidden) {
   if (th.classList.contains('hidden-column') === hidden) return;
-  const wrapper = th.closest('.table-card');
   th.classList.toggle('hidden-column', hidden);
   for (const row of th.closest('table').tBodies[0].rows) row.cells[th.cellIndex]?.classList.toggle('hidden-cell', hidden);
-  blurTargets(wrapper).at(-1).querySelector('.column-checks').append(wrapper.querySelector('.block-blur'));
+  placeTableBlur(th.closest('.table-card'));
   remeasure();
+}
+
+function swapWithNext(items, index) {
+  if (items[index + 1]) items[index].before(items[index + 1]);
+}
+
+function swapWithPrevious(items, index) {
+  if (items[index]) items[index].after(items[index - 1]);
 }
 
 function tableCheck() {
@@ -1418,7 +1429,8 @@ function addTableControls(table, wrapper) {
   };
 
   const orderSelect = Object.assign(document.createElement('select'), { className: 'form-select' });
-  orderSelect.append(new Option('Ordre d\'origine', 'none'), new Option('Mélangé', 'shuffle'), ...names.map((name, column) => new Option(`${column + 1}. ${name}`, column)));
+  orderSelect.append(new Option('Ordre d\'origine', 'none'), new Option('Mélangé', 'shuffle'));
+  const columnOptions = names.map((name, column) => new Option(name, column));
   const orderLabel = Object.assign(document.createElement('label'), { className: 'flex-grow-1' });
   orderLabel.append(Object.assign(document.createElement('span'), { className: 'd-block mb-1', textContent: 'Ordonner par' }), orderSelect);
   const orderButton = roundButton('shuffle', 'Mélanger à nouveau', 'btn-outline-primary');
@@ -1429,7 +1441,7 @@ function addTableControls(table, wrapper) {
     optionsButton.focus();
   });
   const showOptions = () => {
-    const changed = orderSelect.value !== 'none' || table.dataset.blurScope !== 'row' || headers.some((th) => th.classList.contains('hidden-column'));
+    const changed = orderSelect.value !== 'none' || table.dataset.blurScope !== 'row' || headers.some((th, column) => th.classList.contains('hidden-column') || th.cellIndex !== column + 1);
     showLabel(optionsButton, `Réglages du tableau${changed ? ' (modifiés)' : ''}`);
     optionsButton.classList.toggle('btn-primary', changed);
     resetButton.hidden = !changed;
@@ -1471,8 +1483,36 @@ function addTableControls(table, wrapper) {
 
   const orderGroup = Object.assign(document.createElement('div'), { className: 'd-flex align-items-end gap-2' });
   orderGroup.append(orderLabel, orderButton);
+  const columnRows = columns.map(({ row }) => row);
+  const columnList = columnTable(columnRows);
+  const [columnBody] = columnList.tBodies;
+  const tableRows = [table.tHead.rows[0], ...original];
+  const showColumnOrder = () => {
+    placeTableBlur(wrapper);
+    columnOptions.sort((a, b) => headers[a.value].cellIndex - headers[b.value].cellIndex);
+    columnOptions.forEach((option, index) => {
+      option.textContent = `${index + 1}. ${names[option.value]}`;
+    });
+    orderSelect.append(...columnOptions);
+    orderSelect.value = orderSelect.dataset.value;
+    showOptions();
+  };
+  const moveColumn = (index, step) => {
+    const swap = step > 0 ? swapWithNext : swapWithPrevious;
+    swap(columnBody.rows, index);
+    for (const { cells } of tableRows) swap(cells, index + 1);
+    showColumnOrder();
+    reblur();
+  };
+  const resetColumnOrder = () => {
+    const positions = headers.map((th) => th.cellIndex);
+    for (const row of tableRows) row.append(...positions.map((position) => row.cells[position]).filter(Boolean));
+    columnBody.append(...columnRows);
+    showColumnOrder();
+  };
+  columnRows.forEach((row, column) => row.cells[0].prepend(dragHandle(columnBody, names[column], 'keeps-game btn-sm me-1', moveColumn)));
   const columnsField = Object.assign(document.createElement('div'), { className: 'col-lg-6' });
-  columnsField.append(columnTable(columns.map(({ row }) => row)));
+  columnsField.append(columnList);
   const settings = Object.assign(document.createElement('div'), { className: 'col-lg-6 d-flex flex-column gap-3' });
   settings.append(orderGroup, scopeField);
   const panel = Object.assign(document.createElement('div'), { className: 'row g-3' });
@@ -1487,6 +1527,7 @@ function addTableControls(table, wrapper) {
       th.classList.remove('blurred-column');
       setColumnHidden(th, false);
     }
+    resetColumnOrder();
     showColumns();
     reblur();
   };
@@ -1501,6 +1542,7 @@ function addTableControls(table, wrapper) {
   blurButtons.push(showColumns);
   for (const { show } of columns) show();
   setOrder('none');
+  showColumnOrder();
 }
 
 function reblur() {
@@ -2675,7 +2717,7 @@ function customRow(slot) {
   row.append(customItem(slot, () => {
     selectSource('custom', slot);
     if (isSlotEmpty()) setMode('edit');
-  }), dragHandle(slot), cardDeleteButton(slot));
+  }), dragHandle(customList, customName(slot), 'position-absolute top-0 bottom-0 start-0 px-2', moveSlot), cardDeleteButton(slot));
   return row;
 }
 
@@ -2703,38 +2745,47 @@ addButton.addEventListener('click', () => {
   setMode('edit');
 });
 
-function dragHandle(slot) {
-  const handle = roundButton('grip-vertical', `Déplacer « ${customName(slot)} » (glisser, ou touches ↑ et ↓)`, 'drag-handle position-absolute top-0 bottom-0 start-0 border-0 px-2 text-body-tertiary');
-  let dragged = 0;
+function dragHandle(list, name, className, move) {
+  const handle = roundButton('grip-vertical', `Déplacer « ${name} » (glisser, ou touches ↑ et ↓)`, `drag-handle border-0 text-body-tertiary ${className}`);
+  const position = () => [...list.children].findIndex((row) => row.contains(handle));
+  let dragged = -1;
   const drag = (target) => {
     dragged = target;
-    [...customList.children].forEach((row, index) => row.classList.toggle('dragging', index + 1 === dragged));
+    [...list.children].forEach((row, index) => row.classList.toggle('dragging', index === dragged));
+  };
+  const step = (by) => {
+    move(dragged, by);
+    drag(dragged + by);
   };
   const middle = (target) => {
-    const { top, height } = customList.children[target - 1].getBoundingClientRect();
+    const { top, height } = list.children[target].getBoundingClientRect();
     return top + height / 2;
   };
   handle.addEventListener('pointerdown', (event) => {
     if (event.button) return;
     handle.setPointerCapture(event.pointerId);
-    drag(slot);
+    drag(position());
   });
   handle.addEventListener('pointermove', ({ clientY }) => {
-    if (!dragged) return;
-    while (dragged < state.cards.length && clientY > middle(dragged + 1)) drag(moveSlot(dragged, 1));
-    while (dragged > 1 && clientY < middle(dragged - 1)) drag(moveSlot(dragged, -1));
+    if (dragged < 0) return;
+    while (dragged < list.children.length - 1 && clientY > middle(dragged + 1)) step(1);
+    while (dragged > 0 && clientY < middle(dragged - 1)) step(-1);
   });
-  handle.addEventListener('lostpointercapture', () => drag(0));
+  handle.addEventListener('lostpointercapture', () => drag(-1));
   handle.addEventListener('keydown', (event) => {
-    const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
-    if (!step) return;
+    const by = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+    if (!by) return;
     event.preventDefault();
-    if (state.cards[slot + step - 1]) customList.children[moveSlot(slot, step) - 1].querySelector('.drag-handle').focus();
+    const from = position();
+    if (!list.children[from + by]) return;
+    move(from, by);
+    list.children[from + by].querySelector('.drag-handle').focus();
   });
   return handle;
 }
 
-function moveSlot(slot, step) {
+function moveSlot(index, step) {
+  const slot = index + 1;
   const target = slot + step;
   const { cards } = state;
   [cards[slot - 1], cards[target - 1]] = [cards[target - 1], cards[slot - 1]];
@@ -2742,7 +2793,6 @@ function moveSlot(slot, step) {
   save();
   showSlots();
   showResume();
-  return target;
 }
 
 const showCustomItem = (slot) => updateCustomItem(customList.children[slot - 1], slot);
