@@ -1427,7 +1427,7 @@ function makeSortable(table, wrapper) {
     showColumns();
     reblur();
   };
-  const optionsButton = barButton('gear', 'Réglages du tableau', 'btn-sm btn-outline-primary gap-2 keeps-game');
+  const optionsButton = barButton('sliders', 'Réglages du tableau', 'btn-sm btn-outline-primary gap-2 keeps-game');
   optionsButton.append('Réglages');
   optionsButton.dataset.bsToggle = 'modal';
   optionsButton.dataset.bsTarget = '#table-options';
