@@ -1699,7 +1699,7 @@ function showSessionMinutes() {
   document.getElementById('session-minutes').textContent = state.sessionMinutes ? durationLabel(state.sessionMinutes) : 'Choisir';
   sessionStart.hidden = !state.sessionMinutes;
   for (const [button, minutes] of sessionItems) {
-    button.classList.toggle('fw-bold', minutes === state.sessionMinutes);
+    button.classList.toggle('active', minutes === state.sessionMinutes);
     button.setAttribute('aria-current', minutes === state.sessionMinutes);
   }
 }

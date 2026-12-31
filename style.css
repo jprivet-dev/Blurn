@@ -648,6 +648,11 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   --bs-btn-color: #000;
 }
 
+#session-menu {
+  --bs-dropdown-link-active-color: #000;
+  --bs-dropdown-link-active-bg: var(--bs-warning);
+}
+
 #session-continue {
   --session-color: var(--bs-danger);
 }
