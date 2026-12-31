@@ -616,36 +616,45 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   display: none;
 }
 
-.session-pill {
+.session-button {
+  --session-color: var(--bs-danger);
+  --bs-btn-padding-x: 0.625rem;
+  --bs-btn-font-size: 0.8rem;
+  --bs-btn-font-weight: 600;
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--session-color);
+  --bs-btn-border-width: 0;
+  --bs-btn-hover-color: var(--bs-btn-color);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--session-color) 90%, #000);
+  --bs-btn-active-color: var(--bs-btn-color);
+  --bs-btn-active-bg: var(--bs-btn-hover-bg);
+  --bs-btn-focus-box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff;
   position: relative;
   display: inline-flex;
-  justify-content: center;
-  min-width: var(--session-button);
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.375rem;
   height: var(--session-button);
-  font-size: 0.8rem;
-  transition: background-color 0.15s;
+  white-space: nowrap;
 }
 
-.session-pill::after {
+.session-button::after {
   content: "";
   position: absolute;
   inset: -0.3rem -0.2rem;
 }
 
+#session-stop::after {
+  inset-inline: -0.75rem;
+}
+
 #session-set {
-  background: var(--bs-warning);
+  --session-color: var(--bs-warning);
+  --bs-btn-color: #000;
 }
 
-#session-set:hover {
-  background: color-mix(in srgb, var(--bs-warning) 90%, #fff);
-}
-
-#session-start {
-  background: var(--bs-success);
-}
-
-#session-start:hover {
-  background: color-mix(in srgb, var(--bs-success) 90%, #000);
+:is(#session-start, #session-end) {
+  --session-color: var(--bs-success);
 }
 
 #session-offer:not(.show) .modal-dialog {
@@ -692,35 +701,6 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   #session:has(#session-confirm:not([hidden])) .session-message {
     display: none;
   }
-}
-
-.session-button {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.375rem;
-  height: var(--session-button);
-  --bs-btn-padding-x: 0.625rem;
-  --bs-btn-font-weight: 600;
-  --bs-btn-color: #fff;
-  --bs-btn-bg: var(--bs-danger);
-  --bs-btn-border-width: 0;
-  --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: color-mix(in srgb, var(--bs-danger) 90%, #000);
-  --bs-btn-active-color: #fff;
-  --bs-btn-active-bg: var(--bs-btn-hover-bg);
-  --bs-btn-focus-box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff;
-}
-
-#session-end {
-  --bs-btn-bg: var(--bs-success);
-  --bs-btn-hover-bg: color-mix(in srgb, var(--bs-success) 90%, #000);
-}
-
-#session-stop::after {
-  content: "";
-  position: absolute;
-  inset: -0.3rem -0.75rem;
 }
 
 #scroll-jump-bar {

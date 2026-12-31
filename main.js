@@ -1677,8 +1677,9 @@ const sessionContinue = document.getElementById('session-continue');
 const cardExits = [document.getElementById('home'), document.querySelector('#top-bar [data-bs-target="#library"]'), editCopy];
 let session = null;
 
+const durationLabel = (minutes) => `${minutes} min max`;
 const sessionItems = SESSION_MINUTES.map((minutes) => {
-  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'dropdown-item', textContent: `${minutes} min max` });
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'dropdown-item', textContent: durationLabel(minutes) });
   button.addEventListener('click', () => setSessionMinutes(minutes));
   const item = document.createElement('li');
   item.append(button);
@@ -1686,7 +1687,7 @@ const sessionItems = SESSION_MINUTES.map((minutes) => {
   return [button, minutes];
 });
 const offerMinutes = document.getElementById('session-offer-minutes');
-offerMinutes.append(...SESSION_MINUTES.map((minutes) => new Option(`${minutes} min max`, minutes)));
+offerMinutes.append(...SESSION_MINUTES.map((minutes) => new Option(durationLabel(minutes), minutes)));
 offerMinutes.addEventListener('change', () => setSessionMinutes(Number(offerMinutes.value)));
 
 function setSessionMinutes(minutes) {
@@ -1697,7 +1698,7 @@ function setSessionMinutes(minutes) {
 
 function showSessionMinutes() {
   offerMinutes.value = state.sessionMinutes;
-  document.getElementById('session-minutes').textContent = `${state.sessionMinutes} min max`;
+  document.getElementById('session-minutes').textContent = durationLabel(state.sessionMinutes);
   for (const [button, minutes] of sessionItems) {
     button.classList.toggle('fw-bold', minutes === state.sessionMinutes);
     button.setAttribute('aria-current', minutes === state.sessionMinutes);
