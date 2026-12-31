@@ -2,13 +2,13 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, levelOrder, masked, needsReplay, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+import { LAST_SECONDS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, leftLabel, levelOrder, masked, needsReplay, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
 const ACTIVITY_KEY = 'blurn-activity';
 const RECENT_COUNT = 3;
-const SESSION_MINUTES = [3, 5, 10, 12, 15];
+const SESSION_MINUTES = [1, 3, 5, 8, 10, 12, 15, 0];
 const SESSION_TICK = 1000;
 const IDLE_LIMIT = 60 * 60 * 1000;
 const MAX_CARDS = 30;
@@ -102,6 +102,7 @@ const validators = {
   tableAuto: isBoolean,
   tagCount: (v) => TAG_COUNTS.includes(v),
   tagAll: isBoolean,
+  sessionMinutes: (v) => SESSION_MINUTES.includes(v),
   scrollLines: (v) => SCROLL_VALUES.includes(v),
   wordFollow: (v) => FOLLOW_VALUES.includes(v),
   snapBack: isBoolean,
@@ -115,7 +116,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
+  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true, sessionMinutes: 3,
   blurAll: true, blurBold: false, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -522,10 +523,7 @@ function placeUnderline() {
 }
 
 const collator = new Intl.Collator('fr', { numeric: true });
-const SORT_ICONS = { none: 'sort', asc: 'arrow-down-a-z', desc: 'arrow-down-z-a' };
-const NEXT_DIRECTION = { none: 'asc', asc: 'desc', desc: 'none' };
-const SCOPE_LABELS = { cell: 'Flou par cellule', column: 'Flou sens colonne', row: 'Flou sens ligne' };
-const NEXT_SCOPE = { cell: 'column', column: 'row', row: 'cell' };
+const SCOPE_LABELS = { cell: 'Cellule', column: 'Colonne', row: 'Ligne' };
 const icon = (name, size = 16) =>
   `<svg width="${size}" height="${size}" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#${name}"/></svg>`;
 
@@ -670,10 +668,11 @@ const currentPreset = () => {
   return BLUR_PRESETS.findIndex(({ rule }) => BLUR_KEYS.every((key) => current[key] === rule[key]));
 };
 
+const span = (className, textContent = '') => Object.assign(document.createElement('span'), { className, textContent });
+
 function levelBar(onPick) {
   let order = [];
   let current = 0;
-  const span = (className, textContent = '') => Object.assign(document.createElement('span'), { className, textContent });
   const muted = (textContent) => span('fw-normal text-body-tertiary', textContent);
   const bar = Object.assign(document.createElement('div'), { className: 'word-levels' });
   const [easier, harder] = [['Plus facile', -1, '−'], ['Plus dur', 1, '+']].map(([label, step, sign]) => {
@@ -716,7 +715,7 @@ function levelBar(onPick) {
   return { bar, show };
 }
 
-function addWordTags(target, getWords, getZoned, onOpen) {
+function addWordTags(target, getWords, getZoned, onOpen, onGo) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
   const presets = Object.assign(document.createElement('div'), { className: 'word-setup' });
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
@@ -767,7 +766,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   const clearBlur = roundButton('xmark', 'Arrêter et tout afficher');
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('share', 'Passer au mot suivant');
-  const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100 fs-4 lh-1', innerHTML: `${icon('rocket', 20)}<span class="go-text">Go</span>` });
+  const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go flex-column gap-1 px-0 w-100 h-100 fs-4 lh-1', innerHTML: `<span class="d-inline-flex align-items-center gap-2">${icon('rocket', 20)}<span class="go-text">Go</span></span><span class="go-pause"></span>` });
   const levels = levelBar((index) => applyPreset(index));
   presets.append(levels.bar, goButton);
   const setPeek = (active) => {
@@ -784,7 +783,6 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   score.setAttribute('role', 'status');
   const passes = new Map();
   let passStart = 0;
-  let replayShown = false;
   const passFaults = () => faults - passStart;
   const unitOf = (word) => codeLineOf.get(word) ?? ((state.sentences && sentenceOf.get(word)) || zoneOf(word));
   const passesOf = (word) => passes.get(unitOf(word)) ?? 0;
@@ -818,6 +816,16 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     passStart = 0;
     setPeek(false);
   };
+  const blinkRepeat = (withTags) => {
+    const blink = (element, frames) => element.animate({ ...frames, easing: 'step-end' }, 600);
+    blink(repeatDots.firstElementChild, { backgroundColor: REPEAT_BLINK.map(([background]) => background), color: REPEAT_BLINK.map(([, color]) => color) });
+    if (!withTags) return;
+    const tint = 'var(--bs-warning)';
+    for (const cell of cells.filter((cell) => cell.textContent && !cell.matches('.wrong, .right'))) {
+      const border = getComputedStyle(cell).borderColor;
+      blink(cell, { borderColor: [tint, border, tint, border] });
+    }
+  };
   const showTopLine = (words, playing) => {
     if (!playing) {
       repeatButton.textContent = state.repeat === 'auto' ? '×Auto' : `×${state.repeat}`;
@@ -826,7 +834,6 @@ function addWordTags(target, getWords, getZoned, onOpen) {
       repeatDots.removeAttribute('role');
       repeatDots.removeAttribute('aria-label');
       if (!repeatDots.contains(repeatButton)) repeatDots.replaceChildren(repeatButton);
-      replayShown = false;
       return;
     }
     const current = pending(words)[0];
@@ -836,17 +843,13 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     const auto = state.repeat === 'auto';
     const pass = passesOf(current) + 1;
     const replay = auto && passFaults() > 0;
-    repeatDots.replaceChildren(...(auto ? ['×Auto'] : range(1, state.repeat)).map((value) => Object.assign(document.createElement('span'), { className: auto ? `auto${replay ? ' active' : ''}` : value === pass ? 'active' : '', textContent: value })));
-    repeatDots.setAttribute('aria-label', auto ? `Essai ${pass}${replay ? ', ligne à reprendre' : ''}` : `Répétition ${pass} sur ${state.repeat}`);
-    if (replay && !replayShown && !reducedMotion.matches) {
-      repeatDots.firstElementChild.animate({ backgroundColor: REPEAT_BLINK.map(([background]) => background), color: REPEAT_BLINK.map(([, color]) => color), easing: 'step-end' }, 600);
-      const tint = 'var(--bs-warning)';
-      for (const cell of cells.filter((cell) => cell.textContent && !cell.matches('.wrong, .right'))) {
-        const border = getComputedStyle(cell).borderColor;
-        cell.animate({ borderColor: [tint, border, tint, border], easing: 'step-end' }, 600);
-      }
-    }
-    replayShown = replay;
+    const active = replay || (auto && pass > 1);
+    const label = replay ? 'À répéter' : active ? 'Répétition' : '×Auto';
+    const status = auto ? `Essai ${pass}, ${label}` : `Répétition ${pass} sur ${state.repeat}`;
+    const changed = repeatDots.getAttribute('aria-label') !== status;
+    repeatDots.setAttribute('aria-label', status);
+    repeatDots.replaceChildren(...(auto ? [span(active ? 'auto active' : 'auto', label)] : range(1, state.repeat).map((value) => span(value === pass ? 'active' : '', value))));
+    if (active && changed && !reducedMotion.matches) blinkRepeat(replay);
   };
   const showStatus = (words) => {
     const ended = complete && started && words.length > 0;
@@ -995,6 +998,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     if (complete && scoreOf(words) === 100) celebrate(tags);
   });
   goButton.addEventListener('click', () => {
+    onGo();
     if (complete) restart(false);
     started = true;
     const words = getWords();
@@ -1013,7 +1017,8 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   return { tags, presets, progress, repeatButton, refresh, restart, prepare, running: () => started && !complete, restyle: () => cells.forEach(styleTag), left: [clearBlur, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
-const wordTags = addWordTags(output, gameWords, zonedWords, openGame);
+const wordTags = addWordTags(output, gameWords, zonedWords, openGame, planBreak);
+const goPause = wordTags.presets.querySelector('.go-pause');
 const studyBar = studySection.querySelector('.fixed-bottom');
 const controls = document.getElementById('controls');
 const studyMenu = studyBar.querySelector('.bottom-menu');
@@ -1041,7 +1046,7 @@ new ResizeObserver(() => {
 
 const isTableWrapper = (block) => block.matches('.table-responsive');
 const blurClass = (block) => (isTableWrapper(block) ? 'blurred-column' : 'blurred-block');
-const blurTargets = (block) => (isTableWrapper(block) ? [...block.querySelectorAll('thead th:not(.hidden-column)')] : [block]);
+const blurTargets = (block) => (isTableWrapper(block) ? [...block.querySelectorAll('thead th:not(.hidden-column, .row-check)')] : [block]);
 
 function commonState(states) {
   const [first = 'false', ...others] = new Set(states);
@@ -1060,6 +1065,11 @@ function showPressed(button, pressed, label) {
   button.title = label;
   button.setAttribute('aria-label', label);
   button.setAttribute('aria-pressed', pressed);
+}
+
+function showCheck(button, pressed, label) {
+  showPressed(button, pressed, label);
+  button.innerHTML = icon(BLUR_ICONS[pressed]);
 }
 
 function showBlurAll() {
@@ -1096,7 +1106,13 @@ function blockBlurDone(checked) {
   if (checked?.getBoundingClientRect().bottom > document.documentElement.clientHeight - studyBar.offsetHeight) scrollToEnd(checked);
 }
 
-const GAME_CHANGES = ':is(.blur-all, .block-blur, .column-action, :is(.table-bar, .code-bar) :is(button, select)):not(.keeps-game)';
+const tableOptions = document.getElementById('table-options');
+const tableOptionsBody = document.getElementById('table-options-body');
+const tableReset = document.getElementById('table-reset');
+let resetTable;
+tableReset.addEventListener('click', () => resetTable());
+
+const GAME_CHANGES = ':is(.blur-all, .block-blur, .table-check, #table-reset, :is(.block-bar, #table-options-body) :is(button, select, input)):not(.keeps-game)';
 const stopGame = () => {
   wordTags.prepare();
   wordTags.restart();
@@ -1105,19 +1121,22 @@ const stopGame = () => {
 function guardGame(event) {
   const control = event.target.closest(GAME_CHANGES);
   if (!control || !output.classList.contains('playing')) return;
-  const isSelect = control.matches('select');
-  if (isSelect !== (event.type === 'change')) return;
+  const isField = control.matches('select, input');
+  if (isField !== (event.type === 'change')) return;
   if (!wordTags.running()) return stopGame();
-  if (!isSelect) event.preventDefault();
+  if (!isField) event.preventDefault();
   if (event.type === 'pointerdown') return event.stopPropagation();
   const accepted = confirm('Arrêter le jeu ? La progression sera perdue.');
   if (accepted) stopGame();
-  if (isSelect && accepted) return;
+  if (isField && accepted) return;
   event.stopPropagation();
-  if (isSelect) control.value = control.dataset.value;
+  if (control.matches('input')) control.checked = !control.checked;
+  else if (isField) control.value = control.dataset.value;
   else if (accepted) control.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 }
-for (const type of ['pointerdown', 'click', 'change']) studySection.addEventListener(type, guardGame, true);
+for (const root of [studySection, tableOptions]) {
+  for (const type of ['pointerdown', 'click', 'change']) root.addEventListener(type, guardGame, true);
+}
 
 function entryAt(x, y) {
   let element = document.elementFromPoint(x, y);
@@ -1130,8 +1149,7 @@ function addBlockBlurButton(block) {
   const name = isTableWrapper(block) ? 'tableau' : 'bloc';
   const show = () => {
     const pressed = blurState({ block });
-    showPressed(button, pressed, pressed === 'true' ? `Afficher le ${name} en clair` : `Flouter le ${name}`);
-    button.innerHTML = icon(BLUR_ICONS[pressed], 16);
+    showCheck(button, pressed, pressed === 'true' ? `Afficher le ${name} en clair` : `Flouter le ${name}`);
     button.disabled = !blurTargets(block).length;
   };
   const entry = { block, button, show };
@@ -1174,148 +1192,270 @@ function addBlockBlurButton(block) {
   blurButtons.push(show);
   blockEntries.push(entry);
   entryOf.set(block, entry).set(button, entry);
-  if (isTableWrapper(block)) block.querySelector('th:last-child .column-actions').append(button);
+  if (isTableWrapper(block)) block.querySelector('th:last-child .column-checks').append(button);
   else if (block.tagName === 'PRE') block.before(button);
   else block.prepend(button);
   return entry;
 }
 
 function setColumnHidden(th, hidden) {
-  const isHidden = th.classList.toggle('hidden-column', hidden);
-  for (const row of th.closest('table').tBodies[0].rows) row.cells[th.cellIndex]?.classList.toggle('hidden-cell', isHidden);
-  showZoom(true);
+  if (th.classList.contains('hidden-column') === hidden) return;
+  const wrapper = th.closest('.table-responsive');
+  th.classList.toggle('hidden-column', hidden);
+  for (const row of th.closest('table').tBodies[0].rows) row.cells[th.cellIndex]?.classList.toggle('hidden-cell', hidden);
+  blurTargets(wrapper).at(-1).querySelector('.column-checks').append(wrapper.querySelector('.block-blur'));
+  remeasure();
 }
 
-function addColumnButton(group, onToggle, { icons, label, active, locked, toggle }) {
-  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'column-action flex-fill' });
-  const show = () => {
-    const on = active();
-    button.innerHTML = icon(icons[Number(on)], 12);
-    button.title = label(on);
-    button.setAttribute('aria-label', button.title);
-    button.setAttribute('aria-pressed', on);
-    button.classList.toggle('text-bg-primary', on);
-    button.disabled = locked();
+function tableCheck() {
+  return Object.assign(document.createElement('button'), { type: 'button', className: 'table-check position-relative d-inline-flex align-middle border-0 bg-transparent p-0' });
+}
+
+function addColumnControls(th, name, showColumns) {
+  const blurred = () => th.classList.contains('blurred-column');
+  const hidden = () => th.classList.contains('hidden-column');
+  const toggleBlur = (checked) => {
+    th.classList.toggle('blurred-column');
+    blockBlurDone(checked);
+    showColumns();
   };
-  button.addEventListener('click', () => {
-    toggle();
-    onToggle();
+  const button = tableCheck();
+  button.addEventListener('click', () => toggleBlur(th));
+  const checks = Object.assign(document.createElement('span'), { className: 'column-checks d-inline-flex align-items-center align-middle ms-1' });
+  checks.append(button);
+  th.append(checks);
+
+  const checkbox = (label, onChange) => {
+    const input = Object.assign(document.createElement('input'), { type: 'checkbox', className: 'form-check-input' });
+    input.setAttribute('aria-label', label);
+    input.addEventListener('change', onChange);
+    return input;
+  };
+  const blurInput = checkbox(`Flouter la colonne ${name}`, () => toggleBlur());
+  const visibleInput = checkbox(`Afficher la colonne ${name}`, () => {
+    if (blurred()) toggleBlur();
+    setColumnHidden(th, !hidden());
+    showColumns();
   });
-  show();
-  blurButtons.push(show);
-  group.append(button);
-  return show;
+  const row = document.createElement('tr');
+  row.append(...[name, blurInput, visibleInput].map((content, index) => {
+    const cell = Object.assign(document.createElement('td'), { className: index ? 'text-center' : 'w-100' });
+    cell.append(content);
+    return cell;
+  }));
+
+  const show = () => {
+    showCheck(button, blurred(), `${blurred() ? 'Afficher en clair' : 'Flouter'} la colonne ${name}`);
+    for (const { cells } of th.closest('table').tBodies[0].rows) cells[th.cellIndex]?.classList.toggle('blurred-cell', blurred());
+    blurInput.disabled = hidden();
+    blurInput.checked = blurred();
+    visibleInput.checked = !hidden();
+    visibleInput.disabled = !hidden() && blurTargets(th.closest('.table-responsive')).length === 1;
+    visibleInput.title = visibleInput.disabled ? 'Garder au moins une colonne visible' : '';
+    visibleInput.classList.toggle('keeps-game', !blurred());
+  };
+  return { row, show };
 }
 
-function makeSortable(table, wrapper) {
+function columnTable(rows) {
+  const table = Object.assign(document.createElement('table'), {
+    className: 'table table-sm table-borderless align-middle mb-0',
+    innerHTML: '<thead><tr><th scope="col">Colonne</th><th scope="col">Flouter</th><th scope="col">Visible</th></tr></thead><tbody></tbody>',
+  });
+  table.tBodies[0].append(...rows);
+  return table;
+}
+
+function linePicker(element, count, showLines) {
+  let start = null;
+  let picked = false;
+  const linesButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm d-flex align-items-center gap-2' });
+
+  const showRange = () => {
+    const [from, to] = [Number(element.dataset.blurFrom), Number(element.dataset.blurTo)];
+    const partial = from > 1 || to < count;
+    const showLine = (button, line) => {
+      const inRange = line >= from && line <= to;
+      showCheck(button, picked && inRange, `${start ? 'Aller jusqu\'à' : 'Commencer à'} la ligne ${line}`);
+      return inRange;
+    };
+    showLines({ partial, picked, showLine });
+    const picking = element.classList.contains('picking');
+    linesButton.innerHTML = picking ? `${icon('xmark')}Annuler` : `${icon('square-check')}Choisir des lignes`;
+    linesButton.classList.toggle('keeps-game', !partial);
+  };
+  const setRange = (from, to) => {
+    element.dataset.blurFrom = from;
+    element.dataset.blurTo = to;
+    showRange();
+  };
+  const resetRange = (checked = false) => {
+    start = null;
+    picked = checked;
+    setRange(1, count);
+  };
+  const pickLine = (line) => {
+    const first = start ?? line;
+    start = start ? null : line;
+    picked = true;
+    setRange(Math.min(first, line), Math.max(first, line));
+    reblur();
+  };
+
+  linesButton.addEventListener('click', () => {
+    element.classList.toggle('picking');
+    resetRange();
+    remeasure();
+    reblur();
+  });
+  return { linesButtons: count > 2 ? [linesButton] : [], showRange, resetRange, pickLine };
+}
+
+function addRowPicker(table, rows) {
+  const addCheck = (row, tagName, onClick) => {
+    const cell = Object.assign(document.createElement(tagName), { className: 'row-check' });
+    const button = tableCheck();
+    button.addEventListener('click', onClick);
+    cell.append(button);
+    row.prepend(cell);
+    return button;
+  };
+  const picker = linePicker(table, rows.length, ({ partial, picked, showLine }) => {
+    [...table.tBodies[0].rows].forEach((row, index) => {
+      row.classList.toggle('out-of-range', !showLine(row.querySelector('.row-check > button'), index + 1));
+    });
+    const pressed = partial ? 'mixed' : String(picked);
+    headButton.classList.toggle('keeps-game', !partial);
+    showCheck(headButton, pressed, `${pressed === 'true' ? 'Décocher' : 'Cocher'} toutes les lignes`);
+  });
+  const headButton = addCheck(table.tHead.rows[0], 'th', () => {
+    picker.resetRange(headButton.getAttribute('aria-pressed') !== 'true');
+    reblur();
+  });
+  for (const row of rows) addCheck(row, 'td', () => picker.pickLine(row.sectionRowIndex + 1));
+  picker.resetRange();
+  return picker;
+}
+
+function scopePicker(table, showOptions) {
+  const scopeButtons = Object.entries(SCOPE_LABELS).map(([scope, label]) => {
+    const button = Object.assign(document.createElement('button'), {
+      type: 'button',
+      className: 'btn btn-outline-primary d-flex align-items-center justify-content-center gap-2',
+      innerHTML: `${icon(`blur-${scope}`)}${label}`,
+    });
+    button.addEventListener('click', () => {
+      setScope(scope);
+      reblur();
+    });
+    return { scope, button };
+  });
+  const setScope = (current) => {
+    table.dataset.blurScope = current;
+    for (const { scope, button } of scopeButtons) {
+      button.classList.toggle('active', scope === current);
+      button.setAttribute('aria-pressed', scope === current);
+    }
+    showOptions();
+  };
+  const scopeGroup = Object.assign(document.createElement('div'), { className: 'btn-group w-100' });
+  scopeGroup.setAttribute('role', 'group');
+  scopeGroup.setAttribute('aria-label', 'Effet de flou');
+  scopeGroup.append(...scopeButtons.map(({ button }) => button));
+  const scopeField = document.createElement('div');
+  scopeField.append(Object.assign(document.createElement('div'), { className: 'mb-1', textContent: 'Effet de flou' }), scopeGroup);
+  return { scopeField, setScope };
+}
+
+function addTableControls(table, wrapper) {
   const body = table.tBodies[0];
   const headers = [...(table.tHead?.rows[0]?.cells ?? [])];
   if (!body || !headers.length) return;
   const original = [...body.rows];
-  const sortButtons = [];
-  const showColumnButtons = [];
+  const names = headers.map((th, column) => th.textContent.trim() || `Colonne ${column + 1}`);
+  const columnShows = [];
   const showColumns = () => {
-    for (const showColumnButton of showColumnButtons) showColumnButton();
+    for (const show of columnShows) show();
   };
-  let sorted = { column: -1, direction: 'none' };
-  let shuffled = false;
+  const columns = headers.map((th, column) => addColumnControls(th, names[column], showColumns));
+  let descending = false;
 
-  const showRange = () => {
-    const [from, to] = [Number(table.dataset.blurFrom), Number(table.dataset.blurTo)];
-    [...body.rows].forEach((row, index) => row.classList.toggle('out-of-range', index + 1 < from || index + 1 > to));
-  };
-  const show = (rows, isShuffled = false) => {
-    body.append(...rows);
-    showRange();
-    shuffled = isShuffled;
-    shuffleButton.classList.toggle('btn-outline-secondary', !shuffled);
-    shuffleButton.classList.toggle('btn-primary', shuffled);
-    headers.forEach((th, column) => {
-      const direction = sorted.column === column ? sorted.direction : 'none';
-      const button = sortButtons[column];
-      button.querySelector('use').setAttribute('href', `vendor/icons.svg#${SORT_ICONS[direction]}`);
-      button.classList.toggle('text-bg-primary', direction !== 'none');
-      if (direction === 'none') th.removeAttribute('aria-sort');
-      else th.setAttribute('aria-sort', direction === 'asc' ? 'ascending' : 'descending');
-    });
-  };
-
-  headers.forEach((th, column) => {
-    const name = th.textContent.trim();
-    const label = `Trier par ${name}`;
-    const button = Object.assign(document.createElement('button'), {
-      type: 'button',
-      className: 'column-action flex-fill rounded-start-pill',
-      title: label,
-    });
-    button.setAttribute('aria-label', label);
-    button.insertAdjacentHTML('beforeend', icon(SORT_ICONS.none, 12));
-    sortButtons.push(button);
-    const group = Object.assign(document.createElement('div'), { className: 'column-actions d-flex w-100 mt-1' });
-    group.append(button);
-    const has = (className) => () => th.classList.contains(className);
-    showColumnButtons.push(
-      addColumnButton(group, showColumns, {
-        icons: ['square-regular', 'square-check'],
-        label: (on) => `Floutage de la colonne ${name} : ${on ? 'tous les mots floutés' : 'en clair'}`,
-        active: has('blurred-column'),
-        locked: has('hidden-column'),
-        toggle: () => {
-          th.classList.toggle('blurred-column');
-          blockBlurDone(th);
-        },
-      }),
-      addColumnButton(group, showColumns, {
-        icons: ['eye', 'eye-slash'],
-        label: (on) => `${on ? 'Afficher' : 'Masquer'} la colonne ${name}`,
-        active: has('hidden-column'),
-        locked: has('blurred-column'),
-        toggle: () => setColumnHidden(th),
-      }),
-    );
-    group.lastElementChild.classList.add('rounded-end-pill', 'keeps-game');
-    th.append(group);
-    button.addEventListener('click', () => {
-      const direction = sorted.column === column ? NEXT_DIRECTION[sorted.direction] : 'asc';
-      sorted = { column, direction };
-      const cell = (row) => row.cells[column]?.textContent.trim() ?? '';
-      const sign = direction === 'asc' ? 1 : -1;
-      show(direction === 'none' ? original : withinRange((rows) => rows.sort((a, b) => sign * collator.compare(cell(a), cell(b)))));
-      reblur();
-    });
-  });
-
+  const { linesButtons, showRange, resetRange } = addRowPicker(table, original);
   const withinRange = (reorder) => {
     const [from, to] = [table.dataset.blurFrom - 1, Number(table.dataset.blurTo)];
     return [...original.slice(0, from), ...reorder(original.slice(from, to)), ...original.slice(to)];
   };
-  const lineRange = addLineRange(table, original.length, showRange);
-  const scopeButton = Object.assign(document.createElement('button'), {
-    type: 'button',
-    className: 'btn btn-outline-secondary rounded-pill blur-scope d-flex align-items-center justify-content-center gap-2',
-    title: 'Changer l\'effet de flou',
-  });
-  const setScope = (scope) => {
-    table.dataset.blurScope = scope;
-    scopeButton.innerHTML = `${icon(`blur-${scope}`)}${SCOPE_LABELS[scope]}`;
-  };
-  setScope('row');
-  scopeButton.addEventListener('click', () => {
-    setScope(NEXT_SCOPE[table.dataset.blurScope]);
-    reblur();
-  });
-  const shuffleButton = barButton('shuffle', 'Mélanger le tableau', 'gap-2 rounded-start-pill');
-  shuffleButton.append('Mélanger');
-  shuffleButton.addEventListener('click', () => {
-    sorted = { column: -1, direction: 'none' };
-    show(withinRange(shuffle), true);
-    reblur();
-  });
-  const resetButton = barButton('rotate-left', 'Réinitialiser', 'btn-outline-secondary rounded-end-pill');
+
+  const orderSelect = Object.assign(document.createElement('select'), { className: 'form-select' });
+  orderSelect.append(new Option('Ordre d\'origine', 'none'), new Option('Mélangé', 'shuffle'), ...names.map((name, column) => new Option(`${column + 1}. ${name}`, column)));
+  const orderLabel = Object.assign(document.createElement('label'), { className: 'flex-grow-1' });
+  orderLabel.append(Object.assign(document.createElement('span'), { className: 'd-block mb-1', textContent: 'Ordonner par' }), orderSelect);
+  const orderButton = roundButton('shuffle', 'Mélanger à nouveau', 'btn-outline-primary');
+  const optionsButton = barButton('sliders', 'Réglages du tableau', 'btn-sm gap-2 keeps-game');
+  optionsButton.append('Réglages');
+  const resetButton = barButton('rotate-left', 'Réinitialiser le tableau', 'btn-sm btn-primary');
   resetButton.addEventListener('click', () => {
-    sorted = { column: -1, direction: 'none' };
-    show(original);
-    lineRange.reset();
+    reset();
+    optionsButton.focus();
+  });
+  const optionsGroup = Object.assign(document.createElement('div'), { className: 'btn-group' });
+  optionsGroup.setAttribute('role', 'group');
+  optionsGroup.append(optionsButton);
+  const showOptions = () => {
+    const changed = orderSelect.value !== 'none' || table.dataset.blurScope !== 'row' || headers.some((th) => th.classList.contains('hidden-column'));
+    const label = `Réglages du tableau${changed ? ' (modifiés)' : ''}`;
+    optionsButton.title = label;
+    optionsButton.setAttribute('aria-label', label);
+    optionsButton.classList.toggle('btn-primary', changed);
+    if (changed) optionsGroup.append(resetButton);
+    else resetButton.remove();
+  };
+  const orderedRows = (order) => {
+    if (order === 'none') return original;
+    if (order === 'shuffle') return withinRange(shuffle);
+    const cell = (row) => row.cells[headers[order].cellIndex]?.textContent.trim() ?? '';
+    const sign = descending ? -1 : 1;
+    return withinRange((rows) => rows.sort((a, b) => sign * collator.compare(cell(a), cell(b))));
+  };
+  const setOrder = (order) => {
+    body.append(...orderedRows(order));
+    showRange();
+    orderSelect.value = orderSelect.dataset.value = order;
+    const shuffled = order === 'shuffle';
+    const label = shuffled ? 'Mélanger à nouveau' : 'Inverser l\'ordre';
+    orderButton.hidden = order === 'none';
+    orderButton.title = label;
+    orderButton.setAttribute('aria-label', label);
+    orderButton.innerHTML = icon(shuffled ? 'shuffle' : `arrow-down-${descending ? 'z-a' : 'a-z'}`);
+    headers.forEach((th, column) => {
+      if (String(column) === order) th.setAttribute('aria-sort', descending ? 'descending' : 'ascending');
+      else th.removeAttribute('aria-sort');
+    });
+    showOptions();
+  };
+  orderSelect.addEventListener('change', () => {
+    descending = false;
+    setOrder(orderSelect.value);
+    reblur();
+  });
+  orderButton.addEventListener('click', () => {
+    if (orderSelect.value !== 'shuffle') descending = !descending;
+    setOrder(orderSelect.value);
+    reblur();
+  });
+
+  const { scopeField, setScope } = scopePicker(table, showOptions);
+  setScope('row');
+
+  const orderGroup = Object.assign(document.createElement('div'), { className: 'd-flex align-items-end gap-2' });
+  orderGroup.append(orderLabel, orderButton);
+  const panel = Object.assign(document.createElement('div'), { className: 'vstack gap-3' });
+  panel.append(columnTable(columns.map(({ row }) => row)), orderGroup, scopeField);
+
+  const reset = () => {
+    descending = false;
+    resetRange();
+    setOrder('none');
     setScope('row');
     for (const th of headers) {
       th.classList.remove('blurred-column');
@@ -1323,12 +1463,21 @@ function makeSortable(table, wrapper) {
     }
     showColumns();
     reblur();
+  };
+  optionsButton.dataset.bsToggle = 'modal';
+  optionsButton.dataset.bsTarget = '#table-options';
+  optionsButton.addEventListener('click', () => {
+    resetTable = reset;
+    tableOptionsBody.replaceChildren(panel);
   });
-  addBar('table-bar', wrapper, lineRange.group, inputGroup(scopeButton), inputGroup(shuffleButton, resetButton));
+
+  addBar(wrapper, ...linesButtons, optionsGroup);
   const entry = addBlockBlurButton(wrapper);
-  showColumnButtons.push(entry.show, showBlurAll);
+  columnShows.push(...columns.map(({ show }) => show), entry.show, showBlurAll, showOptions);
   entry.show = showColumns;
-  show(original);
+  blurButtons.push(showColumns);
+  for (const { show } of columns) show();
+  setOrder('none');
 }
 
 function reblur() {
@@ -1340,78 +1489,37 @@ function barButton(iconName, label, className) {
   return roundButton(iconName, label, `d-flex align-items-center ${className}`);
 }
 
-function addBar(className, before, ...groups) {
-  const bar = Object.assign(document.createElement('div'), { className: `${className} d-flex flex-wrap justify-content-center gap-2 mb-2 p-2 rounded-3` });
+function addBar(before, ...groups) {
+  const bar = Object.assign(document.createElement('div'), { className: 'block-bar d-flex flex-wrap justify-content-center gap-2 mb-2 p-2' });
   bar.append(...groups);
   before.before(bar);
 }
 
-function inputGroup(...items) {
-  const group = Object.assign(document.createElement('div'), { className: 'input-group input-group-sm w-auto' });
-  group.setAttribute('role', 'group');
-  group.append(...items);
-  return group;
-}
-
-function addLineRange(element, count, showRange) {
-  const lineSelect = (label) => {
-    const select = Object.assign(document.createElement('select'), { className: 'form-select w-auto flex-grow-0', title: label });
-    select.setAttribute('aria-label', label);
-    select.append(...range(1, count).map((value) => new Option(value)));
-    return select;
-  };
-  const fromSelect = lineSelect('Première ligne floutée');
-  const toSelect = lineSelect('Dernière ligne floutée');
-  const setRange = (from, to) => {
-    element.dataset.blurFrom = fromSelect.dataset.value = fromSelect.value = from;
-    element.dataset.blurTo = toSelect.dataset.value = toSelect.value = to;
-    showRange();
-  };
-  fromSelect.addEventListener('change', () => {
-    setRange(fromSelect.value, Math.max(fromSelect.value, toSelect.value));
-    reblur();
-  });
-  toSelect.addEventListener('change', () => {
-    setRange(Math.min(fromSelect.value, toSelect.value), toSelect.value);
-    reblur();
-  });
-  const numberButton = barButton('hashtag', 'Numéroter les lignes', 'btn-outline-secondary rounded-start-pill keeps-game');
-  numberButton.setAttribute('aria-pressed', false);
-  numberButton.addEventListener('click', () => {
-    const numbered = element.classList.toggle('numbered');
-    numberButton.classList.toggle('btn-outline-secondary', !numbered);
-    numberButton.classList.toggle('btn-primary', numbered);
-    numberButton.setAttribute('aria-pressed', numbered);
-  });
-  const reset = () => setRange(1, count);
-  reset();
-  return { group: inputGroup(numberButton, fromSelect, toSelect), reset };
-}
-
 function addCodeBar(pre) {
   const count = pre.textContent.replace(/\n$/, '').split('\n').length;
-  pre.dataset.numbers = range(1, count).join('\n');
-  const showRange = () => {
+  const buttons = range(1, count).map(tableCheck);
+  const { linesButtons, resetRange, pickLine } = linePicker(pre, count, ({ partial, showLine }) => {
+    buttons.forEach((button, index) => showLine(button, index + 1));
     pre.style.setProperty('--from', pre.dataset.blurFrom - 1);
     pre.style.setProperty('--to', pre.dataset.blurTo);
-    pre.classList.toggle('partial', pre.dataset.blurFrom > 1 || pre.dataset.blurTo < count);
-  };
-  const lineRange = addLineRange(pre, count, showRange);
-  const resetButton = barButton('rotate-left', 'Réinitialiser', 'btn-outline-secondary rounded-pill');
-  resetButton.addEventListener('click', () => {
-    lineRange.reset();
-    reblur();
+    pre.classList.toggle('partial', partial);
   });
-  addBar('code-bar', pre, lineRange.group, inputGroup(resetButton));
+  buttons.forEach((button, index) => button.addEventListener('click', () => pickLine(index + 1)));
+  const checks = Object.assign(document.createElement('span'), { className: 'code-checks' });
+  checks.append(...buttons);
+  pre.prepend(checks);
+  resetRange();
+  if (!linesButtons.length) return;
+  pre.dataset.numbers = range(1, count).join('\n');
+  addBar(pre, ...linesButtons);
 }
 
 function renderMarkdown(target) {
   target.innerHTML = DOMPurify.sanitize(marked.parse(cardBody(currentText()), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
   for (const code of target.querySelectorAll('pre code[class*="language-"]')) hljs.highlightElement(code);
   for (const table of target.querySelectorAll('table')) {
-    table.classList.add('table', 'table-striped');
-    table.tBodies[0]?.classList.add('table-group-divider');
-    const wrapper = Object.assign(document.createElement('div'), { className: 'table-responsive' });
+    table.classList.add('table', 'mb-0');
+    const wrapper = Object.assign(document.createElement('div'), { className: 'table-responsive mx-auto mb-4' });
     table.replaceWith(wrapper);
     wrapper.append(table);
   }
@@ -1479,7 +1587,7 @@ function render() {
   blockEntries = [];
   entryOf = new Map();
   lastEntry = null;
-  for (const table of output.querySelectorAll('table')) makeSortable(table, table.parentElement);
+  for (const table of output.querySelectorAll('table')) addTableControls(table, table.parentElement);
   for (const pre of output.querySelectorAll('pre')) addCodeBar(pre);
   wrapWords(output);
   if (state.lines) wrapLines(output);
@@ -1668,40 +1776,70 @@ showHighlight();
 const sessionBand = document.getElementById('session');
 const sessionFill = document.getElementById('session-fill');
 const sessionMessages = sessionBand.querySelectorAll('.session-message');
+const sessionStart = document.getElementById('session-start');
 const sessionStop = document.getElementById('session-stop');
+const sessionConfirm = document.getElementById('session-confirm');
+const sessionContinue = document.getElementById('session-continue');
 const cardExits = [document.getElementById('home'), document.querySelector('#top-bar [data-bs-target="#library"]'), editCopy];
 let session = null;
 
-for (const minutes of SESSION_MINUTES) {
-  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'dropdown-item', textContent: `${minutes} min max` });
-  button.addEventListener('click', () => startSession(minutes));
+const durationLabel = (minutes) => `${minutes} min`;
+const sessionItems = SESSION_MINUTES.map((minutes) => {
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'dropdown-item', textContent: minutes ? durationLabel(minutes) : 'Pas de pause' });
+  button.addEventListener('click', () => setSessionMinutes(minutes));
   const item = document.createElement('li');
   item.append(button);
   document.getElementById('session-menu').append(item);
+  return [button, minutes];
+});
+
+function setSessionMinutes(minutes) {
+  state.sessionMinutes = minutes;
+  save();
+  showSessionMinutes();
+  showIdle();
 }
 
-function showBand(message, rate, status) {
+function showSessionMinutes() {
+  document.getElementById('session-minutes').textContent = state.sessionMinutes ? durationLabel(state.sessionMinutes) : 'Choisir';
+  sessionStart.hidden = !state.sessionMinutes;
+  for (const [button, minutes] of sessionItems) {
+    button.classList.toggle('active', minutes === state.sessionMinutes);
+    button.setAttribute('aria-current', minutes === state.sessionMinutes);
+  }
+}
+showSessionMinutes();
+
+function showBand(message, rate, status, left = state.sessionMinutes && durationLabel(state.sessionMinutes)) {
   const ended = status === 'ended';
   sessionBand.dataset.status = status;
   sessionMessages[0].setAttribute('aria-live', ended ? 'polite' : 'off');
   for (const element of sessionMessages) element.textContent = message;
   sessionFill.style.clipPath = `inset(0 ${100 - rate}% 0 0)`;
-  sessionStop.title = ended ? 'Fermer le message' : 'Arrêter le chrono';
+  sessionStop.title = ended ? 'Pause ! Fermer le message' : 'Faire ma pause';
   sessionStop.setAttribute('aria-label', sessionStop.title);
   for (const button of cardExits) button.disabled = status === 'running';
+  goPause.textContent = left ? `avec pause dans ${left}` : '';
 }
 
-const showIdle = () => showBand('Chrono', 0, 'idle');
+const showIdle = () => showBand(state.sessionMinutes ? 'Je fais une pause dans' : 'Je ne fais pas de pause', 0, 'idle');
 
 function showSession() {
   const now = Date.now();
-  const { minutes } = sessionTime(session.end, session.duration, now);
-  if (!minutes) return stopSession('Fin de séance');
-  showBand(`Encore ${minutes} min`, sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running');
+  const time = sessionTime(session.end, session.duration, now);
+  if (!time.seconds) return stopSession();
+  const left = leftLabel(time);
+  const elapsed = session.duration / 1000 - time.seconds;
+  const dots = reducedMotion.matches || time.seconds <= LAST_SECONDS ? '' : '.'.repeat(elapsed % 4);
+  showBand(`Pause dans ${left}${dots}`, sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running', left);
 }
 
-function startSession(minutes) {
-  const duration = minutes * 60000;
+function planBreak() {
+  if (!session && state.sessionMinutes) startSession();
+}
+
+function startSession() {
+  const duration = state.sessionMinutes * 60000;
   session = { duration, end: Date.now() + duration, ticker: setInterval(showSession, SESSION_TICK) };
   showBand('', 100, 'running');
   getComputedStyle(sessionFill).clipPath;
@@ -1709,20 +1847,47 @@ function startSession(minutes) {
   bootstrap.Toast.getInstance(pasteToast)?.hide();
 }
 
-function stopSession(message) {
+function stopSession() {
   clearInterval(session.ticker);
   session = null;
-  if (message) showBand(message, 100, 'ended');
-  else showIdle();
+  showConfirm(false);
+  showBand('C\'est l\'heure de la pause !', 100, 'ended');
 }
 
 addEventListener('beforeunload', (event) => {
   if (session) event.preventDefault();
 });
 
+sessionStart.addEventListener('click', startSession);
+
+const confirmCopy = sessionConfirm.cloneNode(true);
+for (const element of [confirmCopy, ...confirmCopy.querySelectorAll('[id]')]) element.removeAttribute('id');
+confirmCopy.inert = true;
+confirmCopy.classList.add('invisible');
+confirmCopy.firstElementChild.classList.add('visible');
+sessionFill.firstElementChild.append(confirmCopy);
+
+function showConfirm(asking) {
+  for (const element of [sessionConfirm, confirmCopy]) element.hidden = !asking;
+  sessionStop.hidden = asking;
+}
+
+function askStop(asking) {
+  showConfirm(asking);
+  (asking ? sessionContinue : sessionStop).focus();
+}
+
 sessionStop.addEventListener('click', () => {
-  if (!session) showIdle();
-  else if (confirm('Arrêter le chrono ?')) stopSession();
+  if (session) askStop(true);
+  else showIdle();
+});
+sessionContinue.addEventListener('click', () => askStop(false));
+document.getElementById('session-end').addEventListener('click', () => {
+  stopSession();
+  sessionStop.focus();
+});
+sessionConfirm.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') askStop(false);
 });
 
 viewStudy.addEventListener('click', () => setMode('study'));
@@ -2155,6 +2320,11 @@ const relayout = () => {
   wordTags.restyle();
 };
 
+function remeasure() {
+  naturalWidths = null;
+  relayout();
+}
+
 function showFont() {
   naturalWidths = null;
   document.documentElement.dataset.font = state.font;
@@ -2167,10 +2337,7 @@ fontSelect.addEventListener('change', () => {
   showFont();
   relayout();
 });
-document.fonts.addEventListener('loadingdone', () => {
-  naturalWidths = null;
-  relayout();
-});
+document.fonts.addEventListener('loadingdone', remeasure);
 
 const textSmaller = document.getElementById('text-smaller');
 const textLarger = document.getElementById('text-larger');
@@ -2214,7 +2381,7 @@ function measureNaturalWidths() {
   const top = scrollY;
   output.classList.add('measuring');
   const width = (element) => element.getBoundingClientRect().width;
-  const blocks = [...output.children].filter((child) => !child.matches('footer, .word-underline, .table-bar') && !tables.includes(child));
+  const blocks = [...output.children].filter((child) => !child.matches('footer, .word-underline, .block-bar') && !tables.includes(child));
   const text = Math.max(0, ...blocks.map(width));
   const tableWidths = new Map(tables.map((table) => [table, width(table)]));
   output.classList.remove('measuring');
@@ -2238,7 +2405,7 @@ function showTextSize() {
   const zoom = auto ? autoZoom : state.textSize / 100;
   for (const element of [output, blurAllButton]) element.style.setProperty('--text-zoom', zoom);
   for (const [table, zoom] of tableZooms) {
-    const bar = table.previousElementSibling?.matches('.table-bar') ? [table.previousElementSibling] : [];
+    const bar = table.previousElementSibling?.matches('.block-bar') ? [table.previousElementSibling] : [];
     for (const element of [table, ...bar]) {
       if (auto && zoom) element.style.setProperty('--table-zoom', zoom);
       else element.style.removeProperty('--table-zoom');

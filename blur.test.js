@@ -1,14 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, levelOrder, masked, needsReplay, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, leftLabel, levelOrder, masked, needsReplay, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
 
-test('sessionTime gives the minutes left, rounded up, and stays within the session', () => {
+test('sessionTime gives the time left and stays within the session', () => {
   const duration = 5 * 60000;
-  assert.deepEqual(sessionTime(duration, duration, 0), { minutes: 5, rate: 100 });
-  assert.deepEqual(sessionTime(duration, duration, 150000), { minutes: 3, rate: 50 });
+  assert.deepEqual(sessionTime(duration, duration, 0), { minutes: 5, seconds: 300, rate: 100 });
+  assert.deepEqual(sessionTime(duration, duration, 150000), { minutes: 3, seconds: 150, rate: 50 });
   assert.equal(sessionTime(duration, duration, duration - 1).minutes, 1);
-  assert.deepEqual(sessionTime(duration, duration, duration * 2), { minutes: 0, rate: 0 });
-  assert.deepEqual(sessionTime(duration, duration, -duration), { minutes: 5, rate: 100 });
+  assert.deepEqual(sessionTime(duration, duration, duration * 2), { minutes: 0, seconds: 0, rate: 0 });
+  assert.deepEqual(sessionTime(duration, duration, -duration), { minutes: 5, seconds: 300, rate: 100 });
+});
+
+test('sessionTime counts the same second when a tick comes slightly early or late', () => {
+  const duration = 5 * 60000;
+  assert.equal(sessionTime(duration, duration, duration - 10020).seconds, 10);
+  assert.equal(sessionTime(duration, duration, duration - 9980).seconds, 10);
+});
+
+test('leftLabel shows minutes, then steps of 10 seconds, then each of the last 10 seconds', () => {
+  const label = (seconds) => leftLabel(sessionTime(seconds * 1000, 5 * 60000, 0));
+  assert.deepEqual([61, 60, 51].map(label), ['2 min', '1 min', '1 min']);
+  assert.deepEqual([50, 41, 40, 11].map(label), ['50 s', '50 s', '40 s', '20 s']);
+  assert.deepEqual([10, 9, 1].map(label), ['10 s', '9 s', '1 s']);
 });
 
 test('wordCount counts the words without the Markdown marks', () => {
