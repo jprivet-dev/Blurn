@@ -271,6 +271,7 @@ body {
 }
 
 #output-frame {
+  padding-top: 1rem;
   margin-right: calc(var(--bs-gutter-x) * -0.5);
 }
 
