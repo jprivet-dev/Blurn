@@ -1260,6 +1260,7 @@ function columnTable(rows) {
 function addRowPicker(table, rows) {
   const count = rows.length;
   let start = null;
+  let picked = false;
   const addCheck = (row, tagName, onClick) => {
     const cell = Object.assign(document.createElement(tagName), { className: 'row-check' });
     const button = tableCheck();
@@ -1268,7 +1269,7 @@ function addRowPicker(table, rows) {
     row.prepend(cell);
     return button;
   };
-  const linesButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm d-flex align-items-center gap-2 keeps-game' });
+  const linesButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-primary d-flex align-items-center gap-2' });
 
   const showRange = () => {
     const [from, to] = [Number(table.dataset.blurFrom), Number(table.dataset.blurTo)];
@@ -1278,32 +1279,30 @@ function addRowPicker(table, rows) {
       const inRange = line >= from && line <= to;
       row.classList.toggle('out-of-range', !inRange);
       const button = row.querySelector('.row-check > button');
-      button.innerHTML = icon(BLUR_ICONS[partial && inRange]);
-      showPressed(button, partial && inRange, `${start ? 'Aller jusqu\'à' : 'Commencer à'} la ligne ${line}`);
+      button.innerHTML = icon(BLUR_ICONS[picked && inRange]);
+      showPressed(button, picked && inRange, `${start ? 'Aller jusqu\'à' : 'Commencer à'} la ligne ${line}`);
     });
-    headButton.innerHTML = icon(BLUR_ICONS[partial ? 'mixed' : 'false']);
-    headButton.disabled = !partial;
-    showPressed(headButton, partial ? 'mixed' : 'false', 'Effacer le choix des lignes');
-    const chosen = to - from + 1;
-    const plural = chosen > 1 ? 's' : '';
+    const pressed = partial ? 'mixed' : String(picked);
+    headButton.innerHTML = icon(BLUR_ICONS[pressed]);
+    headButton.classList.toggle('keeps-game', !partial);
+    showPressed(headButton, pressed, `${pressed === 'true' ? 'Décocher' : 'Cocher'} toutes les lignes`);
     const picking = table.classList.contains('picking');
-    const label = partial ? `${chosen} ligne${plural} choisie${plural}` : 'Choisir des lignes';
-    linesButton.innerHTML = `${icon(picking ? 'check' : 'square-check')}${picking ? 'Terminer' : label}`;
-    linesButton.classList.toggle('btn-primary', partial && !picking);
-    linesButton.classList.toggle('btn-outline-primary', !partial || picking);
+    linesButton.innerHTML = picking ? `${icon('xmark')}Annuler` : `${icon('square-check')}Choisir des lignes`;
+    linesButton.classList.toggle('keeps-game', !partial);
   };
   const setRange = (from, to) => {
     table.dataset.blurFrom = from;
     table.dataset.blurTo = to;
     showRange();
   };
-  const resetRange = () => {
+  const resetRange = (checked = false) => {
     start = null;
+    picked = checked;
     setRange(1, count);
   };
 
   const headButton = addCheck(table.tHead.rows[0], 'th', () => {
-    resetRange();
+    resetRange(headButton.getAttribute('aria-pressed') !== 'true');
     reblur();
   });
   for (const row of rows) {
@@ -1311,16 +1310,17 @@ function addRowPicker(table, rows) {
       const line = row.sectionRowIndex + 1;
       const first = start ?? line;
       start = start ? null : line;
+      picked = true;
       setRange(Math.min(first, line), Math.max(first, line));
       reblur();
     });
   }
   linesButton.addEventListener('click', () => {
     table.classList.toggle('picking');
-    start = null;
-    showRange();
+    resetRange();
     naturalWidths = null;
     relayout();
+    reblur();
   });
   resetRange();
   return { linesButton, showRange, resetRange };
