@@ -648,8 +648,13 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   --bs-btn-color: #000;
 }
 
-:is(#session-start, #session-end) {
+:is(#session-start, #session-end, [data-status="running"] #session-stop) {
   --session-color: var(--bs-success);
+}
+
+[data-status="running"] .session-close,
+[data-status="ended"] .session-now {
+  display: none;
 }
 
 .go-pause:empty {

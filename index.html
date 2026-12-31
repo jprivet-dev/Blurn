@@ -829,7 +829,7 @@
             <svg width="16" height="16" fill="currentColor" class="icon flex-shrink-0" aria-hidden="true"><use href="vendor/icons.svg#clock"/></svg>
             <span class="session-message fw-semibold text-truncate" role="timer"></span>
             <div id="session-confirm" class="session-confirm align-items-center gap-2 ms-auto" role="group" aria-labelledby="session-question" hidden>
-              <span id="session-question" class="fw-semibold text-truncate">Annuler ma pause ?</span>
+              <span id="session-question" class="fw-semibold text-truncate">Faire ma pause ?</span>
               <button id="session-end" type="button" class="btn btn-sm session-button rounded-pill z-1">
                 <svg width="12" height="12" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg>
                 Oui
@@ -840,8 +840,10 @@
               </button>
             </div>
             <button id="session-stop" type="button" class="btn btn-sm session-button rounded-pill z-1 ms-auto">
-              <svg width="12" height="12" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg>
-              <span class="d-none d-sm-inline">Annuler ma pause</span>
+              <svg width="12" height="12" fill="currentColor" class="icon session-now" aria-hidden="true"><use href="vendor/icons.svg#pause"/></svg>
+              <span class="session-now">Faire ma pause</span>
+              <svg width="12" height="12" fill="currentColor" class="icon session-close" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg>
+              <span class="session-close">Fermer</span>
             </button>
             <div class="dropup">
               <button id="session-set" type="button" class="btn btn-sm session-button rounded-pill" data-bs-toggle="dropdown" aria-expanded="false" title="Choisir ma pause">

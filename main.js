@@ -1711,9 +1711,7 @@ function showBand(message, rate, status) {
   sessionMessages[0].setAttribute('aria-live', ended ? 'polite' : 'off');
   for (const element of sessionMessages) element.textContent = message;
   sessionFill.style.clipPath = `inset(0 ${100 - rate}% 0 0)`;
-  sessionStop.title = ended ? 'Fermer le message' : 'Annuler ma pause';
-  sessionStop.lastElementChild.textContent = ended ? 'Fermer' : sessionStop.title;
-  sessionStop.lastElementChild.classList.toggle('d-none', !ended);
+  sessionStop.title = ended ? 'Fermer le message' : 'Faire ma pause';
   sessionStop.setAttribute('aria-label', sessionStop.title);
   for (const button of cardExits) button.disabled = status === 'running';
   const minutes = session ? sessionTime(session.end, session.duration, Date.now()).minutes : state.sessionMinutes;
@@ -1725,7 +1723,7 @@ const showIdle = () => showBand(state.sessionMinutes ? 'Je fais une pause dans' 
 function showSession() {
   const now = Date.now();
   const { minutes } = sessionTime(session.end, session.duration, now);
-  if (!minutes) return stopSession('C\'est l\'heure de la pause !');
+  if (!minutes) return stopSession();
   const seconds = Math.floor((now - session.end + session.duration) / 1000);
   const dots = reducedMotion.matches ? '' : '.'.repeat(seconds % 4);
   showBand(`Pause dans ${durationLabel(minutes)}${dots}`, sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running');
@@ -1744,12 +1742,11 @@ function startSession() {
   bootstrap.Toast.getInstance(pasteToast)?.hide();
 }
 
-function stopSession(message) {
+function stopSession() {
   clearInterval(session.ticker);
   session = null;
   showConfirm(false);
-  if (message) showBand(message, 100, 'ended');
-  else showIdle();
+  showBand('C\'est l\'heure de la pause !', 100, 'ended');
 }
 
 addEventListener('beforeunload', (event) => {
@@ -1782,7 +1779,7 @@ sessionStop.addEventListener('click', () => {
 sessionContinue.addEventListener('click', () => askStop(false));
 document.getElementById('session-end').addEventListener('click', () => {
   stopSession();
-  sessionStart.focus();
+  sessionStop.focus();
 });
 sessionConfirm.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') askStop(false);
