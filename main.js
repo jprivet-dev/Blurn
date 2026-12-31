@@ -671,10 +671,11 @@ const currentPreset = () => {
   return BLUR_PRESETS.findIndex(({ rule }) => BLUR_KEYS.every((key) => current[key] === rule[key]));
 };
 
+const span = (className, textContent = '') => Object.assign(document.createElement('span'), { className, textContent });
+
 function levelBar(onPick) {
   let order = [];
   let current = 0;
-  const span = (className, textContent = '') => Object.assign(document.createElement('span'), { className, textContent });
   const muted = (textContent) => span('fw-normal text-body-tertiary', textContent);
   const bar = Object.assign(document.createElement('div'), { className: 'word-levels' });
   const [easier, harder] = [['Plus facile', -1, '−'], ['Plus dur', 1, '+']].map(([label, step, sign]) => {
@@ -837,8 +838,14 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
     const auto = state.repeat === 'auto';
     const pass = passesOf(current) + 1;
     const replay = auto && passFaults() > 0;
-    repeatDots.replaceChildren(...(auto ? ['×Auto'] : range(1, state.repeat)).map((value) => Object.assign(document.createElement('span'), { className: auto ? `auto${replay ? ' active' : ''}` : value === pass ? 'active' : '', textContent: value })));
-    repeatDots.setAttribute('aria-label', auto ? `Essai ${pass}${replay ? ', ligne à reprendre' : ''}` : `Répétition ${pass} sur ${state.repeat}`);
+    if (auto) {
+      const label = replay ? 'À répéter' : pass > 1 ? 'Répétition' : '×Auto';
+      repeatDots.replaceChildren(span(replay || pass > 1 ? 'auto active' : 'auto', label));
+      repeatDots.setAttribute('aria-label', `Essai ${pass}, ${label}`);
+    } else {
+      repeatDots.replaceChildren(...range(1, state.repeat).map((value) => span(value === pass ? 'active' : '', value)));
+      repeatDots.setAttribute('aria-label', `Répétition ${pass} sur ${state.repeat}`);
+    }
     if (replay && !replayShown && !reducedMotion.matches) {
       repeatDots.firstElementChild.animate({ backgroundColor: REPEAT_BLINK.map(([background]) => background), color: REPEAT_BLINK.map(([, color]) => color), easing: 'step-end' }, 600);
       const tint = 'var(--bs-warning)';
