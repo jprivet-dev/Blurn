@@ -1067,6 +1067,11 @@ function showPressed(button, pressed, label) {
   button.setAttribute('aria-pressed', pressed);
 }
 
+function showCheck(button, pressed, label) {
+  showPressed(button, pressed, label);
+  button.innerHTML = icon(BLUR_ICONS[pressed]);
+}
+
 function showBlurAll() {
   const states = activeEntries().map(blurState);
   const pressed = commonState(states);
@@ -1107,7 +1112,7 @@ const tableReset = document.getElementById('table-reset');
 let resetTable;
 tableReset.addEventListener('click', () => resetTable());
 
-const GAME_CHANGES = ':is(.blur-all, .block-blur, .table-check, #table-reset, :is(.table-bar, .code-bar, #table-options-body) :is(button, select, input)):not(.keeps-game)';
+const GAME_CHANGES = ':is(.blur-all, .block-blur, .table-check, #table-reset, :is(.block-bar, #table-options-body) :is(button, select, input)):not(.keeps-game)';
 const stopGame = () => {
   wordTags.prepare();
   wordTags.restart();
@@ -1144,8 +1149,7 @@ function addBlockBlurButton(block) {
   const name = isTableWrapper(block) ? 'tableau' : 'bloc';
   const show = () => {
     const pressed = blurState({ block });
-    showPressed(button, pressed, pressed === 'true' ? `Afficher le ${name} en clair` : `Flouter le ${name}`);
-    button.innerHTML = icon(BLUR_ICONS[pressed], 16);
+    showCheck(button, pressed, pressed === 'true' ? `Afficher le ${name} en clair` : `Flouter le ${name}`);
     button.disabled = !blurTargets(block).length;
   };
   const entry = { block, button, show };
@@ -1200,8 +1204,7 @@ function setColumnHidden(th, hidden) {
   th.classList.toggle('hidden-column', hidden);
   for (const row of th.closest('table').tBodies[0].rows) row.cells[th.cellIndex]?.classList.toggle('hidden-cell', hidden);
   blurTargets(wrapper).at(-1).querySelector('.column-checks').append(wrapper.querySelector('.block-blur'));
-  naturalWidths = null;
-  relayout();
+  remeasure();
 }
 
 function tableCheck() {
@@ -1242,8 +1245,7 @@ function addColumnControls(th, name, showColumns) {
   }));
 
   const show = () => {
-    showPressed(button, blurred(), `${blurred() ? 'Afficher en clair' : 'Flouter'} la colonne ${name}`);
-    button.innerHTML = icon(BLUR_ICONS[blurred()], 16);
+    showCheck(button, blurred(), `${blurred() ? 'Afficher en clair' : 'Flouter'} la colonne ${name}`);
     for (const { cells } of th.closest('table').tBodies[0].rows) cells[th.cellIndex]?.classList.toggle('blurred-cell', blurred());
     blurInput.disabled = hidden();
     blurInput.checked = blurred();
@@ -1272,13 +1274,12 @@ function linePicker(element, count, showLines) {
   const showRange = () => {
     const [from, to] = [Number(element.dataset.blurFrom), Number(element.dataset.blurTo)];
     const partial = from > 1 || to < count;
-    const showCheck = (button, line) => {
+    const showLine = (button, line) => {
       const inRange = line >= from && line <= to;
-      button.innerHTML = icon(BLUR_ICONS[picked && inRange]);
-      showPressed(button, picked && inRange, `${start ? 'Aller jusqu\'à' : 'Commencer à'} la ligne ${line}`);
+      showCheck(button, picked && inRange, `${start ? 'Aller jusqu\'à' : 'Commencer à'} la ligne ${line}`);
       return inRange;
     };
-    showLines({ partial, picked, showCheck });
+    showLines({ partial, picked, showLine });
     const picking = element.classList.contains('picking');
     linesButton.innerHTML = picking ? `${icon('xmark')}Annuler` : `${icon('square-check')}Choisir des lignes`;
     linesButton.classList.toggle('keeps-game', !partial);
@@ -1304,8 +1305,7 @@ function linePicker(element, count, showLines) {
   linesButton.addEventListener('click', () => {
     element.classList.toggle('picking');
     resetRange();
-    naturalWidths = null;
-    relayout();
+    remeasure();
     reblur();
   });
   return { linesButtons: count > 2 ? [linesButton] : [], showRange, resetRange, pickLine };
@@ -1320,14 +1320,13 @@ function addRowPicker(table, rows) {
     row.prepend(cell);
     return button;
   };
-  const picker = linePicker(table, rows.length, ({ partial, picked, showCheck }) => {
+  const picker = linePicker(table, rows.length, ({ partial, picked, showLine }) => {
     [...table.tBodies[0].rows].forEach((row, index) => {
-      row.classList.toggle('out-of-range', !showCheck(row.querySelector('.row-check > button'), index + 1));
+      row.classList.toggle('out-of-range', !showLine(row.querySelector('.row-check > button'), index + 1));
     });
     const pressed = partial ? 'mixed' : String(picked);
-    headButton.innerHTML = icon(BLUR_ICONS[pressed]);
     headButton.classList.toggle('keeps-game', !partial);
-    showPressed(headButton, pressed, `${pressed === 'true' ? 'Décocher' : 'Cocher'} toutes les lignes`);
+    showCheck(headButton, pressed, `${pressed === 'true' ? 'Décocher' : 'Cocher'} toutes les lignes`);
   });
   const headButton = addCheck(table.tHead.rows[0], 'th', () => {
     picker.resetRange(headButton.getAttribute('aria-pressed') !== 'true');
@@ -1338,7 +1337,37 @@ function addRowPicker(table, rows) {
   return picker;
 }
 
-function makeSortable(table, wrapper) {
+function scopePicker(table, showOptions) {
+  const scopeButtons = Object.entries(SCOPE_LABELS).map(([scope, label]) => {
+    const button = Object.assign(document.createElement('button'), {
+      type: 'button',
+      className: 'btn btn-outline-primary d-flex align-items-center justify-content-center gap-2',
+      innerHTML: `${icon(`blur-${scope}`)}${label}`,
+    });
+    button.addEventListener('click', () => {
+      setScope(scope);
+      reblur();
+    });
+    return { scope, button };
+  });
+  const setScope = (current) => {
+    table.dataset.blurScope = current;
+    for (const { scope, button } of scopeButtons) {
+      button.classList.toggle('active', scope === current);
+      button.setAttribute('aria-pressed', scope === current);
+    }
+    showOptions();
+  };
+  const scopeGroup = Object.assign(document.createElement('div'), { className: 'btn-group w-100' });
+  scopeGroup.setAttribute('role', 'group');
+  scopeGroup.setAttribute('aria-label', 'Effet de flou');
+  scopeGroup.append(...scopeButtons.map(({ button }) => button));
+  const scopeField = document.createElement('div');
+  scopeField.append(Object.assign(document.createElement('div'), { className: 'mb-1', textContent: 'Effet de flou' }), scopeGroup);
+  return { scopeField, setScope };
+}
+
+function addTableControls(table, wrapper) {
   const body = table.tBodies[0];
   const headers = [...(table.tHead?.rows[0]?.cells ?? [])];
   if (!body || !headers.length) return;
@@ -1415,36 +1444,11 @@ function makeSortable(table, wrapper) {
     reblur();
   });
 
-  const scopeButtons = Object.entries(SCOPE_LABELS).map(([scope, label]) => {
-    const button = Object.assign(document.createElement('button'), {
-      type: 'button',
-      className: 'btn btn-outline-primary d-flex align-items-center justify-content-center gap-2',
-      innerHTML: `${icon(`blur-${scope}`)}${label}`,
-    });
-    button.addEventListener('click', () => {
-      setScope(scope);
-      reblur();
-    });
-    return { scope, button };
-  });
-  const setScope = (current) => {
-    table.dataset.blurScope = current;
-    for (const { scope, button } of scopeButtons) {
-      button.classList.toggle('active', scope === current);
-      button.setAttribute('aria-pressed', scope === current);
-    }
-    showOptions();
-  };
+  const { scopeField, setScope } = scopePicker(table, showOptions);
   setScope('row');
 
   const orderGroup = Object.assign(document.createElement('div'), { className: 'd-flex align-items-end gap-2' });
   orderGroup.append(orderLabel, orderButton);
-  const scopeGroup = Object.assign(document.createElement('div'), { className: 'btn-group w-100' });
-  scopeGroup.setAttribute('role', 'group');
-  scopeGroup.setAttribute('aria-label', 'Effet de flou');
-  scopeGroup.append(...scopeButtons.map(({ button }) => button));
-  const scopeField = document.createElement('div');
-  scopeField.append(Object.assign(document.createElement('div'), { className: 'mb-1', textContent: 'Effet de flou' }), scopeGroup);
   const panel = Object.assign(document.createElement('div'), { className: 'vstack gap-3' });
   panel.append(columnTable(columns.map(({ row }) => row)), orderGroup, scopeField);
 
@@ -1467,7 +1471,7 @@ function makeSortable(table, wrapper) {
     tableOptionsBody.replaceChildren(panel);
   });
 
-  addBar('table-bar', wrapper, ...linesButtons, optionsGroup);
+  addBar(wrapper, ...linesButtons, optionsGroup);
   const entry = addBlockBlurButton(wrapper);
   columnShows.push(...columns.map(({ show }) => show), entry.show, showBlurAll, showOptions);
   entry.show = showColumns;
@@ -1485,8 +1489,8 @@ function barButton(iconName, label, className) {
   return roundButton(iconName, label, `d-flex align-items-center ${className}`);
 }
 
-function addBar(className, before, ...groups) {
-  const bar = Object.assign(document.createElement('div'), { className: `${className} d-flex flex-wrap justify-content-center gap-2 mb-2 p-2 rounded-3` });
+function addBar(before, ...groups) {
+  const bar = Object.assign(document.createElement('div'), { className: 'block-bar d-flex flex-wrap justify-content-center gap-2 mb-2 p-2' });
   bar.append(...groups);
   before.before(bar);
 }
@@ -1494,8 +1498,8 @@ function addBar(className, before, ...groups) {
 function addCodeBar(pre) {
   const count = pre.textContent.replace(/\n$/, '').split('\n').length;
   const buttons = range(1, count).map(tableCheck);
-  const { linesButtons, resetRange, pickLine } = linePicker(pre, count, ({ partial, showCheck }) => {
-    buttons.forEach((button, index) => showCheck(button, index + 1));
+  const { linesButtons, resetRange, pickLine } = linePicker(pre, count, ({ partial, showLine }) => {
+    buttons.forEach((button, index) => showLine(button, index + 1));
     pre.style.setProperty('--from', pre.dataset.blurFrom - 1);
     pre.style.setProperty('--to', pre.dataset.blurTo);
     pre.classList.toggle('partial', partial);
@@ -1507,7 +1511,7 @@ function addCodeBar(pre) {
   resetRange();
   if (!linesButtons.length) return;
   pre.dataset.numbers = range(1, count).join('\n');
-  addBar('code-bar', pre, ...linesButtons);
+  addBar(pre, ...linesButtons);
 }
 
 function renderMarkdown(target) {
@@ -1583,7 +1587,7 @@ function render() {
   blockEntries = [];
   entryOf = new Map();
   lastEntry = null;
-  for (const table of output.querySelectorAll('table')) makeSortable(table, table.parentElement);
+  for (const table of output.querySelectorAll('table')) addTableControls(table, table.parentElement);
   for (const pre of output.querySelectorAll('pre')) addCodeBar(pre);
   wrapWords(output);
   if (state.lines) wrapLines(output);
@@ -2316,6 +2320,11 @@ const relayout = () => {
   wordTags.restyle();
 };
 
+function remeasure() {
+  naturalWidths = null;
+  relayout();
+}
+
 function showFont() {
   naturalWidths = null;
   document.documentElement.dataset.font = state.font;
@@ -2328,10 +2337,7 @@ fontSelect.addEventListener('change', () => {
   showFont();
   relayout();
 });
-document.fonts.addEventListener('loadingdone', () => {
-  naturalWidths = null;
-  relayout();
-});
+document.fonts.addEventListener('loadingdone', remeasure);
 
 const textSmaller = document.getElementById('text-smaller');
 const textLarger = document.getElementById('text-larger');
@@ -2375,7 +2381,7 @@ function measureNaturalWidths() {
   const top = scrollY;
   output.classList.add('measuring');
   const width = (element) => element.getBoundingClientRect().width;
-  const blocks = [...output.children].filter((child) => !child.matches('footer, .word-underline, .table-bar') && !tables.includes(child));
+  const blocks = [...output.children].filter((child) => !child.matches('footer, .word-underline, .block-bar') && !tables.includes(child));
   const text = Math.max(0, ...blocks.map(width));
   const tableWidths = new Map(tables.map((table) => [table, width(table)]));
   output.classList.remove('measuring');
@@ -2399,7 +2405,7 @@ function showTextSize() {
   const zoom = auto ? autoZoom : state.textSize / 100;
   for (const element of [output, blurAllButton]) element.style.setProperty('--text-zoom', zoom);
   for (const [table, zoom] of tableZooms) {
-    const bar = table.previousElementSibling?.matches('.table-bar') ? [table.previousElementSibling] : [];
+    const bar = table.previousElementSibling?.matches('.block-bar') ? [table.previousElementSibling] : [];
     for (const element of [table, ...bar]) {
       if (auto && zoom) element.style.setProperty('--table-zoom', zoom);
       else element.style.removeProperty('--table-zoom');
