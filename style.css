@@ -195,18 +195,6 @@
   --blurn-btn-rgb: 138, 107, 176;
 }
 
-.btn-orange {
-  --blurn-btn: var(--bs-orange);
-  --blurn-btn-rgb: 232, 134, 58;
-  --bs-btn-color: #000;
-  --bs-btn-hover-color: #000;
-  --bs-btn-active-color: #000;
-}
-
-.btn-orange + .btn-orange {
-  border-left-color: rgba(0, 0, 0, 0.5);
-}
-
 :is(.btn-outline-primary, .btn-outline-success) {
   --bs-btn-color: var(--blurn-btn);
   --bs-btn-border-color: var(--blurn-btn);
@@ -477,9 +465,36 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   padding-right: 0;
 }
 
+.table-bar .btn {
+  --btn-tone: var(--bs-border-color);
+  --bs-btn-font-weight: 600;
+  --bs-btn-border-width: 2px;
+  --bs-btn-border-radius: 0.75rem;
+  --bs-btn-color: var(--bs-body-color);
+  --bs-btn-bg: var(--btn-tone);
+  --bs-btn-border-color: color-mix(in srgb, var(--btn-tone) 80%, #000);
+  --bs-btn-hover-color: var(--bs-btn-color);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--btn-tone) 85%, #fff);
+  --bs-btn-hover-border-color: var(--bs-btn-border-color);
+  --bs-btn-active-color: var(--bs-btn-color);
+  --bs-btn-active-bg: var(--bs-btn-hover-bg);
+  --bs-btn-active-border-color: var(--bs-btn-border-color);
+  border-bottom-width: 4px;
+}
+
+.table-bar .btn-primary {
+  --btn-tone: var(--bs-primary);
+  --bs-btn-color: #fff;
+}
+
+.table-bar .btn-primary + .btn-primary {
+  border-left-color: rgba(0, 0, 0, 0.5);
+}
+
 #output .table th {
-  --bs-table-bg: var(--bs-tertiary-bg);
-  font-weight: 600;
+  --bs-table-bg: var(--bs-secondary-bg);
+  border-bottom-width: 2px;
+  font-weight: 700;
 }
 
 #output .table tbody tr:last-child > * {
@@ -494,6 +509,7 @@ main:has(#study:not([hidden])) > .fixed-bottom {
 
 #output.measuring > * {
   width: max-content;
+  max-width: none;
 }
 
 :is(#output, .word-zoom) .word.blurred,
@@ -1150,7 +1166,7 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   --bs-btn-active-border-color: var(--bs-btn-hover-border-color);
 }
 
-:is(.word-list .btn, .word-setup .btn):active:not(:disabled),
+:is(.word-list .btn, .word-setup .btn, .table-bar .btn):active:not(:disabled),
 #blur-presets .btn:active {
   margin-top: 2px;
   border-bottom-width: 2px;
@@ -1269,7 +1285,7 @@ main:has(#study:not([hidden])) > .fixed-bottom {
     animation: none;
   }
 
-  :is(.word-list .btn, .word-setup .btn):active:not(:disabled),
+  :is(.word-list .btn, .word-setup .btn, .table-bar .btn):active:not(:disabled),
   #blur-presets .btn:active {
     margin-top: 0;
     border-bottom-width: 4px;

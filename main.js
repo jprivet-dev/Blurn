@@ -1275,7 +1275,7 @@ function addRowPicker(table, rows) {
     row.prepend(cell);
     return button;
   };
-  const linesButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-primary d-flex align-items-center gap-2' });
+  const linesButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm d-flex align-items-center gap-2' });
 
   const showRange = () => {
     const [from, to] = [Number(table.dataset.blurFrom), Number(table.dataset.blurTo)];
@@ -1358,7 +1358,7 @@ function makeSortable(table, wrapper) {
   const orderButton = roundButton('shuffle', 'Mélanger à nouveau', 'btn-outline-primary');
   const optionsButton = barButton('sliders', 'Réglages du tableau', 'btn-sm gap-2 keeps-game');
   optionsButton.append('Réglages');
-  const resetButton = barButton('rotate-left', 'Réinitialiser le tableau', 'btn-sm btn-primary btn-orange');
+  const resetButton = barButton('rotate-left', 'Réinitialiser le tableau', 'btn-sm btn-primary');
   resetButton.addEventListener('click', () => {
     reset();
     optionsButton.focus();
@@ -1371,8 +1371,7 @@ function makeSortable(table, wrapper) {
     const label = `Réglages du tableau${changed ? ' (modifiés)' : ''}`;
     optionsButton.title = label;
     optionsButton.setAttribute('aria-label', label);
-    for (const name of ['btn-primary', 'btn-orange']) optionsButton.classList.toggle(name, changed);
-    optionsButton.classList.toggle('btn-outline-primary', !changed);
+    optionsButton.classList.toggle('btn-primary', changed);
     if (changed) optionsGroup.append(resetButton);
     else resetButton.remove();
   };
