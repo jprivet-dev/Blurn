@@ -102,6 +102,7 @@ const validators = {
   tableAuto: isBoolean,
   tagCount: (v) => TAG_COUNTS.includes(v),
   tagAll: isBoolean,
+  sessionMinutes: (v) => SESSION_MINUTES.includes(v),
   scrollLines: (v) => SCROLL_VALUES.includes(v),
   wordFollow: (v) => FOLLOW_VALUES.includes(v),
   snapBack: isBoolean,
@@ -115,7 +116,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true,
+  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true, sessionMinutes: 3,
   blurAll: true, blurBold: false, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -1672,13 +1673,27 @@ const sessionStop = document.getElementById('session-stop');
 const cardExits = [document.getElementById('home'), document.querySelector('#top-bar [data-bs-target="#library"]'), editCopy];
 let session = null;
 
-for (const minutes of SESSION_MINUTES) {
+const sessionItems = SESSION_MINUTES.map((minutes) => {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'dropdown-item', textContent: `${minutes} min max` });
-  button.addEventListener('click', () => startSession(minutes));
+  button.addEventListener('click', () => {
+    state.sessionMinutes = minutes;
+    save();
+    showSessionMinutes();
+  });
   const item = document.createElement('li');
   item.append(button);
   document.getElementById('session-menu').append(item);
+  return [button, minutes];
+});
+
+function showSessionMinutes() {
+  document.getElementById('session-minutes').textContent = `${state.sessionMinutes} min max`;
+  for (const [button, minutes] of sessionItems) {
+    button.classList.toggle('fw-bold', minutes === state.sessionMinutes);
+    button.setAttribute('aria-current', minutes === state.sessionMinutes);
+  }
 }
+showSessionMinutes();
 
 function showBand(message, rate, status) {
   const ended = status === 'ended';
@@ -1691,7 +1706,7 @@ function showBand(message, rate, status) {
   for (const button of cardExits) button.disabled = status === 'running';
 }
 
-const showIdle = () => showBand('Chrono', 0, 'idle');
+const showIdle = () => showBand('Je veux réviser cette fiche', 0, 'idle');
 
 function showSession() {
   const now = Date.now();
@@ -1700,8 +1715,8 @@ function showSession() {
   showBand(`Encore ${minutes} min`, sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running');
 }
 
-function startSession(minutes) {
-  const duration = minutes * 60000;
+function startSession() {
+  const duration = state.sessionMinutes * 60000;
   session = { duration, end: Date.now() + duration, ticker: setInterval(showSession, SESSION_TICK) };
   showBand('', 100, 'running');
   getComputedStyle(sessionFill).clipPath;
@@ -1719,6 +1734,8 @@ function stopSession(message) {
 addEventListener('beforeunload', (event) => {
   if (session) event.preventDefault();
 });
+
+document.getElementById('session-start').addEventListener('click', startSession);
 
 sessionStop.addEventListener('click', () => {
   if (!session) showIdle();

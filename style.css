@@ -596,28 +596,51 @@ main:has(#study:not([hidden])) > .fixed-bottom {
 }
 
 #session {
+  --session-button: 2rem;
   --bs-bg-opacity: 0.95;
   backdrop-filter: blur(8px);
 }
 
 #session .bar-inner {
-  height: 1.8rem;
+  height: calc(var(--session-button) + 0.6rem);
 }
 
 #study:has(#empty-state:not([hidden])) #session,
 #session[data-status="idle"] :is(#session-fill, #session-stop),
-#session:not([data-status="idle"]) .dropup {
+#session:not([data-status="idle"]) :is(.dropup, #session-start) {
   display: none;
 }
 
 .session-pill {
-  font-size: 0.75rem;
-  background: var(--bs-warning);
+  position: relative;
+  display: inline-flex;
+  justify-content: center;
+  min-width: var(--session-button);
+  height: var(--session-button);
+  font-size: 0.8rem;
   transition: background-color 0.15s;
 }
 
-#session-set:hover .session-pill {
+.session-pill::after {
+  content: "";
+  position: absolute;
+  inset: -0.3rem -0.2rem;
+}
+
+#session-set {
+  background: var(--bs-warning);
+}
+
+#session-set:hover {
   background: color-mix(in srgb, var(--bs-warning) 90%, #fff);
+}
+
+#session-start {
+  background: var(--bs-success);
+}
+
+#session-start:hover {
+  background: color-mix(in srgb, var(--bs-success) 90%, #000);
 }
 
 #session-fill {
@@ -648,8 +671,8 @@ main:has(#study:not([hidden])) > .fixed-bottom {
 }
 
 #session-stop {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: var(--session-button);
+  height: var(--session-button);
   --bs-btn-color: #fff;
   --bs-btn-bg: #8a4b08;
   --bs-btn-border-width: 0;
@@ -663,7 +686,7 @@ main:has(#study:not([hidden])) > .fixed-bottom {
 #session-stop::after {
   content: "";
   position: absolute;
-  inset: -0.35rem -0.75rem;
+  inset: -0.3rem -0.75rem;
 }
 
 #scroll-jump-bar {
