@@ -1250,7 +1250,7 @@ function addColumnControls(th, name, showColumns) {
 
 function columnTable(rows) {
   const table = Object.assign(document.createElement('table'), {
-    className: 'table table-sm align-middle mb-0',
+    className: 'table table-sm table-borderless align-middle mb-0',
     innerHTML: '<thead><tr><th scope="col">Colonne</th><th scope="col">Flouter</th><th scope="col">Visible</th></tr></thead><tbody></tbody>',
   });
   table.tBodies[0].append(...rows);
@@ -1346,7 +1346,7 @@ function makeSortable(table, wrapper) {
   };
 
   const orderSelect = Object.assign(document.createElement('select'), { className: 'form-select' });
-  orderSelect.append(new Option('Ordre d\'origine', 'none'), new Option('Mélangé', 'shuffle'), ...names.map((name, column) => new Option(name, column)));
+  orderSelect.append(new Option('Ordre d\'origine', 'none'), new Option('Mélangé', 'shuffle'), ...names.map((name, column) => new Option(`${column + 1}. ${name}`, column)));
   const orderLabel = Object.assign(document.createElement('label'), { className: 'flex-grow-1' });
   orderLabel.append(Object.assign(document.createElement('span'), { className: 'd-block mb-1', textContent: 'Ordonner par' }), orderSelect);
   const orderButton = roundButton('shuffle', 'Mélanger à nouveau', 'btn-outline-primary');
