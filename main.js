@@ -1705,7 +1705,7 @@ function showSessionMinutes() {
 }
 showSessionMinutes();
 
-function showBand(message, rate, status) {
+function showBand(message, rate, status, left = state.sessionMinutes && durationLabel(state.sessionMinutes)) {
   const ended = status === 'ended';
   sessionBand.dataset.status = status;
   sessionMessages[0].setAttribute('aria-live', ended ? 'polite' : 'off');
@@ -1714,7 +1714,6 @@ function showBand(message, rate, status) {
   sessionStop.title = ended ? 'Pause ! Fermer le message' : 'Faire ma pause';
   sessionStop.setAttribute('aria-label', sessionStop.title);
   for (const button of cardExits) button.disabled = status === 'running';
-  const left = session ? leftLabel(sessionTime(session.end, session.duration, Date.now())) : state.sessionMinutes && durationLabel(state.sessionMinutes);
   goPause.textContent = left ? `avec pause dans ${left}` : '';
 }
 
@@ -1722,11 +1721,12 @@ const showIdle = () => showBand(state.sessionMinutes ? 'Je fais une pause dans' 
 
 function showSession() {
   const now = Date.now();
-  const left = sessionTime(session.end, session.duration, now);
-  if (!left.seconds) return stopSession();
-  const elapsed = Math.floor((now - session.end + session.duration) / 1000);
-  const dots = reducedMotion.matches || left.seconds <= LAST_SECONDS ? '' : '.'.repeat(elapsed % 4);
-  showBand(`Pause dans ${leftLabel(left)}${dots}`, sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running');
+  const time = sessionTime(session.end, session.duration, now);
+  if (!time.seconds) return stopSession();
+  const left = leftLabel(time);
+  const elapsed = session.duration / 1000 - time.seconds;
+  const dots = reducedMotion.matches || time.seconds <= LAST_SECONDS ? '' : '.'.repeat(elapsed % 4);
+  showBand(`Pause dans ${left}${dots}`, sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running', left);
 }
 
 function planBreak() {
