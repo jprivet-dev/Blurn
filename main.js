@@ -8,7 +8,7 @@ import { examples } from './examples.js';
 const STORAGE_KEY = 'blurn';
 const ACTIVITY_KEY = 'blurn-activity';
 const RECENT_COUNT = 3;
-const SESSION_MINUTES = [1, 3, 5, 10, 12, 15, 20, 25, 0];
+const SESSION_MINUTES = [1, 3, 5, 8, 10, 12, 15, 20, 25, 0];
 const SESSION_TICK = 1000;
 const IDLE_LIMIT = 60 * 60 * 1000;
 const MAX_CARDS = 30;
