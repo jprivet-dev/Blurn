@@ -786,7 +786,6 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
   score.setAttribute('role', 'status');
   const passes = new Map();
   let passStart = 0;
-  let replayShown = false;
   const passFaults = () => faults - passStart;
   const unitOf = (word) => codeLineOf.get(word) ?? ((state.sentences && sentenceOf.get(word)) || zoneOf(word));
   const passesOf = (word) => passes.get(unitOf(word)) ?? 0;
@@ -820,6 +819,16 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
     passStart = 0;
     setPeek(false);
   };
+  const blinkRepeat = (withTags) => {
+    const blink = (element, frames) => element.animate({ ...frames, easing: 'step-end' }, 600);
+    blink(repeatDots.firstElementChild, { backgroundColor: REPEAT_BLINK.map(([background]) => background), color: REPEAT_BLINK.map(([, color]) => color) });
+    if (!withTags) return;
+    const tint = 'var(--bs-warning)';
+    for (const cell of cells.filter((cell) => cell.textContent && !cell.matches('.wrong, .right'))) {
+      const border = getComputedStyle(cell).borderColor;
+      blink(cell, { borderColor: [tint, border, tint, border] });
+    }
+  };
   const showTopLine = (words, playing) => {
     if (!playing) {
       repeatButton.textContent = state.repeat === 'auto' ? '×Auto' : `×${state.repeat}`;
@@ -828,7 +837,6 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
       repeatDots.removeAttribute('role');
       repeatDots.removeAttribute('aria-label');
       if (!repeatDots.contains(repeatButton)) repeatDots.replaceChildren(repeatButton);
-      replayShown = false;
       return;
     }
     const current = pending(words)[0];
@@ -838,23 +846,13 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
     const auto = state.repeat === 'auto';
     const pass = passesOf(current) + 1;
     const replay = auto && passFaults() > 0;
-    if (auto) {
-      const label = replay ? 'À répéter' : pass > 1 ? 'Répétition' : '×Auto';
-      repeatDots.replaceChildren(span(replay || pass > 1 ? 'auto active' : 'auto', label));
-      repeatDots.setAttribute('aria-label', `Essai ${pass}, ${label}`);
-    } else {
-      repeatDots.replaceChildren(...range(1, state.repeat).map((value) => span(value === pass ? 'active' : '', value)));
-      repeatDots.setAttribute('aria-label', `Répétition ${pass} sur ${state.repeat}`);
-    }
-    if (replay && !replayShown && !reducedMotion.matches) {
-      repeatDots.firstElementChild.animate({ backgroundColor: REPEAT_BLINK.map(([background]) => background), color: REPEAT_BLINK.map(([, color]) => color), easing: 'step-end' }, 600);
-      const tint = 'var(--bs-warning)';
-      for (const cell of cells.filter((cell) => cell.textContent && !cell.matches('.wrong, .right'))) {
-        const border = getComputedStyle(cell).borderColor;
-        cell.animate({ borderColor: [tint, border, tint, border], easing: 'step-end' }, 600);
-      }
-    }
-    replayShown = replay;
+    const active = replay || (auto && pass > 1);
+    const label = replay ? 'À répéter' : active ? 'Répétition' : '×Auto';
+    const status = auto ? `Essai ${pass}, ${label}` : `Répétition ${pass} sur ${state.repeat}`;
+    const changed = repeatDots.getAttribute('aria-label') !== status;
+    repeatDots.setAttribute('aria-label', status);
+    repeatDots.replaceChildren(...(auto ? [span(active ? 'auto active' : 'auto', label)] : range(1, state.repeat).map((value) => span(value === pass ? 'active' : '', value))));
+    if (active && changed && !reducedMotion.matches) blinkRepeat(replay);
   };
   const showStatus = (words) => {
     const ended = complete && started && words.length > 0;
