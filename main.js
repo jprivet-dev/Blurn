@@ -1115,17 +1115,14 @@ function blockBlurDone(checked) {
 
 const tableOptions = document.getElementById('table-options');
 const tableOptionsBody = document.getElementById('table-options-body');
-const tableReset = document.getElementById('table-reset');
 let openTable = null;
-tableReset.addEventListener('click', () => openTable.reset());
+document.getElementById('table-reset').addEventListener('click', () => openTable.reset());
 
 const showOpenTable = (open) => openTable.button.setAttribute('aria-expanded', open);
 const revealTable = () => {
   if (openTable.card.getBoundingClientRect().bottom > tableOptions.getBoundingClientRect().top) openTable.card.scrollIntoView();
 };
-const closeTableOptions = () => {
-  if (openTable) bootstrap.Offcanvas.getInstance(tableOptions)?.hide();
-};
+const closeTableOptions = () => bootstrap.Offcanvas.getInstance(tableOptions)?.hide();
 tableOptions.addEventListener('shown.bs.offcanvas', revealTable);
 tableOptions.addEventListener('hide.bs.offcanvas', () => {
   showOpenTable(false);
@@ -1228,12 +1225,9 @@ function setColumnHidden(th, hidden) {
   remeasure();
 }
 
-function swapWithNext(items, index) {
-  if (items[index + 1]) items[index].before(items[index + 1]);
-}
-
-function swapWithPrevious(items, index) {
-  if (items[index]) items[index].after(items[index - 1]);
+function swapItems(items, index, step) {
+  const [item, other] = [items[index], items[index + step]];
+  if (item && other) item[step > 0 ? 'before' : 'after'](other);
 }
 
 function tableCheck() {
@@ -1442,7 +1436,7 @@ function addTableControls(table, wrapper) {
   const setOrder = (order) => {
     body.append(...orderedRows(order));
     showRange();
-    orderSelect.value = orderSelect.dataset.value = order;
+    orderSelect.value = order;
     const shuffled = order === 'shuffle';
     orderButton.hidden = order === 'none';
     showLabel(orderButton, shuffled ? 'Mélanger à nouveau' : 'Inverser l\'ordre');
@@ -1479,14 +1473,14 @@ function addTableControls(table, wrapper) {
     columnOptions.forEach((option, index) => {
       option.textContent = `${index + 1}. ${names[option.value]}`;
     });
+    const order = orderSelect.value;
     orderSelect.append(...columnOptions);
-    orderSelect.value = orderSelect.dataset.value;
+    orderSelect.value = order;
     showOptions();
   };
   const moveColumn = (index, step) => {
-    const swap = step > 0 ? swapWithNext : swapWithPrevious;
-    swap(columnBody.rows, index);
-    for (const { cells } of tableRows) swap(cells, index + 1);
+    swapItems(columnBody.rows, index, step);
+    for (const { cells } of tableRows) swapItems(cells, index + 1, step);
     showColumnOrder();
     reblur();
   };
