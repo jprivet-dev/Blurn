@@ -478,7 +478,8 @@ pre:not(.picking) > .code-checks {
 }
 
 #output .table .row-check {
-  padding-right: 0;
+  padding-inline: 0.75rem;
+  text-align: center;
 }
 
 :is(.table-bar, .code-bar) .btn {
