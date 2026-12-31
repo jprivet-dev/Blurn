@@ -1188,7 +1188,7 @@ function addBlockBlurButton(block) {
   blurButtons.push(show);
   blockEntries.push(entry);
   entryOf.set(block, entry).set(button, entry);
-  if (isTableWrapper(block)) block.previousElementSibling.append(button);
+  if (isTableWrapper(block)) block.querySelector('th:last-child .column-checks').append(button);
   else if (block.tagName === 'PRE') block.before(button);
   else block.prepend(button);
   return entry;
@@ -1200,8 +1200,8 @@ function setColumnHidden(th, hidden) {
   showZoom(true);
 }
 
-function tableCheck(className = '') {
-  return Object.assign(document.createElement('button'), { type: 'button', className: `table-check position-relative border-0 bg-transparent p-0 ${className}` });
+function tableCheck() {
+  return Object.assign(document.createElement('button'), { type: 'button', className: 'table-check position-relative d-inline-flex align-middle border-0 bg-transparent p-0' });
 }
 
 function addColumnControls(th, name, showColumns) {
@@ -1212,9 +1212,11 @@ function addColumnControls(th, name, showColumns) {
     blockBlurDone(checked);
     showColumns();
   };
-  const button = tableCheck('ms-1');
+  const button = tableCheck();
   button.addEventListener('click', () => toggleBlur(th));
-  th.append(button);
+  const checks = Object.assign(document.createElement('span'), { className: 'column-checks d-inline-flex align-items-center align-middle ms-1' });
+  checks.append(button);
+  th.append(checks);
 
   const checkbox = (label, onChange) => {
     const input = Object.assign(document.createElement('input'), { type: 'checkbox', className: 'form-check-input' });

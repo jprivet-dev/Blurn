@@ -328,7 +328,7 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   touch-action: none;
 }
 
-#output > .table-bar > .block-blur {
+#output .column-checks > .block-blur {
   align-self: center;
   zoom: calc(var(--text-zoom, 1) / var(--table-zoom, var(--text-zoom, 1)));
 }
