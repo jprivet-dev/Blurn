@@ -652,13 +652,8 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   --session-color: var(--bs-success);
 }
 
-#session-offer .word-go {
-  letter-spacing: normal;
-  text-transform: none;
-}
-
-#session-offer .form-check {
-  grid-column: 1 / -1;
+.go-pause:empty {
+  display: none;
 }
 
 #session-fill {
@@ -1064,6 +1059,12 @@ main:has(#study:not([hidden])) > .fixed-bottom {
 
 .go-text {
   text-box: trim-both cap alphabetic;
+}
+
+.go-pause {
+  font-size: 0.75rem;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 :is(.word-list .btn, .word-tags .word-go, .word-levels-end) {

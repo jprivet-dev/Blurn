@@ -8,7 +8,7 @@ import { examples } from './examples.js';
 const STORAGE_KEY = 'blurn';
 const ACTIVITY_KEY = 'blurn-activity';
 const RECENT_COUNT = 3;
-const SESSION_MINUTES = [3, 5, 10, 12, 15];
+const SESSION_MINUTES = [3, 5, 10, 12, 15, 0];
 const SESSION_TICK = 1000;
 const IDLE_LIMIT = 60 * 60 * 1000;
 const MAX_CARDS = 30;
@@ -103,7 +103,6 @@ const validators = {
   tagCount: (v) => TAG_COUNTS.includes(v),
   tagAll: isBoolean,
   sessionMinutes: (v) => SESSION_MINUTES.includes(v),
-  sessionPropose: isBoolean,
   scrollLines: (v) => SCROLL_VALUES.includes(v),
   wordFollow: (v) => FOLLOW_VALUES.includes(v),
   snapBack: isBoolean,
@@ -117,7 +116,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true, sessionMinutes: 3, sessionPropose: true,
+  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true, sessionMinutes: 3,
   blurAll: true, blurBold: false, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -718,7 +717,7 @@ function levelBar(onPick) {
   return { bar, show };
 }
 
-function addWordTags(target, getWords, getZoned, onOpen, onGo, offer) {
+function addWordTags(target, getWords, getZoned, onOpen, onGo) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
   const presets = Object.assign(document.createElement('div'), { className: 'word-setup' });
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
@@ -769,7 +768,7 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo, offer) {
   const clearBlur = roundButton('xmark', 'Arrêter et tout afficher');
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const skipButton = roundButton('share', 'Passer au mot suivant');
-  const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go w-100 h-100 fs-4 lh-1', innerHTML: `${icon('rocket', 20)}<span class="go-text">Go</span>` });
+  const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go flex-column gap-1 px-0 w-100 h-100 fs-4 lh-1', innerHTML: `<span class="d-inline-flex align-items-center gap-2">${icon('rocket', 20)}<span class="go-text">Go</span></span><span class="go-pause"></span>` });
   const levels = levelBar((index) => applyPreset(index));
   presets.append(levels.bar, goButton);
   const setPeek = (active) => {
@@ -857,7 +856,6 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo, offer) {
     target.classList.toggle('playing', started);
     if (!playing) levels.show(currentPreset(), words.length > 0);
     presets.hidden = playing;
-    offer.hidden = true;
     list.hidden = !playing;
     goButton.disabled = !words.length;
     goButton.title = words.length ? '' : NO_WORD;
@@ -997,7 +995,8 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo, offer) {
     alignZone(pending(words)[0], words);
     if (complete && scoreOf(words) === 100) celebrate(tags);
   });
-  goButton.addEventListener('click', () => onGo(() => {
+  goButton.addEventListener('click', () => {
+    onGo();
     if (complete) restart(false);
     started = true;
     const words = getWords();
@@ -1006,18 +1005,18 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo, offer) {
     applyBlur(words);
     fitBar();
     alignZone(pending(words)[0], words);
-  }));
+  });
   const prepare = () => {
     started = false;
   };
   for (const button of [clearBlur, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
-  tags.append(repeatDots, zoomFrame, score, presets, offer, list);
+  tags.append(repeatDots, zoomFrame, score, presets, list);
   setPeek(false);
   return { tags, presets, progress, repeatButton, refresh, restart, prepare, running: () => started && !complete, restyle: () => cells.forEach(styleTag), left: [clearBlur, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
-const sessionOffer = document.getElementById('session-offer');
-const wordTags = addWordTags(output, gameWords, zonedWords, openGame, offerSession, sessionOffer);
+const wordTags = addWordTags(output, gameWords, zonedWords, openGame, planBreak);
+const goPause = wordTags.presets.querySelector('.go-pause');
 const studyBar = studySection.querySelector('.fixed-bottom');
 const controls = document.getElementById('controls');
 const studyMenu = studyBar.querySelector('.bottom-menu');
@@ -1681,11 +1680,11 @@ let session = null;
 
 const durationLabel = (minutes) => `${minutes} min`;
 const sessionItems = SESSION_MINUTES.map((minutes) => {
-  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'dropdown-item', textContent: durationLabel(minutes) });
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'dropdown-item', textContent: minutes ? durationLabel(minutes) : 'Pas de pause' });
   button.addEventListener('click', () => setSessionMinutes(minutes));
   const item = document.createElement('li');
   item.append(button);
-  document.getElementById('session-divider').before(item);
+  document.getElementById('session-menu').append(item);
   return [button, minutes];
 });
 
@@ -1693,10 +1692,12 @@ function setSessionMinutes(minutes) {
   state.sessionMinutes = minutes;
   save();
   showSessionMinutes();
+  showIdle();
 }
 
 function showSessionMinutes() {
-  document.getElementById('session-minutes').textContent = durationLabel(state.sessionMinutes);
+  document.getElementById('session-minutes').textContent = state.sessionMinutes ? durationLabel(state.sessionMinutes) : 'Choisir';
+  sessionStart.hidden = !state.sessionMinutes;
   for (const [button, minutes] of sessionItems) {
     button.classList.toggle('fw-bold', minutes === state.sessionMinutes);
     button.setAttribute('aria-current', minutes === state.sessionMinutes);
@@ -1710,51 +1711,28 @@ function showBand(message, rate, status) {
   sessionMessages[0].setAttribute('aria-live', ended ? 'polite' : 'off');
   for (const element of sessionMessages) element.textContent = message;
   sessionFill.style.clipPath = `inset(0 ${100 - rate}% 0 0)`;
-  sessionStop.title = ended ? 'Fermer le message' : 'Stopper la séance';
-  sessionStop.lastElementChild.textContent = ended ? 'Fermer' : 'Stopper';
+  sessionStop.title = ended ? 'Fermer le message' : 'Annuler ma pause';
+  sessionStop.lastElementChild.textContent = ended ? 'Fermer' : sessionStop.title;
   sessionStop.lastElementChild.classList.toggle('d-none', !ended);
   sessionStop.setAttribute('aria-label', sessionStop.title);
   for (const button of cardExits) button.disabled = status === 'running';
+  const minutes = session ? sessionTime(session.end, session.duration, Date.now()).minutes : state.sessionMinutes;
+  goPause.textContent = minutes ? `avec pause dans ${durationLabel(minutes)}` : '';
 }
 
-const showIdle = () => showBand('Je veux me concentrer', 0, 'idle');
+const showIdle = () => showBand(state.sessionMinutes ? 'Je fais une pause dans' : 'Je ne fais pas de pause', 0, 'idle');
 
 function showSession() {
   const now = Date.now();
   const { minutes } = sessionTime(session.end, session.duration, now);
-  if (!minutes) return stopSession('J\'ai révisé cette fiche');
+  if (!minutes) return stopSession('C\'est l\'heure de la pause !');
   const seconds = Math.floor((now - session.end + session.duration) / 1000);
   const dots = reducedMotion.matches ? '' : '.'.repeat(seconds % 4);
-  showBand(`Encore ${minutes} min${dots}`, sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running');
+  showBand(`Pause dans ${durationLabel(minutes)}${dots}`, sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running');
 }
 
-const sessionPropose = document.getElementById('session-propose');
-const offerNever = document.getElementById('session-offer-never');
-
-bindSwitch(sessionPropose, 'sessionPropose', () => {});
-document.getElementById('session-option').addEventListener('click', (event) => event.stopPropagation());
-offerNever.addEventListener('change', () => {
-  sessionPropose.checked = !offerNever.checked;
-  sessionPropose.dispatchEvent(new Event('change'));
-});
-
-const offerStart = document.getElementById('session-offer-start');
-let playOffered;
-offerStart.addEventListener('click', startSession);
-document.getElementById('session-offer-skip').addEventListener('click', () => playOffered());
-sessionOffer.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape') return;
-  wordTags.refresh();
-  wordTags.presets.lastElementChild.focus();
-});
-
-function offerSession(play) {
-  if (session || !state.sessionPropose) return play();
-  playOffered = play;
-  offerNever.checked = false;
-  wordTags.presets.hidden = true;
-  sessionOffer.hidden = false;
-  offerStart.focus();
+function planBreak() {
+  if (!session && state.sessionMinutes) startSession();
 }
 
 function startSession() {
@@ -1764,7 +1742,6 @@ function startSession() {
   getComputedStyle(sessionFill).clipPath;
   showSession();
   bootstrap.Toast.getInstance(pasteToast)?.hide();
-  if (!sessionOffer.hidden) playOffered();
 }
 
 function stopSession(message) {

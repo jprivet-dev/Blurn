@@ -105,20 +105,6 @@
         </div>
       </div>
     </div>
-    <div id="session-offer" class="word-setup" role="group" aria-label="Juste jouer ou me concentrer" hidden>
-      <div class="form-check d-flex align-items-center justify-content-center gap-2 p-0 m-0 small text-body-secondary">
-        <input id="session-offer-never" class="form-check-input flex-shrink-0 m-0" type="checkbox" autocomplete="off">
-        <label for="session-offer-never" class="form-check-label">Ne plus me le proposer</label>
-      </div>
-      <button id="session-offer-skip" type="button" class="btn word-go word-options px-0 h-100 fs-5 lh-1">
-        <svg width="20" height="20" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#rocket"/></svg>
-        <span class="go-text">Juste jouer</span>
-      </button>
-      <button id="session-offer-start" type="button" class="btn word-go px-0 h-100 fs-5 lh-1">
-        <svg width="20" height="20" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clock"/></svg>
-        <span class="go-text">Me concentrer</span>
-      </button>
-    </div>
     <div class="modal fade" tabindex="-1" id="ask-ai" aria-labelledby="ask-ai-title" aria-hidden="true">
       <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
@@ -843,7 +829,7 @@
             <svg width="16" height="16" fill="currentColor" class="icon flex-shrink-0" aria-hidden="true"><use href="vendor/icons.svg#clock"/></svg>
             <span class="session-message fw-semibold text-truncate" role="timer"></span>
             <div id="session-confirm" class="session-confirm align-items-center gap-2 ms-auto" role="group" aria-labelledby="session-question" hidden>
-              <span id="session-question" class="fw-semibold text-truncate">Stopper la séance ?</span>
+              <span id="session-question" class="fw-semibold text-truncate">Annuler ma pause ?</span>
               <button id="session-end" type="button" class="btn btn-sm session-button rounded-pill z-1">
                 <svg width="12" height="12" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg>
                 Oui
@@ -855,24 +841,16 @@
             </div>
             <button id="session-stop" type="button" class="btn btn-sm session-button rounded-pill z-1 ms-auto">
               <svg width="12" height="12" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg>
-              <span class="d-none d-sm-inline">Stopper</span>
+              <span class="d-none d-sm-inline">Annuler ma pause</span>
             </button>
             <div class="dropup">
-              <button id="session-set" type="button" class="btn btn-sm session-button rounded-pill" data-bs-toggle="dropdown" aria-expanded="false" title="Choisir la durée">
+              <button id="session-set" type="button" class="btn btn-sm session-button rounded-pill" data-bs-toggle="dropdown" aria-expanded="false" title="Choisir ma pause">
                 <span id="session-minutes"></span>
                 <svg width="10" height="10" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#chevron-up"/></svg>
               </button>
-              <ul id="session-menu" class="dropdown-menu" aria-labelledby="session-set">
-                <li id="session-divider"><hr class="dropdown-divider"></li>
-                <li id="session-option" class="px-3 py-1">
-                  <div class="form-check form-switch mb-0 text-nowrap">
-                    <input id="session-propose" class="form-check-input" type="checkbox" role="switch" autocomplete="off">
-                    <label for="session-propose" class="form-check-label">Proposer une séance au Go</label>
-                  </div>
-                </li>
-              </ul>
+              <ul id="session-menu" class="dropdown-menu" aria-labelledby="session-set"></ul>
             </div>
-            <button id="session-start" type="button" class="btn btn-sm session-button rounded-pill" aria-label="Lancer la séance" title="Lancer la séance">
+            <button id="session-start" type="button" class="btn btn-sm session-button rounded-pill" aria-label="Lancer le temps avant ma pause" title="Lancer le temps avant ma pause">
               <svg width="12" height="12" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#play"/></svg>
               <span class="d-none d-sm-inline">Lancer</span>
             </button>
