@@ -369,6 +369,11 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   color: color-mix(in srgb, var(--bs-primary) 80%, #000);
 }
 
+#study :is(.blur-all, .block-blur, .table-check, .block-bar)[inert] {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+
 #output > * {
   zoom: var(--text-zoom, 1);
 }

@@ -715,6 +715,8 @@ function levelBar(onPick) {
   return { bar, show };
 }
 
+const BLUR_CONTROLS = '.blur-all, .block-blur, .table-check, .block-bar';
+
 function addWordTags(target, getWords, getZoned, onOpen, onGo) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
   const presets = Object.assign(document.createElement('div'), { className: 'word-setup' });
@@ -856,6 +858,7 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
     const playing = started && !ended;
     const perfect = ended ? scoreOf(words) === 100 : !faults;
     target.classList.toggle('playing', started);
+    for (const control of studySection.querySelectorAll(BLUR_CONTROLS)) control.inert = playing;
     if (!playing) levels.show(currentPreset(), words.length > 0);
     presets.hidden = playing;
     list.hidden = !playing;
@@ -1014,7 +1017,7 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
   for (const button of [clearBlur, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
   tags.append(repeatDots, zoomFrame, score, presets, list);
   setPeek(false);
-  return { tags, presets, progress, repeatButton, refresh, restart, prepare, running: () => started && !complete, restyle: () => cells.forEach(styleTag), left: [clearBlur, alignButton], right: [undoButton, skipButton, peekButton] };
+  return { tags, presets, progress, repeatButton, refresh, restart, prepare, restyle: () => cells.forEach(styleTag), left: [clearBlur, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
 const wordTags = addWordTags(output, gameWords, zonedWords, openGame, planBreak);
@@ -1141,30 +1144,16 @@ function toggleTableOptions(target) {
   bootstrap.Offcanvas.getOrCreateInstance(tableOptions).show();
 }
 
-const GAME_CHANGES = ':is(.blur-all, .block-blur, .table-check, #table-reset, :is(.block-bar, #table-options-body) :is(button, select, input)):not(.keeps-game)';
 const stopGame = () => {
   wordTags.prepare();
   wordTags.restart();
 };
 
-function guardGame(event) {
-  const control = event.target.closest(GAME_CHANGES);
-  if (!control || !output.classList.contains('playing')) return;
-  const isField = control.matches('select, input');
-  if (isField !== (event.type === 'change')) return;
-  if (!wordTags.running()) return stopGame();
-  if (!isField) event.preventDefault();
-  if (event.type === 'pointerdown') return event.stopPropagation();
-  const accepted = confirm('Arrêter le jeu ? La progression sera perdue.');
-  if (accepted) stopGame();
-  if (isField && accepted) return;
-  event.stopPropagation();
-  if (control.matches('input')) control.checked = !control.checked;
-  else if (isField) control.value = control.dataset.value;
-  else if (accepted) control.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+function leaveResult({ target }) {
+  if (output.classList.contains('playing') && target.closest(`${BLUR_CONTROLS}, #table-reset, #table-options-body`)) stopGame();
 }
 for (const root of [studySection, tableOptions]) {
-  for (const type of ['pointerdown', 'click', 'change']) root.addEventListener(type, guardGame, true);
+  for (const type of ['pointerdown', 'click', 'change']) root.addEventListener(type, leaveResult, true);
 }
 
 function entryAt(x, y) {
@@ -1292,7 +1281,6 @@ function addColumnControls(th, name, showColumns) {
     visibleInput.checked = !hidden();
     visibleInput.disabled = !hidden() && blurTargets(th.closest('.table-card')).length === 1;
     visibleInput.title = visibleInput.disabled ? 'Garder au moins une colonne visible' : '';
-    visibleInput.classList.toggle('keeps-game', !blurred());
   };
   return { row, show };
 }
@@ -1324,7 +1312,6 @@ function linePicker(element, count, showLines) {
     showLabel(linesButton, picking ? 'Annuler le choix des lignes' : 'Choisir des lignes');
     linesButton.innerHTML = icon(picking ? 'xmark' : 'list-check');
     linesButton.classList.toggle('btn-primary', picking);
-    linesButton.classList.toggle('keeps-game', !partial);
   };
   const setRange = (from, to) => {
     element.dataset.blurFrom = from;
@@ -1367,7 +1354,6 @@ function addRowPicker(table, rows) {
       row.classList.toggle('out-of-range', !showLine(row.querySelector('.row-check > button'), index + 1));
     });
     const pressed = partial ? 'mixed' : String(picked);
-    headButton.classList.toggle('keeps-game', !partial);
     showCheck(headButton, pressed, `${pressed === 'true' ? 'Décocher' : 'Cocher'} toutes les lignes`);
   });
   const headButton = addCheck(table.tHead.rows[0], 'th', () => {
@@ -1434,7 +1420,7 @@ function addTableControls(table, wrapper) {
   const orderLabel = Object.assign(document.createElement('label'), { className: 'flex-grow-1' });
   orderLabel.append(Object.assign(document.createElement('span'), { className: 'd-block mb-1', textContent: 'Ordonner par' }), orderSelect);
   const orderButton = roundButton('shuffle', 'Mélanger à nouveau', 'btn-outline-primary');
-  const optionsButton = roundButton('sliders', 'Réglages du tableau', 'btn-sm btn-round keeps-game');
+  const optionsButton = roundButton('sliders', 'Réglages du tableau', 'btn-sm btn-round');
   const resetButton = roundButton('rotate-left', 'Réinitialiser le tableau', 'btn-sm btn-round');
   resetButton.addEventListener('click', () => {
     reset();
@@ -1510,7 +1496,7 @@ function addTableControls(table, wrapper) {
     columnBody.append(...columnRows);
     showColumnOrder();
   };
-  columnRows.forEach((row, column) => row.cells[0].prepend(dragHandle(columnBody, names[column], 'keeps-game btn-sm me-1', moveColumn)));
+  columnRows.forEach((row, column) => row.cells[0].prepend(dragHandle(columnBody, names[column], 'btn-sm me-1', moveColumn)));
   const columnsField = Object.assign(document.createElement('div'), { className: 'col-lg-6' });
   columnsField.append(columnList);
   const settings = Object.assign(document.createElement('div'), { className: 'col-lg-6 d-flex flex-column gap-3' });
