@@ -423,6 +423,19 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   overflow-x: auto;
 }
 
+[data-bs-theme="light"] #output pre {
+  background-color: var(--bs-tertiary-bg);
+}
+
+[data-bs-theme="light"] #output pre > code {
+  background: none;
+}
+
+[data-bs-theme="light"] #output pre::before,
+[data-bs-theme="light"] #output .code-checks {
+  background-color: var(--bs-secondary-bg);
+}
+
 .code-checks {
   display: flex;
   order: -1;
