@@ -195,11 +195,6 @@
   --blurn-btn-rgb: 138, 107, 176;
 }
 
-.btn-green {
-  --blurn-btn: var(--bs-success);
-  --blurn-btn-rgb: var(--bs-success-rgb);
-}
-
 :is(.btn-outline-primary, .btn-outline-success) {
   --bs-btn-color: var(--blurn-btn);
   --bs-btn-border-color: var(--blurn-btn);
@@ -657,8 +652,13 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   --session-color: var(--bs-success);
 }
 
-#session-offer:not(.show) .modal-dialog {
-  transform: translateY(50px);
+#session-offer .word-go {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+#session-offer .form-check {
+  grid-column: 1 / -1;
 }
 
 #session-fill {

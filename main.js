@@ -718,7 +718,7 @@ function levelBar(onPick) {
   return { bar, show };
 }
 
-function addWordTags(target, getWords, getZoned, onOpen, onGo) {
+function addWordTags(target, getWords, getZoned, onOpen, onGo, offer) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
   const presets = Object.assign(document.createElement('div'), { className: 'word-setup' });
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
@@ -857,6 +857,7 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
     target.classList.toggle('playing', started);
     if (!playing) levels.show(currentPreset(), words.length > 0);
     presets.hidden = playing;
+    offer.hidden = true;
     list.hidden = !playing;
     goButton.disabled = !words.length;
     goButton.title = words.length ? '' : NO_WORD;
@@ -1010,12 +1011,13 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
     started = false;
   };
   for (const button of [clearBlur, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
-  tags.append(repeatDots, zoomFrame, score, presets, list);
+  tags.append(repeatDots, zoomFrame, score, presets, offer, list);
   setPeek(false);
   return { tags, presets, progress, repeatButton, refresh, restart, prepare, running: () => started && !complete, restyle: () => cells.forEach(styleTag), left: [clearBlur, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
-const wordTags = addWordTags(output, gameWords, zonedWords, openGame, offerSession);
+const sessionOffer = document.getElementById('session-offer');
+const wordTags = addWordTags(output, gameWords, zonedWords, openGame, offerSession, sessionOffer);
 const studyBar = studySection.querySelector('.fixed-bottom');
 const controls = document.getElementById('controls');
 const studyMenu = studyBar.querySelector('.bottom-menu');
@@ -1694,7 +1696,7 @@ function setSessionMinutes(minutes) {
 }
 
 function showSessionMinutes() {
-  for (const id of ['session-minutes', 'session-offer-minutes']) document.getElementById(id).textContent = durationLabel(state.sessionMinutes);
+  document.getElementById('session-minutes').textContent = durationLabel(state.sessionMinutes);
   for (const [button, minutes] of sessionItems) {
     button.classList.toggle('fw-bold', minutes === state.sessionMinutes);
     button.setAttribute('aria-current', minutes === state.sessionMinutes);
@@ -1726,7 +1728,6 @@ function showSession() {
   showBand(`Encore ${minutes} min${dots}`, sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running');
 }
 
-const sessionOffer = document.getElementById('session-offer');
 const sessionPropose = document.getElementById('session-propose');
 const offerNever = document.getElementById('session-offer-never');
 
@@ -1738,23 +1739,22 @@ offerNever.addEventListener('change', () => {
 });
 
 const offerStart = document.getElementById('session-offer-start');
-let offerAccepted = false;
-sessionOffer.addEventListener('shown.bs.modal', () => {
-  offerAccepted = false;
-  offerStart.focus();
-});
-offerStart.addEventListener('click', () => {
-  offerAccepted = true;
+let playOffered;
+offerStart.addEventListener('click', startSession);
+document.getElementById('session-offer-skip').addEventListener('click', () => playOffered());
+sessionOffer.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  wordTags.refresh();
+  wordTags.presets.lastElementChild.focus();
 });
 
 function offerSession(play) {
   if (session || !state.sessionPropose) return play();
+  playOffered = play;
   offerNever.checked = false;
-  sessionOffer.addEventListener('hidden.bs.modal', () => {
-    if (offerAccepted) startSession();
-    play();
-  }, { once: true });
-  bootstrap.Modal.getOrCreateInstance(sessionOffer).show();
+  wordTags.presets.hidden = true;
+  sessionOffer.hidden = false;
+  offerStart.focus();
 }
 
 function startSession() {
@@ -1764,6 +1764,7 @@ function startSession() {
   getComputedStyle(sessionFill).clipPath;
   showSession();
   bootstrap.Toast.getInstance(pasteToast)?.hide();
+  if (!sessionOffer.hidden) playOffered();
 }
 
 function stopSession(message) {
