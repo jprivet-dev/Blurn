@@ -103,6 +103,7 @@ const validators = {
   tagCount: (v) => TAG_COUNTS.includes(v),
   tagAll: isBoolean,
   sessionMinutes: (v) => SESSION_MINUTES.includes(v),
+  sessionPropose: isBoolean,
   scrollLines: (v) => SCROLL_VALUES.includes(v),
   wordFollow: (v) => FOLLOW_VALUES.includes(v),
   snapBack: isBoolean,
@@ -116,7 +117,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true, sessionMinutes: 3,
+  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true, sessionMinutes: 3, sessionPropose: true,
   blurAll: true, blurBold: false, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -717,7 +718,7 @@ function levelBar(onPick) {
   return { bar, show };
 }
 
-function addWordTags(target, getWords, getZoned, onOpen) {
+function addWordTags(target, getWords, getZoned, onOpen, onGo) {
   const tags = Object.assign(document.createElement('div'), { className: 'word-tags', hidden: true });
   const presets = Object.assign(document.createElement('div'), { className: 'word-setup' });
   const list = Object.assign(document.createElement('div'), { className: 'word-list' });
@@ -995,7 +996,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     alignZone(pending(words)[0], words);
     if (complete && scoreOf(words) === 100) celebrate(tags);
   });
-  goButton.addEventListener('click', () => {
+  goButton.addEventListener('click', () => onGo(() => {
     if (complete) restart(false);
     started = true;
     const words = getWords();
@@ -1004,7 +1005,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
     applyBlur(words);
     fitBar();
     alignZone(pending(words)[0], words);
-  });
+  }));
   const prepare = () => {
     started = false;
   };
@@ -1014,7 +1015,7 @@ function addWordTags(target, getWords, getZoned, onOpen) {
   return { tags, presets, progress, repeatButton, refresh, restart, prepare, running: () => started && !complete, restyle: () => cells.forEach(styleTag), left: [clearBlur, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
-const wordTags = addWordTags(output, gameWords, zonedWords, openGame);
+const wordTags = addWordTags(output, gameWords, zonedWords, openGame, offerSession);
 const studyBar = studySection.querySelector('.fixed-bottom');
 const controls = document.getElementById('controls');
 const studyMenu = studyBar.querySelector('.bottom-menu');
@@ -1678,18 +1679,24 @@ let session = null;
 
 const sessionItems = SESSION_MINUTES.map((minutes) => {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'dropdown-item', textContent: `${minutes} min max` });
-  button.addEventListener('click', () => {
-    state.sessionMinutes = minutes;
-    save();
-    showSessionMinutes();
-  });
+  button.addEventListener('click', () => setSessionMinutes(minutes));
   const item = document.createElement('li');
   item.append(button);
-  document.getElementById('session-menu').append(item);
+  document.getElementById('session-divider').before(item);
   return [button, minutes];
 });
+const offerMinutes = document.getElementById('session-offer-minutes');
+offerMinutes.append(...SESSION_MINUTES.map((minutes) => new Option(`${minutes} min max`, minutes)));
+offerMinutes.addEventListener('change', () => setSessionMinutes(Number(offerMinutes.value)));
+
+function setSessionMinutes(minutes) {
+  state.sessionMinutes = minutes;
+  save();
+  showSessionMinutes();
+}
 
 function showSessionMinutes() {
+  offerMinutes.value = state.sessionMinutes;
   document.getElementById('session-minutes').textContent = `${state.sessionMinutes} min max`;
   for (const [button, minutes] of sessionItems) {
     button.classList.toggle('fw-bold', minutes === state.sessionMinutes);
@@ -1718,7 +1725,35 @@ function showSession() {
   if (!minutes) return stopSession('J\'ai révisé cette fiche');
   const seconds = Math.floor((now - session.end + session.duration) / 1000);
   const dots = reducedMotion.matches ? '' : '.'.repeat(seconds % 4);
-  showBand(sessionConfirm.hidden ? `Encore ${minutes} min${dots}` : 'Stopper le chrono ?', sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running');
+  showBand(`Encore ${minutes} min${dots}`, sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running');
+}
+
+const sessionOffer = document.getElementById('session-offer');
+const sessionPropose = document.getElementById('session-propose');
+const offerNever = document.getElementById('session-offer-never');
+const offerStart = document.getElementById('session-offer-start');
+
+bindSwitch(sessionPropose, 'sessionPropose', () => {});
+document.getElementById('session-option').addEventListener('click', (event) => event.stopPropagation());
+offerNever.addEventListener('change', () => {
+  sessionPropose.checked = !offerNever.checked;
+  sessionPropose.dispatchEvent(new Event('change'));
+});
+
+function offerSession(play) {
+  if (session || !state.sessionPropose) return play();
+  offerNever.checked = false;
+  let accepted = false;
+  const accept = () => {
+    accepted = true;
+  };
+  offerStart.addEventListener('click', accept);
+  sessionOffer.addEventListener('hidden.bs.modal', () => {
+    offerStart.removeEventListener('click', accept);
+    if (accepted) startSession();
+    play();
+  }, { once: true });
+  bootstrap.Modal.getOrCreateInstance(sessionOffer).show();
 }
 
 function startSession() {
@@ -1751,7 +1786,6 @@ function showConfirm(asking) {
 
 function askStop(asking) {
   showConfirm(asking);
-  showSession();
   (asking ? sessionContinue : sessionStop).focus();
 }
 

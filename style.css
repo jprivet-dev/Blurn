@@ -195,6 +195,11 @@
   --blurn-btn-rgb: 138, 107, 176;
 }
 
+.btn-green {
+  --blurn-btn: var(--bs-success);
+  --blurn-btn-rgb: var(--bs-success-rgb);
+}
+
 :is(.btn-outline-primary, .btn-outline-success) {
   --bs-btn-color: var(--blurn-btn);
   --bs-btn-border-color: var(--blurn-btn);
@@ -643,6 +648,10 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   background: color-mix(in srgb, var(--bs-success) 90%, #000);
 }
 
+#session-offer:not(.show) .modal-dialog {
+  transform: translateY(50px);
+}
+
 #session-fill {
   color: #000;
   background: var(--bs-warning);
@@ -676,7 +685,13 @@ main:has(#study:not([hidden])) > .fixed-bottom {
 
 #session-confirm:not([hidden]) {
   display: flex;
-  gap: 0.5rem;
+  min-width: 0;
+}
+
+@media (max-width: 575.98px) {
+  #session:has(#session-confirm:not([hidden])) .session-message {
+    display: none;
+  }
 }
 
 .session-button {
