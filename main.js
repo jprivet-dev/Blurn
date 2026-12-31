@@ -1731,7 +1731,6 @@ function showSession() {
 const sessionOffer = document.getElementById('session-offer');
 const sessionPropose = document.getElementById('session-propose');
 const offerNever = document.getElementById('session-offer-never');
-const offerStart = document.getElementById('session-offer-start');
 
 bindSwitch(sessionPropose, 'sessionPropose', () => {});
 document.getElementById('session-option').addEventListener('click', (event) => event.stopPropagation());
@@ -1740,17 +1739,19 @@ offerNever.addEventListener('change', () => {
   sessionPropose.dispatchEvent(new Event('change'));
 });
 
+let offerAccepted = false;
+sessionOffer.addEventListener('shown.bs.modal', () => {
+  offerAccepted = false;
+});
+document.getElementById('session-offer-start').addEventListener('click', () => {
+  offerAccepted = true;
+});
+
 function offerSession(play) {
   if (session || !state.sessionPropose) return play();
   offerNever.checked = false;
-  let accepted = false;
-  const accept = () => {
-    accepted = true;
-  };
-  offerStart.addEventListener('click', accept);
   sessionOffer.addEventListener('hidden.bs.modal', () => {
-    offerStart.removeEventListener('click', accept);
-    if (accepted) startSession();
+    if (offerAccepted) startSession();
     play();
   }, { once: true });
   bootstrap.Modal.getOrCreateInstance(sessionOffer).show();
