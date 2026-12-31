@@ -1713,7 +1713,8 @@ function showBand(message, rate, status) {
   for (const element of sessionMessages) element.textContent = message;
   sessionFill.style.clipPath = `inset(0 ${100 - rate}% 0 0)`;
   sessionStop.title = ended ? 'Fermer le message' : 'Stopper le chrono';
-  sessionStop.lastElementChild.classList.toggle('d-sm-inline', !ended);
+  sessionStop.lastElementChild.textContent = ended ? 'Fermer' : 'Stopper';
+  sessionStop.lastElementChild.classList.toggle('d-none', !ended);
   sessionStop.setAttribute('aria-label', sessionStop.title);
   for (const button of cardExits) button.disabled = status === 'running';
 }
