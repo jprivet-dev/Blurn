@@ -692,7 +692,7 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   }
 }
 
-#session-confirm:not([hidden]) {
+.session-confirm:not([hidden]) {
   display: flex;
   min-width: 0;
 }

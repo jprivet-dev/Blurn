@@ -851,13 +851,13 @@
           <div class="container-fluid bar-inner d-flex align-items-center gap-2">
             <svg width="16" height="16" fill="currentColor" class="icon flex-shrink-0" aria-hidden="true"><use href="vendor/icons.svg#clock"/></svg>
             <span class="session-message fw-semibold text-truncate" role="timer"></span>
-            <div id="session-confirm" class="position-relative z-1 align-items-center gap-2 ms-auto ps-3 rounded-pill bg-warning text-black" role="group" aria-labelledby="session-question" hidden>
+            <div id="session-confirm" class="session-confirm align-items-center gap-2 ms-auto" role="group" aria-labelledby="session-question" hidden>
               <span id="session-question" class="fw-semibold text-truncate">Stopper le chrono ?</span>
-              <button id="session-end" type="button" class="btn btn-sm session-button rounded-pill">
+              <button id="session-end" type="button" class="btn btn-sm session-button rounded-pill z-1">
                 <svg width="12" height="12" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg>
                 Oui
               </button>
-              <button id="session-continue" type="button" class="btn btn-sm session-button rounded-pill">
+              <button id="session-continue" type="button" class="btn btn-sm session-button rounded-pill z-1">
                 <svg width="12" height="12" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg>
                 Non
               </button>

@@ -1781,8 +1781,15 @@ addEventListener('beforeunload', (event) => {
 
 sessionStart.addEventListener('click', startSession);
 
+const confirmCopy = sessionConfirm.cloneNode(true);
+for (const element of [confirmCopy, ...confirmCopy.querySelectorAll('[id]')]) element.removeAttribute('id');
+confirmCopy.inert = true;
+confirmCopy.classList.add('invisible');
+confirmCopy.firstElementChild.classList.add('visible');
+sessionFill.firstElementChild.append(confirmCopy);
+
 function showConfirm(asking) {
-  sessionConfirm.hidden = !asking;
+  for (const element of [sessionConfirm, confirmCopy]) element.hidden = !asking;
   sessionStop.hidden = asking;
 }
 
