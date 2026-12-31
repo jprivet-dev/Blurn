@@ -408,27 +408,36 @@ main:has(#study:not([hidden])) > .fixed-bottom {
 }
 
 #output pre {
-  --pad: 0px;
-}
-
-#output pre:has(> code.hljs) {
-  --pad: 1em;
-}
-
-#output pre.picking {
+  --pad: 0.875rem;
   display: flex;
+  border-radius: 1rem;
 }
 
-#output pre.picking > code {
+#output pre[data-numbers]::before {
+  content: attr(data-numbers);
+  padding: var(--pad) 0.75em;
+  border-right: 1px solid var(--bs-border-color);
+  background-color: var(--bs-tertiary-bg);
+  color: var(--bs-secondary-color);
+  font-size: 0.85em;
+  line-height: 1lh;
+  text-align: right;
+  user-select: none;
+}
+
+#output pre > code {
   flex: 1;
   min-width: 0;
+  padding: var(--pad);
   overflow-x: auto;
 }
 
 .code-checks {
   display: flex;
+  order: -1;
   flex-direction: column;
-  padding: var(--pad) 0.5rem;
+  padding: var(--pad) 0 var(--pad) 0.75em;
+  background-color: var(--bs-tertiary-bg);
 }
 
 pre:not(.picking) > .code-checks {
@@ -1318,10 +1327,6 @@ pre:not(.picking) > .code-checks {
     margin-top: 0;
     border-bottom-width: 4px;
   }
-}
-
-#output pre code.hljs {
-  border-radius: var(--bs-border-radius);
 }
 
 .btn,

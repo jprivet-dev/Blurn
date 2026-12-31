@@ -1505,7 +1505,9 @@ function addCodeBar(pre) {
   checks.append(...buttons);
   pre.prepend(checks);
   resetRange();
-  if (linesButtons.length) addBar('code-bar', pre, ...linesButtons);
+  if (!linesButtons.length) return;
+  pre.dataset.numbers = range(1, count).join('\n');
+  addBar('code-bar', pre, ...linesButtons);
 }
 
 function renderMarkdown(target) {
