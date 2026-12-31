@@ -999,20 +999,23 @@ main:has(#study:not([hidden])) > .fixed-bottom {
 }
 
 .word-score {
+  --score-size: 5.75rem;
+  --score-gap: 0.625rem;
+  --score-room: 4.75rem;
   --result-color: var(--bs-success);
   --score-shown: var(--score);
   counter-reset: score var(--score-shown);
   display: grid;
   place-items: center;
-  width: 4.5rem;
-  height: 4.5rem;
-  margin: 0 auto 0.25rem;
+  width: var(--score-size);
+  height: var(--score-size);
+  margin: calc(var(--score-room) - var(--score-size) - var(--score-gap)) auto var(--score-gap);
   border-radius: 50%;
   background:
     radial-gradient(closest-side, var(--bs-body-bg) 87%, transparent 89%),
     conic-gradient(var(--result-color) calc(var(--score-shown) * 1%), var(--bs-secondary-bg) 0);
   color: var(--result-color);
-  font-size: 1.3rem;
+  font-size: 1.65rem;
   font-weight: 700;
   animation: score-fill 1s ease-out;
 }
@@ -1021,12 +1024,12 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   --result-color: var(--bs-orange);
 }
 
-.word-tags.ended > .word-zoom {
+.word-tags.ended > :is(.repeat-dots, .word-zoom) {
   visibility: hidden;
 }
 
 .word-zoom:not([hidden]) + .word-score {
-  margin-top: -4.75rem;
+  --score-room: 0rem;
 }
 
 .word-score::before {
