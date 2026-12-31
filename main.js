@@ -1711,7 +1711,7 @@ function showBand(message, rate, status) {
   sessionMessages[0].setAttribute('aria-live', ended ? 'polite' : 'off');
   for (const element of sessionMessages) element.textContent = message;
   sessionFill.style.clipPath = `inset(0 ${100 - rate}% 0 0)`;
-  sessionStop.title = ended ? 'Fermer le message' : 'Faire ma pause';
+  sessionStop.title = ended ? 'Pause ! Fermer le message' : 'Faire ma pause';
   sessionStop.setAttribute('aria-label', sessionStop.title);
   for (const button of cardExits) button.disabled = status === 'running';
   const left = session ? leftLabel(sessionTime(session.end, session.duration, Date.now())) : state.sessionMinutes && durationLabel(state.sessionMinutes);
