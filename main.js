@@ -1686,9 +1686,6 @@ const sessionItems = SESSION_MINUTES.map((minutes) => {
   document.getElementById('session-divider').before(item);
   return [button, minutes];
 });
-const offerMinutes = document.getElementById('session-offer-minutes');
-offerMinutes.append(...SESSION_MINUTES.map((minutes) => new Option(durationLabel(minutes), minutes)));
-offerMinutes.addEventListener('change', () => setSessionMinutes(Number(offerMinutes.value)));
 
 function setSessionMinutes(minutes) {
   state.sessionMinutes = minutes;
@@ -1697,8 +1694,7 @@ function setSessionMinutes(minutes) {
 }
 
 function showSessionMinutes() {
-  offerMinutes.value = state.sessionMinutes;
-  document.getElementById('session-minutes').textContent = durationLabel(state.sessionMinutes);
+  for (const id of ['session-minutes', 'session-offer-minutes']) document.getElementById(id).textContent = durationLabel(state.sessionMinutes);
   for (const [button, minutes] of sessionItems) {
     button.classList.toggle('fw-bold', minutes === state.sessionMinutes);
     button.setAttribute('aria-current', minutes === state.sessionMinutes);
@@ -1741,11 +1737,13 @@ offerNever.addEventListener('change', () => {
   sessionPropose.dispatchEvent(new Event('change'));
 });
 
+const offerStart = document.getElementById('session-offer-start');
 let offerAccepted = false;
 sessionOffer.addEventListener('shown.bs.modal', () => {
   offerAccepted = false;
+  offerStart.focus();
 });
-document.getElementById('session-offer-start').addEventListener('click', () => {
+offerStart.addEventListener('click', () => {
   offerAccepted = true;
 });
 

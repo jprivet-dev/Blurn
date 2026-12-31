@@ -108,27 +108,24 @@
     <div class="modal fade" tabindex="-1" id="session-offer" aria-labelledby="session-offer-title" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered align-items-end">
         <div class="modal-content">
-          <div class="modal-header gap-3">
-            <h2 class="modal-title h5" id="session-offer-title">Je veux réviser cette fiche</h2>
-            <select id="session-offer-minutes" class="form-select w-auto" aria-label="Durée" autocomplete="off"></select>
-          </div>
-          <div class="modal-body">
-            <div class="form-check mb-0">
+          <div class="modal-body p-4 text-center">
+            <h2 class="h5 mb-3" id="session-offer-title">Je veux réviser cette fiche</h2>
+            <div class="d-grid d-sm-flex gap-2 mb-3">
+              <button id="session-offer-start" type="button" class="btn btn-lg btn-primary btn-green flex-fill" data-bs-dismiss="modal">
+                <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#play"/></svg>
+                Lancer <span id="session-offer-minutes"></span>
+              </button>
+              <button type="button" class="btn btn-lg btn-outline-primary flex-fill" data-bs-dismiss="modal">Sans chrono</button>
+            </div>
+            <div class="form-check d-inline-block mb-0 small text-body-secondary">
               <input id="session-offer-never" class="form-check-input" type="checkbox" autocomplete="off">
               <label for="session-offer-never" class="form-check-label">Ne plus me le proposer</label>
             </div>
           </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-outline-primary flex-fill" data-bs-dismiss="modal">Continuer sans chrono</button>
-            <button id="session-offer-start" type="button" class="btn btn-primary btn-green flex-fill" data-bs-dismiss="modal">
-              <svg width="14" height="14" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#play"/></svg>
-              Lancer le chrono
-            </button>
-          </div>
         </div>
       </div>
     </div>
-    <div class="modal fade" tabindex="-1" id="ask-ai"aria-labelledby="ask-ai-title" aria-hidden="true">
+    <div class="modal fade" tabindex="-1" id="ask-ai" aria-labelledby="ask-ai-title" aria-hidden="true">
       <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
           <div class="modal-header">
