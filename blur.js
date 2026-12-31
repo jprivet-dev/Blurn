@@ -247,9 +247,16 @@ export function readingTime(count, speed) {
   return `${Math.round(count / speed) || '< 1'} min`;
 }
 
+export const LAST_SECONDS = 10;
+
+export function leftLabel({ minutes, seconds }) {
+  if (seconds > 50) return `${minutes} min`;
+  return `${seconds > LAST_SECONDS ? Math.ceil(seconds / 10) * 10 : seconds} s`;
+}
+
 export function sessionTime(end, duration, now) {
   const left = Math.min(duration, Math.max(0, end - now));
-  return { minutes: Math.ceil(left / 60000), rate: left * 100 / duration };
+  return { minutes: Math.ceil(left / 60000), seconds: Math.round(left / 1000), rate: left * 100 / duration };
 }
 
 export function firstLine(markdown) {

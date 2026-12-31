@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, levelOrder, masked, needsReplay, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+import { LAST_SECONDS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, leftLabel, levelOrder, masked, needsReplay, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -1714,19 +1714,19 @@ function showBand(message, rate, status) {
   sessionStop.title = ended ? 'Fermer le message' : 'Faire ma pause';
   sessionStop.setAttribute('aria-label', sessionStop.title);
   for (const button of cardExits) button.disabled = status === 'running';
-  const minutes = session ? sessionTime(session.end, session.duration, Date.now()).minutes : state.sessionMinutes;
-  goPause.textContent = minutes ? `avec pause dans ${durationLabel(minutes)}` : '';
+  const left = session ? leftLabel(sessionTime(session.end, session.duration, Date.now())) : state.sessionMinutes && durationLabel(state.sessionMinutes);
+  goPause.textContent = left ? `avec pause dans ${left}` : '';
 }
 
 const showIdle = () => showBand(state.sessionMinutes ? 'Je fais une pause dans' : 'Je ne fais pas de pause', 0, 'idle');
 
 function showSession() {
   const now = Date.now();
-  const { minutes } = sessionTime(session.end, session.duration, now);
-  if (!minutes) return stopSession();
-  const seconds = Math.floor((now - session.end + session.duration) / 1000);
-  const dots = reducedMotion.matches ? '' : '.'.repeat(seconds % 4);
-  showBand(`Pause dans ${durationLabel(minutes)}${dots}`, sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running');
+  const left = sessionTime(session.end, session.duration, now);
+  if (!left.seconds) return stopSession();
+  const elapsed = Math.floor((now - session.end + session.duration) / 1000);
+  const dots = reducedMotion.matches || left.seconds <= LAST_SECONDS ? '' : '.'.repeat(elapsed % 4);
+  showBand(`Pause dans ${leftLabel(left)}${dots}`, sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running');
 }
 
 function planBreak() {
