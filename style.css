@@ -505,7 +505,7 @@ pre:not(.picking) > .code-checks {
   --bs-btn-active-border-color: var(--bs-btn-border-color);
 }
 
-.block-bar .btn-primary {
+.block-bar :is(.btn-primary, [aria-expanded="true"]) {
   --btn-tone: var(--bs-primary);
   --bs-btn-color: #fff;
 }
@@ -1365,7 +1365,12 @@ table:not(.picking) .row-check {
   --bs-offcanvas-height: var(--options-height);
 }
 
-body:has(#options.show) {
+#table-options {
+  --bs-offcanvas-height: auto;
+  max-height: var(--options-height);
+}
+
+body:has(:is(#options, #table-options).show) {
   padding-bottom: var(--options-height);
 }
 
@@ -1482,7 +1487,7 @@ body:has(#options.show) {
   }
 }
 
-#options .offcanvas-body {
+:is(#options, #table-options) .offcanvas-body {
   font-size: 0.875em;
 }
 

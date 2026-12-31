@@ -1113,8 +1113,33 @@ function blockBlurDone(checked) {
 const tableOptions = document.getElementById('table-options');
 const tableOptionsBody = document.getElementById('table-options-body');
 const tableReset = document.getElementById('table-reset');
-let resetTable;
-tableReset.addEventListener('click', () => resetTable());
+let openTable = null;
+tableReset.addEventListener('click', () => openTable.reset());
+
+const showOpenTable = (open) => openTable.button.setAttribute('aria-expanded', open);
+const revealTable = () => {
+  if (openTable.card.getBoundingClientRect().bottom > tableOptions.getBoundingClientRect().top) openTable.card.scrollIntoView();
+};
+const closeTableOptions = () => {
+  if (openTable) bootstrap.Offcanvas.getInstance(tableOptions)?.hide();
+};
+tableOptions.addEventListener('shown.bs.offcanvas', revealTable);
+tableOptions.addEventListener('hide.bs.offcanvas', () => {
+  showOpenTable(false);
+  if (tableOptions.contains(document.activeElement)) openTable.button.focus({ preventScroll: true });
+});
+
+function toggleTableOptions(target) {
+  const shown = document.querySelector('.offcanvas.show');
+  if (shown === tableOptions && openTable.button === target.button) return closeTableOptions();
+  if (openTable) showOpenTable(false);
+  openTable = target;
+  tableOptionsBody.replaceChildren(target.panel);
+  showOpenTable(true);
+  if (shown === tableOptions) return revealTable();
+  if (shown) bootstrap.Offcanvas.getInstance(shown).hide();
+  bootstrap.Offcanvas.getOrCreateInstance(tableOptions).show();
+}
 
 const GAME_CHANGES = ':is(.blur-all, .block-blur, .table-check, #table-reset, :is(.block-bar, #table-options-body) :is(button, select, input)):not(.keeps-game)';
 const stopGame = () => {
@@ -1398,10 +1423,16 @@ function addTableControls(table, wrapper) {
   orderLabel.append(Object.assign(document.createElement('span'), { className: 'd-block mb-1', textContent: 'Ordonner par' }), orderSelect);
   const orderButton = roundButton('shuffle', 'Mélanger à nouveau', 'btn-outline-primary');
   const optionsButton = roundButton('sliders', 'Réglages du tableau', 'btn-sm btn-round keeps-game');
+  const resetButton = roundButton('rotate-left', 'Réinitialiser le tableau', 'btn-sm btn-round');
+  resetButton.addEventListener('click', () => {
+    reset();
+    optionsButton.focus();
+  });
   const showOptions = () => {
     const changed = orderSelect.value !== 'none' || table.dataset.blurScope !== 'row' || headers.some((th) => th.classList.contains('hidden-column'));
     showLabel(optionsButton, `Réglages du tableau${changed ? ' (modifiés)' : ''}`);
     optionsButton.classList.toggle('btn-primary', changed);
+    resetButton.hidden = !changed;
   };
   const orderedRows = (order) => {
     if (order === 'none') return original;
@@ -1440,8 +1471,12 @@ function addTableControls(table, wrapper) {
 
   const orderGroup = Object.assign(document.createElement('div'), { className: 'd-flex align-items-end gap-2' });
   orderGroup.append(orderLabel, orderButton);
-  const panel = Object.assign(document.createElement('div'), { className: 'vstack gap-3' });
-  panel.append(columnTable(columns.map(({ row }) => row)), orderGroup, scopeField);
+  const columnsField = Object.assign(document.createElement('div'), { className: 'col-lg-6' });
+  columnsField.append(columnTable(columns.map(({ row }) => row)));
+  const settings = Object.assign(document.createElement('div'), { className: 'col-lg-6 d-flex flex-column gap-3' });
+  settings.append(orderGroup, scopeField);
+  const panel = Object.assign(document.createElement('div'), { className: 'row g-3' });
+  panel.append(columnsField, settings);
 
   const reset = () => {
     descending = false;
@@ -1455,14 +1490,11 @@ function addTableControls(table, wrapper) {
     showColumns();
     reblur();
   };
-  optionsButton.dataset.bsToggle = 'modal';
-  optionsButton.dataset.bsTarget = '#table-options';
-  optionsButton.addEventListener('click', () => {
-    resetTable = reset;
-    tableOptionsBody.replaceChildren(panel);
-  });
+  optionsButton.setAttribute('aria-controls', 'table-options');
+  optionsButton.setAttribute('aria-expanded', false);
+  optionsButton.addEventListener('click', () => toggleTableOptions({ button: optionsButton, card: wrapper, panel, reset }));
 
-  addBar(table.parentElement, ...linesButtons, optionsButton);
+  addBar(table.parentElement, resetButton, ...linesButtons, optionsButton);
   const entry = addBlockBlurButton(wrapper);
   columnShows.push(...columns.map(({ show }) => show), entry.show, showBlurAll, showOptions);
   entry.show = showColumns;
@@ -1563,6 +1595,7 @@ function showResume() {
 }
 
 function render() {
+  closeTableOptions();
   startDemo();
   showResume();
   renderedKey = renderKey();
@@ -1686,6 +1719,7 @@ toc.addEventListener('hidden.bs.offcanvas', () => {
 });
 
 function showMode() {
+  closeTableOptions();
   for (const section of [editSection, studySection, methodSection]) section.hidden = section.id !== state.mode;
   if (state.mode === 'edit') fitText();
   else if (renderKey() !== renderedKey) render();
