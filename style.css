@@ -649,6 +649,10 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   transition: clip-path 1s linear;
 }
 
+#session-fill .session-message {
+  margin-right: calc(var(--session-button) + 0.5rem);
+}
+
 [data-status="ended"] #session-fill {
   transition: none;
   animation: session-blink 3s step-end infinite;

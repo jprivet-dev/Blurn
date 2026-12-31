@@ -1711,8 +1711,10 @@ const showIdle = () => showBand('Je veux réviser cette fiche', 0, 'idle');
 function showSession() {
   const now = Date.now();
   const { minutes } = sessionTime(session.end, session.duration, now);
-  if (!minutes) return stopSession('Fin de séance');
-  showBand(`Encore ${minutes} min`, sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running');
+  if (!minutes) return stopSession('J\'ai révisé cette fiche');
+  const seconds = Math.floor((now - session.end + session.duration) / 1000);
+  const dots = reducedMotion.matches ? '' : '.'.repeat(seconds % 4);
+  showBand(`Encore ${minutes} min${dots}`, sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running');
 }
 
 function startSession() {
