@@ -828,8 +828,19 @@
           <div class="container-fluid bar-inner d-flex align-items-center gap-2">
             <svg width="16" height="16" fill="currentColor" class="icon flex-shrink-0" aria-hidden="true"><use href="vendor/icons.svg#clock"/></svg>
             <span class="session-message fw-semibold text-truncate" role="timer"></span>
-            <button id="session-stop" type="button" class="btn btn-sm btn-round position-relative z-1 ms-auto">
+            <div id="session-confirm" class="position-relative z-1" role="group" aria-label="Stopper le chrono ?" hidden>
+              <button id="session-continue" type="button" class="btn btn-sm session-button rounded-pill">
+                <svg width="12" height="12" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg>
+                Non
+              </button>
+              <button id="session-end" type="button" class="btn btn-sm session-button rounded-pill">
+                <svg width="12" height="12" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg>
+                Oui
+              </button>
+            </div>
+            <button id="session-stop" type="button" class="btn btn-sm session-button rounded-pill position-relative z-1 ms-auto">
               <svg width="12" height="12" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg>
+              <span class="d-none d-sm-inline">Stopper le chrono</span>
             </button>
             <div class="dropup">
               <button id="session-set" type="button" class="session-pill align-items-center gap-1 px-2 border-0 rounded-pill text-black fw-semibold text-nowrap" data-bs-toggle="dropdown" aria-expanded="false" title="Choisir la durée">

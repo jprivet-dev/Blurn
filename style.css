@@ -674,17 +674,32 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   }
 }
 
-#session-stop {
-  width: var(--session-button);
+#session-confirm:not([hidden]) {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.session-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.375rem;
   height: var(--session-button);
+  --bs-btn-padding-x: 0.625rem;
+  --bs-btn-font-weight: 600;
   --bs-btn-color: #fff;
-  --bs-btn-bg: #8a4b08;
+  --bs-btn-bg: var(--bs-danger);
   --bs-btn-border-width: 0;
   --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: #a65c0f;
+  --bs-btn-hover-bg: color-mix(in srgb, var(--bs-danger) 90%, #000);
   --bs-btn-active-color: #fff;
   --bs-btn-active-bg: var(--bs-btn-hover-bg);
   --bs-btn-focus-box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff;
+}
+
+#session-end {
+  --bs-btn-bg: var(--bs-success);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--bs-success) 90%, #000);
 }
 
 #session-stop::after {

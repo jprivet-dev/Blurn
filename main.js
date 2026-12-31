@@ -1669,7 +1669,10 @@ showHighlight();
 const sessionBand = document.getElementById('session');
 const sessionFill = document.getElementById('session-fill');
 const sessionMessages = sessionBand.querySelectorAll('.session-message');
+const sessionStart = document.getElementById('session-start');
 const sessionStop = document.getElementById('session-stop');
+const sessionConfirm = document.getElementById('session-confirm');
+const sessionContinue = document.getElementById('session-continue');
 const cardExits = [document.getElementById('home'), document.querySelector('#top-bar [data-bs-target="#library"]'), editCopy];
 let session = null;
 
@@ -1701,7 +1704,8 @@ function showBand(message, rate, status) {
   sessionMessages[0].setAttribute('aria-live', ended ? 'polite' : 'off');
   for (const element of sessionMessages) element.textContent = message;
   sessionFill.style.clipPath = `inset(0 ${100 - rate}% 0 0)`;
-  sessionStop.title = ended ? 'Fermer le message' : 'Arrêter le chrono';
+  sessionStop.title = ended ? 'Fermer le message' : 'Stopper le chrono';
+  sessionStop.lastElementChild.classList.toggle('d-sm-inline', !ended);
   sessionStop.setAttribute('aria-label', sessionStop.title);
   for (const button of cardExits) button.disabled = status === 'running';
 }
@@ -1714,7 +1718,7 @@ function showSession() {
   if (!minutes) return stopSession('J\'ai révisé cette fiche');
   const seconds = Math.floor((now - session.end + session.duration) / 1000);
   const dots = reducedMotion.matches ? '' : '.'.repeat(seconds % 4);
-  showBand(`Encore ${minutes} min${dots}`, sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running');
+  showBand(sessionConfirm.hidden ? `Encore ${minutes} min${dots}` : 'Stopper le chrono ?', sessionTime(session.end, session.duration, now + SESSION_TICK).rate, 'running');
 }
 
 function startSession() {
@@ -1729,6 +1733,7 @@ function startSession() {
 function stopSession(message) {
   clearInterval(session.ticker);
   session = null;
+  showConfirm(false);
   if (message) showBand(message, 100, 'ended');
   else showIdle();
 }
@@ -1737,11 +1742,30 @@ addEventListener('beforeunload', (event) => {
   if (session) event.preventDefault();
 });
 
-document.getElementById('session-start').addEventListener('click', startSession);
+sessionStart.addEventListener('click', startSession);
+
+function showConfirm(asking) {
+  sessionConfirm.hidden = !asking;
+  sessionStop.hidden = asking;
+}
+
+function askStop(asking) {
+  showConfirm(asking);
+  showSession();
+  (asking ? sessionContinue : sessionStop).focus();
+}
 
 sessionStop.addEventListener('click', () => {
-  if (!session) showIdle();
-  else if (confirm('Arrêter le chrono ?')) stopSession();
+  if (session) askStop(true);
+  else showIdle();
+});
+sessionContinue.addEventListener('click', () => askStop(false));
+document.getElementById('session-end').addEventListener('click', () => {
+  stopSession();
+  sessionStart.focus();
+});
+sessionConfirm.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') askStop(false);
 });
 
 viewStudy.addEventListener('click', () => setMode('study'));
