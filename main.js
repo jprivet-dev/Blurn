@@ -1264,10 +1264,54 @@ function columnTable(rows) {
   return table;
 }
 
-function addRowPicker(table, rows) {
-  const count = rows.length;
+function linePicker(element, count, showLines) {
   let start = null;
   let picked = false;
+  const linesButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm d-flex align-items-center gap-2' });
+
+  const showRange = () => {
+    const [from, to] = [Number(element.dataset.blurFrom), Number(element.dataset.blurTo)];
+    const partial = from > 1 || to < count;
+    const showCheck = (button, line) => {
+      const inRange = line >= from && line <= to;
+      button.innerHTML = icon(BLUR_ICONS[picked && inRange]);
+      showPressed(button, picked && inRange, `${start ? 'Aller jusqu\'à' : 'Commencer à'} la ligne ${line}`);
+      return inRange;
+    };
+    showLines({ partial, picked, showCheck });
+    const picking = element.classList.contains('picking');
+    linesButton.innerHTML = picking ? `${icon('xmark')}Annuler` : `${icon('square-check')}Choisir des lignes`;
+    linesButton.classList.toggle('keeps-game', !partial);
+  };
+  const setRange = (from, to) => {
+    element.dataset.blurFrom = from;
+    element.dataset.blurTo = to;
+    showRange();
+  };
+  const resetRange = (checked = false) => {
+    start = null;
+    picked = checked;
+    setRange(1, count);
+  };
+  const pickLine = (line) => {
+    const first = start ?? line;
+    start = start ? null : line;
+    picked = true;
+    setRange(Math.min(first, line), Math.max(first, line));
+    reblur();
+  };
+
+  linesButton.addEventListener('click', () => {
+    element.classList.toggle('picking');
+    resetRange();
+    naturalWidths = null;
+    relayout();
+    reblur();
+  });
+  return { linesButtons: count > 2 ? [linesButton] : [], showRange, resetRange, pickLine };
+}
+
+function addRowPicker(table, rows) {
   const addCheck = (row, tagName, onClick) => {
     const cell = Object.assign(document.createElement(tagName), { className: 'row-check' });
     const button = tableCheck();
@@ -1276,61 +1320,22 @@ function addRowPicker(table, rows) {
     row.prepend(cell);
     return button;
   };
-  const linesButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm d-flex align-items-center gap-2' });
-
-  const showRange = () => {
-    const [from, to] = [Number(table.dataset.blurFrom), Number(table.dataset.blurTo)];
-    const partial = from > 1 || to < count;
+  const picker = linePicker(table, rows.length, ({ partial, picked, showCheck }) => {
     [...table.tBodies[0].rows].forEach((row, index) => {
-      const line = index + 1;
-      const inRange = line >= from && line <= to;
-      row.classList.toggle('out-of-range', !inRange);
-      const button = row.querySelector('.row-check > button');
-      button.innerHTML = icon(BLUR_ICONS[picked && inRange]);
-      showPressed(button, picked && inRange, `${start ? 'Aller jusqu\'à' : 'Commencer à'} la ligne ${line}`);
+      row.classList.toggle('out-of-range', !showCheck(row.querySelector('.row-check > button'), index + 1));
     });
     const pressed = partial ? 'mixed' : String(picked);
     headButton.innerHTML = icon(BLUR_ICONS[pressed]);
     headButton.classList.toggle('keeps-game', !partial);
     showPressed(headButton, pressed, `${pressed === 'true' ? 'Décocher' : 'Cocher'} toutes les lignes`);
-    const picking = table.classList.contains('picking');
-    linesButton.innerHTML = picking ? `${icon('xmark')}Annuler` : `${icon('square-check')}Choisir des lignes`;
-    linesButton.classList.toggle('keeps-game', !partial);
-  };
-  const setRange = (from, to) => {
-    table.dataset.blurFrom = from;
-    table.dataset.blurTo = to;
-    showRange();
-  };
-  const resetRange = (checked = false) => {
-    start = null;
-    picked = checked;
-    setRange(1, count);
-  };
-
+  });
   const headButton = addCheck(table.tHead.rows[0], 'th', () => {
-    resetRange(headButton.getAttribute('aria-pressed') !== 'true');
+    picker.resetRange(headButton.getAttribute('aria-pressed') !== 'true');
     reblur();
   });
-  for (const row of rows) {
-    addCheck(row, 'td', () => {
-      const line = row.sectionRowIndex + 1;
-      const first = start ?? line;
-      start = start ? null : line;
-      picked = true;
-      setRange(Math.min(first, line), Math.max(first, line));
-      reblur();
-    });
-  }
-  linesButton.addEventListener('click', () => {
-    table.classList.toggle('picking');
-    resetRange();
-    naturalWidths = null;
-    relayout();
-    reblur();
-  });
-  resetRange();
-  return { linesButton, showRange, resetRange };
+  for (const row of rows) addCheck(row, 'td', () => picker.pickLine(row.sectionRowIndex + 1));
+  picker.resetRange();
+  return picker;
 }
 
 function makeSortable(table, wrapper) {
@@ -1346,7 +1351,7 @@ function makeSortable(table, wrapper) {
   const columns = headers.map((th, column) => addColumnControls(th, names[column], showColumns));
   let descending = false;
 
-  const { linesButton, showRange, resetRange } = addRowPicker(table, original);
+  const { linesButtons, showRange, resetRange } = addRowPicker(table, original);
   const withinRange = (reorder) => {
     const [from, to] = [table.dataset.blurFrom - 1, Number(table.dataset.blurTo)];
     return [...original.slice(0, from), ...reorder(original.slice(from, to)), ...original.slice(to)];
@@ -1462,7 +1467,7 @@ function makeSortable(table, wrapper) {
     tableOptionsBody.replaceChildren(panel);
   });
 
-  addBar('table-bar', wrapper, linesButton, optionsGroup);
+  addBar('table-bar', wrapper, ...linesButtons, optionsGroup);
   const entry = addBlockBlurButton(wrapper);
   columnShows.push(...columns.map(({ show }) => show), entry.show, showBlurAll, showOptions);
   entry.show = showColumns;
@@ -1486,63 +1491,21 @@ function addBar(className, before, ...groups) {
   before.before(bar);
 }
 
-function inputGroup(...items) {
-  const group = Object.assign(document.createElement('div'), { className: 'input-group input-group-sm w-auto' });
-  group.setAttribute('role', 'group');
-  group.append(...items);
-  return group;
-}
-
-function addLineRange(element, count, showRange) {
-  const lineSelect = (label) => {
-    const select = Object.assign(document.createElement('select'), { className: 'form-select w-auto flex-grow-0', title: label });
-    select.setAttribute('aria-label', label);
-    select.append(...range(1, count).map((value) => new Option(value)));
-    return select;
-  };
-  const fromSelect = lineSelect('Première ligne floutée');
-  const toSelect = lineSelect('Dernière ligne floutée');
-  const setRange = (from, to) => {
-    element.dataset.blurFrom = fromSelect.dataset.value = fromSelect.value = from;
-    element.dataset.blurTo = toSelect.dataset.value = toSelect.value = to;
-    showRange();
-  };
-  fromSelect.addEventListener('change', () => {
-    setRange(fromSelect.value, Math.max(fromSelect.value, toSelect.value));
-    reblur();
-  });
-  toSelect.addEventListener('change', () => {
-    setRange(Math.min(fromSelect.value, toSelect.value), toSelect.value);
-    reblur();
-  });
-  const numberButton = barButton('hashtag', 'Numéroter les lignes', 'btn-outline-secondary rounded-start-pill keeps-game');
-  numberButton.setAttribute('aria-pressed', false);
-  numberButton.addEventListener('click', () => {
-    const numbered = element.classList.toggle('numbered');
-    numberButton.classList.toggle('btn-outline-secondary', !numbered);
-    numberButton.classList.toggle('btn-primary', numbered);
-    numberButton.setAttribute('aria-pressed', numbered);
-  });
-  const reset = () => setRange(1, count);
-  reset();
-  return { group: inputGroup(numberButton, fromSelect, toSelect), reset };
-}
-
 function addCodeBar(pre) {
   const count = pre.textContent.replace(/\n$/, '').split('\n').length;
-  pre.dataset.numbers = range(1, count).join('\n');
-  const showRange = () => {
+  const buttons = range(1, count).map(tableCheck);
+  const { linesButtons, resetRange, pickLine } = linePicker(pre, count, ({ partial, showCheck }) => {
+    buttons.forEach((button, index) => showCheck(button, index + 1));
     pre.style.setProperty('--from', pre.dataset.blurFrom - 1);
     pre.style.setProperty('--to', pre.dataset.blurTo);
-    pre.classList.toggle('partial', pre.dataset.blurFrom > 1 || pre.dataset.blurTo < count);
-  };
-  const lineRange = addLineRange(pre, count, showRange);
-  const resetButton = barButton('rotate-left', 'Réinitialiser', 'btn-outline-secondary rounded-pill');
-  resetButton.addEventListener('click', () => {
-    lineRange.reset();
-    reblur();
+    pre.classList.toggle('partial', partial);
   });
-  addBar('code-bar', pre, lineRange.group, inputGroup(resetButton));
+  buttons.forEach((button, index) => button.addEventListener('click', () => pickLine(index + 1)));
+  const checks = Object.assign(document.createElement('span'), { className: 'code-checks' });
+  checks.append(...buttons);
+  pre.prepend(checks);
+  resetRange();
+  if (linesButtons.length) addBar('code-bar', pre, ...linesButtons);
 }
 
 function renderMarkdown(target) {

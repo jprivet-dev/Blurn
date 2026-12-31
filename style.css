@@ -403,10 +403,6 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   zoom: var(--table-zoom, var(--text-zoom, 1));
 }
 
-#output .code-bar {
-  background-color: rgba(var(--bs-emphasis-color-rgb), 0.05);
-}
-
 #output tr.out-of-range > :not(.row-check) {
   opacity: 0.3;
 }
@@ -419,25 +415,36 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   --pad: 1em;
 }
 
-#output pre.numbered {
+#output pre.picking {
   display: flex;
 }
 
-#output pre.numbered::before {
-  content: attr(data-numbers);
-  padding-block: var(--pad);
-  padding-right: 0.75em;
-  color: var(--bs-secondary-color);
-  text-align: right;
-  user-select: none;
-}
-
-#output pre.numbered > code {
+#output pre.picking > code {
   flex: 1;
   min-width: 0;
+  overflow-x: auto;
 }
 
-#output pre.partial {
+.code-checks {
+  display: flex;
+  flex-direction: column;
+  padding: var(--pad) 0.5rem;
+}
+
+pre:not(.picking) > .code-checks {
+  display: none;
+}
+
+.code-checks > .table-check {
+  align-items: center;
+  height: 1lh;
+}
+
+.code-checks > .table-check::after {
+  inset-block: 0;
+}
+
+#output pre.partial > code {
   --dim: rgb(0 0 0 / 0.3);
   --top: calc(var(--pad) + var(--from) * 1lh);
   --bottom: calc(var(--pad) + var(--to) * 1lh);
@@ -469,7 +476,7 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   padding-right: 0;
 }
 
-.table-bar .btn {
+:is(.table-bar, .code-bar) .btn {
   --btn-tone: var(--bs-border-color);
   --bs-btn-font-weight: 600;
   --bs-btn-border-width: 2px;
@@ -1187,7 +1194,7 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   --bs-btn-active-border-color: var(--bs-btn-hover-border-color);
 }
 
-:is(.word-list .btn, .word-setup .btn, .table-bar .btn):active:not(:disabled),
+:is(.word-list, .word-setup, .table-bar, .code-bar) .btn:active:not(:disabled),
 #blur-presets .btn:active {
   margin-top: 2px;
   border-bottom-width: 2px;
@@ -1306,7 +1313,7 @@ main:has(#study:not([hidden])) > .fixed-bottom {
     animation: none;
   }
 
-  :is(.word-list .btn, .word-setup .btn, .table-bar .btn):active:not(:disabled),
+  :is(.word-list, .word-setup, .table-bar, .code-bar) .btn:active:not(:disabled),
   #blur-presets .btn:active {
     margin-top: 0;
     border-bottom-width: 4px;
@@ -1327,15 +1334,6 @@ main:has(#study:not([hidden])) > .fixed-bottom {
 .input-group > .form-control,
 .input-group > .btn {
   border-radius: 50rem;
-}
-
-.input-group-sm > .form-select {
-  padding-right: 2.25rem;
-  border-radius: 50rem;
-}
-
-.input-group-sm > .form-select:not(:focus) {
-  border-color: var(--bs-secondary);
 }
 
 #output tr:has(.word.current) {
@@ -1647,6 +1645,7 @@ main,
   .scroll-jump,
   .word-underline,
   .row-check,
+  .code-checks,
   #output button {
     display: none !important;
   }
