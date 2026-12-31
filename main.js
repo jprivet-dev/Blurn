@@ -1549,9 +1549,8 @@ function renderMarkdown(target) {
   target.innerHTML = DOMPurify.sanitize(marked.parse(cardBody(currentText()), { breaks: state.lines }), { FORBID_TAGS: ['a'] });
   for (const code of target.querySelectorAll('pre code[class*="language-"]')) hljs.highlightElement(code);
   for (const table of target.querySelectorAll('table')) {
-    table.classList.add('table', 'table-striped');
-    table.tBodies[0]?.classList.add('table-group-divider');
-    const wrapper = Object.assign(document.createElement('div'), { className: 'table-responsive' });
+    table.classList.add('table', 'mb-0');
+    const wrapper = Object.assign(document.createElement('div'), { className: 'table-responsive mx-auto mb-4' });
     table.replaceWith(wrapper);
     wrapper.append(table);
   }

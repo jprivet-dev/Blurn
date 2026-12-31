@@ -415,7 +415,6 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   zoom: var(--table-zoom, var(--text-zoom, 1));
 }
 
-#output > .table-bar,
 #output .code-bar {
   background-color: rgba(var(--bs-emphasis-color-rgb), 0.05);
 }
@@ -458,9 +457,39 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   mask-image: linear-gradient(var(--dim) var(--top), #000 var(--top), #000 var(--bottom), var(--dim) var(--bottom));
 }
 
+#output > .table-responsive {
+  width: fit-content;
+  max-width: 100%;
+  border: 2px solid var(--bs-border-color);
+  border-bottom-width: 4px;
+  border-radius: 1rem;
+}
+
 #output .table {
   width: auto;
-  margin-inline: auto;
+}
+
+#output .table > :not(caption) > * > * {
+  padding: 0.625rem 1rem;
+}
+
+#output .table .row-check {
+  padding-right: 0;
+}
+
+#output .table th {
+  --bs-table-bg: var(--bs-tertiary-bg);
+  font-weight: 600;
+}
+
+#output .table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+@media (max-width: 575.98px) {
+  #output .table > :not(caption) > * > * {
+    padding: 0.5rem 0.625rem;
+  }
 }
 
 #output.measuring > * {
