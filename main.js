@@ -1195,9 +1195,13 @@ function addBlockBlurButton(block) {
 }
 
 function setColumnHidden(th, hidden) {
-  const isHidden = th.classList.toggle('hidden-column', hidden);
-  for (const row of th.closest('table').tBodies[0].rows) row.cells[th.cellIndex]?.classList.toggle('hidden-cell', isHidden);
-  showZoom(true);
+  if (th.classList.contains('hidden-column') === hidden) return;
+  const wrapper = th.closest('.table-responsive');
+  th.classList.toggle('hidden-column', hidden);
+  for (const row of th.closest('table').tBodies[0].rows) row.cells[th.cellIndex]?.classList.toggle('hidden-cell', hidden);
+  blurTargets(wrapper).at(-1).querySelector('.column-checks').append(wrapper.querySelector('.block-blur'));
+  naturalWidths = null;
+  relayout();
 }
 
 function tableCheck() {
@@ -1227,7 +1231,7 @@ function addColumnControls(th, name, showColumns) {
   const blurInput = checkbox(`Flouter la colonne ${name}`, () => toggleBlur());
   const visibleInput = checkbox(`Afficher la colonne ${name}`, () => {
     if (blurred()) toggleBlur();
-    setColumnHidden(th);
+    setColumnHidden(th, !hidden());
     showColumns();
   });
   const row = document.createElement('tr');
@@ -1240,9 +1244,11 @@ function addColumnControls(th, name, showColumns) {
   const show = () => {
     showPressed(button, blurred(), `${blurred() ? 'Afficher en clair' : 'Flouter'} la colonne ${name}`);
     button.innerHTML = icon(BLUR_ICONS[blurred()], 16);
-    button.disabled = blurInput.disabled = hidden();
+    blurInput.disabled = hidden();
     blurInput.checked = blurred();
     visibleInput.checked = !hidden();
+    visibleInput.disabled = !hidden() && blurTargets(th.closest('.table-responsive')).length === 1;
+    visibleInput.title = visibleInput.disabled ? 'Garder au moins une colonne visible' : '';
     visibleInput.classList.toggle('keeps-game', !blurred());
   };
   return { row, show };

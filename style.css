@@ -333,7 +333,7 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   zoom: calc(var(--text-zoom, 1) / var(--table-zoom, var(--text-zoom, 1)));
 }
 
-#output :is(.block-blur, .table-check):disabled {
+#output .block-blur:disabled {
   opacity: 0.3;
   pointer-events: none;
 }
@@ -540,7 +540,7 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   --bs-btn-active-border-color: color-mix(in srgb, var(--blurn-highlight) 80%, #000);
 }
 
-[data-highlight] #output strong:not(.hidden-cell *) {
+[data-highlight] #output strong {
   -webkit-text-fill-color: var(--bs-gray-900);
   margin-inline: -0.1em;
   padding-inline: 0.1em;
@@ -551,7 +551,7 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   -webkit-print-color-adjust: exact;
 }
 
-[data-highlight] #output strong:not(.hidden-cell *) .missed {
+[data-highlight] #output strong .missed {
   -webkit-text-fill-color: #fff;
   background: var(--bs-danger);
 }
@@ -1264,10 +1264,9 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   --bs-table-bg-state: rgba(var(--bs-warning-rgb), 0.15);
 }
 
-td.hidden-cell,
-td.hidden-cell * {
-  color: transparent;
-  user-select: none;
+.hidden-column,
+.hidden-cell {
+  display: none;
 }
 
 .row-check {
