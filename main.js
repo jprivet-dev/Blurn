@@ -1679,7 +1679,7 @@ const sessionContinue = document.getElementById('session-continue');
 const cardExits = [document.getElementById('home'), document.querySelector('#top-bar [data-bs-target="#library"]'), editCopy];
 let session = null;
 
-const durationLabel = (minutes) => `${minutes} min max`;
+const durationLabel = (minutes) => `${minutes} min`;
 const sessionItems = SESSION_MINUTES.map((minutes) => {
   const button = Object.assign(document.createElement('button'), { type: 'button', className: 'dropdown-item', textContent: durationLabel(minutes) });
   button.addEventListener('click', () => setSessionMinutes(minutes));
@@ -1710,14 +1710,14 @@ function showBand(message, rate, status) {
   sessionMessages[0].setAttribute('aria-live', ended ? 'polite' : 'off');
   for (const element of sessionMessages) element.textContent = message;
   sessionFill.style.clipPath = `inset(0 ${100 - rate}% 0 0)`;
-  sessionStop.title = ended ? 'Fermer le message' : 'Stopper le chrono';
+  sessionStop.title = ended ? 'Fermer le message' : 'Stopper la séance';
   sessionStop.lastElementChild.textContent = ended ? 'Fermer' : 'Stopper';
   sessionStop.lastElementChild.classList.toggle('d-none', !ended);
   sessionStop.setAttribute('aria-label', sessionStop.title);
   for (const button of cardExits) button.disabled = status === 'running';
 }
 
-const showIdle = () => showBand('Je veux réviser cette fiche', 0, 'idle');
+const showIdle = () => showBand('Je veux me concentrer', 0, 'idle');
 
 function showSession() {
   const now = Date.now();

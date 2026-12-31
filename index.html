@@ -105,17 +105,18 @@
         </div>
       </div>
     </div>
-    <div id="session-offer" class="word-setup" role="group" aria-label="Jouer avec ou sans chrono" hidden>
+    <div id="session-offer" class="word-setup" role="group" aria-label="Juste jouer ou me concentrer" hidden>
       <div class="form-check d-flex align-items-center justify-content-center gap-2 p-0 m-0 small text-body-secondary">
         <input id="session-offer-never" class="form-check-input flex-shrink-0 m-0" type="checkbox" autocomplete="off">
         <label for="session-offer-never" class="form-check-label">Ne plus me le proposer</label>
       </div>
-      <button id="session-offer-skip" type="button" class="btn word-go word-options px-0 h-100 fs-4 lh-1">
-        <span class="go-text">Sans chrono</span>
+      <button id="session-offer-skip" type="button" class="btn word-go word-options px-0 h-100 fs-5 lh-1">
+        <svg width="20" height="20" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#rocket"/></svg>
+        <span class="go-text">Juste jouer</span>
       </button>
-      <button id="session-offer-start" type="button" class="btn word-go px-0 h-100 fs-4 lh-1">
-        <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#play"/></svg>
-        <span class="go-text">Avec chrono</span>
+      <button id="session-offer-start" type="button" class="btn word-go px-0 h-100 fs-5 lh-1">
+        <svg width="20" height="20" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#clock"/></svg>
+        <span class="go-text">Me concentrer</span>
       </button>
     </div>
     <div class="modal fade" tabindex="-1" id="ask-ai" aria-labelledby="ask-ai-title" aria-hidden="true">
@@ -842,7 +843,7 @@
             <svg width="16" height="16" fill="currentColor" class="icon flex-shrink-0" aria-hidden="true"><use href="vendor/icons.svg#clock"/></svg>
             <span class="session-message fw-semibold text-truncate" role="timer"></span>
             <div id="session-confirm" class="session-confirm align-items-center gap-2 ms-auto" role="group" aria-labelledby="session-question" hidden>
-              <span id="session-question" class="fw-semibold text-truncate">Stopper le chrono ?</span>
+              <span id="session-question" class="fw-semibold text-truncate">Stopper la séance ?</span>
               <button id="session-end" type="button" class="btn btn-sm session-button rounded-pill z-1">
                 <svg width="12" height="12" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg>
                 Oui
@@ -866,12 +867,12 @@
                 <li id="session-option" class="px-3 py-1">
                   <div class="form-check form-switch mb-0 text-nowrap">
                     <input id="session-propose" class="form-check-input" type="checkbox" role="switch" autocomplete="off">
-                    <label for="session-propose" class="form-check-label">Proposer le chrono au Go</label>
+                    <label for="session-propose" class="form-check-label">Proposer une séance au Go</label>
                   </div>
                 </li>
               </ul>
             </div>
-            <button id="session-start" type="button" class="btn btn-sm session-button rounded-pill" aria-label="Lancer le chrono" title="Lancer le chrono">
+            <button id="session-start" type="button" class="btn btn-sm session-button rounded-pill" aria-label="Lancer la séance" title="Lancer la séance">
               <svg width="12" height="12" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#play"/></svg>
               <span class="d-none d-sm-inline">Lancer</span>
             </button>
