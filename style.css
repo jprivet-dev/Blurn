@@ -699,6 +699,10 @@ body:has(#study[hidden]) #study-top {
 
 .bars-hidden #study > .fixed-bottom:not(:has(.word-tags:not([hidden]), #session:not([data-status="idle"]))) {
   transform: translateY(100%);
+
+  #scroll-jump-bar {
+    translate: 0 calc(var(--session-height) - var(--bar-height, 0px));
+  }
 }
 
 #study {
@@ -821,10 +825,6 @@ body:has(#study[hidden]) #study-top {
 #scroll-jump-bar {
   --bs-btn-bg: rgba(var(--bs-body-bg-rgb), 0.6);
   transition: translate 0.25s ease, color 0.15s, background-color 0.15s, border-color 0.15s;
-}
-
-.bars-hidden #study > .fixed-bottom:not(:has(.word-tags:not([hidden]), #session:not([data-status="idle"]))) #scroll-jump-bar {
-  translate: 0 calc(var(--session-height) - var(--bar-height, 0px));
 }
 
 @media (prefers-reduced-motion: reduce) {
