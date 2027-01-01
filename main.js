@@ -1425,6 +1425,65 @@ function scopePicker(table, showOptions) {
   return { scopeField, setScope };
 }
 
+function orderPicker(table, { headers, names, original, showRange, showOptions, onReorder }) {
+  let descending = false;
+  const orderSelect = Object.assign(document.createElement('select'), { className: 'form-select' });
+  orderSelect.append(new Option('Ordre d\'origine', 'none'), new Option('Mélangé', 'shuffle'));
+  const columnOptions = names.map((name, column) => new Option(name, column));
+  const orderLabel = Object.assign(document.createElement('label'), { className: 'flex-grow-1' });
+  orderLabel.append(Object.assign(document.createElement('span'), { className: 'd-block mb-1', textContent: 'Ordonner par' }), orderSelect);
+  const orderButton = roundButton('shuffle', 'Mélanger à nouveau', 'btn-outline-primary');
+  const orderField = Object.assign(document.createElement('div'), { className: 'd-flex align-items-end gap-2' });
+  orderField.append(orderLabel, orderButton);
+
+  const withinRange = (reorder) => {
+    const [from, to] = [table.dataset.blurFrom - 1, Number(table.dataset.blurTo)];
+    return [...original.slice(0, from), ...reorder(original.slice(from, to)), ...original.slice(to)];
+  };
+  const orderedRows = (order) => {
+    if (order === 'none') return original;
+    if (order === 'shuffle') return withinRange(shuffle);
+    const cell = (row) => row.cells[headers[order].cellIndex]?.textContent.trim() ?? '';
+    const sign = descending ? -1 : 1;
+    return withinRange((rows) => rows.sort((a, b) => sign * collator.compare(cell(a), cell(b))));
+  };
+  const getOrder = () => ({ order: orderSelect.value, descending });
+  const setOrder = (order, reverse = false) => {
+    descending = reverse;
+    table.tBodies[0].append(...orderedRows(order));
+    showRange();
+    orderSelect.value = order;
+    const shuffled = order === 'shuffle';
+    orderButton.hidden = order === 'none';
+    showLabel(orderButton, shuffled ? 'Mélanger à nouveau' : 'Inverser l\'ordre');
+    orderButton.innerHTML = icon(shuffled ? 'shuffle' : `arrow-down-${descending ? 'z-a' : 'a-z'}`);
+    headers.forEach((th, column) => {
+      if (String(column) === order) th.setAttribute('aria-sort', descending ? 'descending' : 'ascending');
+      else th.removeAttribute('aria-sort');
+    });
+    showOptions();
+  };
+  const showColumnOptions = () => {
+    columnOptions.sort((a, b) => headers[a.value].cellIndex - headers[b.value].cellIndex);
+    columnOptions.forEach((option, index) => {
+      option.textContent = `${index + 1}. ${names[option.value]}`;
+    });
+    const order = orderSelect.value;
+    orderSelect.append(...columnOptions);
+    orderSelect.value = order;
+  };
+  orderSelect.addEventListener('change', () => {
+    setOrder(orderSelect.value);
+    reblur();
+  });
+  orderButton.addEventListener('click', () => {
+    setOrder(orderSelect.value, orderSelect.value !== 'shuffle' && !descending);
+    onReorder();
+    reblur();
+  });
+  return { orderField, getOrder, setOrder, showColumnOptions };
+}
+
 function addTableControls(table, wrapper) {
   const body = table.tBodies[0];
   const headers = [...(table.tHead?.rows[0]?.cells ?? [])];
@@ -1437,20 +1496,8 @@ function addTableControls(table, wrapper) {
     for (const show of columnShows) show();
   };
   const columns = headers.map((th, column) => addColumnControls(th, names[column], showColumns));
-  let descending = false;
-
   const { linesButtons, showRange, resetRange } = addRowPicker(table, original);
-  const withinRange = (reorder) => {
-    const [from, to] = [table.dataset.blurFrom - 1, Number(table.dataset.blurTo)];
-    return [...original.slice(0, from), ...reorder(original.slice(from, to)), ...original.slice(to)];
-  };
 
-  const orderSelect = Object.assign(document.createElement('select'), { className: 'form-select' });
-  orderSelect.append(new Option('Ordre d\'origine', 'none'), new Option('Mélangé', 'shuffle'));
-  const columnOptions = names.map((name, column) => new Option(name, column));
-  const orderLabel = Object.assign(document.createElement('label'), { className: 'flex-grow-1' });
-  orderLabel.append(Object.assign(document.createElement('span'), { className: 'd-block mb-1', textContent: 'Ordonner par' }), orderSelect);
-  const orderButton = roundButton('shuffle', 'Mélanger à nouveau', 'btn-outline-primary');
   const optionsButton = roundButton('sliders', 'Réglages du tableau', 'btn-sm btn-round');
   const resetButton = roundButton('rotate-left', 'Réinitialiser le tableau', 'btn-sm btn-round');
   resetButton.addEventListener('click', () => {
@@ -1465,63 +1512,25 @@ function addTableControls(table, wrapper) {
     showLabel(resetButton, linked ? 'Réinitialiser les tableaux liés' : 'Réinitialiser le tableau');
   };
   const showOptions = () => {
-    const changed = orderSelect.value !== 'none' || table.dataset.blurScope !== 'row' || headers.some((th, column) => th.classList.contains('hidden-column') || th.cellIndex !== column + 1);
+    const changed = getOrder().order !== 'none' || table.dataset.blurScope !== 'row' || headers.some((th, column) => th.classList.contains('hidden-column') || th.cellIndex !== column + 1);
     showLabel(optionsButton, `Réglages du tableau${changed ? ' (modifiés)' : ''}`);
     optionsButton.classList.toggle('btn-primary', changed);
     resetButton.hidden = !changed;
     shareTable(tableEntry);
   };
-  const orderedRows = (order) => {
-    if (order === 'none') return original;
-    if (order === 'shuffle') return withinRange(shuffle);
-    const cell = (row) => row.cells[headers[order].cellIndex]?.textContent.trim() ?? '';
-    const sign = descending ? -1 : 1;
-    return withinRange((rows) => rows.sort((a, b) => sign * collator.compare(cell(a), cell(b))));
-  };
-  const setOrder = (order) => {
-    body.append(...orderedRows(order));
-    showRange();
-    orderSelect.value = order;
-    const shuffled = order === 'shuffle';
-    orderButton.hidden = order === 'none';
-    showLabel(orderButton, shuffled ? 'Mélanger à nouveau' : 'Inverser l\'ordre');
-    orderButton.innerHTML = icon(shuffled ? 'shuffle' : `arrow-down-${descending ? 'z-a' : 'a-z'}`);
-    headers.forEach((th, column) => {
-      if (String(column) === order) th.setAttribute('aria-sort', descending ? 'descending' : 'ascending');
-      else th.removeAttribute('aria-sort');
-    });
-    showOptions();
-  };
-  orderSelect.addEventListener('change', () => {
-    descending = false;
-    setOrder(orderSelect.value);
-    reblur();
-  });
-  orderButton.addEventListener('click', () => {
-    if (orderSelect.value !== 'shuffle') descending = !descending;
-    setOrder(orderSelect.value);
-    shareTable(tableEntry, true);
-    reblur();
-  });
 
+  const onReorder = () => shareTable(tableEntry, true);
+  const { orderField, getOrder, setOrder, showColumnOptions } = orderPicker(table, { headers, names, original, showRange, showOptions, onReorder });
   const { scopeField, setScope } = scopePicker(table, showOptions);
   setScope('row');
 
-  const orderGroup = Object.assign(document.createElement('div'), { className: 'd-flex align-items-end gap-2' });
-  orderGroup.append(orderLabel, orderButton);
   const columnRows = columns.map(({ row }) => row);
   const columnList = columnTable(columnRows);
   const [columnBody] = columnList.tBodies;
   const tableRows = [table.tHead.rows[0], ...original];
   const showColumnOrder = () => {
     placeTableBlur(wrapper);
-    columnOptions.sort((a, b) => headers[a.value].cellIndex - headers[b.value].cellIndex);
-    columnOptions.forEach((option, index) => {
-      option.textContent = `${index + 1}. ${names[option.value]}`;
-    });
-    const order = orderSelect.value;
-    orderSelect.append(...columnOptions);
-    orderSelect.value = order;
+    showColumnOptions();
     showOptions();
   };
   const moveColumn = (index, step) => {
@@ -1540,28 +1549,26 @@ function addTableControls(table, wrapper) {
   const columnsField = Object.assign(document.createElement('div'), { className: 'col-lg-6 pe-lg-4' });
   columnsField.append(columnList);
   const settings = Object.assign(document.createElement('div'), { className: 'col-lg-6 ps-lg-4 d-flex flex-column gap-3' });
-  settings.append(orderGroup, scopeField);
+  settings.append(orderField, scopeField);
   const panel = Object.assign(document.createElement('div'), { className: 'row g-3' });
   panel.append(columnsField, settings);
 
   const getSettings = () => ({
-    order: orderSelect.value,
-    descending,
+    ...getOrder(),
     scope: table.dataset.blurScope,
     columns: headers
       .map((th, column) => ({ column, blurred: th.classList.contains('blurred-column'), hidden: th.classList.contains('hidden-column') }))
       .sort((a, b) => headers[a.column].cellIndex - headers[b.column].cellIndex),
   });
   const applySettings = (settings, reorder = false) => {
-    const sameOrder = settings.order === orderSelect.value && settings.descending === descending;
-    descending = settings.descending;
+    const { order, descending } = getOrder();
     for (const th of headers) setColumnHidden(th, false);
     orderColumns(settings.columns.map(({ column }) => column));
     for (const { column, blurred, hidden } of settings.columns) {
       headers[column].classList.toggle('blurred-column', blurred);
       setColumnHidden(headers[column], hidden);
     }
-    if (reorder || !sameOrder) setOrder(settings.order);
+    if (reorder || settings.order !== order || settings.descending !== descending) setOrder(settings.order, settings.descending);
     setScope(settings.scope);
     showColumns();
   };
