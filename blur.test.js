@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, leftLabel, levelOrder, masked, needsReplay, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, leftLabel, masked, needsReplay, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
 
 test('sessionTime gives the time left and stays within the session', () => {
   const duration = 5 * 60000;
@@ -316,9 +316,14 @@ test('blurRate keeps 0 for no blurred word and 100 for all of them', () => {
   assert.equal(blurRate(12, 12), 100);
 });
 
-test('levelOrder sorts by blurred words, keeps ties in place, and drops the empty levels but the first', () => {
-  assert.deepEqual(levelOrder([0, 3, 1, 1, 2, 5, 5, 9, 10]), [0, 2, 3, 4, 1, 5, 6, 7, 8]);
-  assert.deepEqual(levelOrder([0, 0, 1, 1, 2, 5, 5, 9, 10]), [0, 2, 3, 4, 5, 6, 7, 8]);
+test('usefulLevels keeps the order whatever the number of blurred words, and drops the empty levels but the first', () => {
+  assert.deepEqual(usefulLevels([[], ['a', 'b'], ['b', 'c', 'd'], ['a'], ['a', 'b', 'c', 'd']]), [0, 1, 2, 3, 4]);
+  assert.deepEqual(usefulLevels([[], [], ['b'], ['a'], ['a', 'b']]), [0, 2, 3, 4]);
+});
+
+test('usefulLevels drops a level blurring the same words as a higher one, but keeps the first and the last', () => {
+  assert.deepEqual(usefulLevels([[], ['a'], ['b'], ['a'], ['a', 'b']]), [0, 2, 3, 4]);
+  assert.deepEqual(usefulLevels([[], ['a'], [], ['a'], ['a']]), [0, 4]);
 });
 
 test('needsReplay counts the passes, or waits for a flawless one in auto', () => {
