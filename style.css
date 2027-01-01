@@ -1600,6 +1600,11 @@ tr.dragging {
   border-radius: 50%;
 }
 
+.form-select-round {
+  width: calc(2.25rem + 2 * var(--bs-border-width));
+  height: calc(2.25rem + 2 * var(--bs-border-width));
+}
+
 #highlight-group > .dropdown-toggle {
   padding-inline: 0.5rem;
 }
