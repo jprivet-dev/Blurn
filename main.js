@@ -2015,25 +2015,23 @@ function planBreak() {
 
 function startSession() {
   const duration = state.sessionMinutes * 60000;
-  const end = Date.now() + duration;
-  saveSession(duration, end);
-  runSession(duration, end);
+  const timer = { duration, end: Date.now() + duration };
+  saveSession(timer);
+  runSession(timer);
   bootstrap.Toast.getInstance(pasteToast)?.hide();
 }
 
-function runSession(duration, end) {
+function runSession({ duration, end }) {
   session = { duration, end, ticker: setInterval(showSession, SESSION_TICK) };
   showBand('', sessionTime(end, duration, Date.now()).rate, 'running');
   getComputedStyle(sessionFill).clipPath;
   showSession();
 }
 
-function saveSession(duration, end) {
+function saveSession(timer) {
   try {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ duration, end }));
-  } catch (error) {
-    console.warn('Blurn: unable to save to sessionStorage', error);
-  }
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(timer));
+  } catch {}
 }
 
 function resumeSession() {
@@ -2043,20 +2041,11 @@ function resumeSession() {
   } catch {
     saved = null;
   }
-  if (saved?.duration > 0 && SESSION_MINUTES.includes(saved.duration / 60000) && Number.isFinite(saved.end)) runSession(saved.duration, saved.end);
-}
-
-function closeSession() {
-  try {
-    sessionStorage.removeItem(SESSION_KEY);
-  } catch (error) {
-    console.warn('Blurn: unable to clear sessionStorage', error);
-  }
-  showIdle();
+  if (saved?.duration > 0 && SESSION_MINUTES.includes(saved.duration / 60000) && Number.isFinite(saved.end)) runSession(saved);
 }
 
 function stopSession() {
-  saveSession(session.duration, Date.now());
+  saveSession({ duration: session.duration, end: Date.now() });
   clearInterval(session.ticker);
   session = null;
   showConfirm(false);
@@ -2088,8 +2077,9 @@ function askStop(asking) {
 }
 
 sessionStop.addEventListener('click', () => {
-  if (session) askStop(true);
-  else closeSession();
+  if (session) return askStop(true);
+  saveSession(null);
+  showIdle();
 });
 sessionContinue.addEventListener('click', () => askStop(false));
 document.getElementById('session-end').addEventListener('click', () => {
