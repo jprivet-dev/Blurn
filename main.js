@@ -92,6 +92,7 @@ const validators = {
   excludeComments: isBoolean,
   excludeHeadings: isBoolean,
   excludeMath: isBoolean,
+  disableNumbers: isBoolean,
   codeLines: isBoolean,
   sentences: isBoolean,
   ...Object.fromEntries(Object.entries(SIZE_LIMITS).map(([key, [min, max]]) => [key, (v) => Number.isInteger(v) && v >= min && v <= max])),
@@ -116,12 +117,12 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true, sessionMinutes: 3,
+  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, disableNumbers: true, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true, sessionMinutes: 3,
   blurAll: true, blurBold: false, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
-const BLUR_RESET = [...BLUR_KEYS, 'excludeComments', 'excludeHeadings', 'excludeMath', 'codeLines'];
+const BLUR_RESET = [...BLUR_KEYS, 'excludeComments', 'excludeHeadings', 'excludeMath', 'disableNumbers', 'codeLines'];
 
 function load() {
   let saved;
@@ -1050,7 +1051,8 @@ new ResizeObserver(() => {
 
 const isTableWrapper = (block) => block.matches('.table-card');
 const blurClass = (block) => (isTableWrapper(block) ? 'blurred-column' : 'blurred-block');
-const blurTargets = (block) => (isTableWrapper(block) ? [...block.querySelectorAll('thead th:not(.hidden-column, .row-check)')] : [block]);
+const visibleColumns = (card) => [...card.querySelectorAll('thead th:not(.hidden-column, .row-check)')];
+const blurTargets = (block) => (isTableWrapper(block) ? visibleColumns(block).filter((th) => !th.matches('.inactive-column')) : [block]);
 
 function commonState(states) {
   const [first = 'false', ...others] = new Set(states);
@@ -1246,7 +1248,7 @@ function addBlockBlurButton(block) {
 }
 
 function placeTableBlur(card) {
-  blurTargets(card).at(-1).querySelector('.column-checks').append(card.querySelector('.block-blur'));
+  visibleColumns(card).at(-1).querySelector('.column-checks').append(card.querySelector('.block-blur'));
 }
 
 function setColumnHidden(th, hidden) {
@@ -1269,6 +1271,7 @@ function tableCheck() {
 function addColumnControls(th, name, showColumns) {
   const blurred = () => th.classList.contains('blurred-column');
   const hidden = () => th.classList.contains('hidden-column');
+  const active = () => !th.classList.contains('inactive-column');
   const toggleBlur = (checked) => {
     th.classList.toggle('blurred-column');
     blockBlurDone(checked);
@@ -1286,6 +1289,11 @@ function addColumnControls(th, name, showColumns) {
     input.addEventListener('change', onChange);
     return input;
   };
+  const activeInput = checkbox(`Activer la colonne ${name}`, () => {
+    if (blurred()) toggleBlur();
+    th.classList.toggle('inactive-column');
+    showColumns();
+  });
   const blurInput = checkbox(`Flouter la colonne ${name}`, () => toggleBlur());
   const visibleInput = checkbox(`Afficher la colonne ${name}`, () => {
     if (blurred()) toggleBlur();
@@ -1293,7 +1301,7 @@ function addColumnControls(th, name, showColumns) {
     showColumns();
   });
   const row = document.createElement('tr');
-  row.append(...[name, blurInput, visibleInput].map((content, index) => {
+  row.append(...[name, activeInput, blurInput, visibleInput].map((content, index) => {
     const cell = Object.assign(document.createElement('td'), { className: index ? 'text-center' : 'w-100' });
     cell.append(content);
     return cell;
@@ -1302,11 +1310,18 @@ function addColumnControls(th, name, showColumns) {
   const show = () => {
     showCheck(button, blurred(), `${blurred() ? 'Afficher en clair' : 'Flouter'} la colonne ${name}`);
     for (const { cells } of th.closest('table').tBodies[0].rows) cells[th.cellIndex]?.classList.toggle('blurred-cell', blurred());
-    blurInput.disabled = hidden();
+    button.classList.toggle('d-none', !active());
+    const card = th.closest('.table-card');
+    const targets = blurTargets(card);
+    const lastActive = targets.length === 1 && targets[0] === th;
+    activeInput.checked = active();
+    activeInput.disabled = hidden() || lastActive;
+    activeInput.title = lastActive ? 'Garder au moins une colonne active' : '';
+    blurInput.disabled = hidden() || !active();
     blurInput.checked = blurred();
     visibleInput.checked = !hidden();
-    visibleInput.disabled = !hidden() && blurTargets(th.closest('.table-card')).length === 1;
-    visibleInput.title = visibleInput.disabled ? 'Garder au moins une colonne visible' : '';
+    visibleInput.disabled = lastActive || (!hidden() && visibleColumns(card).length === 1);
+    visibleInput.title = visibleInput.disabled ? `Garder au moins une colonne ${lastActive ? 'active' : 'visible'}` : '';
   };
   return { row, show };
 }
@@ -1314,7 +1329,7 @@ function addColumnControls(th, name, showColumns) {
 function columnTable(rows) {
   const table = Object.assign(document.createElement('table'), {
     className: 'table table-sm table-borderless align-middle mb-0',
-    innerHTML: '<thead><tr><th scope="col">Colonne</th><th scope="col">Flouter</th><th scope="col">Visible</th></tr></thead><tbody></tbody>',
+    innerHTML: '<thead><tr><th scope="col">Colonne</th><th scope="col">Active</th><th scope="col">Flouter</th><th scope="col">Visible</th></tr></thead><tbody></tbody>',
   });
   table.tBodies[0].append(...rows);
   return table;
@@ -1486,6 +1501,8 @@ function addTableControls(table, wrapper) {
   if (!body || !headers.length) return;
   const original = [...body.rows];
   const names = headers.map((th, column) => th.textContent.trim() || `Colonne ${column + 1}`);
+  const inactive = names.map((name) => state.disableNumbers && name === '#');
+  headers.forEach((th, column) => th.classList.toggle('inactive-column', inactive[column]));
   const tableEntry = { key: JSON.stringify(names), card: wrapper };
   const columnShows = [];
   const showColumns = () => {
@@ -1508,7 +1525,7 @@ function addTableControls(table, wrapper) {
     showLabel(resetButton, linked ? 'Réinitialiser les tableaux liés' : 'Réinitialiser le tableau');
   };
   const showOptions = () => {
-    const changed = getOrder().order !== 'none' || table.dataset.blurScope !== 'cell' || headers.some((th, column) => th.classList.contains('hidden-column') || th.cellIndex !== column + 1);
+    const changed = getOrder().order !== 'none' || table.dataset.blurScope !== 'cell' || headers.some((th, column) => th.classList.contains('hidden-column') || th.classList.contains('inactive-column') !== inactive[column] || th.cellIndex !== column + 1);
     showLabel(optionsButton, `Réglages du tableau${changed ? ' (modifiés)' : ''}`);
     optionsButton.classList.toggle('btn-primary', changed);
     resetButton.hidden = !changed;
@@ -1553,14 +1570,15 @@ function addTableControls(table, wrapper) {
     ...getOrder(),
     scope: table.dataset.blurScope,
     columns: headers
-      .map((th, column) => ({ column, blurred: th.classList.contains('blurred-column'), hidden: th.classList.contains('hidden-column') }))
+      .map((th, column) => ({ column, inactive: th.classList.contains('inactive-column'), blurred: th.classList.contains('blurred-column'), hidden: th.classList.contains('hidden-column') }))
       .sort((a, b) => headers[a.column].cellIndex - headers[b.column].cellIndex),
   });
   const applySettings = (settings, reorder = false) => {
     const { order, descending } = getOrder();
     for (const th of headers) setColumnHidden(th, false);
     orderColumns(settings.columns.map(({ column }) => column));
-    for (const { column, blurred, hidden } of settings.columns) {
+    for (const { column, inactive, blurred, hidden } of settings.columns) {
+      headers[column].classList.toggle('inactive-column', inactive);
       headers[column].classList.toggle('blurred-column', blurred);
       setColumnHidden(headers[column], hidden);
     }
@@ -1632,7 +1650,7 @@ function renderMarkdown(target) {
 }
 
 let renderedKey;
-const renderKey = () => JSON.stringify([currentText(), state.source, state.lines, state.excludeComments, state.excludeHeadings, state.excludeMath]);
+const renderKey = () => JSON.stringify([currentText(), state.source, state.lines, state.excludeComments, state.excludeHeadings, state.excludeMath, state.disableNumbers]);
 
 const emptyState = document.getElementById('empty-state');
 const studyHead = [document.getElementById('study-top'), studySection.querySelector('.text-info-tags')];
@@ -2056,6 +2074,7 @@ wordFollow.addEventListener('change', () => {
 bindSwitch(document.getElementById('exclude-comments'), 'excludeComments', render);
 bindSwitch(document.getElementById('code-lines'), 'codeLines', wordTags.restart);
 bindSwitch(document.getElementById('exclude-headings'), 'excludeHeadings', render);
+bindSwitch(document.getElementById('disable-numbers'), 'disableNumbers', render);
 const excludeMath = document.getElementById('exclude-math');
 bindSwitch(excludeMath, 'excludeMath', render);
 
@@ -2913,7 +2932,7 @@ bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['t
 
 bindReset('reset-blur', 'Réinitialiser les règles de floutage ?', BLUR_RESET, (before) => {
   showBlurRule();
-  if (['excludeComments', 'excludeHeadings', 'excludeMath'].some((key) => state[key] !== before[key])) render();
+  if (['excludeComments', 'excludeHeadings', 'excludeMath', 'disableNumbers'].some((key) => state[key] !== before[key])) render();
   else wordTags.restart();
 });
 
