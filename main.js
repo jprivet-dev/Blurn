@@ -1946,6 +1946,7 @@ showHighlight();
 
 const sessionBand = document.getElementById('session');
 const sessionFill = document.getElementById('session-fill');
+const sessionLine = document.getElementById('session-line');
 const sessionMessages = sessionBand.querySelectorAll('.session-message');
 const sessionStart = document.getElementById('session-start');
 const sessionStop = document.getElementById('session-stop');
@@ -1985,7 +1986,7 @@ function showBand(message, rate, status, left = state.sessionMinutes && duration
   sessionBand.dataset.status = status;
   sessionMessages[0].setAttribute('aria-live', ended ? 'polite' : 'off');
   for (const element of sessionMessages) element.textContent = message;
-  sessionFill.style.clipPath = `inset(0 ${100 - rate}% 0 0)`;
+  for (const element of [sessionFill, sessionLine]) element.style.clipPath = `inset(0 ${100 - rate}% 0 0)`;
   sessionStop.title = ended ? 'Pause ! Fermer le message' : 'Faire ma pause';
   sessionStop.setAttribute('aria-label', sessionStop.title);
   goPause.textContent = left ? `avec pause dans ${left}` : '';
