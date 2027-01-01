@@ -1582,7 +1582,14 @@ function addTableControls(table, wrapper) {
   };
   columnRows.forEach((row, column) => row.cells[0].prepend(dragHandle(columnBody, names[column], 'btn-sm me-1', moveColumn)));
   const columnsField = Object.assign(document.createElement('div'), { className: 'col-lg-6 pe-lg-4' });
-  columnsField.append(columnList);
+  const reverseButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-primary d-flex align-items-center gap-2 mt-2 ms-auto', innerHTML: `${icon('sort')}Inverser l'ordre des colonnes` });
+  reverseButton.addEventListener('click', () => {
+    const { columns: current } = getSettings();
+    const reversed = current.filter((item) => !item.inactive).reverse();
+    orderColumns(current.map((item) => (item.inactive ? item : reversed.shift()).column));
+    reblur();
+  });
+  columnsField.append(columnList, reverseButton);
   const settings = Object.assign(document.createElement('div'), { className: 'col-lg-6 ps-lg-4 d-flex flex-column gap-3' });
   settings.append(orderField, scopeField);
   const panel = Object.assign(document.createElement('div'), { className: 'row g-3' });
