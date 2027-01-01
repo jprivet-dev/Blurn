@@ -1738,6 +1738,10 @@ function render() {
   entryOf = new Map();
   lastEntry = null;
   for (const table of output.querySelectorAll('table')) addTableControls(table, table.closest('.table-card'));
+  for (const entry of tableEntries.filter((table) => sameTables(table).length)) {
+    linkedTables.add(entry.key);
+    entry.showLinked(true);
+  }
   for (const pre of output.querySelectorAll('pre')) addCodeBar(pre);
   wrapWords(output);
   if (state.lines) wrapLines(output);
