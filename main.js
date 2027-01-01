@@ -1147,8 +1147,9 @@ function shareTable(table, reorder = false) {
 }
 
 tableLinkInput.addEventListener('change', () => {
-  if (!tableLinkInput.checked) return linkedTables.delete(openTable.key);
-  linkedTables.add(openTable.key);
+  const linked = tableLinkInput.checked;
+  linkedTables[linked ? 'add' : 'delete'](openTable.key);
+  for (const entry of [openTable, ...sameTables(openTable)]) entry.showLinked(linked);
   shareTable(openTable);
 });
 
@@ -1456,6 +1457,13 @@ function addTableControls(table, wrapper) {
     reset();
     optionsButton.focus();
   });
+  const linkMark = Object.assign(document.createElement('span'), { className: 'align-self-center lh-1 text-primary', innerHTML: icon('link'), hidden: true });
+  linkMark.setAttribute('role', 'img');
+  showLabel(linkMark, 'Tableau lié aux tableaux identiques');
+  const showLinked = (linked) => {
+    linkMark.hidden = !linked;
+    showLabel(resetButton, linked ? 'Réinitialiser les tableaux liés' : 'Réinitialiser le tableau');
+  };
   const showOptions = () => {
     const changed = orderSelect.value !== 'none' || table.dataset.blurScope !== 'row' || headers.some((th, column) => th.classList.contains('hidden-column') || th.cellIndex !== column + 1);
     showLabel(optionsButton, `Réglages du tableau${changed ? ' (modifiés)' : ''}`);
@@ -1563,12 +1571,12 @@ function addTableControls(table, wrapper) {
     applySettings(initialSettings);
     reblur();
   };
-  tableEntries.push(Object.assign(tableEntry, { button: optionsButton, panel, reset, getSettings, applySettings }));
+  tableEntries.push(Object.assign(tableEntry, { button: optionsButton, panel, reset, getSettings, applySettings, showLinked }));
   optionsButton.setAttribute('aria-controls', 'table-options');
   optionsButton.setAttribute('aria-expanded', false);
   optionsButton.addEventListener('click', () => toggleTableOptions(tableEntry));
 
-  addBar(table.parentElement, resetButton, ...linesButtons, optionsButton);
+  addBar(table.parentElement, linkMark, resetButton, ...linesButtons, optionsButton);
   const entry = addBlockBlurButton(wrapper);
   columnShows.push(...columns.map(({ show }) => show), entry.show, showBlurAll, showOptions);
   entry.show = showColumns;
