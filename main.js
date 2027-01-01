@@ -1516,9 +1516,9 @@ function addTableControls(table, wrapper) {
     showColumnOrder();
   };
   columnRows.forEach((row, column) => row.cells[0].prepend(dragHandle(columnBody, names[column], 'btn-sm me-1', moveColumn)));
-  const columnsField = Object.assign(document.createElement('div'), { className: 'col-lg-6' });
+  const columnsField = Object.assign(document.createElement('div'), { className: 'col-lg-6 pe-lg-4' });
   columnsField.append(columnList);
-  const settings = Object.assign(document.createElement('div'), { className: 'col-lg-6 d-flex flex-column gap-3' });
+  const settings = Object.assign(document.createElement('div'), { className: 'col-lg-6 ps-lg-4 d-flex flex-column gap-3' });
   settings.append(orderGroup, scopeField);
   const panel = Object.assign(document.createElement('div'), { className: 'row g-3' });
   panel.append(columnsField, settings);
