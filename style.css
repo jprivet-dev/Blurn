@@ -246,10 +246,6 @@
   color: var(--blurn-red);
 }
 
-.brand:disabled {
-  opacity: 0.5;
-}
-
 .logo {
   width: 0.8em;
   height: 0.8em;

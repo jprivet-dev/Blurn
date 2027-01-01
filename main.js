@@ -1950,7 +1950,6 @@ const sessionStart = document.getElementById('session-start');
 const sessionStop = document.getElementById('session-stop');
 const sessionConfirm = document.getElementById('session-confirm');
 const sessionContinue = document.getElementById('session-continue');
-const cardExits = [document.getElementById('home'), document.querySelector('#top-bar [data-bs-target="#library"]'), editCopy];
 let session = null;
 
 const durationLabel = (minutes) => `${minutes} min`;
@@ -1988,7 +1987,6 @@ function showBand(message, rate, status, left = state.sessionMinutes && duration
   sessionFill.style.clipPath = `inset(0 ${100 - rate}% 0 0)`;
   sessionStop.title = ended ? 'Pause ! Fermer le message' : 'Faire ma pause';
   sessionStop.setAttribute('aria-label', sessionStop.title);
-  for (const button of cardExits) button.disabled = status === 'running';
   goPause.textContent = left ? `avec pause dans ${left}` : '';
 }
 
