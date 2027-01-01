@@ -123,6 +123,7 @@ const DEFAULTS = {
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
 const BLUR_RESET = [...BLUR_KEYS, 'excludeComments', 'excludeHeadings', 'excludeMath', 'disableNumbers', 'codeLines'];
+const RENDER_KEYS = ['lines', 'excludeComments', 'excludeHeadings', 'excludeMath', 'disableNumbers'];
 
 function load() {
   let saved;
@@ -699,7 +700,7 @@ function levelBar(onPick) {
     const { name, why, rule } = presetOf(preset);
     const zoned = zonedWords();
     const blocks = zonedBlocks(zoned);
-    const blurredBy = (rule) => maskedWords(blocks, { ...state, ...rule });
+    const blurredBy = (levelRule) => maskedWords(blocks, { ...state, ...levelRule });
     const rate = blurRate(zoned.length, blurredBy(rule).length);
     order = usefulLevels(BLUR_PRESETS.map((level) => blurredBy(level.rule)));
     current = order.indexOf(preset);
@@ -1556,9 +1557,9 @@ function addTableControls(table, wrapper) {
   if (!body || !headers.length) return;
   const original = [...body.rows];
   const names = headers.map((th, column) => th.textContent.trim() || `Colonne ${column + 1}`);
-  const inactive = names.map((name) => state.disableNumbers && name === '#');
-  headers.forEach((th, column) => th.classList.toggle('inactive-column', inactive[column]));
+  headers.forEach((th, column) => th.classList.toggle('inactive-column', state.disableNumbers && names[column] === '#'));
   const tableEntry = { key: JSON.stringify(names), card: wrapper };
+  let initialSettings = null;
   const columnShows = [];
   const showColumns = () => {
     for (const show of columnShows) show();
@@ -1579,8 +1580,9 @@ function addTableControls(table, wrapper) {
     linkMark.hidden = !linked;
     showLabel(resetButton, linked ? 'Réinitialiser les tableaux liés' : 'Réinitialiser le tableau');
   };
+  const withoutBlur = ({ columns: items, ...others }) => JSON.stringify([others, items.map(({ blurred, ...item }) => item)]);
   const showOptions = () => {
-    const changed = getOrder().order !== 'none' || table.dataset.blurScope !== 'cell' || headers.some((th, column) => th.classList.contains('hidden-column') || th.classList.contains('inactive-column') !== inactive[column] || th.cellIndex !== column + 1);
+    const changed = initialSettings !== null && withoutBlur(getSettings()) !== withoutBlur(initialSettings);
     showLabel(optionsButton, `Réglages du tableau${changed ? ' (modifiés)' : ''}`);
     optionsButton.classList.toggle('btn-primary', changed);
     resetButton.hidden = !changed;
@@ -1625,7 +1627,7 @@ function addTableControls(table, wrapper) {
     setScope(settings.scope);
     showColumns();
   };
-  const initialSettings = getSettings();
+  initialSettings = getSettings();
   const reset = () => {
     resetRange();
     applySettings(initialSettings);
@@ -1690,7 +1692,7 @@ function renderMarkdown(target) {
 }
 
 let renderedKey;
-const renderKey = () => JSON.stringify([currentText(), state.source, state.lines, state.excludeComments, state.excludeHeadings, state.excludeMath, state.disableNumbers]);
+const renderKey = () => JSON.stringify([currentText(), state.source, ...RENDER_KEYS.map((key) => state[key])]);
 
 const emptyState = document.getElementById('empty-state');
 const studyHead = [document.getElementById('study-top'), studySection.querySelector('.text-info-tags')];
@@ -2976,7 +2978,7 @@ bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['t
 
 bindReset('reset-blur', 'Réinitialiser les règles de floutage ?', BLUR_RESET, (before) => {
   showBlurRule();
-  if (['excludeComments', 'excludeHeadings', 'excludeMath', 'disableNumbers'].some((key) => state[key] !== before[key])) render();
+  if (RENDER_KEYS.some((key) => state[key] !== before[key])) render();
   else wordTags.restart();
 });
 
