@@ -2447,7 +2447,7 @@ function updateAutoZoom() {
 function showTextSize() {
   const auto = state.autoSize;
   const zoom = auto ? autoZoom : state.textSize / 100;
-  output.style.setProperty('--text-zoom', zoom);
+  for (const element of [output, blurAllButton]) element.style.setProperty('--text-zoom', zoom);
   for (const [table, zoom] of tableZooms) {
     if (auto && zoom) table.style.setProperty('--table-zoom', zoom);
     else table.style.removeProperty('--table-zoom');
