@@ -1268,6 +1268,13 @@ function tableCheck() {
   return Object.assign(document.createElement('button'), { type: 'button', className: 'table-check position-relative d-inline-flex align-middle border-0 bg-transparent p-0' });
 }
 
+function checkbox(label, onChange) {
+  const input = Object.assign(document.createElement('input'), { type: 'checkbox', className: 'form-check-input' });
+  input.setAttribute('aria-label', label);
+  input.addEventListener('change', onChange);
+  return input;
+}
+
 function addColumnControls(th, name, showColumns) {
   const blurred = () => th.classList.contains('blurred-column');
   const hidden = () => th.classList.contains('hidden-column');
@@ -1283,12 +1290,6 @@ function addColumnControls(th, name, showColumns) {
   checks.append(button);
   th.append(checks);
 
-  const checkbox = (label, onChange) => {
-    const input = Object.assign(document.createElement('input'), { type: 'checkbox', className: 'form-check-input' });
-    input.setAttribute('aria-label', label);
-    input.addEventListener('change', onChange);
-    return input;
-  };
   const activeInput = checkbox(`Activer la colonne ${name}`, () => {
     if (blurred()) toggleBlur();
     th.classList.toggle('inactive-column');
@@ -1315,7 +1316,7 @@ function addColumnControls(th, name, showColumns) {
     const targets = blurTargets(card);
     const lastActive = targets.length === 1 && targets[0] === th;
     activeInput.checked = active();
-    activeInput.disabled = hidden() || lastActive;
+    activeInput.disabled = lastActive;
     activeInput.title = lastActive ? 'Garder au moins une colonne active' : '';
     blurInput.disabled = hidden() || !active();
     blurInput.checked = blurred();
@@ -1328,11 +1329,32 @@ function addColumnControls(th, name, showColumns) {
 
 function columnTable(rows) {
   const table = Object.assign(document.createElement('table'), {
-    className: 'table table-sm table-borderless align-middle mb-0',
-    innerHTML: '<thead><tr><th scope="col">Colonne</th><th scope="col">Active</th><th scope="col">Flouter</th><th scope="col">Visible</th></tr></thead><tbody></tbody>',
+    className: 'table table-sm align-middle mb-0',
+    innerHTML: '<thead><tr><th scope="col" class="bg-body-secondary border-0 px-2">Colonne</th></tr></thead><tbody></tbody>',
   });
-  table.tBodies[0].append(...rows);
-  return table;
+  const [body] = table.tBodies;
+  body.append(...rows);
+  const shows = [['Active', 'Activer'], ['Flouter', 'Flouter'], ['Visible', 'Afficher']].map(([title, action], index) => {
+    const inputs = () => [...body.rows].map((row) => row.cells[index + 1].querySelector('input'));
+    const all = checkbox(`${action} toutes les colonnes`, () => {
+      const wanted = all.checked;
+      for (const input of inputs()) if (input.checked !== wanted) input.click();
+      show();
+    });
+    const th = Object.assign(document.createElement('th'), { scope: 'col', className: 'bg-body-secondary border-0 px-2 text-center' });
+    const label = Object.assign(document.createElement('label'), { className: 'd-flex flex-column align-items-center gap-1' });
+    label.append(title, all);
+    th.append(label);
+    table.tHead.rows[0].append(th);
+    const show = () => {
+      const state = commonState(inputs().filter((input) => input.checked || !input.disabled).map((input) => String(input.checked)));
+      all.checked = state === 'true';
+      all.indeterminate = state === 'mixed';
+      all.disabled = inputs().every((input) => input.disabled);
+    };
+    return show;
+  });
+  return { columnList: table, showAll: () => shows.forEach((show) => show()) };
 }
 
 function linePicker(element, count, showLines) {
@@ -1538,7 +1560,7 @@ function addTableControls(table, wrapper) {
   setScope('cell');
 
   const columnRows = columns.map(({ row }) => row);
-  const columnList = columnTable(columnRows);
+  const { columnList, showAll } = columnTable(columnRows);
   const [columnBody] = columnList.tBodies;
   const tableRows = [table.tHead.rows[0], ...original];
   const showColumnOrder = () => {
@@ -1599,10 +1621,11 @@ function addTableControls(table, wrapper) {
 
   addBar(table.parentElement, linkMark, resetButton, ...linesButtons, optionsButton);
   const entry = addBlockBlurButton(wrapper);
-  columnShows.push(...columns.map(({ show }) => show), entry.show, showBlurAll, showOptions);
+  columnShows.push(...columns.map(({ show }) => show), showAll, entry.show, showBlurAll, showOptions);
   entry.show = showColumns;
   blurButtons.push(showColumns);
   for (const { show } of columns) show();
+  showAll();
   setOrder('none');
   showColumnOrder();
 }

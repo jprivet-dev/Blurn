@@ -1391,6 +1391,14 @@ table:not(.picking) .row-check {
   max-height: var(--options-height);
 }
 
+#table-options th:first-child {
+  border-top-left-radius: var(--bs-border-radius-lg);
+}
+
+#table-options th:last-child {
+  border-top-right-radius: var(--bs-border-radius-lg);
+}
+
 body:has(:is(#options, #table-options).show) {
   padding-bottom: var(--options-height);
 }
