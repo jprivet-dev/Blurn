@@ -704,6 +704,10 @@ function levelBar(onPick) {
     const rate = blurRate(zoned.length, blurredBy(rule).length);
     order = usefulLevels(BLUR_PRESETS.map((level) => blurredBy(level.rule)));
     current = order.indexOf(preset);
+    if (zoned.length && preset !== -1 && current === -1) {
+      onPick(0);
+      return false;
+    }
     number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), `${current + 1} / ${order.length}`]));
     share.replaceChildren(muted('Flou '), `${rate} %`);
     if (steps.childElementCount !== order.length) steps.replaceChildren(...order.map(() => span('rounded-pill')));
@@ -717,6 +721,7 @@ function levelBar(onPick) {
     const full = harder.disabled && rate === 100;
     harder.classList.toggle('d-none', full);
     star.classList.toggle('d-none', !full);
+    return true;
   };
   return { bar, show };
 }
@@ -865,7 +870,7 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
     const perfect = ended ? scoreOf(words) === 100 : !faults;
     target.classList.toggle('playing', started);
     for (const control of document.querySelectorAll(BLUR_CONTROLS)) control.inert = playing;
-    if (!playing) levels.show(currentPreset(), words.length > 0);
+    if (!playing && !levels.show(currentPreset(), words.length > 0)) return;
     presets.hidden = playing;
     list.hidden = !playing;
     goButton.disabled = !words.length;
@@ -924,7 +929,7 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
     clearScore();
     complete = false;
     refresh();
-    applyBlur(words);
+    applyBlur();
     if (!align) return;
     fitBar();
     alignZone(words[0], words);
@@ -2201,7 +2206,7 @@ bindSwitch(document.getElementById('tag-all'), 'tagAll', wordTags.restart);
 bindSwitch(document.getElementById('sentences'), 'sentences', wordTags.restart);
 
 function openGame() {
-  const moved = currentPreset() > 0;
+  const moved = currentPreset() !== 0;
   if (moved) updateRule(BLUR_PRESETS[0].rule);
   return moved;
 }
