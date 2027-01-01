@@ -1007,22 +1007,25 @@ body:has(#study[hidden]) #study-top {
   }
 }
 
-.word-levels-capsule::before,
-.word-levels-capsule::after {
-  content: "";
+.word-levels-steps {
+  display: grid;
   grid-area: 2 / 1 / auto / -1;
-  border-radius: 1rem;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 0.25rem;
+}
+
+.word-levels-steps > span {
   background: rgba(var(--bs-emphasis-color-rgb), 0.15);
+  transition: background-color 0.25s ease-out;
 }
 
-.word-levels-capsule::after {
-  width: var(--rate);
+.word-levels-steps > .reached {
   background: var(--bs-warning);
-  transition: width 0.25s ease-out;
 }
 
-.word-levels-capsule:has(+ .icon:not(.d-none))::after {
-  width: calc(100% + 0.5rem + var(--row-height) / 2);
+.word-levels-capsule:has(+ .icon:not(.d-none)) > .word-levels-steps > :last-child {
+  margin-right: calc(-0.5rem - var(--row-height) / 2);
 }
 
 .word-levels > .icon {
@@ -1061,7 +1064,7 @@ body:has(#study[hidden]) #study-top {
     display: none;
   }
 
-  .word-levels-capsule::after {
+  .word-levels-steps > span {
     transition: none;
   }
 }

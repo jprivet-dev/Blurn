@@ -279,12 +279,10 @@ export function blurRate(total, blurred) {
   return blurred && Math.max(1, Math.floor(blurred * 100 / total));
 }
 
-export function levelOrder(blurred) {
+export function usefulLevels(blurred) {
   const same = (a, b) => a.length === b.length && a.every((word, index) => word === b[index]);
   const isUseful = (words, index) => words.length > 0 && !blurred.slice(index + 1).some((higher) => same(words, higher));
-  return [...blurred.keys()]
-    .filter((index) => index === 0 || isUseful(blurred[index], index))
-    .sort((a, b) => blurred[a].length - blurred[b].length);
+  return [...blurred.keys()].filter((index) => index === 0 || isUseful(blurred[index], index));
 }
 
 export function needsReplay(repeat, done, faults) {

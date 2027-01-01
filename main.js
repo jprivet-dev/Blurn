@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { LAST_SECONDS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, leftLabel, levelOrder, masked, needsReplay, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, webUrl, wordCount, wordSegments } from './blur.js';
+import { LAST_SECONDS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, leftLabel, masked, needsReplay, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -689,7 +689,9 @@ function levelBar(onPick) {
   capsule.setAttribute('aria-atomic', 'true');
   const label = span('word-levels-label px-1 fw-normal overflow-hidden');
   const [number, share] = [span('px-1 text-truncate'), span('px-1 text-truncate')];
-  capsule.append(label, number, share);
+  const steps = Object.assign(document.createElement('div'), { className: 'word-levels-steps' });
+  steps.setAttribute('aria-hidden', 'true');
+  capsule.append(label, steps, number, share);
   bar.append(easier, capsule, harder);
   harder.insertAdjacentHTML('beforebegin', icon('star', 56));
   const star = harder.previousElementSibling;
@@ -699,11 +701,12 @@ function levelBar(onPick) {
     const blocks = zonedBlocks(zoned);
     const blurredBy = (rule) => maskedWords(blocks, { ...state, ...rule });
     const rate = blurRate(zoned.length, blurredBy(rule).length);
-    order = levelOrder(BLUR_PRESETS.map((level) => blurredBy(level.rule)));
+    order = usefulLevels(BLUR_PRESETS.map((level) => blurredBy(level.rule)));
     current = order.indexOf(preset);
     number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), `${current + 1} / ${order.length}`]));
     share.replaceChildren(muted('Flou '), `${rate} %`);
-    capsule.style.setProperty('--rate', `${rate}%`);
+    if (steps.childElementCount !== order.length) steps.replaceChildren(...order.map(() => span('rounded-pill')));
+    [...steps.children].forEach((step, index) => step.classList.toggle('reached', index <= current));
     const lines = playable ? [name, why] : [NO_WORD];
     if (label.textContent !== lines.join('')) label.replaceChildren(...lines.map((line) => span('text-truncate', line)));
     label.classList.toggle('text-body-tertiary', playable);
