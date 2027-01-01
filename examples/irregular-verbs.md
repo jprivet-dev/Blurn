@@ -1,5 +1,20 @@
 # Verbes irréguliers anglais (3ᵉ)
 
+## À savoir
+
+| Verbe | Remarque                                                                               |
+|-------|----------------------------------------------------------------------------------------|
+| be    | "was" avec I, he, she, it ; "were" avec you, we, they                                  |
+| burn  | Au passé, les Britanniques disent plutôt "burnt", les Américains "burned"              |
+| get   | Au participe passé, les Américains disent plutôt "gotten"                              |
+| go    | "He has gone to London" : il y est encore ; "He has been to London" : il en est revenu |
+| learn | Au passé, les Britanniques disent plutôt "learnt", les Américains "learned"            |
+| read  | S'écrit toujours pareil, mais au passé se prononce comme la couleur "red"              |
+| say   | "said" se prononce "sèd"                                                               |
+| spoil | Au passé, les Britanniques disent plutôt "spoilt", les Américains "spoiled"            |
+
+## Verbes irréguliers essentiels
+
 | #  | Français                               | Base verbale | Prétérit        | Participe passé |
 |----|----------------------------------------|--------------|-----------------|-----------------|
 | 1  | être                                   | be           | was, were       | been            |
@@ -83,9 +98,3 @@
 | 79 | porter (un vêtement)                   | wear         | wore            | worn            |
 | 80 | gagner                                 | win          | won             | won             |
 | 81 | écrire                                 | write        | wrote           | written         |
-
-## Remarques
-
-- burn : "burnt" est plus courant en anglais britannique, "burned" en anglais américain.
-- learn : "learnt" est plus courant en anglais britannique.
-- read : Prononciation différente au passé (/red/).
