@@ -653,17 +653,13 @@ function scrollToEnd(element) {
 }
 
 const BLUR_PRESETS = [
-  { name: 'Lire', hint: 'Rien de flouté', short: 'Rien de flouté', why: 'Parfait pour débuter !', rule: { blurAll: false } },
-  { name: 'Mots en gras', hint: 'Mots en gras floutés', short: 'Mots en gras', why: 'Retenir les mots clés', rule: { blurAll: false, blurBold: true } },
-  { name: 'Le dernier', hint: 'Dernier mot flouté', short: 'Dernier mot', why: 'Terminer de mémoire', rule: { blurAll: false, blurLast: 1 } },
-  { name: 'Le premier', hint: 'Premier mot flouté', short: 'Premier mot', why: 'Retrouver le début', rule: { blurAll: false, blurFirst: 1 } },
-  { name: 'Premier et dernier', hint: 'Premier et dernier mots floutés', short: 'Premier et dernier mots', why: 'Le milieu sert d\'indice', rule: { blurAll: false, blurFirst: 1, blurLast: 1 } },
-  { name: 'Une moitié', hint: '1 mot sur 2 flouté, à partir du 2ème', short: '1 mot sur 2, dès le 2ème', why: 'La moitié pour s\'aider', rule: { blurAll: false, blurEvery: 2, blurStart: 1 } },
-  { name: 'L\'autre moitié', hint: '1 mot sur 2 flouté, à partir du 1er', short: '1 mot sur 2, dès le 1er', why: 'L\'autre moitié à trouver', rule: { blurAll: false, blurEvery: 2 } },
-  { name: 'Sauf le premier', hint: 'Tous les mots floutés sauf le premier', short: 'Tout sauf le premier mot', why: 'Un mot pour se lancer', rule: { blurStart: 1 } },
-  { name: 'Réciter', hint: 'Tout flouté', short: 'Tous les mots', why: 'Le grand défi !', rule: {} },
+  { name: 'Lire', hint: 'Rien de flouté', why: 'Parfait pour débuter !', rule: { blurAll: false } },
+  { name: 'Mots en gras', hint: 'Mots en gras floutés', why: 'Retenir les mots clés', rule: { blurAll: false, blurBold: true } },
+  { name: 'Moitié 1', hint: '1 mot sur 2 flouté, à partir du 2ème', why: 'La moitié pour s\'aider', rule: { blurAll: false, blurEvery: 2, blurStart: 1 } },
+  { name: 'Moitié 2', hint: '1 mot sur 2 flouté, à partir du 1er', why: 'L\'autre moitié à trouver', rule: { blurAll: false, blurEvery: 2 } },
+  { name: 'Réciter', hint: 'Tout flouté', why: 'Le grand défi !', rule: {} },
 ].map(({ rule, ...preset }) => ({ ...preset, rule: Object.fromEntries(BLUR_KEYS.map((key) => [key, rule[key] ?? DEFAULTS[key]])) }));
-const presetOf = (index) => BLUR_PRESETS[index] ?? { name: 'Personnalisé', hint: 'Réglage personnalisé', short: 'Réglage personnalisé', why: 'Fait sur mesure', rule: state.customRule };
+const presetOf = (index) => BLUR_PRESETS[index] ?? { name: 'Personnalisé', hint: 'Réglage personnalisé', why: 'Fait sur mesure', rule: state.customRule };
 const currentPreset = () => {
   const current = effectiveRule(state);
   return BLUR_PRESETS.findIndex(({ rule }) => BLUR_KEYS.every((key) => current[key] === rule[key]));
@@ -692,7 +688,7 @@ function levelBar(onPick) {
   harder.insertAdjacentHTML('beforebegin', icon('star', 56));
   const star = harder.previousElementSibling;
   const show = (preset, playable) => {
-    const { short, why, rule } = presetOf(preset);
+    const { name, why, rule } = presetOf(preset);
     const zoned = zonedWords();
     const blocks = zonedBlocks(zoned);
     const blurredBy = (rule) => maskedWords(blocks, { ...state, ...rule });
@@ -702,7 +698,7 @@ function levelBar(onPick) {
     number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), `${current + 1} / ${order.length}`]));
     share.replaceChildren(muted('Flou '), `${rate} %`);
     capsule.style.setProperty('--rate', `${rate}%`);
-    const lines = playable ? [short, why] : [NO_WORD];
+    const lines = playable ? [name, why] : [NO_WORD];
     if (label.textContent !== lines.join('')) label.replaceChildren(...lines.map((line) => span('text-truncate', line)));
     label.classList.toggle('text-body-tertiary', playable);
     label.classList.toggle('text-danger', !playable);
