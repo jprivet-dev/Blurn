@@ -302,6 +302,7 @@ let sentenceOf = new Map();
 let blurButtons = [];
 let blockEntries = [];
 let tableEntries = [];
+const linkedTables = new Set();
 let entryOf = new Map();
 let lastEntry = null;
 
@@ -1122,23 +1123,33 @@ const tableOptionsBody = document.getElementById('table-options-body');
 let openTable = null;
 document.getElementById('table-reset').addEventListener('click', () => openTable.reset());
 
-const tableApply = document.getElementById('table-apply');
-const sameTables = () => tableEntries.filter((entry) => entry !== openTable && entry.key === openTable.key);
+const tableLink = document.getElementById('table-link');
+const tableLinkInput = tableLink.querySelector('input');
+const sameTables = (table) => tableEntries.filter((entry) => entry !== table && entry.key === table.key);
+let sharingTable = false;
 
-function showTableApply() {
-  if (!openTable) return;
-  const others = sameTables();
-  const settings = JSON.stringify(openTable.getSettings());
-  tableApply.hidden = !others.length;
-  tableApply.disabled = others.every((entry) => JSON.stringify(entry.getSettings()) === settings);
-  tableApply.textContent = others.length > 1 ? `Appliquer aux ${others.length} autres tableaux` : 'Appliquer à l\'autre tableau';
+function showTableLink() {
+  const count = sameTables(openTable).length;
+  tableLink.hidden = !count;
+  tableLinkInput.checked = linkedTables.has(openTable.key);
+  tableLink.querySelector('span').textContent = count > 1 ? `Appliquer aux ${count} autres tableaux` : 'Appliquer à l\'autre tableau';
 }
 
-tableApply.addEventListener('click', () => {
-  const settings = openTable.getSettings();
-  for (const entry of sameTables()) entry.applySettings(settings);
-  blockBlurDone();
-  tableOptions.focus({ preventScroll: true });
+function shareTable(table, reorder = false) {
+  if (sharingTable || !linkedTables.has(table.key)) return;
+  const settings = table.getSettings();
+  const others = sameTables(table).filter((entry) => reorder || JSON.stringify(entry.getSettings()) !== JSON.stringify(settings));
+  if (!others.length) return;
+  sharingTable = true;
+  for (const entry of others) entry.applySettings(settings, reorder);
+  sharingTable = false;
+  reblur();
+}
+
+tableLinkInput.addEventListener('change', () => {
+  if (!tableLinkInput.checked) return linkedTables.delete(openTable.key);
+  linkedTables.add(openTable.key);
+  shareTable(openTable);
 });
 
 const showOpenTable = (open) => openTable.button.setAttribute('aria-expanded', open);
@@ -1159,7 +1170,7 @@ function toggleTableOptions(target) {
   openTable = target;
   tableOptionsBody.replaceChildren(target.panel);
   showOpenTable(true);
-  showTableApply();
+  showTableLink();
   if (shown === tableOptions) return revealTable();
   if (shown) bootstrap.Offcanvas.getInstance(shown).hide();
   bootstrap.Offcanvas.getOrCreateInstance(tableOptions).show();
@@ -1171,7 +1182,7 @@ const stopGame = () => {
 };
 
 function leaveResult({ target }) {
-  if (output.classList.contains('playing') && target.closest(`${BLUR_CONTROLS}, #table-reset, #table-apply, #table-options-body`)) stopGame();
+  if (output.classList.contains('playing') && target.closest(`${BLUR_CONTROLS}, #table-reset, #table-link, #table-options-body`)) stopGame();
 }
 for (const root of [topBar, studySection, tableOptions]) {
   for (const type of ['pointerdown', 'click', 'change']) root.addEventListener(type, leaveResult, true);
@@ -1419,6 +1430,7 @@ function addTableControls(table, wrapper) {
   if (!body || !headers.length) return;
   const original = [...body.rows];
   const names = headers.map((th, column) => th.textContent.trim() || `Colonne ${column + 1}`);
+  const tableEntry = { key: JSON.stringify(names), card: wrapper };
   const columnShows = [];
   const showColumns = () => {
     for (const show of columnShows) show();
@@ -1449,7 +1461,7 @@ function addTableControls(table, wrapper) {
     showLabel(optionsButton, `Réglages du tableau${changed ? ' (modifiés)' : ''}`);
     optionsButton.classList.toggle('btn-primary', changed);
     resetButton.hidden = !changed;
-    showTableApply();
+    shareTable(tableEntry);
   };
   const orderedRows = (order) => {
     if (order === 'none') return original;
@@ -1480,6 +1492,7 @@ function addTableControls(table, wrapper) {
   orderButton.addEventListener('click', () => {
     if (orderSelect.value !== 'shuffle') descending = !descending;
     setOrder(orderSelect.value);
+    shareTable(tableEntry, true);
     reblur();
   });
 
@@ -1531,7 +1544,8 @@ function addTableControls(table, wrapper) {
       .map((th, column) => ({ column, blurred: th.classList.contains('blurred-column'), hidden: th.classList.contains('hidden-column') }))
       .sort((a, b) => headers[a.column].cellIndex - headers[b.column].cellIndex),
   });
-  const applySettings = (settings) => {
+  const applySettings = (settings, reorder = false) => {
+    const sameOrder = settings.order === orderSelect.value && settings.descending === descending;
     descending = settings.descending;
     for (const th of headers) setColumnHidden(th, false);
     orderColumns(settings.columns.map(({ column }) => column));
@@ -1539,17 +1553,17 @@ function addTableControls(table, wrapper) {
       headers[column].classList.toggle('blurred-column', blurred);
       setColumnHidden(headers[column], hidden);
     }
-    setOrder(settings.order);
+    if (reorder || !sameOrder) setOrder(settings.order);
     setScope(settings.scope);
     showColumns();
   };
+  const initialSettings = getSettings();
   const reset = () => {
     resetRange();
-    applySettings({ order: 'none', descending: false, scope: 'row', columns: headers.map((_, column) => ({ column, blurred: false, hidden: false })) });
+    applySettings(initialSettings);
     reblur();
   };
-  const tableEntry = { key: JSON.stringify(names), button: optionsButton, card: wrapper, panel, reset, getSettings, applySettings };
-  tableEntries.push(tableEntry);
+  tableEntries.push(Object.assign(tableEntry, { button: optionsButton, panel, reset, getSettings, applySettings }));
   optionsButton.setAttribute('aria-controls', 'table-options');
   optionsButton.setAttribute('aria-expanded', false);
   optionsButton.addEventListener('click', () => toggleTableOptions(tableEntry));
@@ -1668,6 +1682,7 @@ function render() {
   blurButtons = [];
   blockEntries = [];
   tableEntries = [];
+  linkedTables.clear();
   entryOf = new Map();
   lastEntry = null;
   for (const table of output.querySelectorAll('table')) addTableControls(table, table.closest('.table-card'));
