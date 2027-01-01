@@ -311,9 +311,12 @@ function columnOf(cell) {
 }
 
 function tableZone(cell) {
-  const { blurScope } = cell.closest('table').dataset;
-  if (blurScope === 'row') return cell.parentElement;
-  return (blurScope === 'column' && columnOf(cell)) || cell;
+  return cell.closest('table').dataset.blurScope === 'column' ? columnOf(cell) : cell.parentElement;
+}
+
+function blurUnit(word) {
+  const cell = word.closest('td');
+  return cell?.closest('table').dataset.blurScope === 'cell' ? cell : word;
 }
 
 function inBlur(word) {
@@ -343,8 +346,10 @@ function zonedBlocks(zoned = zonedWords()) {
 
 function maskedWords(blocks, rule) {
   return blocks.flatMap((block) => {
-    const flags = masked(block.map((word) => word.textContent), rule, block.map(isBold));
-    return block.filter((_, index) => flags[index]);
+    const units = [...Map.groupBy(block, blurUnit).values()];
+    const texts = units.map((unit) => unit.map((word) => word.textContent).join(' '));
+    const flags = masked(texts, rule, units.map((unit) => unit.some(isBold)));
+    return units.filter((_, index) => flags[index]).flat();
   });
 }
 
@@ -1503,7 +1508,7 @@ function addTableControls(table, wrapper) {
     showLabel(resetButton, linked ? 'Réinitialiser les tableaux liés' : 'Réinitialiser le tableau');
   };
   const showOptions = () => {
-    const changed = getOrder().order !== 'none' || table.dataset.blurScope !== 'row' || headers.some((th, column) => th.classList.contains('hidden-column') || th.cellIndex !== column + 1);
+    const changed = getOrder().order !== 'none' || table.dataset.blurScope !== 'cell' || headers.some((th, column) => th.classList.contains('hidden-column') || th.cellIndex !== column + 1);
     showLabel(optionsButton, `Réglages du tableau${changed ? ' (modifiés)' : ''}`);
     optionsButton.classList.toggle('btn-primary', changed);
     resetButton.hidden = !changed;
@@ -1513,7 +1518,7 @@ function addTableControls(table, wrapper) {
   const onReorder = () => shareTable(tableEntry, true);
   const { orderField, getOrder, setOrder, showColumnOptions } = orderPicker(table, { headers, names, original, showRange, showOptions, onReorder });
   const { scopeField, setScope } = scopePicker(table, showOptions);
-  setScope('row');
+  setScope('cell');
 
   const columnRows = columns.map(({ row }) => row);
   const columnList = columnTable(columnRows);
