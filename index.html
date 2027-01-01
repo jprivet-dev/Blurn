@@ -31,8 +31,8 @@
   <script type="module" src="main.js"></script>
 </head>
 <body>
-  <header id="top-bar" class="fixed-top bg-body py-2">
-    <div class="container-fluid bar-inner d-flex justify-content-between align-items-center gap-3">
+  <header id="top-bar" class="fixed-top bg-body">
+    <div class="container-fluid bar-inner d-flex justify-content-between align-items-center gap-3 py-2">
       <div class="d-flex align-items-baseline gap-3">
         <h1 class="fs-2 mb-0">
           <button id="home" type="button" class="brand d-flex align-items-baseline gap-2 border-0 bg-transparent p-0 fw-medium" aria-label="Blurn, revenir à l'accueil" title="Revenir à l'accueil"><span class="logo align-self-center" aria-hidden="true"></span>Blurn</button>
@@ -58,36 +58,38 @@
         </button>
       </div>
     </div>
-    <div id="study-top" class="container-fluid bar-inner d-flex align-items-center gap-1 gap-sm-2 pt-2">
-      <button id="edit-copy" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Modifier une copie" title="Modifier une copie">
-        <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
-        <span class="d-none d-lg-inline">Modifier</span>
-      </button>
-      <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Imprimer" title="Imprimer">
-        <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#print"/></svg>
-        <span class="d-none d-lg-inline">Imprimer</span>
-      </button>
-      <input id="math-toggle" class="btn-check" type="checkbox" autocomplete="off" aria-label="Caractères mathématiques">
-      <label for="math-toggle" class="btn btn-sm btn-outline-primary btn-round btn-labeled" title="Caractères mathématiques">
-        <span class="fw-bold lh-1" aria-hidden="true">Σ</span>
-        <span class="d-none d-lg-inline">Maths</span>
-      </label>
-      <input id="lines-toggle" class="btn-check" type="checkbox" autocomplete="off" aria-label="Retours à la ligne">
-      <label for="lines-toggle" class="btn btn-sm btn-outline-primary btn-round btn-labeled" title="Retours à la ligne">
-        <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paragraph"/></svg>
-        <span class="d-none d-lg-inline">Retours</span>
-      </label>
-      <button id="share" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Partager le lien vers cette fiche" title="Partager le lien vers cette fiche" hidden>
-        <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#share-nodes"/></svg>
-        <span class="d-none d-lg-inline">Partager</span>
-      </button>
-      <div id="highlight-group" class="btn-group" role="group" aria-label="Surlignage">
-        <button id="highlight" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled rounded-start-pill rounded-end-0" aria-label="Surligner les mots en gras" title="Surligner les mots en gras">
-          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#highlighter"/></svg>
-          <span class="d-none d-lg-inline">Surligner</span>
+    <div id="study-top" class="bg-primary bg-opacity-5 py-2">
+      <div class="container-fluid bar-inner d-flex align-items-center gap-1 gap-sm-2">
+        <button id="edit-copy" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Modifier une copie" title="Modifier une copie">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#pen-to-square"/></svg>
+          <span class="d-none d-lg-inline">Modifier</span>
         </button>
-        <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle dropdown-toggle-split rounded-start-0 rounded-end-pill" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Choisir la couleur du surlignage" title="Choisir la couleur du surlignage"></button>
-        <ul id="highlight-colors" class="dropdown-menu"></ul>
+        <button id="print" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Imprimer" title="Imprimer">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#print"/></svg>
+          <span class="d-none d-lg-inline">Imprimer</span>
+        </button>
+        <input id="math-toggle" class="btn-check" type="checkbox" autocomplete="off" aria-label="Caractères mathématiques">
+        <label for="math-toggle" class="btn btn-sm btn-outline-primary btn-round btn-labeled" title="Caractères mathématiques">
+          <span class="fw-bold lh-1" aria-hidden="true">Σ</span>
+          <span class="d-none d-lg-inline">Maths</span>
+        </label>
+        <input id="lines-toggle" class="btn-check" type="checkbox" autocomplete="off" aria-label="Retours à la ligne">
+        <label for="lines-toggle" class="btn btn-sm btn-outline-primary btn-round btn-labeled" title="Retours à la ligne">
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#paragraph"/></svg>
+          <span class="d-none d-lg-inline">Retours</span>
+        </label>
+        <button id="share" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Partager le lien vers cette fiche" title="Partager le lien vers cette fiche" hidden>
+          <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#share-nodes"/></svg>
+          <span class="d-none d-lg-inline">Partager</span>
+        </button>
+        <div id="highlight-group" class="btn-group" role="group" aria-label="Surlignage">
+          <button id="highlight" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled rounded-start-pill rounded-end-0" aria-label="Surligner les mots en gras" title="Surligner les mots en gras">
+            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#highlighter"/></svg>
+            <span class="d-none d-lg-inline">Surligner</span>
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle dropdown-toggle-split rounded-start-0 rounded-end-pill" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Choisir la couleur du surlignage" title="Choisir la couleur du surlignage"></button>
+          <ul id="highlight-colors" class="dropdown-menu"></ul>
+        </div>
       </div>
     </div>
   </header>
@@ -753,7 +755,7 @@
     </section>
 
     <section id="study" hidden>
-      <div class="text-info-tags d-flex flex-wrap gap-2 mb-3"></div>
+      <div class="text-info-tags d-flex flex-wrap gap-2 pt-2 mb-3"></div>
       <div id="lines-notice" class="alert alert-info small py-2 rounded-pill" role="status" hidden>
         <div class="d-flex flex-wrap align-items-center gap-2">
           <span class="me-auto">Conserver les retours à la ligne&nbsp;?</span>

@@ -134,6 +134,10 @@
   --bs-form-invalid-border-color: var(--bs-danger-text-emphasis);
 }
 
+.bg-opacity-5 {
+  --bs-bg-opacity: 0.05;
+}
+
 .bg-orange-subtle {
   background-color: var(--bs-orange-bg-subtle);
 }
@@ -619,7 +623,7 @@ body:not(:has(#output strong)) #highlight-group {
 }
 
 body:has(#study[hidden]) #study-top {
-  display: none !important;
+  display: none;
 }
 
 .highlight-swatch {
