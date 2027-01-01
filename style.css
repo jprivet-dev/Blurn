@@ -701,9 +701,13 @@ body:has(#study[hidden]) #study-top {
   }
 }
 
-#study {
+main {
   --session-button: 2rem;
   --session-height: calc(var(--session-button) + 0.6rem);
+}
+
+main:has(#study[hidden], #empty-state:not([hidden])) {
+  padding-bottom: calc(var(--session-height) + 1.5rem) !important;
 }
 
 #session {
@@ -715,7 +719,6 @@ body:has(#study[hidden]) #study-top {
   height: var(--session-height);
 }
 
-#study:has(#empty-state:not([hidden])) #session,
 #session[data-status="idle"] :is(#session-fill, #session-stop),
 #session:not([data-status="idle"]) :is(.dropup, #session-start) {
   display: none;

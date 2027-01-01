@@ -1029,6 +1029,7 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
 const wordTags = addWordTags(output, gameWords, zonedWords, openGame, planBreak);
 const goPause = wordTags.presets.querySelector('.go-pause');
 const studyBar = studySection.querySelector('.fixed-bottom');
+const pageBar = document.querySelector('main > .fixed-bottom');
 const controls = document.getElementById('controls');
 const studyMenu = studyBar.querySelector('.bottom-menu');
 studyMenu.prepend(wordTags.progress);
@@ -1868,6 +1869,7 @@ toc.addEventListener('hidden.bs.offcanvas', () => {
 function showMode() {
   closeTableOptions();
   for (const section of [editSection, studySection, methodSection]) section.hidden = section.id !== state.mode;
+  (studySection.hidden ? pageBar : studyBar).append(sessionBand);
   if (state.mode === 'edit') fitText();
   else if (renderKey() !== renderedKey) render();
   else {
@@ -1876,7 +1878,6 @@ function showMode() {
     updateAutoZoom();
     stopGame();
   }
-  if (!session) showIdle();
   scrollToText('instant');
 }
 
@@ -1991,6 +1992,7 @@ function showBand(message, rate, status, left = state.sessionMinutes && duration
 }
 
 const showIdle = () => showBand(state.sessionMinutes ? 'Je fais une pause dans' : 'Je ne fais pas de pause', 0, 'idle');
+showIdle();
 
 function showSession() {
   const now = Date.now();
