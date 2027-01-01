@@ -301,6 +301,7 @@ let codeLineOf = new Map();
 let sentenceOf = new Map();
 let blurButtons = [];
 let blockEntries = [];
+let tableEntries = [];
 let entryOf = new Map();
 let lastEntry = null;
 
@@ -1121,6 +1122,25 @@ const tableOptionsBody = document.getElementById('table-options-body');
 let openTable = null;
 document.getElementById('table-reset').addEventListener('click', () => openTable.reset());
 
+const tableApply = document.getElementById('table-apply');
+const sameTables = () => tableEntries.filter((entry) => entry !== openTable && entry.key === openTable.key);
+
+function showTableApply() {
+  if (!openTable) return;
+  const others = sameTables();
+  const settings = JSON.stringify(openTable.getSettings());
+  tableApply.hidden = !others.length;
+  tableApply.disabled = others.every((entry) => JSON.stringify(entry.getSettings()) === settings);
+  tableApply.textContent = others.length > 1 ? `Appliquer aux ${others.length} autres tableaux` : 'Appliquer à l\'autre tableau';
+}
+
+tableApply.addEventListener('click', () => {
+  const settings = openTable.getSettings();
+  for (const entry of sameTables()) entry.applySettings(settings);
+  blockBlurDone();
+  tableOptions.focus({ preventScroll: true });
+});
+
 const showOpenTable = (open) => openTable.button.setAttribute('aria-expanded', open);
 const revealTable = () => {
   if (openTable.card.getBoundingClientRect().bottom > tableOptions.getBoundingClientRect().top) openTable.card.scrollIntoView();
@@ -1139,6 +1159,7 @@ function toggleTableOptions(target) {
   openTable = target;
   tableOptionsBody.replaceChildren(target.panel);
   showOpenTable(true);
+  showTableApply();
   if (shown === tableOptions) return revealTable();
   if (shown) bootstrap.Offcanvas.getInstance(shown).hide();
   bootstrap.Offcanvas.getOrCreateInstance(tableOptions).show();
@@ -1150,7 +1171,7 @@ const stopGame = () => {
 };
 
 function leaveResult({ target }) {
-  if (output.classList.contains('playing') && target.closest(`${BLUR_CONTROLS}, #table-reset, #table-options-body`)) stopGame();
+  if (output.classList.contains('playing') && target.closest(`${BLUR_CONTROLS}, #table-reset, #table-apply, #table-options-body`)) stopGame();
 }
 for (const root of [topBar, studySection, tableOptions]) {
   for (const type of ['pointerdown', 'click', 'change']) root.addEventListener(type, leaveResult, true);
@@ -1428,6 +1449,7 @@ function addTableControls(table, wrapper) {
     showLabel(optionsButton, `Réglages du tableau${changed ? ' (modifiés)' : ''}`);
     optionsButton.classList.toggle('btn-primary', changed);
     resetButton.hidden = !changed;
+    showTableApply();
   };
   const orderedRows = (order) => {
     if (order === 'none') return original;
@@ -1487,10 +1509,10 @@ function addTableControls(table, wrapper) {
     showColumnOrder();
     reblur();
   };
-  const resetColumnOrder = () => {
-    const positions = headers.map((th) => th.cellIndex);
+  const orderColumns = (order) => {
+    const positions = order.map((column) => headers[column].cellIndex);
     for (const row of tableRows) row.append(...positions.map((position) => row.cells[position]).filter(Boolean));
-    columnBody.append(...columnRows);
+    columnBody.append(...order.map((column) => columnRows[column]));
     showColumnOrder();
   };
   columnRows.forEach((row, column) => row.cells[0].prepend(dragHandle(columnBody, names[column], 'btn-sm me-1', moveColumn)));
@@ -1501,22 +1523,36 @@ function addTableControls(table, wrapper) {
   const panel = Object.assign(document.createElement('div'), { className: 'row g-3' });
   panel.append(columnsField, settings);
 
-  const reset = () => {
-    descending = false;
-    resetRange();
-    setOrder('none');
-    setScope('row');
-    for (const th of headers) {
-      th.classList.remove('blurred-column');
-      setColumnHidden(th, false);
+  const getSettings = () => ({
+    order: orderSelect.value,
+    descending,
+    scope: table.dataset.blurScope,
+    columns: headers
+      .map((th, column) => ({ column, blurred: th.classList.contains('blurred-column'), hidden: th.classList.contains('hidden-column') }))
+      .sort((a, b) => headers[a.column].cellIndex - headers[b.column].cellIndex),
+  });
+  const applySettings = (settings) => {
+    descending = settings.descending;
+    for (const th of headers) setColumnHidden(th, false);
+    orderColumns(settings.columns.map(({ column }) => column));
+    for (const { column, blurred, hidden } of settings.columns) {
+      headers[column].classList.toggle('blurred-column', blurred);
+      setColumnHidden(headers[column], hidden);
     }
-    resetColumnOrder();
+    setOrder(settings.order);
+    setScope(settings.scope);
     showColumns();
+  };
+  const reset = () => {
+    resetRange();
+    applySettings({ order: 'none', descending: false, scope: 'row', columns: headers.map((_, column) => ({ column, blurred: false, hidden: false })) });
     reblur();
   };
+  const tableEntry = { key: JSON.stringify(names), button: optionsButton, card: wrapper, panel, reset, getSettings, applySettings };
+  tableEntries.push(tableEntry);
   optionsButton.setAttribute('aria-controls', 'table-options');
   optionsButton.setAttribute('aria-expanded', false);
-  optionsButton.addEventListener('click', () => toggleTableOptions({ button: optionsButton, card: wrapper, panel, reset }));
+  optionsButton.addEventListener('click', () => toggleTableOptions(tableEntry));
 
   addBar(table.parentElement, resetButton, ...linesButtons, optionsButton);
   const entry = addBlockBlurButton(wrapper);
@@ -1631,6 +1667,7 @@ function render() {
   renderMarkdown(output);
   blurButtons = [];
   blockEntries = [];
+  tableEntries = [];
   entryOf = new Map();
   lastEntry = null;
   for (const table of output.querySelectorAll('table')) addTableControls(table, table.closest('.table-card'));
