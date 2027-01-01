@@ -701,14 +701,18 @@ body:has(#study[hidden]) #study-top {
   transform: translateY(100%);
 }
 
-#session {
+#study {
   --session-button: 2rem;
+  --session-height: calc(var(--session-button) + 0.6rem);
+}
+
+#session {
   --bs-bg-opacity: 0.95;
   backdrop-filter: blur(8px);
 }
 
 #session .bar-inner {
-  height: calc(var(--session-button) + 0.6rem);
+  height: var(--session-height);
 }
 
 #study:has(#empty-state:not([hidden])) #session,
@@ -820,7 +824,7 @@ body:has(#study[hidden]) #study-top {
 }
 
 .bars-hidden #study > .fixed-bottom:not(:has(.word-tags:not([hidden]), #session:not([data-status="idle"]))) #scroll-jump-bar {
-  translate: 0 calc(-1 * var(--bar-height, 0px));
+  translate: 0 calc(var(--session-height) - var(--bar-height, 0px));
 }
 
 @media (prefers-reduced-motion: reduce) {
