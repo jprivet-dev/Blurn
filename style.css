@@ -779,9 +779,13 @@ main:has(#study[hidden], #empty-state:not([hidden])) {
   display: none;
 }
 
-:is(#session-fill, #session-line) {
+#session-fill {
   color: #000;
   background: var(--bs-warning);
+}
+
+#session-fill,
+#session-line {
   transition: clip-path 1s linear;
 }
 
@@ -837,7 +841,8 @@ main:not(:has(#session[data-status="running"])) > #session-line {
 @media (prefers-reduced-motion: reduce) {
   #top-bar,
   main .fixed-bottom,
-  :is(#session-fill, #session-line),
+  #session-fill,
+  #session-line,
   #scroll-jump-bar {
     transition: none;
   }

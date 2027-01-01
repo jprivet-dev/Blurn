@@ -1995,13 +1995,12 @@ function showBand(message, rate, status, left = state.sessionMinutes && duration
 const showIdle = () => showBand(state.sessionMinutes ? 'Je fais une pause dans' : 'Je ne fais pas de pause', 0, 'idle');
 showIdle();
 
-const isLastMinute = () => session !== null && session.end - Date.now() <= 60000;
-
 function showSession() {
   const now = Date.now();
   const time = sessionTime(session.end, session.duration, now);
   if (!time.seconds) return stopSession();
-  if (isLastMinute()) document.body.classList.remove('bars-hidden');
+  session.lastMinute = time.minutes === 1;
+  if (session.lastMinute) document.body.classList.remove('bars-hidden');
   const left = leftLabel(time);
   const elapsed = session.duration / 1000 - time.seconds;
   const dots = reducedMotion.matches || time.seconds <= LAST_SECONDS ? '' : '.'.repeat(elapsed % 4);
@@ -2698,7 +2697,7 @@ addEventListener('scroll', () => {
     document.body.classList.remove('bars-hidden');
     barsY = scrollY;
   } else if (Math.abs(scrollY - barsY) > 10) {
-    document.body.classList.toggle('bars-hidden', scrollY > barsY && !isLastMinute());
+    document.body.classList.toggle('bars-hidden', scrollY > barsY && !session?.lastMinute);
     barsY = scrollY;
   }
   fitScrollButton();
