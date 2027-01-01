@@ -1468,7 +1468,7 @@ function orderPicker(table, { headers, names, original, showRange, showOptions, 
   const columnOptions = names.map((name, column) => new Option(name, column));
   const orderLabel = Object.assign(document.createElement('label'), { className: 'flex-grow-1' });
   orderLabel.append(Object.assign(document.createElement('span'), { className: 'd-block mb-1', textContent: 'Ordonner par' }), orderSelect);
-  const orderButton = roundButton('shuffle', 'Mélanger à nouveau', 'btn-outline-primary');
+  const orderButton = roundButton('shuffle', 'Mélanger à nouveau', 'btn-sm btn-outline-primary btn-round mb-1');
   const orderField = Object.assign(document.createElement('div'), { className: 'd-flex align-items-end gap-2' });
   orderField.append(orderLabel, orderButton);
 
