@@ -1132,7 +1132,7 @@ function showTableLink() {
   const count = sameTables(openTable).length;
   tableLink.hidden = !count;
   tableLinkInput.checked = linkedTables.has(openTable.key);
-  tableLink.querySelector('span').textContent = count > 1 ? `Appliquer aux ${count} autres tableaux` : 'Appliquer à l\'autre tableau';
+  tableLink.querySelector('span').textContent = count > 1 ? `Appliquer aux ${count} tableaux similaires` : 'Appliquer au tableau similaire';
 }
 
 function shareTable(table, reorder = false) {
@@ -1506,7 +1506,7 @@ function addTableControls(table, wrapper) {
   });
   const linkMark = Object.assign(document.createElement('span'), { className: 'align-self-center lh-1 text-primary', innerHTML: icon('link'), hidden: true });
   linkMark.setAttribute('role', 'img');
-  showLabel(linkMark, 'Tableau lié aux tableaux identiques');
+  showLabel(linkMark, 'Tableau lié aux tableaux similaires');
   const showLinked = (linked) => {
     linkMark.hidden = !linked;
     showLabel(resetButton, linked ? 'Réinitialiser les tableaux liés' : 'Réinitialiser le tableau');
