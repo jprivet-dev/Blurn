@@ -1132,8 +1132,13 @@ let sharingTable = false;
 
 function showTableLink() {
   const count = sameTables(openTable).length;
+  const linked = linkedTables.has(openTable.key);
+  const { classList } = tableLinkInput.parentElement;
   tableLink.hidden = !count;
-  tableLinkInput.checked = linkedTables.has(openTable.key);
+  tableLinkInput.checked = linked;
+  classList.toggle('bg-warning-subtle', linked);
+  classList.toggle('text-warning-emphasis', linked);
+  classList.toggle('bg-body-secondary', !linked);
   tableLink.querySelector('span').textContent = count > 1 ? `Appliquer aux ${count} tableaux similaires` : 'Appliquer au tableau similaire';
 }
 
@@ -1152,6 +1157,7 @@ tableLinkInput.addEventListener('change', () => {
   const linked = tableLinkInput.checked;
   linkedTables[linked ? 'add' : 'delete'](openTable.key);
   for (const entry of [openTable, ...sameTables(openTable)]) entry.showLinked(linked);
+  showTableLink();
   shareTable(openTable);
 });
 
