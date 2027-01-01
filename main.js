@@ -1299,14 +1299,13 @@ function addColumnControls(th, name, showColumns) {
     th.classList.toggle('inactive-column');
     showColumns();
   });
-  const blurInput = checkbox(`Flouter la colonne ${name}`, () => toggleBlur());
   const visibleInput = checkbox(`Afficher la colonne ${name}`, () => {
     if (blurred()) toggleBlur();
     setColumnHidden(th, !hidden());
     showColumns();
   });
   const row = document.createElement('tr');
-  row.append(...[name, activeInput, blurInput, visibleInput].map((content, index) => {
+  row.append(...[name, activeInput, visibleInput].map((content, index) => {
     const cell = Object.assign(document.createElement('td'), { className: index ? 'text-center' : 'w-100' });
     cell.append(content);
     return cell;
@@ -1322,8 +1321,6 @@ function addColumnControls(th, name, showColumns) {
     activeInput.checked = active();
     activeInput.disabled = lastActive;
     activeInput.title = lastActive ? 'Garder au moins une colonne active' : '';
-    blurInput.disabled = hidden() || !active();
-    blurInput.checked = blurred();
     visibleInput.checked = !hidden();
     visibleInput.disabled = lastActive || (!hidden() && visibleColumns(card).length === 1);
     visibleInput.title = visibleInput.disabled ? `Garder au moins une colonne ${lastActive ? 'active' : 'visible'}` : '';
@@ -1338,7 +1335,7 @@ function columnTable(rows) {
   });
   const [body] = table.tBodies;
   body.append(...rows);
-  const shows = [['Active', 'Activer'], ['Flouter', 'Flouter'], ['Visible', 'Afficher']].map(([title, action], index) => {
+  const shows = [['Active', 'Activer'], ['Visible', 'Afficher']].map(([title, action], index) => {
     const inputs = () => [...body.rows].map((row) => row.cells[index + 1].querySelector('input'));
     const all = checkbox(`${action} toutes les colonnes`, () => {
       const wanted = all.checked;
@@ -1351,7 +1348,7 @@ function columnTable(rows) {
     th.append(label);
     table.tHead.rows[0].append(th);
     const show = () => {
-      const state = commonState(inputs().filter((input) => input.checked || !input.disabled).map((input) => String(input.checked)));
+      const state = commonState(inputs().map((input) => String(input.checked)));
       all.checked = state === 'true';
       all.indeterminate = state === 'mixed';
       all.disabled = inputs().every((input) => input.disabled);
@@ -1580,9 +1577,8 @@ function addTableControls(table, wrapper) {
     linkMark.hidden = !linked;
     showLabel(resetButton, linked ? 'Réinitialiser les tableaux liés' : 'Réinitialiser le tableau');
   };
-  const withoutBlur = ({ columns: items, ...others }) => JSON.stringify([others, items.map(({ blurred, ...item }) => item)]);
   const showOptions = () => {
-    const changed = initialSettings !== null && withoutBlur(getSettings()) !== withoutBlur(initialSettings);
+    const changed = initialSettings !== null && JSON.stringify(getSettings()) !== JSON.stringify(initialSettings);
     showLabel(optionsButton, `Réglages du tableau${changed ? ' (modifiés)' : ''}`);
     optionsButton.classList.toggle('btn-primary', changed);
     resetButton.hidden = !changed;
@@ -1611,16 +1607,16 @@ function addTableControls(table, wrapper) {
     scope: table.dataset.blurScope,
     columns: columnOrder().map((column) => {
       const { classList } = headers[column];
-      return { column, inactive: classList.contains('inactive-column'), blurred: classList.contains('blurred-column'), hidden: classList.contains('hidden-column') };
+      return { column, inactive: classList.contains('inactive-column'), hidden: classList.contains('hidden-column') };
     }),
   });
   const applySettings = (settings, reorder = false) => {
     const { order, descending } = getOrder();
     for (const th of headers) setColumnHidden(th, false);
     orderColumns(settings.columns.map(({ column }) => column));
-    for (const { column, inactive, blurred, hidden } of settings.columns) {
+    for (const { column, inactive, hidden } of settings.columns) {
       headers[column].classList.toggle('inactive-column', inactive);
-      headers[column].classList.toggle('blurred-column', blurred);
+      if (inactive || hidden) headers[column].classList.remove('blurred-column');
       setColumnHidden(headers[column], hidden);
     }
     if (reorder || settings.order !== order || settings.descending !== descending) setOrder(settings.order, settings.descending);
