@@ -86,6 +86,6 @@
 
 ## Remarques
 
-- **burn** : "burnt" est plus courant en anglais britannique, "burned" en anglais américain.
-- **learn** : "learnt" est plus courant en anglais britannique.
-- **read** : Prononciation différente au passé (/red/).
+- burn : "burnt" est plus courant en anglais britannique, "burned" en anglais américain.
+- learn : "learnt" est plus courant en anglais britannique.
+- read : Prononciation différente au passé (/red/).
