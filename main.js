@@ -858,7 +858,7 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
     const playing = started && !ended;
     const perfect = ended ? scoreOf(words) === 100 : !faults;
     target.classList.toggle('playing', started);
-    for (const control of studySection.querySelectorAll(BLUR_CONTROLS)) control.inert = playing;
+    for (const control of document.querySelectorAll(BLUR_CONTROLS)) control.inert = playing;
     if (!playing) levels.show(currentPreset(), words.length > 0);
     presets.hidden = playing;
     list.hidden = !playing;
@@ -1149,7 +1149,7 @@ const stopGame = () => {
 function leaveResult({ target }) {
   if (output.classList.contains('playing') && target.closest(`${BLUR_CONTROLS}, #table-reset, #table-options-body`)) stopGame();
 }
-for (const root of [studySection, tableOptions]) {
+for (const root of [topBar, studySection, tableOptions]) {
   for (const type of ['pointerdown', 'click', 'change']) root.addEventListener(type, leaveResult, true);
 }
 
@@ -2447,7 +2447,7 @@ function updateAutoZoom() {
 function showTextSize() {
   const auto = state.autoSize;
   const zoom = auto ? autoZoom : state.textSize / 100;
-  for (const element of [output, blurAllButton]) element.style.setProperty('--text-zoom', zoom);
+  output.style.setProperty('--text-zoom', zoom);
   for (const [table, zoom] of tableZooms) {
     if (auto && zoom) table.style.setProperty('--table-zoom', zoom);
     else table.style.removeProperty('--table-zoom');
