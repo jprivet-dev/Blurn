@@ -1331,7 +1331,7 @@ function linePicker(element, count, showLines) {
     remeasure();
     reblur();
   });
-  return { linesButtons: count > 2 ? [linesButton] : [], showRange, resetRange, pickLine };
+  return { linesButtons: count > 1 ? [linesButton] : [], showRange, resetRange, pickLine };
 }
 
 function addRowPicker(table, rows) {
@@ -1550,9 +1550,8 @@ function addCodeBar(pre) {
   checks.append(...buttons);
   pre.prepend(checks);
   resetRange();
-  if (!linesButtons.length) return;
   pre.dataset.numbers = range(1, count).join('\n');
-  addBar(pre, ...linesButtons);
+  if (linesButtons.length) addBar(pre, ...linesButtons);
 }
 
 function renderMarkdown(target) {
