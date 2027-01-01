@@ -242,10 +242,13 @@ function sourceName() {
 
 function sourceReference() {
   const { author, source, url } = cardInfo(currentText());
-  if (!author && !source && !url) return [];
-  const cite = Object.assign(document.createElement('i'), { textContent: firstLine(currentText()) });
-  const link = url ? Object.assign(document.createElement('a'), { href: url, textContent: new URL(url).hostname.replace(/^www\./, ''), target: '_blank', rel: 'noopener' }) : '';
-  return [cite, author ? `, ${author}` : '', source ? ` — ${source}` : '', link && ' — ', link];
+  const link = url && Object.assign(document.createElement('a'), { href: url, textContent: new URL(url).hostname.replace(/^www\./, ''), target: '_blank', rel: 'noopener' });
+  return [author, source, link].filter(Boolean).flatMap((part, index) => (index ? [' — ', part] : [part]));
+}
+
+function importedName(slot) {
+  const fileName = state.cards[slot - 1]?.fileName;
+  return fileName && !isSlotEmpty(slot) && !Object.values(examples).some(({ label }) => label === fileName) ? fileName : '';
 }
 
 function joinElisions(nodes) {
@@ -1634,12 +1637,6 @@ function render() {
   for (const pre of output.querySelectorAll('pre')) addCodeBar(pre);
   wrapWords(output);
   if (state.lines) wrapLines(output);
-  const reference = sourceReference();
-  if (reference.length) {
-    const footer = Object.assign(document.createElement('footer'), { className: 'form-text border-top pt-2 mt-4' });
-    footer.append(...reference);
-    output.append(footer);
-  }
   words = [...output.querySelectorAll('.word')].filter((word) => !(state.excludeComments && word.closest('.hljs-comment')) && !(state.excludeHeadings && word.closest('h1, h2, h3, h4, h5, h6')));
   wordSet = new Set(words);
   codeLineOf = new Map();
@@ -2425,7 +2422,7 @@ function measureNaturalWidths() {
   const top = scrollY;
   output.classList.add('measuring');
   const width = (element) => element.getBoundingClientRect().width;
-  const blocks = [...output.children].filter((child) => !child.matches('footer, .word-underline, .block-bar') && !tables.includes(child));
+  const blocks = [...output.children].filter((child) => !child.matches('.word-underline, .block-bar') && !tables.includes(child));
   const text = Math.max(0, ...blocks.map(width));
   const tableWidths = new Map(tables.map((table) => [table, width(table)]));
   output.classList.remove('measuring');
@@ -2645,8 +2642,21 @@ function libraryItem(key, label, category, select, style = categoryStyle(categor
 }
 
 const textInfos = document.querySelectorAll('.text-info-tags');
+const cardInfoBlock = document.getElementById('card-info');
+const cardFile = document.getElementById('card-file');
+const cardReference = document.getElementById('card-reference');
+
+function showCardInfo() {
+  const fileName = state.source === 'custom' ? importedName(state.slot) : '';
+  const reference = sourceReference();
+  cardFile.lastElementChild.textContent = fileName;
+  cardFile.classList.toggle('d-none', !fileName);
+  cardReference.replaceChildren(...reference);
+  cardInfoBlock.hidden = !fileName && !reference.length;
+}
 
 function showTextInfo() {
+  showCardInfo();
   const count = wordCount(currentText());
   for (const info of textInfos) {
     info.replaceChildren(
@@ -2777,7 +2787,7 @@ function moveSlot(index, step) {
 const showCustomItem = (slot) => updateCustomItem(customList.children[slot - 1], slot);
 
 function updateCustomItem(item, slot) {
-  const { text, fileName } = state.cards[slot - 1];
+  const { text } = state.cards[slot - 1];
   const empty = isSlotEmpty(slot);
   const title = item.querySelector('.custom-title');
   title.textContent = firstLine(text) || (empty ? 'Vide' : customName(slot));
@@ -2785,8 +2795,8 @@ function updateCustomItem(item, slot) {
   showWordCount(item, text);
   item.querySelector('.custom-details').replaceChildren(...detailLines(text));
   const file = item.querySelector('.custom-file');
-  file.textContent = fileName;
-  file.hidden = empty || !fileName || Object.values(examples).some(({ label }) => label === fileName);
+  file.textContent = importedName(slot);
+  file.hidden = !file.textContent;
 }
 
 const copyTarget = document.getElementById('copy-target');
