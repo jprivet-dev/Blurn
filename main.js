@@ -1520,6 +1520,36 @@ function orderPicker(table, { headers, names, original, showRange, showOptions, 
   return { orderField, getOrder, setOrder, showColumnOptions };
 }
 
+function columnPicker({ headers, names, columnRows, tableRows, onOrder }) {
+  const { columnList, showAll } = columnTable(columnRows);
+  const [columnBody] = columnList.tBodies;
+  const columnOrder = () => [...headers.keys()].sort((a, b) => headers[a].cellIndex - headers[b].cellIndex);
+  const orderColumns = (order) => {
+    const positions = order.map((column) => headers[column].cellIndex);
+    for (const row of tableRows) row.append(...positions.map((position) => row.cells[position]).filter(Boolean));
+    columnBody.append(...order.map((column) => columnRows[column]));
+    onOrder();
+  };
+  const moveColumn = (index, step) => {
+    swapItems(columnBody.rows, index, step);
+    for (const { cells } of tableRows) swapItems(cells, index + 1, step);
+    onOrder();
+    reblur();
+  };
+  columnRows.forEach((row, column) => row.cells[0].prepend(dragHandle(columnBody, names[column], 'btn-sm me-1', moveColumn)));
+  const reverseButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-primary d-flex align-items-center gap-2 mt-2 ms-auto', innerHTML: `${icon('sort')}Inverser l'ordre des colonnes` });
+  reverseButton.addEventListener('click', () => {
+    const inactive = (column) => headers[column].classList.contains('inactive-column');
+    const order = columnOrder();
+    const reversed = order.filter((column) => !inactive(column)).reverse();
+    orderColumns(order.map((column) => (inactive(column) ? column : reversed.shift())));
+    reblur();
+  });
+  const columnsField = Object.assign(document.createElement('div'), { className: 'col-lg-6 pe-lg-4' });
+  columnsField.append(columnList, reverseButton);
+  return { columnsField, columnOrder, orderColumns, showAll };
+}
+
 function addTableControls(table, wrapper) {
   const body = table.tBodies[0];
   const headers = [...(table.tHead?.rows[0]?.cells ?? [])];
@@ -1563,36 +1593,12 @@ function addTableControls(table, wrapper) {
   setScope('cell');
 
   const columnRows = columns.map(({ row }) => row);
-  const { columnList, showAll } = columnTable(columnRows);
-  const [columnBody] = columnList.tBodies;
-  const tableRows = [table.tHead.rows[0], ...original];
-  const showColumnOrder = () => {
+  const onOrder = () => {
     placeTableBlur(wrapper);
     showColumnOptions();
     showOptions();
   };
-  const moveColumn = (index, step) => {
-    swapItems(columnBody.rows, index, step);
-    for (const { cells } of tableRows) swapItems(cells, index + 1, step);
-    showColumnOrder();
-    reblur();
-  };
-  const orderColumns = (order) => {
-    const positions = order.map((column) => headers[column].cellIndex);
-    for (const row of tableRows) row.append(...positions.map((position) => row.cells[position]).filter(Boolean));
-    columnBody.append(...order.map((column) => columnRows[column]));
-    showColumnOrder();
-  };
-  columnRows.forEach((row, column) => row.cells[0].prepend(dragHandle(columnBody, names[column], 'btn-sm me-1', moveColumn)));
-  const columnsField = Object.assign(document.createElement('div'), { className: 'col-lg-6 pe-lg-4' });
-  const reverseButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-outline-primary d-flex align-items-center gap-2 mt-2 ms-auto', innerHTML: `${icon('sort')}Inverser l'ordre des colonnes` });
-  reverseButton.addEventListener('click', () => {
-    const { columns: current } = getSettings();
-    const reversed = current.filter((item) => !item.inactive).reverse();
-    orderColumns(current.map((item) => (item.inactive ? item : reversed.shift()).column));
-    reblur();
-  });
-  columnsField.append(columnList, reverseButton);
+  const { columnsField, columnOrder, orderColumns, showAll } = columnPicker({ headers, names, columnRows, tableRows: [table.tHead.rows[0], ...original], onOrder });
   const settings = Object.assign(document.createElement('div'), { className: 'col-lg-6 ps-lg-4 d-flex flex-column gap-3' });
   settings.append(orderField, scopeField);
   const panel = Object.assign(document.createElement('div'), { className: 'row g-3' });
@@ -1601,9 +1607,10 @@ function addTableControls(table, wrapper) {
   const getSettings = () => ({
     ...getOrder(),
     scope: table.dataset.blurScope,
-    columns: headers
-      .map((th, column) => ({ column, inactive: th.classList.contains('inactive-column'), blurred: th.classList.contains('blurred-column'), hidden: th.classList.contains('hidden-column') }))
-      .sort((a, b) => headers[a.column].cellIndex - headers[b.column].cellIndex),
+    columns: columnOrder().map((column) => {
+      const { classList } = headers[column];
+      return { column, inactive: classList.contains('inactive-column'), blurred: classList.contains('blurred-column'), hidden: classList.contains('hidden-column') };
+    }),
   });
   const applySettings = (settings, reorder = false) => {
     const { order, descending } = getOrder();
@@ -1637,7 +1644,7 @@ function addTableControls(table, wrapper) {
   for (const { show } of columns) show();
   showAll();
   setOrder('none');
-  showColumnOrder();
+  onOrder();
 }
 
 function reblur() {
