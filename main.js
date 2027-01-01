@@ -354,10 +354,6 @@ function blurredWords() {
   return zoned.filter((word) => hidden.has(word));
 }
 
-function countBlurred(rule, blocks) {
-  return maskedWords(blocks, { ...state, ...rule }).length;
-}
-
 function blursNothing(rule) {
   return !rule.blurInvert && !rule.blurAll && !rule.blurBold && !rule.blurFirst && !rule.blurLast && !rule.blurEvery;
 }
@@ -699,10 +695,9 @@ function levelBar(onPick) {
     const { short, why, rule } = presetOf(preset);
     const zoned = zonedWords();
     const blocks = zonedBlocks(zoned);
-    const count = ({ rule }) => countBlurred(rule, blocks);
-    const counts = BLUR_PRESETS.map(count);
-    const rate = blurRate(zoned.length, count({ rule }));
-    order = levelOrder(counts);
+    const blurredBy = (rule) => maskedWords(blocks, { ...state, ...rule });
+    const rate = blurRate(zoned.length, blurredBy(rule).length);
+    order = levelOrder(BLUR_PRESETS.map((level) => blurredBy(level.rule)));
     current = order.indexOf(preset);
     number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), `${current + 1} / ${order.length}`]));
     share.replaceChildren(muted('Flou '), `${rate} %`);

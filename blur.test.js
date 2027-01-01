@@ -317,8 +317,13 @@ test('blurRate keeps 0 for no blurred word and 100 for all of them', () => {
 });
 
 test('levelOrder sorts by blurred words, keeps ties in place, and drops the empty levels but the first', () => {
-  assert.deepEqual(levelOrder([0, 3, 1, 1, 2, 5, 5, 9, 10]), [0, 2, 3, 4, 1, 5, 6, 7, 8]);
-  assert.deepEqual(levelOrder([0, 0, 1, 1, 2, 5, 5, 9, 10]), [0, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(levelOrder([[], ['a', 'b', 'c'], ['d'], ['a'], ['a', 'd'], ['a', 'b', 'c', 'd']]), [0, 2, 3, 4, 1, 5]);
+  assert.deepEqual(levelOrder([[], [], ['d'], ['a'], ['a', 'd']]), [0, 2, 3, 4]);
+});
+
+test('levelOrder drops a level blurring the same words as a higher one, but keeps the first and the last', () => {
+  assert.deepEqual(levelOrder([[], [], ['b'], ['a'], ['a', 'b'], ['b'], ['a'], ['b'], ['a', 'b']]), [0, 6, 7, 8]);
+  assert.deepEqual(levelOrder([[], [], ['a'], ['a'], ['a'], [], ['a'], [], ['a']]), [0, 8]);
 });
 
 test('needsReplay counts the passes, or waits for a flawless one in auto', () => {
