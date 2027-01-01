@@ -2064,7 +2064,8 @@ function stopSession() {
 }
 
 addEventListener('beforeunload', (event) => {
-  if (session) event.preventDefault();
+  const inGame = !studySection.hidden && output.classList.contains('playing') && !wordTags.tags.classList.contains('ended');
+  if (inGame) event.preventDefault();
 });
 
 sessionStart.addEventListener('click', startSession);
