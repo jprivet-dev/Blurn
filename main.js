@@ -7,6 +7,7 @@ import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
 const ACTIVITY_KEY = 'blurn-activity';
+const SESSION_KEY = 'blurn-session';
 const RECENT_COUNT = 3;
 const SESSION_MINUTES = [1, 3, 5, 8, 10, 12, 15, 0];
 const SESSION_TICK = 1000;
@@ -2014,14 +2015,48 @@ function planBreak() {
 
 function startSession() {
   const duration = state.sessionMinutes * 60000;
-  session = { duration, end: Date.now() + duration, ticker: setInterval(showSession, SESSION_TICK) };
-  showBand('', 100, 'running');
-  getComputedStyle(sessionFill).clipPath;
-  showSession();
+  const end = Date.now() + duration;
+  saveSession(duration, end);
+  runSession(duration, end);
   bootstrap.Toast.getInstance(pasteToast)?.hide();
 }
 
+function runSession(duration, end) {
+  session = { duration, end, ticker: setInterval(showSession, SESSION_TICK) };
+  showBand('', sessionTime(end, duration, Date.now()).rate, 'running');
+  getComputedStyle(sessionFill).clipPath;
+  showSession();
+}
+
+function saveSession(duration, end) {
+  try {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ duration, end }));
+  } catch (error) {
+    console.warn('Blurn: unable to save to sessionStorage', error);
+  }
+}
+
+function resumeSession() {
+  let saved;
+  try {
+    saved = JSON.parse(sessionStorage.getItem(SESSION_KEY));
+  } catch {
+    saved = null;
+  }
+  if (saved?.duration > 0 && SESSION_MINUTES.includes(saved.duration / 60000) && Number.isFinite(saved.end)) runSession(saved.duration, saved.end);
+}
+
+function closeSession() {
+  try {
+    sessionStorage.removeItem(SESSION_KEY);
+  } catch (error) {
+    console.warn('Blurn: unable to clear sessionStorage', error);
+  }
+  showIdle();
+}
+
 function stopSession() {
+  saveSession(session.duration, Date.now());
   clearInterval(session.ticker);
   session = null;
   showConfirm(false);
@@ -2053,7 +2088,7 @@ function askStop(asking) {
 
 sessionStop.addEventListener('click', () => {
   if (session) askStop(true);
-  else showIdle();
+  else closeSession();
 });
 sessionContinue.addEventListener('click', () => askStop(false));
 document.getElementById('session-end').addEventListener('click', () => {
@@ -3022,5 +3057,6 @@ showTextSize();
 showTheme();
 showFont();
 showMode();
+resumeSession();
 
 navigator.serviceWorker?.register('sw.js');
