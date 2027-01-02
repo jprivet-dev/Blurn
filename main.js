@@ -856,21 +856,12 @@ function addWordTags() {
   const changeLevel = (word, words) => {
     const unit = unitOf(word);
     const own = words.filter((item) => unitOf(item) === unit);
-    if (!state.levelAuto || !own.every(isFound)) return false;
+    if (!state.levelAuto || !own.every(isFound)) return;
     const slipped = own.some((item) => item.classList.contains('missed'));
     const level = nextLevel(levelsByUnit(zonedWords()).get(unit), levelOf(word), slipped);
-    if (level === undefined) return false;
+    if (level === undefined) return;
     autoLevels.set(unit, level);
     for (const item of own) item.classList.remove('found', 'missed');
-    return slipped;
-  };
-  const blinkTags = () => {
-    if (reducedMotion.matches) return;
-    const tint = 'var(--bs-warning)';
-    for (const cell of cells.filter((cell) => cell.textContent && !fading(cell))) {
-      const border = getComputedStyle(cell).borderColor;
-      cell.animate({ borderColor: [tint, border, tint, border], easing: 'step-end' }, 600);
-    }
   };
   const restart = (align = started) => {
     if (complete) started = false;
@@ -941,11 +932,10 @@ function addWordTags() {
     tag.disabled = true;
     tag.classList.add('right');
     fadeTag(tag, [1, 0]).finished.then(() => clearCell(tag), () => {});
-    const lowered = changeLevel(next, words);
+    changeLevel(next, words);
     const left = gameWords();
     complete = left.every(isFound);
     showGame(left, cellKey(tag));
-    if (lowered) blinkTags();
     if (complete && !failed.size) celebrate(tags);
   });
   goButton.addEventListener('click', () => {
