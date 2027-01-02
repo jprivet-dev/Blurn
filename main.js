@@ -376,7 +376,7 @@ function applyBlur(game = gameWords()) {
   const current = playing && game.find((word) => !isFound(word));
   nextWord = playing ? current : game[0];
   for (const word of words) {
-    word.classList.toggle('blurred', hidden.has(word) && !word.closest('.peek-block') && !isFound(word));
+    word.classList.toggle('blurred', hidden.has(word) && !isFound(word));
     word.classList.toggle('current', word === current);
   }
   revealInBox(current);
@@ -767,21 +767,11 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
     while (occupied() < tagShown() && extra.length && free().length) setTag(take(free()), take(extra));
     for (const cell of cells) cell.inert = !left.length || !started;
   };
-  const undoButton = roundButton('reply', 'Reflouter le mot précédent');
-  const peekButton = roundButton('eye', 'Voir le texte flouté en clair');
   const clearBlur = roundButton('xmark', 'Arrêter et tout afficher');
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
-  const skipButton = roundButton('share', 'Passer au mot suivant');
   const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go flex-column gap-1 px-0 w-100 h-100 fs-4 lh-1', innerHTML: `<span class="d-inline-flex align-items-center gap-2">${icon('rocket', 20)}<span class="go-text">Go</span></span><span class="go-pause"></span>` });
   const levels = levelBar((index) => applyPreset(index));
   presets.append(levels.bar, goButton);
-  const setPeek = (active) => {
-    target.classList.toggle('peek-block', active);
-    peekButton.setAttribute('aria-pressed', active);
-    peekButton.classList.toggle('btn-primary', active);
-    peekButton.classList.toggle('btn-outline-primary', !active);
-  };
-  let faults = 0;
   let complete = false;
   const failed = new Set();
   const scoreOf = (words) => scoreRate(words.length, words.filter((word) => failed.has(word)).length);
@@ -795,25 +785,18 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
   progress.setAttribute('aria-valuemin', 0);
   progress.setAttribute('aria-valuemax', 100);
   progress.append(progressBar);
-  const clearScore = () => {
-    faults = 0;
-    failed.clear();
-    setPeek(false);
-  };
   const showStatus = (words) => {
     const ended = complete && started && words.length > 0;
     const playing = started && !ended;
-    const perfect = ended ? scoreOf(words) === 100 : !faults;
+    const perfect = ended ? scoreOf(words) === 100 : !failed.size;
     target.classList.toggle('playing', started);
     for (const control of document.querySelectorAll(BLUR_CONTROLS)) control.inert = playing;
     presets.hidden = playing;
     list.hidden = !playing;
     goButton.disabled = !words.length;
     goButton.title = words.length ? '' : NO_WORD;
-    undoButton.disabled = !words.some(isFound);
     alignButton.disabled = words.every(isFound);
-    skipButton.disabled = alignButton.disabled;
-    for (const button of [undoButton, skipButton, alignButton, peekButton]) button.hidden = !started;
+    alignButton.hidden = !started;
     clearBlur.title = playing ? 'Revenir au choix du niveau' : 'Arrêter et tout afficher';
     clearBlur.querySelector('use').setAttribute('href', `vendor/icons.svg#${playing ? 'chevron-left' : 'xmark'}`);
     clearBlur.setAttribute('aria-label', clearBlur.title);
@@ -827,30 +810,6 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
     if (ended) score.style.setProperty('--score', scoreOf(words));
     if (!playing) levels.show(currentPreset(), words.length > 0);
   };
-  undoButton.addEventListener('click', () => {
-    const words = getWords();
-    const last = words.filter(isFound).at(-1);
-    if (!last) return;
-    last.classList.remove('found');
-    faults++;
-    failed.add(last);
-    complete = false;
-    showTags(words);
-    showStatus(words);
-    applyBlur(words);
-    alignZone(last, words);
-  });
-  peekButton.addEventListener('click', () => {
-    const active = !target.classList.contains('peek-block');
-    if (active && !complete) {
-      faults++;
-      failed.add(pending(getWords())[0]);
-    }
-    setPeek(active);
-    const words = getWords();
-    showStatus(words);
-    applyBlur(words);
-  });
   const restart = (align = started) => {
     if (complete) started = false;
     const words = getWords();
@@ -858,7 +817,7 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
     cells = Array.from({ length: state.tagCount }, tagButton);
     list.replaceChildren(...cells);
     tags.style.setProperty('--tag-columns', state.tagCount / 2);
-    clearScore();
+    failed.clear();
     complete = false;
     refresh();
     applyBlur();
@@ -875,7 +834,7 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
     const opening = tags.hidden && zoned;
     tags.hidden = !zoned;
     if (!words.length) {
-      clearScore();
+      failed.clear();
       started = false;
     }
     if (opening && onOpen()) return;
@@ -883,19 +842,6 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
     showTags(words);
     showStatus(words);
   };
-  skipButton.addEventListener('click', () => {
-    const words = getWords();
-    const next = words.find((word) => !isFound(word));
-    if (!next) return;
-    next.classList.add('found');
-    faults++;
-    failed.add(next);
-    complete = words.every(isFound);
-    showTags(words);
-    showStatus(words);
-    applyBlur(words);
-    alignZone(pending(words)[0], words);
-  });
   alignButton.addEventListener('click', () => {
     const words = getWords();
     const next = pending(words)[0];
@@ -921,7 +867,6 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
     const words = getWords();
     const next = words.find((word) => !isFound(word));
     if (!next || cellKey(tag) !== tagKey(next)) {
-      faults++;
       if (next) failed.add(next);
       next?.classList.add('missed');
       showZoom();
@@ -929,7 +874,6 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
       showStatus(words);
       return;
     }
-    if (target.classList.contains('peek-block')) failed.add(next);
     next.classList.add('found');
     tag.disabled = true;
     tag.classList.add('right');
@@ -955,22 +899,19 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
   const prepare = () => {
     started = false;
   };
-  for (const button of [clearBlur, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
+  for (const button of [clearBlur, alignButton]) button.classList.add('tag-action');
   tags.append(zoomFrame, score, presets, list);
-  setPeek(false);
-  return { tags, presets, progress, refresh, restart, prepare, restyle: () => cells.forEach(styleTag), left: [clearBlur, alignButton], right: [undoButton, skipButton, peekButton] };
+  return { tags, presets, progress, refresh, restart, prepare, restyle: () => cells.forEach(styleTag), actions: [clearBlur, alignButton] };
 }
 
 const wordTags = addWordTags(output, gameWords, zonedWords, openGame, planBreak);
 const goPause = wordTags.presets.querySelector('.go-pause');
 const studyBar = studySection.querySelector('.fixed-bottom');
 const pageBar = document.querySelector('main > .fixed-bottom');
-const controls = document.getElementById('controls');
 const studyMenu = studyBar.querySelector('.bottom-menu');
 studyMenu.prepend(wordTags.progress);
-document.getElementById('toc-button').after(...wordTags.left);
-controls.append(...wordTags.right);
-controls.before(wordTags.tags);
+document.getElementById('toc-button').after(...wordTags.actions);
+document.getElementById('controls').before(wordTags.tags);
 
 const showTagStyle = () => wordTags.tags.classList.toggle('styled', state.tagStyle);
 bindSwitch(document.getElementById('tag-style'), 'tagStyle', () => {
