@@ -382,10 +382,14 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   filter: grayscale(1);
 }
 
-#output .block-blur.recited:not(:hover) {
+#output .block-blur:is(.recited, .repeated):not(:hover) {
   opacity: 1;
   filter: none;
   color: var(--bs-success);
+}
+
+#output .block-blur.repeated:not(:hover) {
+  color: var(--bs-warning);
 }
 
 #output > * {

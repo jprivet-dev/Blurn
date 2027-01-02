@@ -431,13 +431,14 @@ function applyBlur(game = gameWords()) {
     word.classList.toggle('blurred', hidden.has(word) && !isFound(word));
     word.classList.toggle('current', word === current);
   }
-  showRecited();
+  showChecks(current);
   revealInBox(current);
   placeUnderline();
   showZoom();
 }
 
-function showRecited() {
+function showChecks(current) {
+  const repeated = state.levelAuto && current ? unitOf(current) : null;
   const reciting = state.levelAuto || currentPreset() === RECITE_LEVEL;
   const zoned = zonedWords();
   const unfinished = new Set(state.levelAuto ? zoned.filter((word) => !isFound(word)).map(unitOf) : []);
@@ -445,6 +446,7 @@ function showRecited() {
   for (const entry of blockEntries) {
     const recited = reciting && entryWords.get(entry)?.every((word) => isFound(word) && !isMissed(word) && !unfinished.has(unitOf(word)));
     entry.button.classList.toggle('recited', Boolean(recited));
+    entry.button.classList.toggle('repeated', Boolean(entryWords.get(entry)?.some((word) => unitOf(word) === repeated)));
   }
 }
 
