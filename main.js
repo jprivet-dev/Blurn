@@ -1034,16 +1034,21 @@ function showBlurAll() {
 blurAllButton.addEventListener('click', () => {
   const entries = activeEntries();
   const blurred = !entries.every(isBlockBlurred);
-  for (const entry of entries) setBlockBlur(entry, blurred);
+  setBlocksBlur(entries, blurred);
   lastEntry = null;
   blockBlurDone();
 });
 
+function setBlocksBlur(entries, blurred) {
+  const changed = entries.filter((entry) => blurState(entry) !== String(blurred));
+  for (const { block } of changed) for (const target of blurTargets(block)) target.classList.toggle(blurClass(block), blurred);
+  for (const entry of changed) entry.show();
+  showBlurAll();
+}
+
 function setBlockBlur(entry, blurred) {
   if (blurState(entry) === String(blurred)) return;
-  for (const target of blurTargets(entry.block)) target.classList.toggle(blurClass(entry.block), blurred);
-  entry.show();
-  showBlurAll();
+  setBlocksBlur([entry], blurred);
   applyBlur();
 }
 
@@ -1159,7 +1164,7 @@ function addBlockBlurButton(block) {
     if (event.shiftKey && lastEntry) {
       const [from, to] = [blockEntries.indexOf(lastEntry), blockEntries.indexOf(entry)].sort((a, b) => a - b);
       const blurred = isBlockBlurred(lastEntry);
-      for (const other of blockEntries.slice(from, to + 1)) setBlockBlur(other, blurred);
+      setBlocksBlur(blockEntries.slice(from, to + 1), blurred);
       lastEntry = entry;
       blockBlurDone(button);
       return;
