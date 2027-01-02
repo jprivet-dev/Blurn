@@ -119,6 +119,7 @@ const DEFAULTS = {
   levelAuto: true, blurAll: false, blurBold: false, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
+const CARD_KEYS = ['source', 'slot', 'recent', 'cards', 'mode'];
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
 const BLUR_RESET = ['levelAuto', ...BLUR_KEYS, 'excludeComments', 'excludeHeadings', 'excludeMath', 'disableNumbers', 'codeLines'];
 const RENDER_KEYS = ['lines', 'excludeComments', 'excludeHeadings', 'excludeMath', 'disableNumbers'];
@@ -2939,6 +2940,16 @@ bindReset('reset-blur', 'Réinitialiser les règles de floutage ?', BLUR_RESET, 
   showBlurRule();
   if (RENDER_KEYS.some((key) => state[key] !== before[key])) render();
   else wordTags.restart();
+});
+
+document.getElementById('reset-all').addEventListener('click', () => {
+  if (!confirm('Réinitialiser tous les réglages ? Les fiches sont conservées.')) return;
+  stopGame();
+  const kept = Object.fromEntries(CARD_KEYS.map((key) => [key, state[key]]));
+  Object.assign(state, DEFAULTS, kept, { lines: examples[state.source]?.lines ?? DEFAULTS.lines });
+  save();
+  saveSession(null);
+  location.reload();
 });
 
 function saveActivity() {

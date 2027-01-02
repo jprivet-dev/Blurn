@@ -273,6 +273,9 @@
             <li class="nav-item" role="presentation">
               <button id="options-display-tab" class="nav-link" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#options-display" aria-controls="options-display" aria-selected="false">Affichage</button>
             </li>
+            <li class="nav-item" role="presentation">
+              <button id="options-reset-tab" class="nav-link" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#options-reset" aria-controls="options-reset" aria-selected="false">Réinitialiser</button>
+            </li>
           </ul>
           <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
         </div>
@@ -475,6 +478,17 @@
                 <button id="reset-blur" type="button" class="btn btn-sm btn-outline-secondary align-self-end">
                   <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#rotate-left"/></svg>
                   Réinitialiser le floutage
+                </button>
+              </div>
+            </div>
+          </div>
+          <div id="options-reset" class="tab-pane" role="tabpanel" aria-labelledby="options-reset-tab" tabindex="0">
+            <div class="vstack">
+              <div class="col-12 col-lg-8 vstack gap-3 align-self-center">
+                <p class="mb-0">Remettre tous les réglages par défaut : floutage, texte à trous, affichage, surlignage et chrono. Les fiches sont conservées.</p>
+                <button id="reset-all" type="button" class="btn btn-outline-danger align-self-center">
+                  <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#rotate-left"/></svg>
+                  Réinitialiser tous les réglages
                 </button>
               </div>
             </div>
