@@ -839,6 +839,13 @@ function addWordTags() {
   progress.setAttribute('aria-valuemin', 0);
   progress.setAttribute('aria-valuemax', 100);
   progress.append(progressBar);
+  const dots = Object.assign(document.createElement('div'), { className: 'level-dots position-absolute bottom-100 start-0 end-0 justify-content-center gap-2 mb-2 pe-none', hidden: true });
+  dots.setAttribute('aria-hidden', 'true');
+  dots.append(...LEVELS.map(() => span('rounded-circle')));
+  const showDots = (word) => {
+    dots.hidden = !word;
+    if (word) [...dots.children].forEach((dot, level) => dot.classList.toggle('reached', level <= levelOf(word)));
+  };
   const showStatus = (words) => {
     const ended = complete && started && words.length > 0;
     const playing = started && !ended;
@@ -861,6 +868,7 @@ function addWordTags() {
     score.hidden = !ended;
     score.classList.toggle('failed', !perfect);
     if (ended) score.style.setProperty('--score', scoreRate(words.length, failed.size));
+    showDots(playing && state.levelAuto && nextToFind(words));
     if (!playing) levels.show(words.length > 0);
   };
   const showGame = (words, avoid) => {
@@ -963,7 +971,7 @@ function addWordTags() {
   };
   for (const button of [clearBlur, alignButton]) button.classList.add('tag-action');
   tags.append(zoomFrame, score, presets, list);
-  return { tags, presets, progress, refresh, restart, prepare, restyle: () => cells.forEach(styleTag), actions: [clearBlur, alignButton] };
+  return { tags, presets, progress, dots, refresh, restart, prepare, restyle: () => cells.forEach(styleTag), actions: [clearBlur, alignButton] };
 }
 
 const wordTags = addWordTags();
@@ -971,7 +979,7 @@ const goPause = wordTags.presets.querySelector('.go-pause');
 const studyBar = studySection.querySelector('.fixed-bottom');
 const pageBar = document.querySelector('main > .fixed-bottom');
 const studyMenu = studyBar.querySelector('.bottom-menu');
-studyMenu.prepend(wordTags.progress);
+studyMenu.prepend(wordTags.dots, wordTags.progress);
 document.getElementById('toc-button').after(...wordTags.actions);
 document.getElementById('controls').before(wordTags.tags);
 

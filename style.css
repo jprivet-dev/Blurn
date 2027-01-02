@@ -259,6 +259,10 @@ html {
   scroll-padding-bottom: calc(var(--bar-height, 0px) + 0.5rem);
 }
 
+html:has(.level-dots:not([hidden])) {
+  scroll-padding-bottom: calc(var(--bar-height, 0px) + 1.75rem);
+}
+
 body {
   padding-top: var(--header-height, 0px);
 }
@@ -875,6 +879,28 @@ main:not(:has(#session[data-status="running"])) > #session-line {
 
 .bottom-menu > .tags-progress.failed {
   --bs-progress-bar-bg: var(--bs-orange);
+}
+
+.level-dots {
+  display: flex;
+}
+
+.level-dots > span {
+  width: 0.625rem;
+  height: 0.625rem;
+  background: color-mix(in srgb, var(--bs-emphasis-color) 25%, var(--bs-body-bg));
+  box-shadow: 0 0 0 0.125rem var(--bs-body-bg);
+  transition: background-color 0.25s ease-out;
+}
+
+.level-dots > .reached {
+  background: var(--bs-warning);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-dots > span {
+    transition: none;
+  }
 }
 
 .table-check {
