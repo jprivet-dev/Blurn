@@ -132,6 +132,7 @@ export function wordSegments(text, math = false, code = false) {
     const isPhonetic = parts[i - 2]?.segment === '/' && !parts[i - 3]?.isWordLike && !next?.isWordLike;
     const isFraction = startsWithDigit(previous?.segment) && startsWithDigit(next?.segment);
     const joinsSlash = part.segment === '/' && previous?.isWordLike && !isPhonetic && !isFraction;
+    const joinsBackslash = part.segment === '\\' && previous?.isWordLike && (!next || (next.isWordLike && next.segment.length > 1));
     const joinsPercent = part.segment === '%' && previous?.isWordLike && startsWithDigit(previous.segment);
     if (!code && ELISION.test(part.segment) && APOSTROPHE.test(next?.segment)) {
       const spaced = SPACE.test(parts[i + 2]?.segment) && !APOSTROPHE.test(parts[i - 1]?.segment);
@@ -157,7 +158,7 @@ export function wordSegments(text, math = false, code = false) {
     } else if (math && !code && part.segment === '-' && next?.isWordLike && SIGNED.test(next.segment) && !APOSTROPHE.test(parts[i + 2]?.segment)) {
       result.push({ segment: part.segment + next.segment, isWordLike: true });
       i++;
-    } else if (joinsPercent || joinsSlash) {
+    } else if (joinsPercent || joinsSlash || joinsBackslash) {
       previous.segment += part.segment;
     } else {
       result.push(part);

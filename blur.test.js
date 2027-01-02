@@ -324,6 +324,24 @@ test('wordSegments keeps a slash with the word on its left, and asks for a lone 
   assert.deepEqual(words('cd var/cache; $a / $b', true, true), ['cd', 'var/', 'cache', '$a', '$b']);
 });
 
+test('wordSegments keeps a backslash with the word on its left, except before a single letter, inside and outside code, text unchanged', () => {
+  const samples = {
+    'Symfony\\My\\Current\\Component': ['Symfony\\', 'My\\', 'Current\\', 'Component'],
+    '\\App\\Entity': ['App\\', 'Entity'],
+    'Symfony\\': ['Symfony\\'],
+    'C:\\Users\\Jean': ['C', 'Users\\', 'Jean'],
+    '"Hello\\n"': ['Hello', 'n'],
+    'App\\{Foo}': ['App', 'Foo'],
+  };
+  for (const [text, expected] of Object.entries(samples)) {
+    for (const code of [false, true]) {
+      const segments = wordSegments(text, true, code);
+      assert.deepEqual(segments.filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment), expected, text);
+      assert.equal(segments.map(({ segment }) => segment).join(''), text);
+    }
+  }
+});
+
 test('scoreRate rounds down, so that 100 means no failed word', () => {
   assert.equal(scoreRate(20, 0), 100);
   assert.equal(scoreRate(20, 2), 90);

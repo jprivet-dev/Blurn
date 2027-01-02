@@ -267,11 +267,22 @@ function joinElisions(nodes) {
   });
 }
 
+function joinBackslashes(nodes) {
+  nodes.slice(1, -1).forEach((node, index) => {
+    const [previous, next] = [nodes[index], nodes[index + 2]];
+    if (node.data !== '\\' || !node.parentElement.closest('pre')) return;
+    if (!/[\p{L}\p{N}_]$/u.test(previous.data) || !/^[\p{L}_][\p{L}\p{N}_]/u.test(next.data)) return;
+    previous.data += node.data;
+    node.data = '';
+  });
+}
+
 function wrapWords(root) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
   while (walker.nextNode()) if (!walker.currentNode.parentElement.closest('button, select')) nodes.push(walker.currentNode);
   joinElisions(nodes);
+  joinBackslashes(nodes);
   for (const node of nodes) {
     const fragment = document.createDocumentFragment();
     for (const { segment, isWordLike } of wordSegments(node.data, !state.excludeMath, Boolean(node.parentElement.closest('pre, code')))) {
