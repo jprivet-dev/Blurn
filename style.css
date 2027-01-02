@@ -890,17 +890,6 @@ main:not(:has(#session[data-status="running"])) > #session-line {
   height: 0.625rem;
   background: color-mix(in srgb, var(--bs-emphasis-color) 25%, var(--bs-body-bg));
   box-shadow: 0 0 0 0.125rem var(--bs-body-bg);
-  transition: background-color 0.25s ease-out;
-}
-
-.level-dots > .reached {
-  background: var(--bs-warning);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .level-dots > span {
-    transition: none;
-  }
 }
 
 .table-check {
@@ -1061,10 +1050,13 @@ main:not(:has(#session[data-status="running"])) > #session-line {
 
 .word-levels-steps > span {
   background: rgba(var(--bs-emphasis-color-rgb), 0.15);
+}
+
+:is(.word-levels-steps, .level-dots) > span {
   transition: background-color 0.25s ease-out;
 }
 
-.word-levels-steps > .reached {
+:is(.word-levels-steps, .level-dots) > .reached {
   background: var(--bs-warning);
 }
 
@@ -1108,7 +1100,7 @@ main:not(:has(#session[data-status="running"])) > #session-line {
     display: none;
   }
 
-  .word-levels-steps > span {
+  :is(.word-levels-steps, .level-dots) > span {
     transition: none;
   }
 }

@@ -733,6 +733,8 @@ const currentPreset = () => {
 
 const span = (className, textContent = '') => Object.assign(document.createElement('span'), { className, textContent });
 
+const showReached = (steps, level) => [...steps.children].forEach((step, index) => step.classList.toggle('reached', index <= level));
+
 function levelBar(onPick) {
   let order = [];
   let current = 0;
@@ -767,7 +769,7 @@ function levelBar(onPick) {
     number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), auto ? `1 → ${current}` : `${current + 1} / ${order.length - 1}`]));
     share.replaceChildren(muted('Flou '), auto ? 'auto' : `${blurRate(zoned.length, blurredWords().length)} %`);
     if (steps.childElementCount !== order.length) steps.replaceChildren(...order.map(() => span('rounded-pill')));
-    [...steps.children].forEach((step, index) => step.classList.toggle('reached', index <= current));
+    showReached(steps, current);
     const lines = playable ? [name, why] : [NO_WORD];
     if (label.textContent !== lines.join('')) label.replaceChildren(...lines.map((line) => span('text-truncate', line)));
     label.classList.toggle('text-body-tertiary', playable);
@@ -847,7 +849,7 @@ function addWordTags() {
   dots.append(...LEVELS.map(() => span('rounded-circle')));
   const showDots = (word) => {
     dots.hidden = !word;
-    if (word) [...dots.children].forEach((dot, level) => dot.classList.toggle('reached', level <= levelOf(word)));
+    if (word) showReached(dots, levelOf(word));
   };
   const showStatus = (words) => {
     const ended = complete && started && words.length > 0;
