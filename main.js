@@ -360,11 +360,33 @@ function levelMasks(zoned) {
   return LEVELS.map(({ rule }) => new Set(maskedWords(blocks, { ...state, ...rule })));
 }
 
+function levelsByUnit(zoned) {
+  const masks = levelMasks(zoned);
+  return new Map([...Map.groupBy(zoned, unitOf)].map(([unit, own]) => [unit, usefulLevels(masks.map((mask) => own.filter((word) => mask.has(word))))]));
+}
+
+const levelOf = (word) => autoLevels.get(unitOf(word)) ?? 0;
+
+function progressOf(game) {
+  if (!game.length) return 0;
+  const foundShare = (own) => own.filter(isFound).length / own.length;
+  if (!state.levelAuto) return Math.round(foundShare(game) * 100);
+  const zoned = zonedWords();
+  const levels = levelsByUnit(zoned);
+  const played = Map.groupBy(game, unitOf);
+  let done = 0;
+  for (const [unit, own] of Map.groupBy(zoned, unitOf)) {
+    const steps = levels.get(unit);
+    done += own.length * (steps.indexOf(levelOf(own[0])) + foundShare(played.get(unit))) / steps.length;
+  }
+  return Math.round(done / zoned.length * 100);
+}
+
 function blurredWords() {
   const zoned = zonedWords();
   if (state.levelAuto) {
     const masks = levelMasks(zoned);
-    return zoned.filter((word) => masks[autoLevels.get(unitOf(word)) ?? 0].has(word));
+    return zoned.filter((word) => masks[levelOf(word)].has(word));
   }
   const hidden = new Set(maskedWords(zonedBlocks(zoned), state));
   return zoned.filter((word) => hidden.has(word));
@@ -374,16 +396,16 @@ function blursNothing(rule) {
   return !rule.blurInvert && !rule.blurAll && !rule.blurBold && !rule.blurFirst && !rule.blurLast && !rule.blurEvery;
 }
 
-function playsAll() {
-  return state.levelAuto || state.tagAll || blursNothing(state);
-}
-
 function gameWords() {
-  return playsAll() ? zonedWords() : blurredWords();
+  const zoned = zonedWords();
+  if (state.tagAll) return zoned;
+  const blurred = new Set(blurredWords());
+  const isRead = (word) => (state.levelAuto ? levelOf(word) === 0 : blursNothing(state));
+  return zoned.filter((word) => blurred.has(word) || isRead(word));
 }
 
 function applyBlur(game = gameWords()) {
-  const hidden = new Set(playsAll() ? blurredWords() : game);
+  const hidden = new Set(blurredWords());
   const playing = output.classList.contains('playing');
   const current = playing && nextToFind(game);
   nextWord = playing ? current : game[0];
@@ -791,7 +813,6 @@ function addWordTags() {
   presets.append(levels.bar, goButton);
   let complete = false;
   const failed = new Set();
-  const failedOf = (words) => words.filter((word) => failed.has(word)).length;
   const score = Object.assign(document.createElement('div'), { className: 'word-score', hidden: true, innerHTML: '<span class="visually-hidden"> des mots trouvés du premier coup</span>' });
   score.setAttribute('role', 'status');
   const progress = Object.assign(document.createElement('div'), { className: 'progress tags-progress' });
@@ -804,7 +825,7 @@ function addWordTags() {
   const showStatus = (words) => {
     const ended = complete && started && words.length > 0;
     const playing = started && !ended;
-    const perfect = !failedOf(words);
+    const perfect = !failed.size;
     output.classList.toggle('playing', started);
     for (const control of document.querySelectorAll(BLUR_CONTROLS)) control.inert = playing;
     presets.hidden = playing;
@@ -815,14 +836,14 @@ function addWordTags() {
     clearBlur.title = playing ? 'Revenir au choix du niveau' : 'Arrêter et tout afficher';
     clearBlur.querySelector('use').setAttribute('href', `vendor/icons.svg#${playing ? 'chevron-left' : 'xmark'}`);
     clearBlur.setAttribute('aria-label', clearBlur.title);
-    const percent = words.length ? Math.round(words.filter(isFound).length / words.length * 100) : 0;
+    const percent = progressOf(words);
     progressBar.style.width = `${percent}%`;
     progress.setAttribute('aria-valuenow', percent);
     progress.classList.toggle('failed', !perfect);
     tags.classList.toggle('ended', ended);
     score.hidden = !ended;
     score.classList.toggle('failed', !perfect);
-    if (ended) score.style.setProperty('--score', scoreRate(words.length, failedOf(words)));
+    if (ended) score.style.setProperty('--score', scoreRate(words.length, failed.size));
     if (!playing) levels.show(currentPreset(), words.length > 0);
   };
   const showGame = (words, avoid) => {
@@ -837,8 +858,7 @@ function addWordTags() {
     const own = words.filter((item) => unitOf(item) === unit);
     if (!state.levelAuto || !own.every(isFound)) return false;
     const slipped = own.some((item) => item.classList.contains('missed'));
-    const levelWords = levelMasks(words).map((mask) => own.filter((item) => mask.has(item)));
-    const level = nextLevel(usefulLevels(levelWords), autoLevels.get(unit) ?? 0, slipped);
+    const level = nextLevel(levelsByUnit(zonedWords()).get(unit), levelOf(word), slipped);
     if (level === undefined) return false;
     autoLevels.set(unit, level);
     for (const item of own) item.classList.remove('found', 'missed');
@@ -854,13 +874,13 @@ function addWordTags() {
   };
   const restart = (align = started) => {
     if (complete) started = false;
+    autoLevels.clear();
     const words = gameWords();
     for (const word of words) word.classList.remove('found', 'missed');
     cells = Array.from({ length: state.tagCount }, tagButton);
     list.replaceChildren(...cells);
     tags.style.setProperty('--tag-columns', state.tagCount / 2);
     failed.clear();
-    autoLevels.clear();
     complete = false;
     refresh();
     applyBlur();
@@ -922,10 +942,11 @@ function addWordTags() {
     tag.classList.add('right');
     fadeTag(tag, [1, 0]).finished.then(() => clearCell(tag), () => {});
     const lowered = changeLevel(next, words);
-    complete = words.every(isFound);
-    showGame(words, cellKey(tag));
+    const left = gameWords();
+    complete = left.every(isFound);
+    showGame(left, cellKey(tag));
     if (lowered) blinkTags();
-    if (complete && !failedOf(words)) celebrate(tags);
+    if (complete && !failed.size) celebrate(tags);
   });
   goButton.addEventListener('click', () => {
     planBreak();
