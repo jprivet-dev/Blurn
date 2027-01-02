@@ -378,22 +378,20 @@ test('usefulLevels drops a level blurring the same words as a higher one, but ke
   assert.deepEqual(usefulLevels([[], ['a'], [], ['a'], ['a']]), [0, 4]);
 });
 
-test('nextLevel without a mistake jumps from the first to the last, then goes up one by one, and ends after the last', () => {
-  assert.equal(nextLevel([0, 1, 2, 3], 0, 0), 3);
-  assert.equal(nextLevel([0, 1, 2, 3], 1, 0), 2);
-  assert.equal(nextLevel([0, 1, 2, 3], 2, 0), 3);
-  assert.equal(nextLevel([0, 1, 2, 3], 3, 0), undefined);
-  assert.equal(nextLevel([0, 3], 0, 0), 3);
+test('nextLevel without a mistake goes straight to the last level, and ends after it', () => {
+  assert.equal(nextLevel([0, 1, 2], 0, 0), 2);
+  assert.equal(nextLevel([0, 1, 2], 1, 0), 2);
+  assert.equal(nextLevel([0, 1, 2], 2, 0), undefined);
+  assert.equal(nextLevel([0, 2], 0, 0), 2);
   assert.equal(nextLevel([0], 0, 0), undefined);
 });
 
 test('nextLevel stays with one mistake, goes down one level from two, and never below the first', () => {
-  for (const level of [0, 1, 2, 3]) assert.equal(nextLevel([0, 1, 2, 3], level, 1), level);
-  assert.equal(nextLevel([0, 1, 2, 3], 3, 2), 2);
-  assert.equal(nextLevel([0, 1, 2, 3], 2, 5), 1);
-  assert.equal(nextLevel([0, 1, 2, 3], 1, 2), 0);
-  assert.equal(nextLevel([0, 1, 2, 3], 0, 2), 0);
-  assert.equal(nextLevel([0, 3], 3, 2), 0);
+  for (const level of [0, 1, 2]) assert.equal(nextLevel([0, 1, 2], level, 1), level);
+  assert.equal(nextLevel([0, 1, 2], 2, 2), 1);
+  assert.equal(nextLevel([0, 1, 2], 1, 5), 0);
+  assert.equal(nextLevel([0, 1, 2], 0, 2), 0);
+  assert.equal(nextLevel([0, 2], 2, 2), 0);
 });
 
 test('LEVELS go straight from reading to reciting, a struggling group climbing back through the half, which a single word skips', () => {
