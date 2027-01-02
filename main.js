@@ -351,10 +351,16 @@ function zonedWords() {
 
 function applyScopes() {
   const cells = Map.groupBy(zonedWords(), (word) => word.closest('td'));
-  for (const table of output.querySelectorAll('table[data-scope-choice]')) {
+  for (const { table, scopeMark } of tableEntries) {
     const { scopeChoice } = table.dataset;
+    const columns = table.querySelectorAll('.blurred-column').length;
     const counts = [...cells].filter(([cell]) => table.contains(cell)).map(([, own]) => own.length);
-    table.dataset.blurScope = scopeChoice === AUTO_SCOPE ? autoScope(table.querySelectorAll('.blurred-column').length, counts) : scopeChoice;
+    const scope = scopeChoice === AUTO_SCOPE ? autoScope(columns, counts) : scopeChoice;
+    table.dataset.blurScope = scope;
+    const shown = [SCOPES[scopeChoice]];
+    if (scopeChoice === AUTO_SCOPE && columns) shown.push(SCOPES[scope]);
+    scopeMark.innerHTML = shown.map(({ iconName }) => icon(iconName)).join('');
+    showLabel(scopeMark, `Effet de flou : ${shown[0].label}${shown[1] ? ` (${shown[1].label})` : ''}`);
   }
 }
 
@@ -1562,8 +1568,12 @@ function addTableControls(table, wrapper) {
     reset();
     optionsButton.focus();
   });
-  const linkMark = Object.assign(document.createElement('span'), { className: 'align-self-center lh-1 text-primary', innerHTML: icon('link'), hidden: true });
-  linkMark.setAttribute('role', 'img');
+  const [scopeMark, linkMark] = ['', icon('link')].map((innerHTML) => {
+    const mark = Object.assign(document.createElement('span'), { className: 'table-mark align-self-center lh-1', innerHTML });
+    mark.setAttribute('role', 'img');
+    return mark;
+  });
+  linkMark.hidden = true;
   showLabel(linkMark, 'Tableau lié aux tableaux similaires');
   const showLinked = (linked) => {
     linkMark.hidden = !linked;
@@ -1621,12 +1631,12 @@ function addTableControls(table, wrapper) {
     applySettings(initialSettings);
     reblur();
   };
-  tableEntries.push(Object.assign(tableEntry, { button: optionsButton, panel, reset, getSettings, applySettings, showLinked }));
+  tableEntries.push(Object.assign(tableEntry, { table, scopeMark, button: optionsButton, panel, reset, getSettings, applySettings, showLinked }));
   optionsButton.setAttribute('aria-controls', 'table-options');
   optionsButton.setAttribute('aria-expanded', false);
   optionsButton.addEventListener('click', () => toggleTableOptions(tableEntry));
 
-  addBar(table.parentElement, linkMark, resetButton, ...linesButtons, optionsButton);
+  addBar(table.parentElement, scopeMark, linkMark, resetButton, ...linesButtons, optionsButton);
   const entry = addBlockBlurButton(wrapper);
   columnShows.push(...columns.map(({ show }) => show), showAll, entry.show, showBlurAll, showOptions);
   entry.show = showColumns;

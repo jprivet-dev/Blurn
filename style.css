@@ -524,6 +524,14 @@ pre:not(.picking) > .code-checks {
   --bs-btn-active-border-color: var(--bs-btn-border-color);
 }
 
+.table-mark {
+  color: var(--bs-border-color);
+}
+
+.table-mark > .icon + .icon {
+  margin-left: 0.25rem;
+}
+
 .block-bar :is(.btn-primary, [aria-expanded="true"]) {
   --btn-tone: var(--bs-primary);
   --bs-btn-color: #fff;
