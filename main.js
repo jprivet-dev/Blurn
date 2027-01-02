@@ -373,9 +373,13 @@ function maskedWords(blocks, rule) {
   });
 }
 
-function levelMasks(zoned) {
+function levelWords(zoned) {
   const blocks = zonedBlocks(zoned);
-  return LEVELS.slice(0, currentPreset() + 1).map(({ rule }) => new Set(maskedWords(blocks, { ...state, ...rule })));
+  return LEVELS.map(({ rule }) => maskedWords(blocks, { ...state, ...rule }));
+}
+
+function levelMasks(zoned) {
+  return levelWords(zoned).slice(0, currentPreset() + 1).map((own) => new Set(own));
 }
 
 function levelsByUnit(zoned) {
@@ -400,14 +404,13 @@ function progressOf(game) {
   return Math.round(done / zoned.length * 100);
 }
 
-function blurredWords(learning = isLearning()) {
+const chosenWords = (zoned = zonedWords()) => maskedWords(zonedBlocks(zoned), state);
+
+function blurredWords() {
+  if (!isLearning()) return chosenWords();
   const zoned = zonedWords();
-  if (learning) {
-    const masks = levelMasks(zoned);
-    return zoned.filter((word) => masks[levelOf(word)].has(word));
-  }
-  const hidden = new Set(maskedWords(zonedBlocks(zoned), state));
-  return zoned.filter((word) => hidden.has(word));
+  const masks = levelMasks(zoned);
+  return zoned.filter((word) => masks[levelOf(word)].has(word));
 }
 
 function blursNothing(rule) {
@@ -425,7 +428,7 @@ function gameWords() {
 
 function applyBlur(game = gameWords()) {
   const playing = output.classList.contains('playing');
-  const hidden = new Set(blurredWords(playing && isLearning()));
+  const hidden = new Set(playing ? blurredWords() : chosenWords());
   const current = playing && nextToFind(game);
   nextWord = playing ? current : game[0];
   for (const word of words) {
@@ -786,13 +789,12 @@ function levelBar(onPick) {
     const preset = currentPreset();
     const { name, why } = reciting ? STAR_MODE : presetOf(preset);
     const zoned = zonedWords();
-    const blocks = zonedBlocks(zoned);
-    order = [...usefulLevels(LEVELS.map(({ rule }) => maskedWords(blocks, { ...state, ...rule }))), STAR];
+    order = [...usefulLevels(levelWords(zoned)), STAR];
     current = order.indexOf(reciting ? STAR : preset);
     if (zoned.length && LEVELS[preset] && current === -1) return onPick(0);
     const climb = (from, to) => withArrow(!reciting && current > 0 ? `${from} → ${to}` : to);
     const level = reciting ? 'étoile' : `${current + 1}`;
-    const rate = blurRate(zoned.length, maskedWords(blocks, state).length);
+    const rate = blurRate(zoned.length, chosenWords(zoned).length);
     number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), ...climb(1, level)]));
     share.replaceChildren(muted('Flou '), ...climb(0, `${rate} %`));
     showReached(steps, order.length, current);
