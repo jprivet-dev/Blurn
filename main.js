@@ -351,17 +351,8 @@ function zonedWords() {
 
 function applyScopes() {
   const cells = Map.groupBy(zonedWords(), (word) => word.closest('td'));
-  for (const { table, scopeMark } of tableEntries) {
-    const { scopeChoice } = table.dataset;
-    const columns = table.querySelectorAll('.blurred-column').length;
-    const counts = [...cells].filter(([cell]) => table.contains(cell)).map(([, own]) => own.length);
-    const scope = scopeChoice === AUTO_SCOPE ? autoScope(columns, counts) : scopeChoice;
-    table.dataset.blurScope = scope;
-    const shown = [SCOPES[scopeChoice]];
-    if (scopeChoice === AUTO_SCOPE && columns) shown.push(SCOPES[scope]);
-    scopeMark.innerHTML = shown.map(({ iconName }) => icon(iconName)).join('');
-    showLabel(scopeMark, `Effet de flou : ${shown[0].label}${shown[1] ? ` (${shown[1].label})` : ''}`);
-  }
+  const tableCells = Map.groupBy(cells, ([cell]) => cell?.closest('table'));
+  for (const { table, applyScope } of tableEntries) applyScope((tableCells.get(table) ?? []).map(([, own]) => own.length));
 }
 
 const isBold = (word) => Boolean(word.closest('strong'));
@@ -1425,6 +1416,12 @@ function addRowPicker(table, rows) {
   return picker;
 }
 
+function tableMark(innerHTML = '') {
+  const mark = Object.assign(document.createElement('span'), { className: 'table-mark align-self-center lh-1', innerHTML });
+  mark.setAttribute('role', 'img');
+  return mark;
+}
+
 function scopePicker(table, showOptions) {
   const scopeButtons = Object.entries(SCOPES).map(([scope, { label, iconName }]) => {
     const button = Object.assign(document.createElement('button'), {
@@ -1448,13 +1445,25 @@ function scopePicker(table, showOptions) {
     }
     showOptions();
   };
+  const scopeMark = tableMark();
+  const applyScope = (counts) => {
+    const { scopeChoice } = table.dataset;
+    const auto = scopeChoice === AUTO_SCOPE;
+    const columns = table.querySelectorAll('.blurred-column').length;
+    const scope = auto ? autoScope(columns, counts) : scopeChoice;
+    table.dataset.blurScope = scope;
+    const { label, iconName } = SCOPES[scopeChoice];
+    const applied = auto && columns ? SCOPES[scope] : null;
+    scopeMark.innerHTML = icon(iconName) + (applied ? icon(applied.iconName) : '');
+    showLabel(scopeMark, `Effet de flou : ${label}${applied ? ` (${applied.label})` : ''}`);
+  };
   const scopeGroup = Object.assign(document.createElement('div'), { className: 'btn-group w-100' });
   scopeGroup.setAttribute('role', 'group');
   scopeGroup.setAttribute('aria-label', 'Effet de flou');
   scopeGroup.append(...scopeButtons.map(({ button }) => button));
   const scopeField = document.createElement('div');
   scopeField.append(Object.assign(document.createElement('div'), { className: 'mb-1', textContent: 'Effet de flou' }), scopeGroup, scopeHint);
-  return { scopeField, setScope };
+  return { scopeField, scopeMark, setScope, applyScope };
 }
 
 function orderPicker(table, { headers, names, original, showRange, showOptions, onReorder }) {
@@ -1568,12 +1577,7 @@ function addTableControls(table, wrapper) {
     reset();
     optionsButton.focus();
   });
-  const [scopeMark, linkMark] = ['', icon('link')].map((innerHTML) => {
-    const mark = Object.assign(document.createElement('span'), { className: 'table-mark align-self-center lh-1', innerHTML });
-    mark.setAttribute('role', 'img');
-    return mark;
-  });
-  linkMark.hidden = true;
+  const linkMark = Object.assign(tableMark(icon('link')), { hidden: true });
   showLabel(linkMark, 'Tableau lié aux tableaux similaires');
   const showLinked = (linked) => {
     linkMark.hidden = !linked;
@@ -1589,7 +1593,7 @@ function addTableControls(table, wrapper) {
 
   const onReorder = () => shareTable(tableEntry, true);
   const { orderField, getOrder, setOrder, showColumnOptions } = orderPicker(table, { headers, names, original, showRange, showOptions, onReorder });
-  const { scopeField, setScope } = scopePicker(table, showOptions);
+  const { scopeField, scopeMark, setScope, applyScope } = scopePicker(table, showOptions);
   setScope(AUTO_SCOPE);
 
   const columnRows = columns.map(({ row }) => row);
@@ -1631,7 +1635,7 @@ function addTableControls(table, wrapper) {
     applySettings(initialSettings);
     reblur();
   };
-  tableEntries.push(Object.assign(tableEntry, { table, scopeMark, button: optionsButton, panel, reset, getSettings, applySettings, showLinked }));
+  tableEntries.push(Object.assign(tableEntry, { table, applyScope, button: optionsButton, panel, reset, getSettings, applySettings, showLinked }));
   optionsButton.setAttribute('aria-controls', 'table-options');
   optionsButton.setAttribute('aria-expanded', false);
   optionsButton.addEventListener('click', () => toggleTableOptions(tableEntry));
