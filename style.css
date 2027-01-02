@@ -385,6 +385,9 @@ main:has(#study:not([hidden])) > .fixed-bottom {
 #output .block-blur:is(.recited, .repeated):not(:hover) {
   opacity: 1;
   filter: none;
+}
+
+#output .block-blur.recited:not(:hover) {
   color: var(--bs-success);
 }
 

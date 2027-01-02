@@ -438,15 +438,18 @@ function applyBlur(game = gameWords()) {
 }
 
 function showChecks(current) {
-  const repeated = state.levelAuto && current ? unitOf(current) : null;
-  const reciting = state.levelAuto || currentPreset() === RECITE_LEVEL;
+  const { levelAuto } = state;
+  const reciting = levelAuto || currentPreset() === RECITE_LEVEL;
+  const stepOf = (word) => (levelAuto ? unitOf(word) : word);
+  const repeated = levelAuto && current ? unitOf(current) : null;
   const zoned = zonedWords();
-  const unfinished = new Set(state.levelAuto ? zoned.filter((word) => !isFound(word)).map(unitOf) : []);
+  const unfinished = new Set(zoned.filter((word) => !isFound(word)).map(stepOf));
   const entryWords = Map.groupBy(zoned, (word) => entryOf.get(blockOf.get(word)) ?? entryOf.get(word.closest('.table-card')));
   for (const entry of blockEntries) {
-    const recited = reciting && entryWords.get(entry)?.every((word) => isFound(word) && !isMissed(word) && !unfinished.has(unitOf(word)));
-    entry.button.classList.toggle('recited', Boolean(recited));
-    entry.button.classList.toggle('repeated', Boolean(entryWords.get(entry)?.some((word) => unitOf(word) === repeated)));
+    const own = entryWords.get(entry) ?? [];
+    const recited = reciting && own.length > 0 && own.every((word) => !isMissed(word) && !unfinished.has(stepOf(word)));
+    entry.button.classList.toggle('recited', recited);
+    entry.button.classList.toggle('repeated', own.some((word) => unitOf(word) === repeated));
   }
 }
 
