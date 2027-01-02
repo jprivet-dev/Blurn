@@ -754,9 +754,7 @@ const isLearning = () => !state.reciting && Boolean(LEVELS[currentPreset()]);
 
 const span = (className, textContent = '') => Object.assign(document.createElement('span'), { className, textContent });
 
-const withArrow = (text) => text.split(/(→)/).map((part) => (part === '→'
-  ? Object.assign(span(''), { innerHTML: `${icon('arrow-right', 14)}<span class="visually-hidden">→</span>` })
-  : part));
+const upAndDown = (from, to) => [from, Object.assign(span('mx-1'), { innerHTML: `${icon('arrows-left-right', '1em')}<span class="visually-hidden"> à </span>` }), to];
 
 function showReached(steps, count, level) {
   if (steps.childElementCount !== count) steps.replaceChildren(...Array.from({ length: count }, () => span('rounded-pill')));
@@ -797,10 +795,10 @@ function levelBar(onPick) {
     if (reciting) number.replaceChildren(muted('D\'une traite'));
     else if (current === -1) number.replaceChildren('Perso');
     else if (current === 0) number.replaceChildren(muted('Niveau '), '1');
-    else number.replaceChildren(muted('Niv. auto '), ...withArrow(`1 → ${current + 1}`));
+    else number.replaceChildren(muted('Niv. auto '), ...upAndDown(1, current + 1));
     share.replaceChildren(muted('Flou '), `${rate} %`);
     showReached(steps, order.length, current);
-    const title = LEVELS[preset] ? infoTag('Apprendre', name, 'text-bg-warning bg-opacity-100', 'bg-secondary-subtle text-body') : name;
+    const title = LEVELS[preset] ? infoTag('Apprendre', current > 0 ? upAndDown(LEVELS[0].name, name) : name, 'text-bg-warning bg-opacity-100', 'bg-secondary-subtle text-body') : name;
     const lines = reciting ? [span('badge rounded-pill d-inline-flex px-2 py-1 text-bg-success bg-opacity-100', 'Réciter')] : [title, why];
     const rows = (playable ? lines : [NO_WORD]).map((line) => {
       const row = span('text-truncate');
@@ -2794,7 +2792,11 @@ function categoryBadge(category, [color, iconName] = categoryStyle(category)) {
 
 function infoTag(label, value, labelClass = 'bg-body-secondary text-body-secondary', valueClass = 'bg-primary-subtle text-primary-emphasis') {
   const tag = Object.assign(document.createElement('span'), { className: 'badge rounded-pill d-inline-flex p-0 overflow-hidden' });
-  const part = (textContent, className) => Object.assign(document.createElement('span'), { className: `px-2 py-1 ${className}`, textContent });
+  const part = (content, className) => {
+    const element = span(`px-2 py-1 ${className}`);
+    element.append(...[content].flat());
+    return element;
+  };
   tag.append(part(label, labelClass), ' ', part(value, valueClass));
   return tag;
 }
