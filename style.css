@@ -895,7 +895,7 @@ main:not(:has(#session[data-status="running"])) > #session-line {
 .word-zoom {
   max-width: 40rem;
   margin-inline: calc(var(--bs-gutter-x) * -0.5);
-  padding-block: 1.25rem;
+  padding-block: 0.5rem 1.25rem;
   font-size: 1.625em;
   overflow: hidden;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 4rem, #000 calc(100% - 4rem), transparent);
@@ -904,7 +904,7 @@ main:not(:has(#session[data-status="running"])) > #session-line {
 
 @media (min-width: 576px) {
   .word-zoom {
-    margin-top: -0.5rem;
+    margin-top: -0.625rem;
     margin-inline: auto;
     font-size: 1.875em;
   }
@@ -1146,7 +1146,7 @@ main:not(:has(#session[data-status="running"])) > #session-line {
 }
 
 .word-zoom:not([hidden]) + .word-score {
-  --score-room: 1rem;
+  --score-room: 1.75rem;
 }
 
 .word-score::before {
