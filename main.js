@@ -880,16 +880,19 @@ function addWordTags() {
   progress.append(progressBar);
   const dots = Object.assign(document.createElement('div'), { className: 'level-dots position-absolute bottom-100 start-0 end-0 justify-content-center gap-2 mb-2 pe-none', hidden: true });
   dots.setAttribute('aria-hidden', 'true');
-  let dotsShown = [];
+  const blinkDots = () => {
+    if (reducedMotion.matches) return;
+    for (const dot of dots.querySelectorAll('.reached')) dot.animate({ opacity: [0, 1] }, { duration: DOTS_BLINK, iterations: 2, easing: 'steps(2, jump-none)' });
+  };
+  let shown = {};
   const showDots = (word) => {
     dots.hidden = !word;
-    const previous = dotsShown;
-    dotsShown = word ? [unitOf(word), levelOf(word)] : [];
+    const { unit, level } = shown;
+    shown = word ? { unit: unitOf(word), level: levelOf(word) } : {};
     if (!word) return;
     const steps = usefulLevels(targetWords(zonedWords()));
-    showReached(dots, steps.length, steps.indexOf(levelOf(word)));
-    if (reducedMotion.matches || dotsShown.every((value, index) => value === previous[index])) return;
-    for (const dot of dots.querySelectorAll('.reached')) dot.animate({ opacity: [0, 1] }, { duration: DOTS_BLINK, iterations: 2, easing: 'steps(2, jump-none)' });
+    showReached(dots, steps.length, steps.indexOf(shown.level));
+    if (shown.unit !== unit || shown.level !== level) blinkDots();
   };
   const showStatus = (words) => {
     const ended = complete && started && words.length > 0;

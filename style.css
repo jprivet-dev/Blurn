@@ -1169,8 +1169,6 @@ main:not(:has(#session[data-status="running"])) > #session-line {
 
 .word-score {
   --score-size: 5.75rem;
-  --score-gap: 0.625rem;
-  --score-room: 6.375rem;
   --result-color: var(--bs-success);
   --score-shown: var(--score);
   counter-reset: score var(--score-shown);
@@ -1178,13 +1176,13 @@ main:not(:has(#session[data-status="running"])) > #session-line {
   place-items: center;
   width: var(--score-size);
   height: var(--score-size);
-  margin: calc(var(--score-room) - var(--score-size) - var(--score-gap)) auto var(--score-gap);
+  margin: 0 auto 0.625rem;
   border-radius: 50%;
   background:
     radial-gradient(closest-side, var(--bs-body-bg) 87%, transparent 89%),
     conic-gradient(var(--result-color) calc(var(--score-shown) * 1%), var(--bs-secondary-bg) 0);
   color: var(--result-color);
-  font-size: 1.65rem;
+  font-size: calc(var(--score-size) * 0.2875);
   font-weight: 700;
   animation: score-fill 1s ease-out;
 }
@@ -1199,9 +1197,7 @@ main:not(:has(#session[data-status="running"])) > #session-line {
 
 .word-zoom:not([hidden]) + .word-score {
   --score-size: 4rem;
-  --score-gap: 0.5rem;
-  --score-room: 0rem;
-  font-size: 1.15rem;
+  margin-block: calc(-0.5rem - var(--score-size)) 0.5rem;
 }
 
 .word-score::before {
