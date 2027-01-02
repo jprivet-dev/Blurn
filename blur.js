@@ -338,6 +338,13 @@ export function sentenceGroups(counts, min) {
   return size < min && group > 0 ? groups.map((value) => Math.min(value, group - 1)) : groups;
 }
 
+const CELL_MAX_WORDS = 7;
+
+export function autoScope(columns, cellCounts) {
+  if (columns === 1) return 'column';
+  return cellCounts.some((count) => count > CELL_MAX_WORDS) ? 'row' : 'cell';
+}
+
 export function pairGroups(count) {
   const last = Math.max(0, Math.floor(count / 2) - 1);
   return Array.from({ length: count }, (_, index) => Math.min(Math.floor(index / 2), last));

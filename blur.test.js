@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LEVELS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, joinsBackslash, leftLabel, masked, nextLevel, pairGroups, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
+import { LEVELS, autoScope, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, joinsBackslash, leftLabel, masked, nextLevel, pairGroups, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
 
 test('sessionTime gives the time left and stays within the session', () => {
   const duration = 5 * 60000;
@@ -406,6 +406,15 @@ test('sentenceGroups joins sentences until a group reaches the minimum, a short 
   assert.deepEqual(sentenceGroups([2, 12, 3, 4], 7), [0, 0, 1, 1]);
   assert.deepEqual(sentenceGroups([8, 2], 7), [0, 0]);
   assert.deepEqual(sentenceGroups([1, 1, 9, 2, 3], 7), [0, 0, 0, 0, 0]);
+});
+
+test('autoScope blurs a single column as a column, and several ones by cell, or by row as soon as a cell has more than 7 words', () => {
+  assert.equal(autoScope(1, [1, 1, 1]), 'column');
+  assert.equal(autoScope(1, [12, 3]), 'column');
+  assert.equal(autoScope(2, [1, 7, 2, 7]), 'cell');
+  assert.equal(autoScope(2, [1, 7, 2, 8]), 'row');
+  assert.equal(autoScope(5, [3, 3, 3, 3, 3]), 'cell');
+  assert.equal(autoScope(2, []), 'cell');
 });
 
 test('pairGroups joins items two by two, a last one alone going to the previous pair', () => {
