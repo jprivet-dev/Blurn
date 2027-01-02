@@ -758,11 +758,11 @@ const upAndDown = (from, to) => [from, Object.assign(span('mx-1'), { innerHTML: 
 
 const muted = (textContent) => span('fw-normal text-body-tertiary', textContent);
 
-function levelTitle(preset, current) {
-  const { name } = presetOf(preset);
-  if (state.reciting) return span('badge rounded-pill d-inline-flex px-2 py-1 text-bg-success bg-opacity-100', 'Réciter');
-  if (!LEVELS[preset]) return name;
-  return infoTag('Apprendre', current > 0 ? upAndDown(LEVELS[0].name, name) : name, 'text-bg-warning bg-opacity-100', 'bg-secondary-subtle text-body');
+function levelLines(preset, current) {
+  if (state.reciting) return [span('badge rounded-pill d-inline-flex px-2 py-1 text-bg-success bg-opacity-100', 'Réciter')];
+  const { name, why } = presetOf(preset);
+  if (!LEVELS[preset]) return [name, why];
+  return [infoTag('Apprendre', current > 0 ? upAndDown(LEVELS[0].name, name) : name, 'text-bg-warning bg-opacity-100', 'bg-secondary-subtle text-body'), why];
 }
 
 function levelNumber(current) {
@@ -808,8 +808,7 @@ function levelBar(onPick) {
     number.replaceChildren(...levelNumber(current));
     share.replaceChildren(muted('Flou '), `${rate} %`);
     showReached(steps, order.length, current);
-    const lines = [levelTitle(preset, current), ...(reciting ? [] : [presetOf(preset).why])];
-    const rows = (playable ? lines : [NO_WORD]).map((line) => {
+    const rows = (playable ? levelLines(preset, current) : [NO_WORD]).map((line) => {
       const row = span('text-truncate');
       row.append(line);
       return row;
