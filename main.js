@@ -795,8 +795,7 @@ function addWordTags() {
     list.hidden = !playing;
     goButton.disabled = !words.length;
     goButton.title = words.length ? '' : NO_WORD;
-    alignButton.disabled = words.every(isFound);
-    alignButton.hidden = !started;
+    alignButton.hidden = !playing;
     clearBlur.title = playing ? 'Revenir au choix du niveau' : 'Arrêter et tout afficher';
     clearBlur.querySelector('use').setAttribute('href', `vendor/icons.svg#${playing ? 'chevron-left' : 'xmark'}`);
     clearBlur.setAttribute('aria-label', clearBlur.title);
