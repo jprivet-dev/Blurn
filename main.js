@@ -754,7 +754,10 @@ const withArrow = (text) => text.split(/(→)/).map((part) => (part === '→'
   ? Object.assign(span(''), { innerHTML: `${icon('arrow-right', 14)}<span class="visually-hidden">→</span>` })
   : part));
 
-const showReached = (steps, level) => [...steps.children].forEach((step, index) => step.classList.toggle('reached', index <= level));
+function showReached(steps, count, level) {
+  if (steps.childElementCount !== count) steps.replaceChildren(...Array.from({ length: count }, () => span('rounded-pill')));
+  [...steps.children].forEach((step, index) => step.classList.toggle('reached', index <= level));
+}
 
 function levelBar(onPick) {
   let order = [];
@@ -787,13 +790,12 @@ function levelBar(onPick) {
     order = [...usefulLevels(LEVELS.map(({ rule }) => maskedWords(blocks, { ...state, ...rule }))), STAR];
     current = order.indexOf(reciting ? STAR : preset);
     if (zoned.length && LEVELS[preset] && current === -1) return onPick(0);
-    const climb = !reciting && current > 0;
-    const level = reciting ? 'étoile' : current + 1;
-    number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), ...withArrow(climb ? `1 → ${level}` : `${level}`)]));
+    const climb = (from, to) => withArrow(!reciting && current > 0 ? `${from} → ${to}` : to);
+    const level = reciting ? 'étoile' : `${current + 1}`;
     const rate = blurRate(zoned.length, maskedWords(blocks, state).length);
-    share.replaceChildren(muted('Flou '), ...withArrow(climb ? `0 → ${rate} %` : `${rate} %`));
-    if (steps.childElementCount !== order.length) steps.replaceChildren(...order.map(() => span('rounded-pill')));
-    showReached(steps, current);
+    number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), ...climb(1, level)]));
+    share.replaceChildren(muted('Flou '), ...climb(0, `${rate} %`));
+    showReached(steps, order.length, current);
     const lines = playable ? [name, why] : [NO_WORD];
     if (label.textContent !== lines.join('')) {
       label.replaceChildren(...lines.map((line) => {
@@ -878,10 +880,7 @@ function addWordTags() {
   dots.setAttribute('aria-hidden', 'true');
   const showDots = (word) => {
     dots.hidden = !word;
-    if (!word) return;
-    const count = currentPreset() + 1;
-    if (dots.childElementCount !== count) dots.replaceChildren(...Array.from({ length: count }, () => span('rounded-circle')));
-    showReached(dots, levelOf(word));
+    if (word) showReached(dots, currentPreset() + 1, levelOf(word));
   };
   const showStatus = (words) => {
     const ended = complete && started && words.length > 0;
