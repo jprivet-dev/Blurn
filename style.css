@@ -1198,7 +1198,10 @@ main:not(:has(#session[data-status="running"])) > #session-line {
 }
 
 .word-zoom:not([hidden]) + .word-score {
-  --score-room: 1.75rem;
+  --score-size: 4rem;
+  --score-gap: 0.5rem;
+  --score-room: 0rem;
+  font-size: 1.15rem;
 }
 
 .word-score::before {
