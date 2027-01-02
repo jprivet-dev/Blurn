@@ -898,13 +898,11 @@ function addWordTags() {
     const current = new Set(words);
     for (const word of output.querySelectorAll('.found, .missed')) if (!current.has(word)) word.classList.remove('found', 'missed');
     const zoned = zonedWords().length > 0;
-    const opening = tags.hidden && zoned;
     tags.hidden = !zoned;
     if (!words.length) {
       failed.clear();
       started = false;
     }
-    if (opening && openGame()) return;
     tags.style.setProperty('--tag-chars', Math.max(0, ...words.map((word) => word.textContent.length)));
     showTags(words);
     showStatus(words);
@@ -2155,12 +2153,6 @@ wordTags.presets.lastElementChild.before(optionsButton);
 
 bindSwitch(document.getElementById('tag-all'), 'tagAll', wordTags.restart);
 bindSwitch(document.getElementById('sentences'), 'sentences', wordTags.restart);
-
-function openGame() {
-  const moved = !state.levelAuto;
-  if (moved) startAuto();
-  return moved;
-}
 
 function showBlurRule() {
   const preset = currentPreset();
