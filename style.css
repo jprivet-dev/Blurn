@@ -983,8 +983,10 @@ main:not(:has(#session[data-status="running"])) > #session-line {
 }
 
 .word-levels-capsule {
+  --step-size: 0.4rem;
+  --step-gap: 0.25rem;
   display: grid;
-  grid-template: minmax(0, 1fr) 0.4rem minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+  grid-template: minmax(0, 1fr) var(--step-size) minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
   flex: 1;
   min-width: 0;
   font-size: clamp(0.8rem, 3.8vw, 1rem);
@@ -1043,7 +1045,7 @@ main:not(:has(#session[data-status="running"])) > #session-line {
 .word-levels-steps {
   display: flex;
   grid-area: 2 / 1 / auto / -1;
-  gap: 0.25rem;
+  gap: var(--step-gap);
 }
 
 .word-levels-steps > span {
@@ -1060,14 +1062,16 @@ main:not(:has(#session[data-status="running"])) > #session-line {
 }
 
 .word-levels-steps > :last-child {
-  flex: 0 0 1.7rem;
-  -webkit-mask: radial-gradient(circle at 0.2rem, #000 calc(0.2rem - 0.5px), transparent 0.2rem) 0 0 / 0.65rem 100%;
-  mask: radial-gradient(circle at 0.2rem, #000 calc(0.2rem - 0.5px), transparent 0.2rem) 0 0 / 0.65rem 100%;
+  --radius: calc(var(--step-size) / 2);
+  --dots: radial-gradient(circle at var(--radius), #000 calc(var(--radius) - 0.5px), transparent var(--radius)) 0 0 / calc(var(--step-size) + var(--step-gap)) 100%;
+  flex: 0 0 calc(3 * var(--step-size) + 2 * var(--step-gap));
+  -webkit-mask: var(--dots);
+  mask: var(--dots);
 }
 
 .word-levels-capsule:has(+ .icon:not(.d-none)) > .word-levels-steps {
   margin-right: calc(-0.5rem - var(--row-height) / 2);
-  border-radius: 0.2rem;
+  border-radius: var(--step-size);
   background: var(--bs-warning);
 
   > span {
