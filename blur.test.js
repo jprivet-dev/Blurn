@@ -190,7 +190,7 @@ test('wordSegments keeps $, @, # and ? before a word, hyphenated words and perce
   assert.deepEqual(words(samples[0]), ['$name', '$user', 'id']);
   assert.deepEqual(words(samples[1]), ['@Override', '#main', 'titre']);
   assert.deepEqual(words(samples[2]), ['peut-être', 'c\'est-à-dire', 'fin']);
-  assert.deepEqual(words(samples[3]), ['50%', 'de', '3', 'et', 'x']);
+  assert.deepEqual(words(samples[3]), ['50%', 'de', '3 %', 'et', 'x']);
   assert.deepEqual(words(samples[4]), ['git', 'oneline', 'n']);
   assert.deepEqual(words(samples[5]), ['?Xxx', 'et', 'a', 'b', 'vraiment']);
   assert.deepEqual(words(samples[6]), ['$$', '$$b', 'et', '$b', 'a']);
@@ -279,8 +279,9 @@ test('wordSegments joins operations made only of numbers and basic operators, sp
     '7 × 8 = 56': ['7 × 8', '=', '56'],
     'Soit 12 + 3 - 5 pommes': ['Soit', '12 + 3 - 5', 'pommes'],
     '16 ÷ 4, 8 / 2, 3 * 2, 9 − 1': ['16 ÷ 4', '8 / 2', '3 * 2', '9 − 1'],
-    '2,5 + 50 %, 10% × 3': ['2,5 + 50', '%', '10% × 3'],
-    '97 % et 3\u202f%, x%, en %': ['97', '%', 'et', '3', '%', 'x', 'en', '%'],
+    '2,5 + 50 %, 10% × 3, 10 % × 3': ['2,5 + 50 %', '10% × 3', '10 % × 3'],
+    '97 % et 3\u202f%, 4\u00a0%, x%, en %': ['97 %', 'et', '3\u202f%', '4\u00a0%', 'x', 'en', '%'],
+    '2,5 % de 10 000 %, 5\n%': ['2,5 %', 'de', '10 000 %', '5', '%'],
     '2020 - 2024 et 12/05/2026': ['2020 - 2024', 'et', '12/05/2026'],
     '(2 + 3) × 4': ['2 + 3', '×', '4'],
     '7 x 8': ['7', 'x', '8'],
@@ -300,7 +301,8 @@ test('wordSegments joins operations made only of numbers and basic operators, sp
   }
   assert.deepEqual(words('7 × 8 = 56', false), ['7', '8', '56']);
   assert.deepEqual(words('5 + 3', true, true), ['5', '+', '3']);
-  assert.deepEqual(words('97 %', false), ['97']);
+  assert.deepEqual(words('97 %', false), ['97 %']);
+  assert.deepEqual(words('5 % 2', true, true), ['5', '2']);
   assert.deepEqual(words('$a % 2', true, true), ['$a', '2']);
 });
 

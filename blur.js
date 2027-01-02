@@ -86,7 +86,7 @@ function joinMath(parts, code) {
   return result;
 }
 
-const NUMBER = String.raw`(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)|\d+)(?:[.,]\d+)*%?`;
+const NUMBER = String.raw`(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)|\d+)(?:[.,]\d+)*(?:[ \u00a0\u202f]?%)?`;
 const OPERATION = new RegExp(String.raw`[+\-−]?${NUMBER}(?:[^\S\n]*[+\-−×÷*/][^\S\n]*${NUMBER})*`, 'gu');
 
 function joinOperations(parts) {
@@ -158,6 +158,11 @@ export function wordSegments(text, math = false, code = false) {
         i = last;
         continue;
       }
+    }
+    if (!code && part.segment === '%' && SPACE.test(previous?.segment) && result.at(-2)?.isWordLike && startsWithDigit(result.at(-2).segment)) {
+      result.pop();
+      result.at(-1).segment += previous.segment + part.segment;
+      continue;
     }
     let end = i;
     while (PREFIXES.has(parts[end]?.segment)) end++;
