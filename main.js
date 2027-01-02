@@ -715,15 +715,18 @@ function scrollToEnd(element) {
   scrollTo({ top: scrollY + element.getBoundingClientRect().bottom - root.clientHeight + padding });
 }
 
-const BLUR_PRESETS = [
+const withFullRule = ({ rule, ...preset }) => ({ ...preset, rule: Object.fromEntries(BLUR_KEYS.map((key) => [key, rule[key] ?? DEFAULTS[key]])) });
+const LEVELS = [
   { name: 'Lire', hint: 'Rien de flouté', why: 'Parfait pour débuter !', rule: {} },
   { name: 'Moitié 1', hint: '1 mot sur 2 flouté, à partir du 2ème', why: 'La moitié pour s\'aider', rule: { blurEvery: 2, blurStart: 1 } },
   { name: 'Moitié 2', hint: '1 mot sur 2 flouté, à partir du 1er', why: 'L\'autre moitié à trouver', rule: { blurEvery: 2 } },
   { name: 'Réciter', hint: 'Tout flouté', why: 'Le grand défi !', rule: { blurAll: true } },
-  { name: 'Mots en gras', hint: 'Mots en gras floutés', why: 'Retenir les mots clés', rule: { blurBold: true } },
-].map(({ rule, ...preset }) => ({ ...preset, rule: Object.fromEntries(BLUR_KEYS.map((key) => [key, rule[key] ?? DEFAULTS[key]])) }));
-const RECITE_LEVEL = 3;
-const LEVELS = BLUR_PRESETS.slice(0, RECITE_LEVEL + 1);
+].map(withFullRule);
+const RECITE_LEVEL = LEVELS.length - 1;
+const BLUR_PRESETS = [
+  ...LEVELS,
+  withFullRule({ name: 'Mots en gras', hint: 'Mots en gras floutés', why: 'Retenir les mots clés', rule: { blurBold: true } }),
+];
 const AUTO = 'auto';
 const AUTO_MODE = { name: 'Auto (Lire → Réciter)', why: 'Monter sans erreur' };
 const presetOf = (index) => BLUR_PRESETS[index] ?? { name: 'Personnalisé', hint: 'Réglage personnalisé', why: 'Fait sur mesure', rule: state.customRule };
