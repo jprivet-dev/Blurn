@@ -709,16 +709,15 @@ const BLUR_PRESETS = [
   { name: 'Lire', hint: 'Rien de flouté', why: 'Parfait pour débuter !', rule: {} },
   { name: 'Moitié 1', hint: '1 mot sur 2 flouté, à partir du 2ème', why: 'La moitié pour s\'aider', rule: { blurEvery: 2, blurStart: 1 } },
   { name: 'Réciter', hint: 'Tout flouté', why: 'Le grand défi !', rule: { blurAll: true } },
-  { name: 'Auto (Lire → Réciter)', hint: 'Un niveau de plus sans erreur, un de moins sinon', why: 'Monter sans erreur', rule: {} },
   { name: 'Moitié 2', hint: '1 mot sur 2 flouté, à partir du 1er', why: 'L\'autre moitié à trouver', rule: { blurEvery: 2 } },
   { name: 'Mots en gras', hint: 'Mots en gras floutés', why: 'Retenir les mots clés', rule: { blurBold: true } },
 ].map(({ rule, ...preset }) => ({ ...preset, rule: Object.fromEntries(BLUR_KEYS.map((key) => [key, rule[key] ?? DEFAULTS[key]])) }));
 const RECITE_LEVEL = 2;
-const AUTO_LEVEL = RECITE_LEVEL + 1;
-const LEVELS = BLUR_PRESETS.slice(0, AUTO_LEVEL);
+const LEVELS = BLUR_PRESETS.slice(0, RECITE_LEVEL + 1);
+const AUTO = 'auto';
+const AUTO_MODE = { name: 'Auto (Lire → Réciter)', why: 'Monter sans erreur' };
 const presetOf = (index) => BLUR_PRESETS[index] ?? { name: 'Personnalisé', hint: 'Réglage personnalisé', why: 'Fait sur mesure', rule: state.customRule };
 const currentPreset = () => {
-  if (state.levelAuto) return AUTO_LEVEL;
   const current = effectiveRule(state);
   return BLUR_PRESETS.findIndex(({ rule }) => BLUR_KEYS.every((key) => current[key] === rule[key]));
 };
@@ -747,15 +746,16 @@ function levelBar(onPick) {
   bar.append(easier, capsule, harder);
   harder.insertAdjacentHTML('beforebegin', icon('star', 56));
   const star = harder.previousElementSibling;
-  const show = (preset, playable) => {
-    const { name, why, rule } = presetOf(preset);
+  const show = (playable) => {
+    const auto = state.levelAuto;
+    const preset = currentPreset();
+    const { name, why } = auto ? AUTO_MODE : presetOf(preset);
     const zoned = zonedWords();
     const blocks = zonedBlocks(zoned);
     const blurredBy = (levelRule) => maskedWords(blocks, { ...state, ...levelRule });
-    const rate = blurRate(zoned.length, blurredBy(rule).length);
-    const auto = preset === AUTO_LEVEL;
-    order = [...usefulLevels(LEVELS.map((level) => blurredBy(level.rule))), AUTO_LEVEL];
-    current = order.indexOf(preset);
+    const rate = blurRate(zoned.length, blurredBy(presetOf(preset).rule).length);
+    order = [...usefulLevels(LEVELS.map((level) => blurredBy(level.rule))), AUTO];
+    current = order.indexOf(auto ? AUTO : preset);
     if (zoned.length && LEVELS[preset] && current === -1) return onPick(0);
     number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), auto ? `1 → ${current}` : `${current + 1} / ${order.length - 1}`]));
     share.replaceChildren(muted('Flou '), auto ? 'auto' : `${rate} %`);
@@ -822,7 +822,7 @@ function addWordTags() {
   const clearBlur = roundButton('xmark', 'Arrêter et tout afficher');
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go flex-column gap-1 px-0 w-100 h-100 fs-4 lh-1', innerHTML: `<span class="d-inline-flex align-items-center gap-2">${icon('rocket', 20)}<span class="go-text">Go</span></span><span class="go-pause"></span>` });
-  const levels = levelBar((index) => applyPreset(index));
+  const levels = levelBar((level) => (level === AUTO ? startAuto() : applyPreset(level)));
   presets.append(levels.bar, goButton);
   let complete = false;
   const failed = new Set();
@@ -857,7 +857,7 @@ function addWordTags() {
     score.hidden = !ended;
     score.classList.toggle('failed', !perfect);
     if (ended) score.style.setProperty('--score', scoreRate(words.length, failed.size));
-    if (!playing) levels.show(currentPreset(), words.length > 0);
+    if (!playing) levels.show(words.length > 0);
   };
   const showGame = (words, avoid) => {
     showTags(words, avoid);
@@ -2130,7 +2130,8 @@ const updateRule = (changes) => {
   showBlurRule();
   wordTags.restart();
 };
-const applyPreset = (index) => updateRule({ ...presetOf(index).rule, levelAuto: index === AUTO_LEVEL });
+const applyPreset = (index) => updateRule({ ...presetOf(index).rule, levelAuto: false });
+const startAuto = () => updateRule({ ...LEVELS[0].rule, levelAuto: true });
 const blurPresets = document.getElementById('blur-presets');
 const presetInputs = [...BLUR_PRESETS.keys(), -1].map((index) => {
   const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: `blur-preset-${index === -1 ? 'custom' : index}`, className: 'btn-check' });
@@ -2157,14 +2158,14 @@ bindSwitch(document.getElementById('sentences'), 'sentences', wordTags.restart);
 
 function openGame() {
   const moved = !state.levelAuto;
-  if (moved) applyPreset(AUTO_LEVEL);
+  if (moved) startAuto();
   return moved;
 }
 
 function showBlurRule() {
   const preset = currentPreset();
   if (preset === -1) state.customRule = Object.fromEntries(BLUR_KEYS.map((key) => [key, state[key]]));
-  presetInputs.at(preset).checked = true;
+  for (const input of presetInputs) input.checked = !state.levelAuto && input === presetInputs.at(preset);
   presetInputs.at(-1).disabled = !state.customRule;
   customDot.hidden = preset !== -1;
   for (const [key, input] of Object.entries(blurSelects)) {
