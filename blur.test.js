@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, leftLabel, masked, needsReplay, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
+import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, leftLabel, masked, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
 
 test('sessionTime gives the time left and stays within the session', () => {
   const duration = 5 * 60000;
@@ -324,15 +324,6 @@ test('usefulLevels keeps the order whatever the number of blurred words, and dro
 test('usefulLevels drops a level blurring the same words as a higher one, but keeps the first and the last', () => {
   assert.deepEqual(usefulLevels([[], ['a'], ['b'], ['a'], ['a', 'b']]), [0, 2, 3, 4]);
   assert.deepEqual(usefulLevels([[], ['a'], [], ['a'], ['a']]), [0, 4]);
-});
-
-test('needsReplay counts the passes, or waits for a flawless one in auto', () => {
-  assert.equal(needsReplay(1, 1, 2), false);
-  assert.equal(needsReplay(3, 2, 0), true);
-  assert.equal(needsReplay(3, 3, 1), false);
-  assert.equal(needsReplay('auto', 1, 1), true);
-  assert.equal(needsReplay('auto', 8, 1), true);
-  assert.equal(needsReplay('auto', 1, 0), false);
 });
 
 test('sentenceGroups joins sentences until a group reaches the minimum, a short last group going to the previous one', () => {

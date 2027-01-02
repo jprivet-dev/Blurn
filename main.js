@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { LAST_SECONDS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, leftLabel, masked, needsReplay, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
+import { LAST_SECONDS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, leftLabel, masked, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -54,9 +54,6 @@ const TAG_FONT_MIN = 0.6;
 const TAG_FADE = 400;
 const TAG_ZOOM = 0.6;
 const SCROLL_VALUES = range(1, 10);
-const REPEAT_VALUES = [...range(1, 3), 'auto'];
-const REPEAT_GRAY = ['rgba(var(--bs-emphasis-color-rgb), 0.1)', 'var(--bs-secondary-color)'];
-const REPEAT_BLINK = [REPEAT_GRAY, ['var(--bs-warning)', '#000'], REPEAT_GRAY, ['var(--bs-warning)', '#000']];
 const FOLLOW_VALUES = ['underline', 'text', 'zoom'];
 const HIGHLIGHT_LABELS = { yellow: 'Jaune', green: 'Vert', orange: 'Orange', pink: 'Rose', blue: 'Bleu' };
 const BLUR_RULE_MAX = 10;
@@ -109,7 +106,6 @@ const validators = {
   wordFollow: (v) => FOLLOW_VALUES.includes(v),
   snapBack: isBoolean,
   tagStyle: isBoolean,
-  repeat: (v) => REPEAT_VALUES.includes(v),
   blurAll: isBoolean,
   blurBold: isBoolean,
   blurInvert: isBoolean,
@@ -118,7 +114,7 @@ const validators = {
 };
 
 const DEFAULTS = {
-  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, disableNumbers: true, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, repeat: 'auto', sentences: true, sessionMinutes: 3,
+  source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, disableNumbers: true, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, sentences: true, sessionMinutes: 3,
   blurAll: true, blurBold: false, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
@@ -791,25 +787,7 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
   const scoreOf = (words) => scoreRate(words.length, words.filter((word) => failed.has(word)).length);
   const score = Object.assign(document.createElement('div'), { className: 'word-score', hidden: true, innerHTML: '<span class="visually-hidden"> des mots trouvés du premier coup</span>' });
   score.setAttribute('role', 'status');
-  const passes = new Map();
-  let passStart = 0;
-  const passFaults = () => faults - passStart;
   const unitOf = (word) => codeLineOf.get(word) ?? ((state.sentences && sentenceOf.get(word)) || zoneOf(word));
-  const passesOf = (word) => passes.get(unitOf(word)) ?? 0;
-  const replayBlock = (word, words) => {
-    const block = unitOf(word);
-    const own = words.filter((item) => unitOf(item) === block);
-    if (!own.every(isFound)) return;
-    const done = passesOf(word) + 1;
-    if (!needsReplay(state.repeat, done, passFaults())) {
-      passStart = faults;
-      return;
-    }
-    if (state.repeat === 'auto') setPeek(false);
-    passes.set(block, done);
-    faults = passStart;
-    for (const item of own) item.classList.remove('found', 'missed');
-  };
   const progress = Object.assign(document.createElement('div'), { className: 'progress tags-progress' });
   const progressBar = Object.assign(document.createElement('div'), { className: 'progress-bar' });
   progress.setAttribute('role', 'progressbar');
@@ -817,49 +795,10 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
   progress.setAttribute('aria-valuemin', 0);
   progress.setAttribute('aria-valuemax', 100);
   progress.append(progressBar);
-  const repeatDots = Object.assign(document.createElement('div'), { className: 'repeat-dots' });
-  const repeatButton = Object.assign(document.createElement('button'), { type: 'button', className: 'auto', title: 'Changer la répétition' });
   const clearScore = () => {
     faults = 0;
-    passes.clear();
     failed.clear();
-    passStart = 0;
     setPeek(false);
-  };
-  const blinkRepeat = (withTags) => {
-    const blink = (element, frames) => element.animate({ ...frames, easing: 'step-end' }, 600);
-    blink(repeatDots.firstElementChild, { backgroundColor: REPEAT_BLINK.map(([background]) => background), color: REPEAT_BLINK.map(([, color]) => color) });
-    if (!withTags) return;
-    const tint = 'var(--bs-warning)';
-    for (const cell of cells.filter((cell) => cell.textContent && !cell.matches('.wrong, .right'))) {
-      const border = getComputedStyle(cell).borderColor;
-      blink(cell, { borderColor: [tint, border, tint, border] });
-    }
-  };
-  const showTopLine = (words, playing) => {
-    if (!playing) {
-      repeatButton.textContent = state.repeat === 'auto' ? '×Auto' : `×${state.repeat}`;
-      repeatButton.setAttribute('aria-label', `Changer la répétition, ${repeatButton.textContent}`);
-      repeatDots.classList.remove('invisible');
-      repeatDots.removeAttribute('role');
-      repeatDots.removeAttribute('aria-label');
-      if (!repeatDots.contains(repeatButton)) repeatDots.replaceChildren(repeatButton);
-      return;
-    }
-    const current = pending(words)[0];
-    repeatDots.setAttribute('role', 'img');
-    repeatDots.classList.toggle('invisible', !current || state.repeat === 1);
-    if (!current) return;
-    const auto = state.repeat === 'auto';
-    const pass = passesOf(current) + 1;
-    const replay = auto && passFaults() > 0;
-    const active = replay || (auto && pass > 1);
-    const label = replay ? 'À répéter' : active ? 'Répétition' : '×Auto';
-    const status = auto ? `Essai ${pass}, ${label}` : `Répétition ${pass} sur ${state.repeat}`;
-    const changed = repeatDots.getAttribute('aria-label') !== status;
-    repeatDots.setAttribute('aria-label', status);
-    repeatDots.replaceChildren(...(auto ? [span(active ? 'auto active' : 'auto', label)] : range(1, state.repeat).map((value) => span(value === pass ? 'active' : '', value))));
-    if (active && changed && !reducedMotion.matches) blinkRepeat(replay);
   };
   const showStatus = (words) => {
     const ended = complete && started && words.length > 0;
@@ -878,14 +817,10 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
     clearBlur.title = playing ? 'Revenir au choix du niveau' : 'Arrêter et tout afficher';
     clearBlur.querySelector('use').setAttribute('href', `vendor/icons.svg#${playing ? 'chevron-left' : 'xmark'}`);
     clearBlur.setAttribute('aria-label', clearBlur.title);
-    const auto = state.repeat === 'auto';
-    const rounds = auto ? 1 : state.repeat;
-    const done = words.reduce((sum, word) => sum + (auto ? 0 : passesOf(word)) + (isFound(word) ? 1 : 0), 0);
-    const percent = words.length ? Math.min(100, Math.round(done / (words.length * rounds) * 100)) : 0;
+    const percent = words.length ? Math.round(words.filter(isFound).length / words.length * 100) : 0;
     progressBar.style.width = `${percent}%`;
     progress.setAttribute('aria-valuenow', percent);
     progress.classList.toggle('failed', !perfect);
-    showTopLine(words, playing);
     tags.classList.toggle('ended', ended);
     score.hidden = !ended;
     score.classList.toggle('failed', !perfect);
@@ -955,7 +890,6 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
     next.classList.add('found');
     faults++;
     failed.add(next);
-    replayBlock(next, words);
     complete = words.every(isFound);
     showTags(words);
     showStatus(words);
@@ -1000,7 +934,6 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
     tag.disabled = true;
     tag.classList.add('right');
     fadeTag(tag, [1, 0]).finished.then(() => clearCell(tag), () => {});
-    replayBlock(next, words);
     showTags(words, cellKey(tag));
     complete = words.every(isFound);
     showStatus(words);
@@ -1023,9 +956,9 @@ function addWordTags(target, getWords, getZoned, onOpen, onGo) {
     started = false;
   };
   for (const button of [clearBlur, alignButton, undoButton, skipButton, peekButton]) button.classList.add('tag-action');
-  tags.append(repeatDots, zoomFrame, score, presets, list);
+  tags.append(zoomFrame, score, presets, list);
   setPeek(false);
-  return { tags, presets, progress, repeatButton, refresh, restart, prepare, restyle: () => cells.forEach(styleTag), left: [clearBlur, alignButton], right: [undoButton, skipButton, peekButton] };
+  return { tags, presets, progress, refresh, restart, prepare, restyle: () => cells.forEach(styleTag), left: [clearBlur, alignButton], right: [undoButton, skipButton, peekButton] };
 }
 
 const wordTags = addWordTags(output, gameWords, zonedWords, openGame, planBreak);
@@ -2212,18 +2145,6 @@ optionsButton.dataset.bsTarget = '#options';
 optionsButton.setAttribute('aria-controls', 'options');
 wordTags.presets.lastElementChild.before(optionsButton);
 
-const repeatSelect = document.getElementById('repeat');
-repeatSelect.append(...REPEAT_VALUES.map((value) => new Option(value)));
-repeatSelect.value = state.repeat;
-repeatSelect.addEventListener('change', () => {
-  state.repeat = REPEAT_VALUES[repeatSelect.selectedIndex];
-  save();
-  wordTags.refresh();
-});
-wordTags.repeatButton.addEventListener('click', () => {
-  repeatSelect.selectedIndex = (repeatSelect.selectedIndex + 1) % REPEAT_VALUES.length;
-  repeatSelect.dispatchEvent(new Event('change'));
-});
 bindSwitch(document.getElementById('tag-all'), 'tagAll', wordTags.restart);
 bindSwitch(document.getElementById('sentences'), 'sentences', wordTags.restart);
 
@@ -3000,11 +2921,10 @@ library.addEventListener('show.bs.offcanvas', ({ relatedTarget }) => {
   libraryList.querySelector('[aria-current]')?.scrollIntoView({ block: 'center', behavior: 'instant' });
 });
 
-bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollLines', 'wordFollow', 'repeat', 'sentences'], () => {
+bindReset('reset-holes', 'Réinitialiser les réglages du texte à trous ?', ['tagCount', 'tagAll', 'tagStyle', 'scrollLines', 'wordFollow', 'sentences'], () => {
   showTagStyle();
   showTagGrid();
   showScrollSteps();
-  repeatSelect.value = state.repeat;
   wordTags.restart();
 });
 

@@ -1112,7 +1112,7 @@ main:not(:has(#session[data-status="running"])) > #session-line {
 .word-score {
   --score-size: 5.75rem;
   --score-gap: 0.625rem;
-  --score-room: 4.75rem;
+  --score-room: 6.375rem;
   --result-color: var(--bs-success);
   --score-shown: var(--score);
   counter-reset: score var(--score-shown);
@@ -1135,12 +1135,12 @@ main:not(:has(#session[data-status="running"])) > #session-line {
   --result-color: var(--bs-orange);
 }
 
-.word-tags.ended > :is(.repeat-dots, .word-zoom) {
+.word-tags.ended > .word-zoom {
   visibility: hidden;
 }
 
 .word-zoom:not([hidden]) + .word-score {
-  --score-room: 0rem;
+  --score-room: 1rem;
 }
 
 .word-score::before {
@@ -1537,68 +1537,6 @@ tr.dragging {
 
 :is(#options, #table-options) .offcanvas-body {
   font-size: 0.875em;
-}
-
-.repeat-dots {
-  display: flex;
-  justify-content: center;
-  gap: 0.625rem;
-  margin-bottom: 0.875rem;
-}
-
-.repeat-dots:has(+ .word-zoom:not([hidden])) {
-  margin-bottom: 0;
-}
-
-@media (min-width: 576px) {
-  .repeat-dots {
-    margin-top: -0.5rem;
-  }
-
-  .repeat-dots:has(+ .word-zoom:not([hidden])) {
-    margin-bottom: 0.5rem;
-  }
-}
-
-.repeat-dots > :is(span, button) {
-  display: grid;
-  place-items: center;
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 50%;
-  background-color: rgba(var(--bs-emphasis-color-rgb), 0.1);
-  color: var(--bs-secondary-color);
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.repeat-dots > .active {
-  background-color: var(--bs-warning);
-  color: #000;
-  scale: 1.2;
-}
-
-.repeat-dots > .auto {
-  width: auto;
-  padding-inline: 0.5rem;
-  border-radius: 1rem;
-  scale: 1.2;
-}
-
-.repeat-dots > button {
-  position: relative;
-  border: 0;
-}
-
-.repeat-dots > button::after {
-  content: "";
-  position: absolute;
-  inset: -0.5rem;
-}
-
-.repeat-dots > button:hover {
-  background-color: rgba(var(--bs-emphasis-color-rgb), 0.2);
 }
 
 .btn-round {

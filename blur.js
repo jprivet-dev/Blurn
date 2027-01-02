@@ -285,10 +285,6 @@ export function usefulLevels(blurred) {
   return [...blurred.keys()].filter((index) => index === 0 || isUseful(blurred[index], index));
 }
 
-export function needsReplay(repeat, done, faults) {
-  return repeat === 'auto' ? faults > 0 : done < repeat;
-}
-
 export function sentenceGroups(counts, min) {
   const groups = [];
   let group = 0;
