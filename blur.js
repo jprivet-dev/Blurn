@@ -1,3 +1,14 @@
+export const BLUR_DEFAULTS = {
+  blurAll: false, blurBold: false, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
+};
+
+export const LEVELS = [
+  { name: 'Lire', hint: 'Rien de flouté', why: 'Parfait pour débuter !', rule: BLUR_DEFAULTS },
+  { name: 'Moitié 1', hint: '1 mot sur 2 flouté, à partir du 2ème', why: 'La moitié pour s\'aider', rule: { ...BLUR_DEFAULTS, blurEvery: 2, blurStart: 1 } },
+  { name: 'Moitié 2', hint: '1 mot sur 2 flouté, à partir du 1er', why: 'L\'autre moitié à trouver', rule: { ...BLUR_DEFAULTS, blurEvery: 2 } },
+  { name: 'Réciter', hint: 'Tout flouté', why: 'Le grand défi !', rule: { ...BLUR_DEFAULTS, blurAll: true } },
+];
+
 export function canInvert(rule) {
   const { blurAll, blurStart, blurEnd, blurShortLetters, blurLongLetters, blurShortDigits, blurLongDigits } = rule;
   return !blurAll || [blurStart, blurEnd, blurShortLetters, blurLongLetters, blurShortDigits, blurLongDigits].some((value) => value > 0);

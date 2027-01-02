@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { LAST_SECONDS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, joinsBackslash, leftLabel, masked, nextLevel, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
+import { BLUR_DEFAULTS, LAST_SECONDS, LEVELS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, joinsBackslash, leftLabel, masked, nextLevel, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -116,11 +116,11 @@ const validators = {
 
 const DEFAULTS = {
   source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, disableNumbers: true, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, sentences: true, sessionMinutes: 3,
-  levelAuto: true, blurAll: false, blurBold: false, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
+  levelAuto: true, ...BLUR_DEFAULTS,
   customRule: null,
 };
 const CARD_KEYS = ['source', 'slot', 'recent', 'cards', 'mode'];
-const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
+const BLUR_KEYS = Object.keys(BLUR_DEFAULTS);
 const BLUR_RESET = ['levelAuto', ...BLUR_KEYS, 'excludeComments', 'excludeHeadings', 'excludeMath', 'disableNumbers', 'codeLines'];
 const RENDER_KEYS = ['lines', 'excludeComments', 'excludeHeadings', 'excludeMath', 'disableNumbers'];
 
@@ -715,17 +715,10 @@ function scrollToEnd(element) {
   scrollTo({ top: scrollY + element.getBoundingClientRect().bottom - root.clientHeight + padding });
 }
 
-const withFullRule = ({ rule, ...preset }) => ({ ...preset, rule: Object.fromEntries(BLUR_KEYS.map((key) => [key, rule[key] ?? DEFAULTS[key]])) });
-const LEVELS = [
-  { name: 'Lire', hint: 'Rien de flouté', why: 'Parfait pour débuter !', rule: {} },
-  { name: 'Moitié 1', hint: '1 mot sur 2 flouté, à partir du 2ème', why: 'La moitié pour s\'aider', rule: { blurEvery: 2, blurStart: 1 } },
-  { name: 'Moitié 2', hint: '1 mot sur 2 flouté, à partir du 1er', why: 'L\'autre moitié à trouver', rule: { blurEvery: 2 } },
-  { name: 'Réciter', hint: 'Tout flouté', why: 'Le grand défi !', rule: { blurAll: true } },
-].map(withFullRule);
 const RECITE_LEVEL = LEVELS.length - 1;
 const BLUR_PRESETS = [
   ...LEVELS,
-  withFullRule({ name: 'Mots en gras', hint: 'Mots en gras floutés', why: 'Retenir les mots clés', rule: { blurBold: true } }),
+  { name: 'Mots en gras', hint: 'Mots en gras floutés', why: 'Retenir les mots clés', rule: { ...BLUR_DEFAULTS, blurBold: true } },
 ];
 const AUTO = 'auto';
 const AUTO_MODE = { name: 'Auto (Lire → Réciter)', why: 'Monter sans erreur' };

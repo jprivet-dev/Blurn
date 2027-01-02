@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, joinsBackslash, leftLabel, masked, nextLevel, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
+import { LEVELS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, joinsBackslash, leftLabel, masked, nextLevel, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
 
 test('sessionTime gives the time left and stays within the session', () => {
   const duration = 5 * 60000;
@@ -384,6 +384,19 @@ test('nextLevel goes up without a mistake, down with one, never below the first,
   assert.equal(nextLevel([0, 1, 2, 3], 3, false), undefined);
   assert.equal(nextLevel([0, 3], 0, false), 3);
   assert.equal(nextLevel([0, 3], 3, true), 0);
+});
+
+test('LEVELS go from reading to reciting one by one, a single word skipping the halves, and a mistake when reciting going back to the second half', () => {
+  const levelsOf = (...words) => usefulLevels(LEVELS.map(({ rule }) => words.filter((_, index) => masked(words, rule)[index])));
+  const climb = (levels) => {
+    const path = [];
+    for (let level = levels[0]; level !== undefined; level = nextLevel(levels, level, false)) path.push(LEVELS[level].name);
+    return path;
+  };
+  const levels = levelsOf('le', 'vieux', 'chat', 'gris', 'dort', 'sur', 'le', 'canapé');
+  assert.deepEqual(climb(levels), ['Lire', 'Moitié 1', 'Moitié 2', 'Réciter']);
+  assert.deepEqual(climb(levelsOf('chat')), ['Lire', 'Réciter']);
+  assert.equal(LEVELS[nextLevel(levels, levels.at(-1), true)].name, 'Moitié 2');
 });
 
 test('sentenceGroups joins sentences until a group reaches the minimum, a short last group going to the previous one', () => {
