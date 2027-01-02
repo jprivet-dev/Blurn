@@ -791,11 +791,12 @@ function levelBar(onPick) {
     order = [...usefulLevels(levelWords(zoned)), STAR];
     current = order.indexOf(reciting ? STAR : preset);
     if (zoned.length && LEVELS[preset] && current === -1) return onPick(0);
-    const climb = (from, to) => withArrow(!reciting && current > 0 ? `${from} → ${to}` : to);
     const rate = blurRate(zoned.length, chosenWords(zoned).length);
-    number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), ...climb(1, `${current + 1}`)]));
-    if (reciting) number.replaceChildren('D\'une traite');
-    share.replaceChildren(muted('Flou '), ...climb(0, `${rate} %`));
+    if (reciting) number.replaceChildren(muted('D\'une traite'));
+    else if (current === -1) number.replaceChildren('Perso');
+    else if (current === 0) number.replaceChildren(muted('Niveau '), '1');
+    else number.replaceChildren(muted('Niv. auto '), ...withArrow(`1 → ${current + 1}`));
+    share.replaceChildren(muted('Flou '), `${rate} %`);
     showReached(steps, order.length, current);
     const title = LEVELS[preset] ? infoTag('Apprendre', name, 'text-bg-warning bg-opacity-100', 'bg-secondary-subtle text-body') : name;
     const lines = reciting ? [span('badge rounded-pill d-inline-flex px-2 py-1 text-bg-success bg-opacity-100', 'Réciter')] : [title, why];
