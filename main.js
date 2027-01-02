@@ -756,6 +756,21 @@ const span = (className, textContent = '') => Object.assign(document.createEleme
 
 const upAndDown = (from, to) => [from, Object.assign(span('mx-1'), { innerHTML: `${icon('arrows-left-right', '1em')}<span class="visually-hidden"> à </span>` }), to];
 
+const muted = (textContent) => span('fw-normal text-body-tertiary', textContent);
+
+function levelTitle(preset, current) {
+  const { name } = presetOf(preset);
+  if (state.reciting) return span('badge rounded-pill d-inline-flex px-2 py-1 text-bg-success bg-opacity-100', 'Réciter');
+  if (!LEVELS[preset]) return name;
+  return infoTag('Apprendre', current > 0 ? upAndDown(LEVELS[0].name, name) : name, 'text-bg-warning bg-opacity-100', 'bg-secondary-subtle text-body');
+}
+
+function levelNumber(current) {
+  if (state.reciting) return [muted('D\'une traite')];
+  if (current === -1) return ['Perso'];
+  return current === 0 ? [muted('Niveau '), '1'] : [muted('Niv. auto '), ...upAndDown(1, current + 1)];
+}
+
 function showReached(steps, count, level) {
   if (steps.childElementCount !== count) steps.replaceChildren(...Array.from({ length: count }, () => span('rounded-pill')));
   [...steps.children].forEach((step, index) => step.classList.toggle('reached', index <= level));
@@ -764,7 +779,6 @@ function showReached(steps, count, level) {
 function levelBar(onPick) {
   let order = [];
   let current = 0;
-  const muted = (textContent) => span('fw-normal text-body-tertiary', textContent);
   const bar = Object.assign(document.createElement('div'), { className: 'word-levels' });
   const [easier, harder] = [['Plus facile', -1, '−'], ['Plus dur', 1, '+']].map(([label, step, sign]) => {
     const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-levels-end', title: label, innerHTML: `<span aria-hidden="true">Aa</span><small aria-hidden="true">${sign}</small>` });
@@ -786,20 +800,15 @@ function levelBar(onPick) {
   const show = (playable) => {
     const { reciting } = state;
     const preset = currentPreset();
-    const { name, why } = presetOf(preset);
     const zoned = zonedWords();
     order = [...usefulLevels(levelWords(zoned)), STAR];
     current = order.indexOf(reciting ? STAR : preset);
     if (zoned.length && LEVELS[preset] && current === -1) return onPick(0);
     const rate = blurRate(zoned.length, chosenWords(zoned).length);
-    if (reciting) number.replaceChildren(muted('D\'une traite'));
-    else if (current === -1) number.replaceChildren('Perso');
-    else if (current === 0) number.replaceChildren(muted('Niveau '), '1');
-    else number.replaceChildren(muted('Niv. auto '), ...upAndDown(1, current + 1));
+    number.replaceChildren(...levelNumber(current));
     share.replaceChildren(muted('Flou '), `${rate} %`);
     showReached(steps, order.length, current);
-    const title = LEVELS[preset] ? infoTag('Apprendre', current > 0 ? upAndDown(LEVELS[0].name, name) : name, 'text-bg-warning bg-opacity-100', 'bg-secondary-subtle text-body') : name;
-    const lines = reciting ? [span('badge rounded-pill d-inline-flex px-2 py-1 text-bg-success bg-opacity-100', 'Réciter')] : [title, why];
+    const lines = [levelTitle(preset, current), ...(reciting ? [] : [presetOf(preset).why])];
     const rows = (playable ? lines : [NO_WORD]).map((line) => {
       const row = span('text-truncate');
       row.append(line);
