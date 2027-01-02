@@ -867,8 +867,16 @@ function addWordTags() {
   presets.append(levels.bar, goButton);
   let complete = false;
   const failed = new Set();
-  const score = Object.assign(document.createElement('div'), { className: 'word-score', hidden: true, innerHTML: '<span class="visually-hidden"> des mots trouvés du premier coup</span>' });
+  const score = Object.assign(document.createElement('div'), { className: 'word-score', hidden: true });
   score.setAttribute('role', 'status');
+  const showScore = (rate) => {
+    const learning = isLearning();
+    const won = state.reciting && !failed.size;
+    score.classList.toggle('plain', learning || won);
+    score.style.setProperty('--score', rate);
+    if (learning) score.textContent = currentPreset() === LEVELS.length - 1 ? 'Prêt pour l\'étoile ?' : 'Niveau réussi !';
+    else score.innerHTML = won ? `${icon('star', 92)}<span class="visually-hidden">Étoile gagnée, sans faute</span>` : '<span class="visually-hidden"> des mots trouvés du premier coup</span>';
+  };
   const progress = Object.assign(document.createElement('div'), { className: 'progress tags-progress' });
   const progressBar = Object.assign(document.createElement('div'), { className: 'progress-bar' });
   progress.setAttribute('role', 'progressbar');
@@ -885,7 +893,7 @@ function addWordTags() {
   const showStatus = (words) => {
     const ended = complete && started && words.length > 0;
     const playing = started && !ended;
-    const perfect = !failed.size;
+    const perfect = isLearning() || !failed.size;
     output.classList.toggle('playing', started);
     for (const control of document.querySelectorAll(BLUR_CONTROLS)) control.inert = playing;
     presets.hidden = playing;
@@ -903,7 +911,7 @@ function addWordTags() {
     tags.classList.toggle('ended', ended);
     score.hidden = !ended;
     score.classList.toggle('failed', !perfect);
-    if (ended) score.style.setProperty('--score', scoreRate(words.length, failed.size));
+    if (ended) showScore(scoreRate(words.length, failed.size));
     showDots(playing && isLearning() && nextToFind(words));
     if (!playing) levels.show(words.length > 0);
   };
@@ -995,7 +1003,7 @@ function addWordTags() {
     const left = gameWords();
     complete = left.every(isFound);
     showGame(left, cellKey(tag));
-    if (complete && !failed.size) celebrate(tags);
+    if (complete && (isLearning() || !failed.size)) celebrate(tags);
   });
   goButton.addEventListener('click', () => {
     planBreak();

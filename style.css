@@ -1197,8 +1197,21 @@ main:not(:has(#session[data-status="running"])) > #session-line {
   --score-room: 1.75rem;
 }
 
-.word-score::before {
+.word-score:not(.plain)::before {
   content: counter(score) "\202f%";
+}
+
+.word-score.plain {
+  width: auto;
+  background: none;
+}
+
+.word-score > .icon {
+  color: var(--bs-warning);
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  animation: star-pop 0.5s ease-out;
 }
 
 @keyframes score-fill {
@@ -1226,6 +1239,7 @@ main:not(:has(#session[data-status="running"])) > #session-line {
 
 @media (prefers-reduced-motion: reduce) {
   .word-score,
+  .word-score > .icon,
   .word-tags .word-go::after {
     animation: none;
   }
