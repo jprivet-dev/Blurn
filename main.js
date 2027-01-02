@@ -378,9 +378,8 @@ function levelWords(zoned) {
   return LEVELS.map(({ rule }) => maskedWords(blocks, { ...state, ...rule }));
 }
 
-function levelMasks(zoned) {
-  return levelWords(zoned).slice(0, currentPreset() + 1).map((own) => new Set(own));
-}
+const targetWords = (zoned) => levelWords(zoned).slice(0, currentPreset() + 1);
+const levelMasks = (zoned) => targetWords(zoned).map((own) => new Set(own));
 
 function levelsByUnit(zoned) {
   const masks = levelMasks(zoned);
@@ -883,7 +882,7 @@ function addWordTags() {
   const showDots = (word) => {
     dots.hidden = !word;
     if (!word) return;
-    const steps = usefulLevels(levelWords(zonedWords()).slice(0, currentPreset() + 1));
+    const steps = usefulLevels(targetWords(zonedWords()));
     showReached(dots, steps.length, steps.indexOf(levelOf(word)));
   };
   const showStatus = (words) => {
