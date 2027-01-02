@@ -6,7 +6,7 @@ export const LEVELS = [
   { name: 'Lire', hint: 'Rien de flouté', why: 'Parfait pour débuter !', rule: BLUR_DEFAULTS },
   { name: 'Moitié 1', hint: '1 mot sur 2 flouté, à partir du 2ème', why: 'La moitié pour s\'aider', rule: { ...BLUR_DEFAULTS, blurEvery: 2, blurStart: 1 } },
   { name: 'Moitié 2', hint: '1 mot sur 2 flouté, à partir du 1er', why: 'L\'autre moitié à trouver', rule: { ...BLUR_DEFAULTS, blurEvery: 2 } },
-  { name: 'Réciter', hint: 'Tout flouté', why: 'Le grand défi !', rule: { ...BLUR_DEFAULTS, blurAll: true } },
+  { name: 'Tout flou', hint: 'Tout flouté', why: 'Tout retrouver de mémoire', rule: { ...BLUR_DEFAULTS, blurAll: true } },
 ];
 
 export function canInvert(rule) {

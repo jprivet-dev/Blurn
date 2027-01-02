@@ -402,11 +402,14 @@ test('LEVELS go straight from reading to reciting, a struggling group climbing b
     return path;
   };
   const levels = levelsOf('le', 'vieux', 'chat', 'gris', 'dort', 'sur', 'le', 'canapé');
-  assert.deepEqual(levels.map((level) => LEVELS[level].name), ['Lire', 'Moitié 1', 'Moitié 2', 'Réciter']);
-  assert.deepEqual(climb(levels), ['Lire', 'Réciter']);
-  assert.deepEqual(climb(levels, 0, 1), ['Lire', 'Réciter', 'Réciter']);
-  assert.deepEqual(climb(levels, 0, 2, 2), ['Lire', 'Réciter', 'Moitié 2', 'Moitié 1', 'Moitié 2', 'Réciter']);
-  assert.deepEqual(climb(levelsOf('chat')), ['Lire', 'Réciter']);
+  assert.deepEqual(levels.map((level) => LEVELS[level].name), ['Lire', 'Moitié 1', 'Moitié 2', 'Tout flou']);
+  assert.deepEqual(climb(levels), ['Lire', 'Tout flou']);
+  assert.deepEqual(climb(levels, 0, 1), ['Lire', 'Tout flou', 'Tout flou']);
+  assert.deepEqual(climb(levels, 0, 2, 2), ['Lire', 'Tout flou', 'Moitié 2', 'Moitié 1', 'Moitié 2', 'Tout flou']);
+  assert.deepEqual(climb(levelsOf('chat')), ['Lire', 'Tout flou']);
+  assert.deepEqual(climb(levels.slice(0, 3)), ['Lire', 'Moitié 2']);
+  assert.deepEqual(climb(levels.slice(0, 3), 0, 2), ['Lire', 'Moitié 2', 'Moitié 1', 'Moitié 2']);
+  assert.deepEqual(climb(levels.slice(0, 1)), ['Lire']);
 });
 
 test('sentenceGroups joins sentences until a group reaches the minimum, a short last group going to the previous one', () => {

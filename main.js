@@ -107,7 +107,7 @@ const validators = {
   wordFollow: (v) => FOLLOW_VALUES.includes(v),
   snapBack: isBoolean,
   tagStyle: isBoolean,
-  levelAuto: isBoolean,
+  reciting: isBoolean,
   blurAll: isBoolean,
   blurBold: isBoolean,
   blurInvert: isBoolean,
@@ -117,12 +117,12 @@ const validators = {
 
 const DEFAULTS = {
   source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, disableNumbers: true, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, sentences: true, sessionMinutes: 3,
-  levelAuto: true, ...BLUR_DEFAULTS,
+  reciting: false, ...LEVELS.at(-1).rule,
   customRule: null,
 };
 const CARD_KEYS = ['source', 'slot', 'recent', 'cards', 'mode'];
 const BLUR_KEYS = Object.keys(BLUR_DEFAULTS);
-const BLUR_RESET = ['levelAuto', ...BLUR_KEYS, 'excludeComments', 'excludeHeadings', 'excludeMath', 'disableNumbers', 'codeLines'];
+const BLUR_RESET = ['reciting', ...BLUR_KEYS, 'excludeComments', 'excludeHeadings', 'excludeMath', 'disableNumbers', 'codeLines'];
 const RENDER_KEYS = ['lines', 'excludeComments', 'excludeHeadings', 'excludeMath', 'disableNumbers'];
 
 function load() {
@@ -146,7 +146,7 @@ function load() {
   const loaded = Object.fromEntries(
     Object.entries(DEFAULTS).map(([key, value]) => [key, structuredClone(validators[key](saved?.[key]) ? saved[key] : value)]),
   );
-  if (loaded.levelAuto) for (const key of BLUR_KEYS) loaded[key] = DEFAULTS[key];
+  if (saved?.levelAuto) for (const key of BLUR_KEYS) loaded[key] = DEFAULTS[key];
   if (loaded.slot > loaded.cards.length) loaded.slot = 0;
   loaded.recent = loaded.recent.filter(({ source, slot }) => source !== 'custom' || loaded.cards[slot - 1]);
   const slug = new URLSearchParams(location.search).get('ex');
@@ -375,7 +375,7 @@ function maskedWords(blocks, rule) {
 
 function levelMasks(zoned) {
   const blocks = zonedBlocks(zoned);
-  return LEVELS.map(({ rule }) => new Set(maskedWords(blocks, { ...state, ...rule })));
+  return LEVELS.slice(0, currentPreset() + 1).map(({ rule }) => new Set(maskedWords(blocks, { ...state, ...rule })));
 }
 
 function levelsByUnit(zoned) {
@@ -388,7 +388,7 @@ const levelOf = (word) => autoLevels.get(unitOf(word)) ?? 0;
 function progressOf(game) {
   if (!game.length) return 0;
   const foundShare = (own) => own.filter(isFound).length / own.length;
-  if (!state.levelAuto) return Math.round(foundShare(game) * 100);
+  if (!isLearning()) return Math.round(foundShare(game) * 100);
   const zoned = zonedWords();
   const levels = levelsByUnit(zoned);
   const played = Map.groupBy(game, unitOf);
@@ -402,7 +402,7 @@ function progressOf(game) {
 
 function blurredWords() {
   const zoned = zonedWords();
-  if (state.levelAuto) {
+  if (isLearning()) {
     const masks = levelMasks(zoned);
     return zoned.filter((word) => masks[levelOf(word)].has(word));
   }
@@ -418,7 +418,8 @@ function gameWords() {
   const zoned = zonedWords();
   if (state.tagAll) return zoned;
   const blurred = new Set(blurredWords());
-  const isRead = (word) => (state.levelAuto ? levelOf(word) === 0 : blursNothing(state));
+  const learning = isLearning();
+  const isRead = (word) => (learning ? levelOf(word) === 0 : blursNothing(state));
   return zoned.filter((word) => blurred.has(word) || isRead(word));
 }
 
@@ -438,16 +439,15 @@ function applyBlur(game = gameWords()) {
 }
 
 function showChecks(current) {
-  const { levelAuto } = state;
-  const reciting = levelAuto || currentPreset() === RECITE_LEVEL;
-  const stepOf = (word) => (levelAuto ? unitOf(word) : word);
-  const repeated = levelAuto && current ? unitOf(current) : null;
+  const learning = isLearning();
+  const stepOf = (word) => (learning ? unitOf(word) : word);
+  const repeated = learning && current ? unitOf(current) : null;
   const zoned = zonedWords();
   const unfinished = new Set(zoned.filter((word) => !isFound(word)).map(stepOf));
   const entryWords = Map.groupBy(zoned, (word) => entryOf.get(blockOf.get(word)) ?? entryOf.get(word.closest('.table-card')));
   for (const entry of blockEntries) {
     const own = entryWords.get(entry) ?? [];
-    const recited = reciting && own.length > 0 && own.every((word) => !isMissed(word) && !unfinished.has(stepOf(word)));
+    const recited = (learning || state.reciting) && own.length > 0 && own.every((word) => !isMissed(word) && !unfinished.has(stepOf(word)));
     entry.button.classList.toggle('recited', recited);
     entry.button.classList.toggle('repeated', own.some((word) => unitOf(word) === repeated));
   }
@@ -735,18 +735,18 @@ function scrollToEnd(element) {
   scrollTo({ top: scrollY + element.getBoundingClientRect().bottom - root.clientHeight + padding });
 }
 
-const RECITE_LEVEL = LEVELS.length - 1;
 const BLUR_PRESETS = [
   ...LEVELS,
   { name: 'Mots en gras', hint: 'Mots en gras floutés', why: 'Retenir les mots clés', rule: { ...BLUR_DEFAULTS, blurBold: true } },
 ];
-const AUTO = 'auto';
-const AUTO_MODE = { name: 'Auto (Lire → Réciter)', why: 'Monter sans erreur' };
+const STAR = 'star';
+const STAR_MODE = { name: 'Réciter', why: 'D\'une traite, sans faute !' };
 const presetOf = (index) => BLUR_PRESETS[index] ?? { name: 'Personnalisé', hint: 'Réglage personnalisé', why: 'Fait sur mesure', rule: state.customRule };
 const currentPreset = () => {
   const current = effectiveRule(state);
   return BLUR_PRESETS.findIndex(({ rule }) => BLUR_KEYS.every((key) => current[key] === rule[key]));
 };
+const isLearning = () => !state.reciting && Boolean(LEVELS[currentPreset()]);
 
 const span = (className, textContent = '') => Object.assign(document.createElement('span'), { className, textContent });
 
@@ -779,16 +779,19 @@ function levelBar(onPick) {
   harder.insertAdjacentHTML('beforebegin', icon('star', 56));
   const star = harder.previousElementSibling;
   const show = (playable) => {
-    const auto = state.levelAuto;
+    const { reciting } = state;
     const preset = currentPreset();
-    const { name, why } = auto ? AUTO_MODE : presetOf(preset);
+    const { name, why } = reciting ? STAR_MODE : presetOf(preset);
     const zoned = zonedWords();
     const blocks = zonedBlocks(zoned);
-    order = [...usefulLevels(LEVELS.map(({ rule }) => maskedWords(blocks, { ...state, ...rule }))), AUTO];
-    current = order.indexOf(auto ? AUTO : preset);
+    order = [...usefulLevels(LEVELS.map(({ rule }) => maskedWords(blocks, { ...state, ...rule }))), STAR];
+    current = order.indexOf(reciting ? STAR : preset);
     if (zoned.length && LEVELS[preset] && current === -1) return onPick(0);
-    number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), ...(auto ? withArrow(`1 → ${current}`) : [`${current + 1} / ${order.length - 1}`])]));
-    share.replaceChildren(muted('Flou '), auto ? 'auto' : `${blurRate(zoned.length, blurredWords().length)} %`);
+    const climb = !reciting && current > 0;
+    const level = reciting ? 'étoile' : current + 1;
+    number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), ...withArrow(climb ? `1 → ${level}` : `${level}`)]));
+    const rate = blurRate(zoned.length, maskedWords(blocks, state).length);
+    share.replaceChildren(muted('Flou '), ...withArrow(climb ? `0 → ${rate} %` : `${rate} %`));
     if (steps.childElementCount !== order.length) steps.replaceChildren(...order.map(() => span('rounded-pill')));
     showReached(steps, current);
     const lines = playable ? [name, why] : [NO_WORD];
@@ -802,8 +805,8 @@ function levelBar(onPick) {
     label.classList.toggle('text-body-tertiary', playable);
     label.classList.toggle('text-danger', !playable);
     easier.disabled = current <= 0;
-    harder.classList.toggle('d-none', auto);
-    star.classList.toggle('d-none', !auto);
+    harder.classList.toggle('d-none', reciting);
+    star.classList.toggle('d-none', !reciting);
   };
   return { bar, show };
 }
@@ -858,7 +861,7 @@ function addWordTags() {
   const clearBlur = roundButton('xmark', 'Arrêter et tout afficher');
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go flex-column gap-1 px-0 w-100 h-100 fs-4 lh-1', innerHTML: `<span class="d-inline-flex align-items-center gap-2">${icon('rocket', 20)}<span class="go-text">Go</span></span><span class="go-pause"></span>` });
-  const levels = levelBar((level) => (level === AUTO ? startAuto() : applyPreset(level)));
+  const levels = levelBar((level) => (level === STAR ? pickStar() : applyPreset(level)));
   presets.append(levels.bar, goButton);
   let complete = false;
   const failed = new Set();
@@ -873,10 +876,12 @@ function addWordTags() {
   progress.append(progressBar);
   const dots = Object.assign(document.createElement('div'), { className: 'level-dots position-absolute bottom-100 start-0 end-0 justify-content-center gap-2 mb-2 pe-none', hidden: true });
   dots.setAttribute('aria-hidden', 'true');
-  dots.append(...LEVELS.map(() => span('rounded-circle')));
   const showDots = (word) => {
     dots.hidden = !word;
-    if (word) showReached(dots, levelOf(word));
+    if (!word) return;
+    const count = currentPreset() + 1;
+    if (dots.childElementCount !== count) dots.replaceChildren(...Array.from({ length: count }, () => span('rounded-circle')));
+    showReached(dots, levelOf(word));
   };
   const showStatus = (words) => {
     const ended = complete && started && words.length > 0;
@@ -900,7 +905,7 @@ function addWordTags() {
     score.hidden = !ended;
     score.classList.toggle('failed', !perfect);
     if (ended) score.style.setProperty('--score', scoreRate(words.length, failed.size));
-    showDots(playing && state.levelAuto && nextToFind(words));
+    showDots(playing && isLearning() && nextToFind(words));
     if (!playing) levels.show(words.length > 0);
   };
   const showGame = (words, avoid) => {
@@ -913,7 +918,7 @@ function addWordTags() {
   const changeLevel = (word, words) => {
     const unit = unitOf(word);
     const own = words.filter((item) => unitOf(item) === unit);
-    if (!state.levelAuto || !own.every(isFound)) return;
+    if (!isLearning() || !own.every(isFound)) return;
     const mistakes = own.filter(isMissed).length;
     const level = nextLevel(levelsByUnit(zonedWords()).get(unit), levelOf(word), mistakes);
     if (level === undefined) return;
@@ -2209,8 +2214,8 @@ const updateRule = (changes) => {
   showBlurRule();
   wordTags.restart();
 };
-const applyPreset = (index) => updateRule({ ...presetOf(index).rule, levelAuto: false });
-const startAuto = () => updateRule({ ...LEVELS[0].rule, levelAuto: true });
+const applyPreset = (index) => updateRule({ ...presetOf(index).rule, reciting: false });
+const pickStar = () => updateRule({ ...LEVELS.at(-1).rule, reciting: true });
 const blurPresets = document.getElementById('blur-presets');
 const presetInputs = [...BLUR_PRESETS.keys(), -1].map((index) => {
   const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: `blur-preset-${index === -1 ? 'custom' : index}`, className: 'btn-check' });
@@ -2238,7 +2243,7 @@ bindSwitch(document.getElementById('sentences'), 'sentences', wordTags.restart);
 function showBlurRule() {
   const preset = currentPreset();
   if (preset === -1) state.customRule = Object.fromEntries(BLUR_KEYS.map((key) => [key, state[key]]));
-  for (const input of presetInputs) input.checked = !state.levelAuto && input === presetInputs.at(preset);
+  for (const input of presetInputs) input.checked = !state.reciting && input === presetInputs.at(preset);
   presetInputs.at(-1).disabled = !state.customRule;
   customDot.hidden = preset !== -1;
   for (const [key, input] of Object.entries(blurSelects)) {
@@ -2257,7 +2262,7 @@ function showBlurRule() {
 for (const input of [...Object.values(blurSelects), blurInvert, blurAll]) {
   input.addEventListener('change', () => {
     const values = Object.fromEntries(Object.entries(blurSelects).map(([key, field]) => [key, Number(field.value)]));
-    updateRule({ ...values, blurInvert: blurInvert.checked, blurAll: blurAll.checked, blurBold: false, levelAuto: false });
+    updateRule({ ...values, blurInvert: blurInvert.checked, blurAll: blurAll.checked, blurBold: false, reciting: false });
   });
 }
 
