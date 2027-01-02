@@ -47,6 +47,7 @@ const SUBTRACTION = new RegExp(String.raw`^(?:${OPERAND} - (?:${OPERAND}|\()|\) 
 function joinMath(parts, code) {
   const isBlank = (part) => !part || /^\s+$/.test(part.segment);
   const isLoneEqual = (part, index) => !code && part.segment === '=' && isBlank(parts[index - 1]) && isBlank(parts[index + 1]);
+  const isLonePercent = (part, index) => !code && part.segment === '%' && isBlank(parts[index - 1]);
   const isSubtraction = (part, index) => !code && part.segment === '-' && SUBTRACTION.test(parts.slice(Math.max(0, index - 2), index + 3).map(({ segment }) => segment).join('').replace(/[\u00a0\u202f]/g, ' '));
   const mathLike = (part) => isMath(part) || (code && /^-+$/.test(part.segment));
   const result = [];
@@ -61,7 +62,7 @@ function joinMath(parts, code) {
       group.push(part);
     } else {
       flush();
-      result.push(isLoneEqual(part, index) || isSubtraction(part, index) ? { ...part, isWordLike: true } : part);
+      result.push(isLoneEqual(part, index) || isLonePercent(part, index) || isSubtraction(part, index) ? { ...part, isWordLike: true } : part);
     }
   });
   flush();
@@ -110,7 +111,7 @@ export function splitElision(before, after) {
 export function wordSegments(text, math = false, code = false) {
   const parts = text.split(/([-=<]+>)/).flatMap((piece) => (CODE_ARROW.test(piece)
     ? { segment: piece, isWordLike: false }
-    : [...segmenter.segment(piece)].map(({ segment, isWordLike }) => ({ segment, isWordLike }))));
+    : [...segmenter.segment(piece)].flatMap(({ segment, isWordLike }) => segment.split(/(?<=[^\u202f])(?=\u202f+$)/).map((cut, index) => ({ segment: cut, isWordLike: isWordLike && !index })))));
   const result = [];
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i];
