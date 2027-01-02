@@ -743,7 +743,6 @@ const BLUR_PRESETS = [
   { name: 'Mots en gras', hint: 'Mots en gras floutés', why: 'Retenir les mots clés', rule: { ...BLUR_DEFAULTS, blurBold: true } },
 ];
 const STAR = 'star';
-const STAR_MODE = { name: 'Réciter', why: 'D\'une traite, sans faute !' };
 const presetOf = (index) => BLUR_PRESETS[index] ?? { name: 'Personnalisé', hint: 'Réglage personnalisé', why: 'Fait sur mesure', rule: state.customRule };
 const currentPreset = () => {
   const current = effectiveRule(state);
@@ -787,25 +786,25 @@ function levelBar(onPick) {
   const show = (playable) => {
     const { reciting } = state;
     const preset = currentPreset();
-    const { name, why } = reciting ? STAR_MODE : presetOf(preset);
+    const { name, why } = presetOf(preset);
     const zoned = zonedWords();
     order = [...usefulLevels(levelWords(zoned)), STAR];
     current = order.indexOf(reciting ? STAR : preset);
     if (zoned.length && LEVELS[preset] && current === -1) return onPick(0);
     const climb = (from, to) => withArrow(!reciting && current > 0 ? `${from} → ${to}` : to);
-    const level = reciting ? 'étoile' : `${current + 1}`;
     const rate = blurRate(zoned.length, chosenWords(zoned).length);
-    number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), ...climb(1, level)]));
+    number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), ...climb(1, `${current + 1}`)]));
+    if (reciting) number.replaceChildren('D\'une traite');
     share.replaceChildren(muted('Flou '), ...climb(0, `${rate} %`));
     showReached(steps, order.length, current);
-    const lines = playable ? [name, why] : [NO_WORD];
-    if (label.textContent !== lines.join('')) {
-      label.replaceChildren(...lines.map((line) => {
-        const row = span('text-truncate');
-        row.append(...withArrow(line));
-        return row;
-      }));
-    }
+    const title = LEVELS[preset] ? infoTag('Apprendre', name, 'text-bg-warning bg-opacity-100', 'bg-secondary-subtle text-body') : name;
+    const lines = reciting ? [span('badge rounded-pill d-inline-flex px-2 py-1 text-bg-success bg-opacity-100', 'Réciter')] : [title, why];
+    const rows = (playable ? lines : [NO_WORD]).map((line) => {
+      const row = span('text-truncate');
+      row.append(line);
+      return row;
+    });
+    if (label.textContent !== rows.map((row) => row.textContent).join('')) label.replaceChildren(...rows);
     label.classList.toggle('text-body-tertiary', playable);
     label.classList.toggle('text-danger', !playable);
     easier.disabled = current <= 0;
@@ -2789,10 +2788,10 @@ function categoryBadge(category, [color, iconName] = categoryStyle(category)) {
   return badge;
 }
 
-function infoTag(label, value) {
+function infoTag(label, value, labelClass = 'bg-body-secondary text-body-secondary', valueClass = 'bg-primary-subtle text-primary-emphasis') {
   const tag = Object.assign(document.createElement('span'), { className: 'badge rounded-pill d-inline-flex p-0 overflow-hidden' });
   const part = (textContent, className) => Object.assign(document.createElement('span'), { className: `px-2 py-1 ${className}`, textContent });
-  tag.append(part(label, 'bg-body-secondary text-body-secondary'), ' ', part(value, 'bg-primary-subtle text-primary-emphasis'));
+  tag.append(part(label, labelClass), ' ', part(value, valueClass));
   return tag;
 }
 
