@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LEVELS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, joinsBackslash, leftLabel, masked, nextLevel, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
+import { LEVELS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, joinsBackslash, leftLabel, masked, nextLevel, pairGroups, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
 
 test('sessionTime gives the time left and stays within the session', () => {
   const duration = 5 * 60000;
@@ -406,6 +406,14 @@ test('sentenceGroups joins sentences until a group reaches the minimum, a short 
   assert.deepEqual(sentenceGroups([2, 12, 3, 4], 7), [0, 0, 1, 1]);
   assert.deepEqual(sentenceGroups([8, 2], 7), [0, 0]);
   assert.deepEqual(sentenceGroups([1, 1, 9, 2, 3], 7), [0, 0, 0, 0, 0]);
+});
+
+test('pairGroups joins items two by two, a last one alone going to the previous pair', () => {
+  assert.deepEqual(pairGroups(0), []);
+  assert.deepEqual(pairGroups(1), [0]);
+  assert.deepEqual(pairGroups(3), [0, 0, 0]);
+  assert.deepEqual(pairGroups(4), [0, 0, 1, 1]);
+  assert.deepEqual(pairGroups(5), [0, 0, 1, 1, 1]);
 });
 
 test('shuffle keeps every item and leaves the input untouched', () => {

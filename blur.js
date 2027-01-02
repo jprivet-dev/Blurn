@@ -338,6 +338,11 @@ export function sentenceGroups(counts, min) {
   return size < min && group > 0 ? groups.map((value) => Math.min(value, group - 1)) : groups;
 }
 
+export function pairGroups(count) {
+  const last = Math.max(0, Math.floor(count / 2) - 1);
+  return Array.from({ length: count }, (_, index) => Math.min(Math.floor(index / 2), last));
+}
+
 export function shuffle(items) {
   const result = [...items];
   for (let i = result.length - 1; i > 0; i--) {

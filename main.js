@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { BLUR_DEFAULTS, LAST_SECONDS, LEVELS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, joinsBackslash, leftLabel, masked, nextLevel, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
+import { BLUR_DEFAULTS, LAST_SECONDS, LEVELS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, joinsBackslash, leftLabel, masked, nextLevel, pairGroups, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -40,7 +40,8 @@ const BLOCK_SELECTOR = [
 ].join(', ');
 const SENTENCE_UNITS = 'p, li, .line';
 const SENTENCE_END = /[.!?…]["'»)\]]*\s/;
-const SENTENCE_MIN_WORDS = 7;
+const SENTENCE_MIN_WORDS = 12;
+const VERSE = 'p > .line';
 
 const range = (from, to, step = 1) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, index) => from + index * step);
 const SIZE_LIMITS = { textSize: [80, 200], siteSize: [80, 150] };
@@ -432,9 +433,11 @@ function applyBlur(game = gameWords()) {
 
 function showRecited() {
   const reciting = state.levelAuto || currentPreset() === RECITE_LEVEL;
-  const entryWords = Map.groupBy(zonedWords(), (word) => entryOf.get(blockOf.get(word)) ?? entryOf.get(word.closest('.table-card')));
+  const zoned = zonedWords();
+  const unfinished = new Set(state.levelAuto ? zoned.filter((word) => !isFound(word)).map(unitOf) : []);
+  const entryWords = Map.groupBy(zoned, (word) => entryOf.get(blockOf.get(word)) ?? entryOf.get(word.closest('.table-card')));
   for (const entry of blockEntries) {
-    const recited = reciting && entryWords.get(entry)?.every((word) => isFound(word) && !isMissed(word));
+    const recited = reciting && entryWords.get(entry)?.every((word) => isFound(word) && !isMissed(word) && !unfinished.has(unitOf(word)));
     entry.button.classList.toggle('recited', Boolean(recited));
   }
 }
@@ -1735,7 +1738,7 @@ function render() {
   blockOf = new Map(words.map((word) => [word, word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)]));
   sentenceOf = new Map();
   for (const block of new Set(blockOf.values())) {
-    if (!block?.matches(SENTENCE_UNITS) || block.closest('table')) continue;
+    if (!block?.matches(SENTENCE_UNITS) || block.matches(VERSE) || block.closest('table')) continue;
     const sentences = [[]];
     let gap = '';
     const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
@@ -1756,6 +1759,14 @@ function render() {
     sentences.forEach((sentence, index) => {
       if (!firsts.has(groups[index])) firsts.set(groups[index], sentence[0]);
       for (const word of sentence) sentenceOf.set(word, firsts.get(groups[index]));
+    });
+  }
+  const verses = Map.groupBy(words.filter((word) => blockOf.get(word)?.matches(VERSE)), (word) => blockOf.get(word));
+  for (const stanza of Map.groupBy(verses.values(), ([word]) => blockOf.get(word).parentElement).values()) {
+    const groups = pairGroups(stanza.length);
+    stanza.forEach((verse, index) => {
+      const [first] = stanza[groups.indexOf(groups[index])];
+      for (const word of verse) sentenceOf.set(word, first);
     });
   }
   for (const block of new Set(blockOf.values())) {
