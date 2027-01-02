@@ -659,11 +659,12 @@ function scrollToEnd(element) {
 
 const BLUR_PRESETS = [
   { name: 'Lire', hint: 'Rien de flouté', why: 'Parfait pour débuter !', rule: { blurAll: false } },
-  { name: 'Mots en gras', hint: 'Mots en gras floutés', why: 'Retenir les mots clés', rule: { blurAll: false, blurBold: true } },
   { name: 'Moitié 1', hint: '1 mot sur 2 flouté, à partir du 2ème', why: 'La moitié pour s\'aider', rule: { blurAll: false, blurEvery: 2, blurStart: 1 } },
   { name: 'Moitié 2', hint: '1 mot sur 2 flouté, à partir du 1er', why: 'L\'autre moitié à trouver', rule: { blurAll: false, blurEvery: 2 } },
   { name: 'Réciter', hint: 'Tout flouté', why: 'Le grand défi !', rule: {} },
+  { name: 'Mots en gras', hint: 'Mots en gras floutés', why: 'Retenir les mots clés', rule: { blurAll: false, blurBold: true } },
 ].map(({ rule, ...preset }) => ({ ...preset, rule: Object.fromEntries(BLUR_KEYS.map((key) => [key, rule[key] ?? DEFAULTS[key]])) }));
+const LEVELS = BLUR_PRESETS.slice(0, 4);
 const presetOf = (index) => BLUR_PRESETS[index] ?? { name: 'Personnalisé', hint: 'Réglage personnalisé', why: 'Fait sur mesure', rule: state.customRule };
 const currentPreset = () => {
   const current = effectiveRule(state);
@@ -700,9 +701,9 @@ function levelBar(onPick) {
     const blocks = zonedBlocks(zoned);
     const blurredBy = (levelRule) => maskedWords(blocks, { ...state, ...levelRule });
     const rate = blurRate(zoned.length, blurredBy(rule).length);
-    order = usefulLevels(BLUR_PRESETS.map((level) => blurredBy(level.rule)));
+    order = usefulLevels(LEVELS.map((level) => blurredBy(level.rule)));
     current = order.indexOf(preset);
-    if (zoned.length && preset !== -1 && current === -1) return onPick(0);
+    if (zoned.length && LEVELS[preset] && current === -1) return onPick(0);
     number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), `${current + 1} / ${order.length}`]));
     share.replaceChildren(muted('Flou '), `${rate} %`);
     if (steps.childElementCount !== order.length) steps.replaceChildren(...order.map(() => span('rounded-pill')));
