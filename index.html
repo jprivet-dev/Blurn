@@ -787,16 +787,16 @@
         </div>
         <div id="card-reference"></div>
       </div>
-      <div id="lines-notice" class="alert alert-info small py-2 rounded-pill" role="status" hidden>
-        <div class="d-flex flex-wrap align-items-center gap-2">
-          <span class="me-auto">Conserver les retours à la ligne&nbsp;?</span>
-          <button id="lines-off" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Non, ignorer les retours à la ligne" title="Non, ignorer les retours à la ligne">
-            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg>
-            <span class="d-none d-sm-inline">Non</span>
-          </button>
-          <button id="lines-keep" type="button" class="btn btn-sm btn-outline-primary btn-round btn-labeled" aria-label="Oui, conserver les retours à la ligne" title="Oui, conserver les retours à la ligne">
-            <svg width="16" height="16" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg>
+      <div id="lines-notice" class="alert text-bg-warning border-0 small py-2 rounded-pill" role="status" hidden>
+        <div class="d-flex align-items-center gap-2">
+          <span class="me-auto fw-semibold">Conserver les retours à la ligne&nbsp;?</span>
+          <button id="lines-keep" type="button" class="btn btn-sm session-button rounded-pill" aria-label="Oui, conserver les retours à la ligne" title="Oui, conserver les retours à la ligne">
+            <svg width="12" height="12" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#check"/></svg>
             <span class="d-none d-sm-inline">Oui</span>
+          </button>
+          <button id="lines-off" type="button" class="btn btn-sm session-button rounded-pill" aria-label="Non, ignorer les retours à la ligne" title="Non, ignorer les retours à la ligne">
+            <svg width="12" height="12" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#xmark"/></svg>
+            <span class="d-none d-sm-inline">Non</span>
           </button>
         </div>
       </div>

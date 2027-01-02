@@ -791,7 +791,7 @@ main:has(#study[hidden], #empty-state:not([hidden])) {
   --bs-dropdown-link-active-bg: var(--bs-warning);
 }
 
-#session-continue {
+:is(#session-continue, #lines-off) {
   --session-color: var(--bs-danger);
 }
 
