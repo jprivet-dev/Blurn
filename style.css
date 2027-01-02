@@ -749,16 +749,16 @@ main:has(#study[hidden], #empty-state:not([hidden])) {
   display: none;
 }
 
-.session-button {
-  --session-color: var(--bs-success);
+.pill-button {
+  --pill-color: var(--bs-success);
   --bs-btn-padding-x: 0.625rem;
   --bs-btn-font-size: 0.8rem;
   --bs-btn-font-weight: 600;
   --bs-btn-color: #fff;
-  --bs-btn-bg: var(--session-color);
+  --bs-btn-bg: var(--pill-color);
   --bs-btn-border-width: 0;
   --bs-btn-hover-color: var(--bs-btn-color);
-  --bs-btn-hover-bg: color-mix(in srgb, var(--session-color) 90%, #000);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--pill-color) 90%, #000);
   --bs-btn-active-color: var(--bs-btn-color);
   --bs-btn-active-bg: var(--bs-btn-hover-bg);
   --bs-btn-focus-box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff;
@@ -771,7 +771,7 @@ main:has(#study[hidden], #empty-state:not([hidden])) {
   white-space: nowrap;
 }
 
-.session-button::after {
+.pill-button::after {
   content: "";
   position: absolute;
   inset: -0.3rem -0.2rem;
@@ -782,7 +782,7 @@ main:has(#study[hidden], #empty-state:not([hidden])) {
 }
 
 #session-set {
-  --session-color: var(--bs-warning);
+  --pill-color: var(--bs-warning);
   --bs-btn-color: #000;
 }
 
@@ -791,8 +791,8 @@ main:has(#study[hidden], #empty-state:not([hidden])) {
   --bs-dropdown-link-active-bg: var(--bs-warning);
 }
 
-:is(#session-continue, #lines-off) {
-  --session-color: var(--bs-danger);
+.pill-no {
+  --pill-color: var(--bs-danger);
 }
 
 [data-status="running"] .session-close,
