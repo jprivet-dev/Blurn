@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, leftLabel, masked, nextLevel, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
+import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, joinsBackslash, leftLabel, masked, nextLevel, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
 
 test('sessionTime gives the time left and stays within the session', () => {
   const duration = 5 * 60000;
@@ -322,6 +322,15 @@ test('wordSegments keeps a slash with the word on its left, and asks for a lone 
   }
   assert.deepEqual(words('var/cache a / b', false), ['var/', 'cache', 'a', 'b']);
   assert.deepEqual(words('cd var/cache; $a / $b', true, true), ['cd', 'var/', 'cache', '$a', '$b']);
+});
+
+test('joinsBackslash needs a word before, and a word of at least two characters after', () => {
+  assert.equal(joinsBackslash('use Symfony', 'My'), true);
+  assert.equal(joinsBackslash('Été', 'Éa'), true);
+  assert.equal(joinsBackslash('String', 'u;'), false);
+  assert.equal(joinsBackslash('App', '{User}'), false);
+  assert.equal(joinsBackslash('new ', 'App'), false);
+  assert.equal(joinsBackslash('', 'App'), false);
 });
 
 test('wordSegments keeps a backslash with the word on its left, except before a single letter, inside and outside code, text unchanged', () => {

@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { LAST_SECONDS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, leftLabel, masked, nextLevel, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
+import { LAST_SECONDS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, joinsBackslash, leftLabel, masked, nextLevel, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -270,8 +270,7 @@ function joinElisions(nodes) {
 function joinBackslashes(nodes) {
   nodes.slice(1, -1).forEach((node, index) => {
     const [previous, next] = [nodes[index], nodes[index + 2]];
-    if (node.data !== '\\' || !node.parentElement.closest('pre')) return;
-    if (!/[\p{L}\p{N}_]$/u.test(previous.data) || !/^[\p{L}_][\p{L}\p{N}_]/u.test(next.data)) return;
+    if (node.data !== '\\' || !node.parentElement.closest('pre') || !joinsBackslash(previous.data, next.data)) return;
     previous.data += node.data;
     node.data = '';
   });
