@@ -1696,6 +1696,47 @@ function showResume() {
   )));
 }
 
+function splitSentences(block) {
+  const sentences = [[]];
+  let gap = '';
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node.parentElement.closest(SENTENCE_UNITS) !== block) continue;
+    const word = node.parentElement.closest('.word');
+    if (!word) {
+      gap += node.data;
+      continue;
+    }
+    if (SENTENCE_END.test(gap) && sentences.at(-1).length) sentences.push([]);
+    gap = '';
+    sentences.at(-1).push(word);
+  }
+  return sentences;
+}
+
+function splitStanzas() {
+  const verses = Map.groupBy(words.filter((word) => blockOf.get(word)?.matches(VERSE)), (word) => blockOf.get(word));
+  return [...Map.groupBy(verses.values(), ([word]) => blockOf.get(word).parentElement).values()];
+}
+
+function joinUnits(units, groups) {
+  units.forEach((unit, index) => {
+    const [first] = units[groups.indexOf(groups[index])];
+    for (const word of unit) sentenceOf.set(word, first);
+  });
+}
+
+function groupSentences() {
+  sentenceOf = new Map();
+  for (const block of new Set(blockOf.values())) {
+    if (!block?.matches(SENTENCE_UNITS) || block.matches(VERSE) || block.closest('table')) continue;
+    const sentences = splitSentences(block);
+    joinUnits(sentences, sentenceGroups(sentences.map((sentence) => sentence.length), SENTENCE_MIN_WORDS));
+  }
+  for (const stanza of splitStanzas()) joinUnits(stanza, pairGroups(stanza.length));
+}
+
 function render() {
   closeTableOptions();
   startDemo();
@@ -1736,39 +1777,7 @@ function render() {
     }
   }
   blockOf = new Map(words.map((word) => [word, word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)]));
-  sentenceOf = new Map();
-  for (const block of new Set(blockOf.values())) {
-    if (!block?.matches(SENTENCE_UNITS) || block.matches(VERSE) || block.closest('table')) continue;
-    const sentences = [[]];
-    let gap = '';
-    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) {
-      const node = walker.currentNode;
-      if (node.parentElement.closest(SENTENCE_UNITS) !== block) continue;
-      const word = node.parentElement.closest('.word');
-      if (!word) {
-        gap += node.data;
-        continue;
-      }
-      if (SENTENCE_END.test(gap) && sentences.at(-1).length) sentences.push([]);
-      gap = '';
-      sentences.at(-1).push(word);
-    }
-    const groups = sentenceGroups(sentences.map((sentence) => sentence.length), SENTENCE_MIN_WORDS);
-    const firsts = new Map();
-    sentences.forEach((sentence, index) => {
-      if (!firsts.has(groups[index])) firsts.set(groups[index], sentence[0]);
-      for (const word of sentence) sentenceOf.set(word, firsts.get(groups[index]));
-    });
-  }
-  const verses = Map.groupBy(words.filter((word) => blockOf.get(word)?.matches(VERSE)), (word) => blockOf.get(word));
-  for (const stanza of Map.groupBy(verses.values(), ([word]) => blockOf.get(word).parentElement).values()) {
-    const groups = pairGroups(stanza.length);
-    stanza.forEach((verse, index) => {
-      const [first] = stanza[groups.indexOf(groups[index])];
-      for (const word of verse) sentenceOf.set(word, first);
-    });
-  }
+  groupSentences();
   for (const block of new Set(blockOf.values())) {
     if (block && block !== output && !block.closest('table')) addBlockBlurButton(block);
   }
