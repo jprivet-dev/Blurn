@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, leftLabel, masked, needsReplay, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
+import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, leftLabel, masked, nextLevel, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
 
 test('sessionTime gives the time left and stays within the session', () => {
   const duration = 5 * 60000;
@@ -279,7 +279,8 @@ test('wordSegments joins operations made only of numbers and basic operators, sp
     '7 × 8 = 56': ['7 × 8', '=', '56'],
     'Soit 12 + 3 - 5 pommes': ['Soit', '12 + 3 - 5', 'pommes'],
     '16 ÷ 4, 8 / 2, 3 * 2, 9 − 1': ['16 ÷ 4', '8 / 2', '3 * 2', '9 − 1'],
-    '2,5 + 50 %, 10% × 3': ['2,5 + 50', '10% × 3'],
+    '2,5 + 50 %, 10% × 3': ['2,5 + 50', '%', '10% × 3'],
+    '97 % et 3\u202f%, x%, en %': ['97', '%', 'et', '3', '%', 'x', 'en', '%'],
     '2020 - 2024 et 12/05/2026': ['2020 - 2024', 'et', '12/05/2026'],
     '(2 + 3) × 4': ['2 + 3', '×', '4'],
     '7 x 8': ['7', 'x', '8'],
@@ -299,6 +300,28 @@ test('wordSegments joins operations made only of numbers and basic operators, sp
   }
   assert.deepEqual(words('7 × 8 = 56', false), ['7', '8', '56']);
   assert.deepEqual(words('5 + 3', true, true), ['5', '+', '3']);
+  assert.deepEqual(words('97 %', false), ['97']);
+  assert.deepEqual(words('$a % 2', true, true), ['$a', '2']);
+});
+
+test('wordSegments keeps a slash with the word on its left, and asks for a lone slash when math is enabled outside code, text unchanged', () => {
+  const words = (text, math = true, code = false) => wordSegments(text, math, code).filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
+  const samples = {
+    'var/cache/prod': ['var/', 'cache/', 'prod'],
+    '/var/www/ et ./bin/console': ['var/', 'www/', 'et', 'bin/', 'console'],
+    'https://blurn.fr/app': ['https', 'blurn.fr/', 'app'],
+    'km/h, et/ou': ['km/', 'h', 'et/', 'ou'],
+    'Sons /t/ ou (/ɪd/, /tʃ/)': ['Sons', 't', 'ou', 'ɪd', 'tʃ'],
+    'a / b': ['a', '/', 'b'],
+    'x / 2 + 1': ['x', '/', '2 + 1'],
+    '6 / 2, 6/2, 12/05/2024': ['6 / 2', '6/2', '12/05/2024'],
+  };
+  for (const [text, expected] of Object.entries(samples)) {
+    assert.deepEqual(words(text), expected, text);
+    assert.equal(wordSegments(text, true).map(({ segment }) => segment).join(''), text);
+  }
+  assert.deepEqual(words('var/cache a / b', false), ['var/', 'cache', 'a', 'b']);
+  assert.deepEqual(words('cd var/cache; $a / $b', true, true), ['cd', 'var/', 'cache', '$a', '$b']);
 });
 
 test('scoreRate rounds down, so that 100 means no failed word', () => {
@@ -326,13 +349,14 @@ test('usefulLevels drops a level blurring the same words as a higher one, but ke
   assert.deepEqual(usefulLevels([[], ['a'], [], ['a'], ['a']]), [0, 4]);
 });
 
-test('needsReplay counts the passes, or waits for a flawless one in auto', () => {
-  assert.equal(needsReplay(1, 1, 2), false);
-  assert.equal(needsReplay(3, 2, 0), true);
-  assert.equal(needsReplay(3, 3, 1), false);
-  assert.equal(needsReplay('auto', 1, 1), true);
-  assert.equal(needsReplay('auto', 8, 1), true);
-  assert.equal(needsReplay('auto', 1, 0), false);
+test('nextLevel goes up without a mistake, down with one, never below the first, and ends after the last', () => {
+  assert.equal(nextLevel([0, 1, 2, 3], 0, false), 1);
+  assert.equal(nextLevel([0, 1, 2, 3], 2, true), 1);
+  assert.equal(nextLevel([0, 1, 2, 3], 0, true), 0);
+  assert.equal(nextLevel([0, 1, 2, 3], 3, true), 2);
+  assert.equal(nextLevel([0, 1, 2, 3], 3, false), undefined);
+  assert.equal(nextLevel([0, 3], 0, false), 3);
+  assert.equal(nextLevel([0, 3], 3, true), 0);
 });
 
 test('sentenceGroups joins sentences until a group reaches the minimum, a short last group going to the previous one', () => {
