@@ -733,6 +733,10 @@ const currentPreset = () => {
 
 const span = (className, textContent = '') => Object.assign(document.createElement('span'), { className, textContent });
 
+const withArrow = (text) => text.split(/(→)/).map((part) => (part === '→'
+  ? Object.assign(span(''), { innerHTML: `${icon('arrow-right', 14)}<span class="visually-hidden">→</span>` })
+  : part));
+
 const showReached = (steps, level) => [...steps.children].forEach((step, index) => step.classList.toggle('reached', index <= level));
 
 function levelBar(onPick) {
@@ -766,12 +770,18 @@ function levelBar(onPick) {
     order = [...usefulLevels(LEVELS.map(({ rule }) => maskedWords(blocks, { ...state, ...rule }))), AUTO];
     current = order.indexOf(auto ? AUTO : preset);
     if (zoned.length && LEVELS[preset] && current === -1) return onPick(0);
-    number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), auto ? `1 → ${current}` : `${current + 1} / ${order.length - 1}`]));
+    number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), ...(auto ? withArrow(`1 → ${current}`) : [`${current + 1} / ${order.length - 1}`])]));
     share.replaceChildren(muted('Flou '), auto ? 'auto' : `${blurRate(zoned.length, blurredWords().length)} %`);
     if (steps.childElementCount !== order.length) steps.replaceChildren(...order.map(() => span('rounded-pill')));
     showReached(steps, current);
     const lines = playable ? [name, why] : [NO_WORD];
-    if (label.textContent !== lines.join('')) label.replaceChildren(...lines.map((line) => span('text-truncate', line)));
+    if (label.textContent !== lines.join('')) {
+      label.replaceChildren(...lines.map((line) => {
+        const row = span('text-truncate');
+        row.append(...withArrow(line));
+        return row;
+      }));
+    }
     label.classList.toggle('text-body-tertiary', playable);
     label.classList.toggle('text-danger', !playable);
     easier.disabled = current <= 0;
