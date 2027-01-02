@@ -413,9 +413,19 @@ function applyBlur(game = gameWords()) {
     word.classList.toggle('blurred', hidden.has(word) && !isFound(word));
     word.classList.toggle('current', word === current);
   }
+  showRecited();
   revealInBox(current);
   placeUnderline();
   showZoom();
+}
+
+function showRecited() {
+  const reciting = state.levelAuto || currentPreset() === LEVELS.length - 1;
+  const entryWords = Map.groupBy(zonedWords(), (word) => entryOf.get(blockOf.get(word)) ?? entryOf.get(word.closest('.table-card')));
+  for (const entry of blockEntries) {
+    const recited = reciting && entryWords.get(entry)?.every((word) => isFound(word) && !word.classList.contains('missed'));
+    entry.button.classList.toggle('recited', Boolean(recited));
+  }
 }
 
 const zoomFrame = Object.assign(document.createElement('div'), { className: 'word-zoom mb-2', hidden: true });

@@ -378,6 +378,12 @@ main:has(#study:not([hidden])) > .fixed-bottom {
   filter: grayscale(1);
 }
 
+#output .block-blur.recited:not(:hover) {
+  opacity: 1;
+  filter: none;
+  color: var(--bs-success);
+}
+
 #output > * {
   zoom: var(--text-zoom, 1);
 }
