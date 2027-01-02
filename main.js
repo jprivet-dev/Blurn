@@ -420,10 +420,10 @@ function applyBlur(game = gameWords()) {
 }
 
 function showRecited() {
-  const reciting = state.levelAuto || currentPreset() === LEVELS.length - 1;
+  const reciting = state.levelAuto || currentPreset() === RECITE_LEVEL;
   const entryWords = Map.groupBy(zonedWords(), (word) => entryOf.get(blockOf.get(word)) ?? entryOf.get(word.closest('.table-card')));
   for (const entry of blockEntries) {
-    const recited = reciting && entryWords.get(entry)?.every((word) => isFound(word) && !word.classList.contains('missed'));
+    const recited = reciting && entryWords.get(entry)?.every((word) => isFound(word) && !isMissed(word));
     entry.button.classList.toggle('recited', Boolean(recited));
   }
 }
@@ -591,6 +591,7 @@ function celebrate(element) {
 }
 
 const isFound = (word) => word.classList.contains('found');
+const isMissed = (word) => word.classList.contains('missed');
 const nextToFind = (words) => words.find((word) => !isFound(word));
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -711,7 +712,8 @@ const BLUR_PRESETS = [
   { name: 'Moitié 2', hint: '1 mot sur 2 flouté, à partir du 1er', why: 'L\'autre moitié à trouver', rule: { blurEvery: 2 } },
   { name: 'Mots en gras', hint: 'Mots en gras floutés', why: 'Retenir les mots clés', rule: { blurBold: true } },
 ].map(({ rule, ...preset }) => ({ ...preset, rule: Object.fromEntries(BLUR_KEYS.map((key) => [key, rule[key] ?? DEFAULTS[key]])) }));
-const AUTO_LEVEL = 3;
+const RECITE_LEVEL = 2;
+const AUTO_LEVEL = RECITE_LEVEL + 1;
 const LEVELS = BLUR_PRESETS.slice(0, AUTO_LEVEL);
 const presetOf = (index) => BLUR_PRESETS[index] ?? { name: 'Personnalisé', hint: 'Réglage personnalisé', why: 'Fait sur mesure', rule: state.customRule };
 const currentPreset = () => {
@@ -867,7 +869,7 @@ function addWordTags() {
     const unit = unitOf(word);
     const own = words.filter((item) => unitOf(item) === unit);
     if (!state.levelAuto || !own.every(isFound)) return;
-    const slipped = own.some((item) => item.classList.contains('missed'));
+    const slipped = own.some(isMissed);
     const level = nextLevel(levelsByUnit(zonedWords()).get(unit), levelOf(word), slipped);
     if (level === undefined) return;
     autoLevels.set(unit, level);
