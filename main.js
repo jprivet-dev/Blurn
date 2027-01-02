@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { BLUR_DEFAULTS, LAST_SECONDS, LEVELS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, joinsBackslash, leftLabel, masked, nextLevel, pairGroups, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
+import { BLUR_DEFAULTS, LAST_SECONDS, LEVELS, autoScope, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, joinsBackslash, leftLabel, masked, nextLevel, pairGroups, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -349,6 +349,15 @@ function zonedWords() {
   return [...output.querySelectorAll('.word')].filter((word) => wordSet.has(word) && inBlur(word));
 }
 
+function applyScopes() {
+  const cells = Map.groupBy(zonedWords(), (word) => word.closest('td'));
+  for (const table of output.querySelectorAll('table[data-scope-choice]')) {
+    const { scopeChoice } = table.dataset;
+    const counts = [...cells].filter(([cell]) => table.contains(cell)).map(([, own]) => own.length);
+    table.dataset.blurScope = scopeChoice === AUTO_SCOPE ? autoScope(table.querySelectorAll('.blurred-column').length, counts) : scopeChoice;
+  }
+}
+
 const isBold = (word) => Boolean(word.closest('strong'));
 
 function zonedBlocks(zoned = zonedWords()) {
@@ -586,7 +595,13 @@ function placeUnderline() {
 }
 
 const collator = new Intl.Collator('fr', { numeric: true });
-const SCOPE_LABELS = { cell: 'Cellule', column: 'Colonne', row: 'Ligne' };
+const AUTO_SCOPE = 'auto';
+const SCOPES = {
+  [AUTO_SCOPE]: { label: 'Auto', iconName: 'wand-magic-sparkles', hint: 'Une colonne cochée : Colonne. Plusieurs : Cellule, ou Ligne si une cellule dépasse 7 mots.' },
+  cell: { label: 'Cellule', iconName: 'blur-cell', hint: 'Flouter des cellules entières, ligne par ligne.' },
+  column: { label: 'Colonne', iconName: 'blur-column', hint: 'Flouter mot par mot, de haut en bas.' },
+  row: { label: 'Ligne', iconName: 'blur-row', hint: 'Flouter mot par mot, de gauche à droite.' },
+};
 const icon = (name, size = 16) =>
   `<svg width="${size}" height="${size}" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#${name}"/></svg>`;
 
@@ -920,6 +935,7 @@ function addWordTags() {
     alignZone(words[0], words);
   };
   const refresh = () => {
+    applyScopes();
     const words = gameWords();
     if (complete && !words.every(isFound)) return restart();
     const current = new Set(words);
@@ -1076,6 +1092,7 @@ function setBlocksBlur(entries, blurred) {
 function setBlockBlur(entry, blurred) {
   if (blurState(entry) === String(blurred)) return;
   setBlocksBlur([entry], blurred);
+  applyScopes();
   applyBlur();
 }
 
@@ -1403,11 +1420,11 @@ function addRowPicker(table, rows) {
 }
 
 function scopePicker(table, showOptions) {
-  const scopeButtons = Object.entries(SCOPE_LABELS).map(([scope, label]) => {
+  const scopeButtons = Object.entries(SCOPES).map(([scope, { label, iconName }]) => {
     const button = Object.assign(document.createElement('button'), {
       type: 'button',
-      className: 'btn btn-outline-primary d-flex align-items-center justify-content-center gap-2',
-      innerHTML: `${icon(`blur-${scope}`)}${label}`,
+      className: 'btn btn-outline-primary d-flex align-items-center justify-content-center gap-1 gap-sm-2 px-1 px-sm-2',
+      innerHTML: `${icon(iconName)}${label}`,
     });
     button.addEventListener('click', () => {
       setScope(scope);
@@ -1415,8 +1432,10 @@ function scopePicker(table, showOptions) {
     });
     return { scope, button };
   });
+  const scopeHint = Object.assign(document.createElement('div'), { className: 'small text-body-secondary mt-1' });
   const setScope = (current) => {
-    table.dataset.blurScope = current;
+    table.dataset.scopeChoice = current;
+    scopeHint.textContent = SCOPES[current].hint;
     for (const { scope, button } of scopeButtons) {
       button.classList.toggle('active', scope === current);
       button.setAttribute('aria-pressed', scope === current);
@@ -1428,7 +1447,7 @@ function scopePicker(table, showOptions) {
   scopeGroup.setAttribute('aria-label', 'Effet de flou');
   scopeGroup.append(...scopeButtons.map(({ button }) => button));
   const scopeField = document.createElement('div');
-  scopeField.append(Object.assign(document.createElement('div'), { className: 'mb-1', textContent: 'Effet de flou' }), scopeGroup);
+  scopeField.append(Object.assign(document.createElement('div'), { className: 'mb-1', textContent: 'Effet de flou' }), scopeGroup, scopeHint);
   return { scopeField, setScope };
 }
 
@@ -1561,7 +1580,7 @@ function addTableControls(table, wrapper) {
   const onReorder = () => shareTable(tableEntry, true);
   const { orderField, getOrder, setOrder, showColumnOptions } = orderPicker(table, { headers, names, original, showRange, showOptions, onReorder });
   const { scopeField, setScope } = scopePicker(table, showOptions);
-  setScope('cell');
+  setScope(AUTO_SCOPE);
 
   const columnRows = columns.map(({ row }) => row);
   const onOrder = () => {
@@ -1577,7 +1596,7 @@ function addTableControls(table, wrapper) {
 
   const getSettings = () => ({
     ...getOrder(),
-    scope: table.dataset.blurScope,
+    scope: table.dataset.scopeChoice,
     columns: columnOrder().map((column) => {
       const { classList } = headers[column];
       return { column, inactive: classList.contains('inactive-column'), hidden: classList.contains('hidden-column') };
