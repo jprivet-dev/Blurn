@@ -376,27 +376,37 @@ test('usefulLevels drops a level blurring the same words as a higher one, but ke
   assert.deepEqual(usefulLevels([[], ['a'], [], ['a'], ['a']]), [0, 4]);
 });
 
-test('nextLevel goes up without a mistake, down with one, never below the first, and ends after the last', () => {
-  assert.equal(nextLevel([0, 1, 2, 3], 0, false), 1);
-  assert.equal(nextLevel([0, 1, 2, 3], 2, true), 1);
-  assert.equal(nextLevel([0, 1, 2, 3], 0, true), 0);
-  assert.equal(nextLevel([0, 1, 2, 3], 3, true), 2);
-  assert.equal(nextLevel([0, 1, 2, 3], 3, false), undefined);
-  assert.equal(nextLevel([0, 3], 0, false), 3);
-  assert.equal(nextLevel([0, 3], 3, true), 0);
+test('nextLevel without a mistake jumps from the first to the last, then goes up one by one, and ends after the last', () => {
+  assert.equal(nextLevel([0, 1, 2, 3], 0, 0), 3);
+  assert.equal(nextLevel([0, 1, 2, 3], 1, 0), 2);
+  assert.equal(nextLevel([0, 1, 2, 3], 2, 0), 3);
+  assert.equal(nextLevel([0, 1, 2, 3], 3, 0), undefined);
+  assert.equal(nextLevel([0, 3], 0, 0), 3);
+  assert.equal(nextLevel([0], 0, 0), undefined);
 });
 
-test('LEVELS go from reading to reciting one by one, a single word skipping the halves, and a mistake when reciting going back to the second half', () => {
+test('nextLevel stays with one mistake, goes down one level from two, and never below the first', () => {
+  for (const level of [0, 1, 2, 3]) assert.equal(nextLevel([0, 1, 2, 3], level, 1), level);
+  assert.equal(nextLevel([0, 1, 2, 3], 3, 2), 2);
+  assert.equal(nextLevel([0, 1, 2, 3], 2, 5), 1);
+  assert.equal(nextLevel([0, 1, 2, 3], 1, 2), 0);
+  assert.equal(nextLevel([0, 1, 2, 3], 0, 2), 0);
+  assert.equal(nextLevel([0, 3], 3, 2), 0);
+});
+
+test('LEVELS go straight from reading to reciting, a struggling group climbing back through the halves, which a single word skips', () => {
   const levelsOf = (...words) => usefulLevels(LEVELS.map(({ rule }) => words.filter((_, index) => masked(words, rule)[index])));
-  const climb = (levels) => {
+  const climb = (levels, ...mistakes) => {
     const path = [];
-    for (let level = levels[0]; level !== undefined; level = nextLevel(levels, level, false)) path.push(LEVELS[level].name);
+    for (let level = levels[0]; level !== undefined; level = nextLevel(levels, level, mistakes.shift() ?? 0)) path.push(LEVELS[level].name);
     return path;
   };
   const levels = levelsOf('le', 'vieux', 'chat', 'gris', 'dort', 'sur', 'le', 'canapé');
-  assert.deepEqual(climb(levels), ['Lire', 'Moitié 1', 'Moitié 2', 'Réciter']);
+  assert.deepEqual(levels.map((level) => LEVELS[level].name), ['Lire', 'Moitié 1', 'Moitié 2', 'Réciter']);
+  assert.deepEqual(climb(levels), ['Lire', 'Réciter']);
+  assert.deepEqual(climb(levels, 0, 1), ['Lire', 'Réciter', 'Réciter']);
+  assert.deepEqual(climb(levels, 0, 2, 2), ['Lire', 'Réciter', 'Moitié 2', 'Moitié 1', 'Moitié 2', 'Réciter']);
   assert.deepEqual(climb(levelsOf('chat')), ['Lire', 'Réciter']);
-  assert.equal(LEVELS[nextLevel(levels, levels.at(-1), true)].name, 'Moitié 2');
 });
 
 test('sentenceGroups joins sentences until a group reaches the minimum, a short last group going to the previous one', () => {

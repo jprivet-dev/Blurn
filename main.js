@@ -914,8 +914,8 @@ function addWordTags() {
     const unit = unitOf(word);
     const own = words.filter((item) => unitOf(item) === unit);
     if (!state.levelAuto || !own.every(isFound)) return;
-    const slipped = own.some(isMissed);
-    const level = nextLevel(levelsByUnit(zonedWords()).get(unit), levelOf(word), slipped);
+    const mistakes = own.filter(isMissed).length;
+    const level = nextLevel(levelsByUnit(zonedWords()).get(unit), levelOf(word), mistakes);
     if (level === undefined) return;
     autoLevels.set(unit, level);
     for (const item of own) item.classList.remove('found', 'missed');

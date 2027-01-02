@@ -319,8 +319,12 @@ export function usefulLevels(blurred) {
   return [...blurred.keys()].filter((index) => index === 0 || isUseful(blurred[index], index));
 }
 
-export function nextLevel(levels, current, failed) {
-  return levels[Math.max(0, levels.indexOf(current) + (failed ? -1 : 1))];
+const STEP_DOWN_MISTAKES = 2;
+
+export function nextLevel(levels, current, mistakes) {
+  const index = levels.indexOf(current);
+  if (mistakes) return levels[Math.max(0, mistakes < STEP_DOWN_MISTAKES ? index : index - 1)];
+  return index === 0 && levels.length > 1 ? levels.at(-1) : levels[index + 1];
 }
 
 export function sentenceGroups(counts, min) {
