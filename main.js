@@ -54,6 +54,7 @@ const TAG_FREE = 1;
 const TAG_FONT_MIN = 0.6;
 const TAG_FADE = 400;
 const TAG_ZOOM = 0.6;
+const DOTS_BLINK = 400;
 const SCROLL_VALUES = range(1, 10);
 const FOLLOW_VALUES = ['underline', 'text', 'zoom'];
 const HIGHLIGHT_LABELS = { yellow: 'Jaune', green: 'Vert', orange: 'Orange', pink: 'Rose', blue: 'Bleu' };
@@ -879,11 +880,16 @@ function addWordTags() {
   progress.append(progressBar);
   const dots = Object.assign(document.createElement('div'), { className: 'level-dots position-absolute bottom-100 start-0 end-0 justify-content-center gap-2 mb-2 pe-none', hidden: true });
   dots.setAttribute('aria-hidden', 'true');
+  let dotsShown = [];
   const showDots = (word) => {
     dots.hidden = !word;
+    const previous = dotsShown;
+    dotsShown = word ? [unitOf(word), levelOf(word)] : [];
     if (!word) return;
     const steps = usefulLevels(targetWords(zonedWords()));
     showReached(dots, steps.length, steps.indexOf(levelOf(word)));
+    if (reducedMotion.matches || dotsShown.every((value, index) => value === previous[index])) return;
+    for (const dot of dots.querySelectorAll('.reached')) dot.animate({ opacity: [0, 1] }, { duration: DOTS_BLINK, iterations: 2, easing: 'steps(2, jump-none)' });
   };
   const showStatus = (words) => {
     const ended = complete && started && words.length > 0;
