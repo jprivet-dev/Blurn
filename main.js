@@ -738,8 +738,10 @@ function scrollToEnd(element) {
   scrollTo({ top: scrollY + element.getBoundingClientRect().bottom - root.clientHeight + padding });
 }
 
+const SECOND_HALF = { name: 'Moitié 2', hint: '1 mot sur 2 flouté, à partir du 1er', why: 'L\'autre moitié à trouver', rule: { ...BLUR_DEFAULTS, blurEvery: 2 } };
 const BLUR_PRESETS = [
   ...LEVELS,
+  SECOND_HALF,
   { name: 'Mots en gras', hint: 'Mots en gras floutés', why: 'Retenir les mots clés', rule: { ...BLUR_DEFAULTS, blurBold: true } },
 ];
 const STAR = 'star';
@@ -2237,7 +2239,8 @@ const presetInputs = [...BLUR_PRESETS.keys(), -1].map((index) => {
   button.append(presetOf(index).name);
   const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-4' });
   col.append(input, button);
-  blurPresets.append(col);
+  if (presetOf(index) === SECOND_HALF) blurPresets.lastElementChild.before(col);
+  else blurPresets.append(col);
   input.addEventListener('change', () => applyPreset(index));
   return input;
 });
