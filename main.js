@@ -752,13 +752,11 @@ function levelBar(onPick) {
     const { name, why } = auto ? AUTO_MODE : presetOf(preset);
     const zoned = zonedWords();
     const blocks = zonedBlocks(zoned);
-    const blurredBy = (levelRule) => maskedWords(blocks, { ...state, ...levelRule });
-    const rate = blurRate(zoned.length, blurredBy(presetOf(preset).rule).length);
-    order = [...usefulLevels(LEVELS.map((level) => blurredBy(level.rule))), AUTO];
+    order = [...usefulLevels(LEVELS.map(({ rule }) => maskedWords(blocks, { ...state, ...rule }))), AUTO];
     current = order.indexOf(auto ? AUTO : preset);
     if (zoned.length && LEVELS[preset] && current === -1) return onPick(0);
     number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), auto ? `1 → ${current}` : `${current + 1} / ${order.length - 1}`]));
-    share.replaceChildren(muted('Flou '), auto ? 'auto' : `${rate} %`);
+    share.replaceChildren(muted('Flou '), auto ? 'auto' : `${blurRate(zoned.length, blurredWords().length)} %`);
     if (steps.childElementCount !== order.length) steps.replaceChildren(...order.map(() => span('rounded-pill')));
     [...steps.children].forEach((step, index) => step.classList.toggle('reached', index <= current));
     const lines = playable ? [name, why] : [NO_WORD];
@@ -897,8 +895,7 @@ function addWordTags() {
     if (complete && !words.every(isFound)) return restart();
     const current = new Set(words);
     for (const word of output.querySelectorAll('.found, .missed')) if (!current.has(word)) word.classList.remove('found', 'missed');
-    const zoned = zonedWords().length > 0;
-    tags.hidden = !zoned;
+    tags.hidden = !zonedWords().length;
     if (!words.length) {
       failed.clear();
       started = false;
@@ -2175,14 +2172,8 @@ function showBlurRule() {
 
 for (const input of [...Object.values(blurSelects), blurInvert, blurAll]) {
   input.addEventListener('change', () => {
-    for (const [key, field] of Object.entries(blurSelects)) state[key] = Number(field.value);
-    state.blurInvert = blurInvert.checked;
-    state.blurAll = blurAll.checked;
-    state.blurBold = false;
-    state.levelAuto = false;
-    save();
-    showBlurRule();
-    wordTags.restart();
+    const values = Object.fromEntries(Object.entries(blurSelects).map(([key, field]) => [key, Number(field.value)]));
+    updateRule({ ...values, blurInvert: blurInvert.checked, blurAll: blurAll.checked, blurBold: false, levelAuto: false });
   });
 }
 
