@@ -400,9 +400,9 @@ function progressOf(game) {
   return Math.round(done / zoned.length * 100);
 }
 
-function blurredWords() {
+function blurredWords(learning = isLearning()) {
   const zoned = zonedWords();
-  if (isLearning()) {
+  if (learning) {
     const masks = levelMasks(zoned);
     return zoned.filter((word) => masks[levelOf(word)].has(word));
   }
@@ -424,8 +424,8 @@ function gameWords() {
 }
 
 function applyBlur(game = gameWords()) {
-  const hidden = new Set(blurredWords());
   const playing = output.classList.contains('playing');
+  const hidden = new Set(blurredWords(playing && isLearning()));
   const current = playing && nextToFind(game);
   nextWord = playing ? current : game[0];
   for (const word of words) {
