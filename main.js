@@ -1640,7 +1640,7 @@ function addTableControls(table, wrapper) {
   optionsButton.setAttribute('aria-expanded', false);
   optionsButton.addEventListener('click', () => toggleTableOptions(tableEntry));
 
-  addBar(table.parentElement, scopeMark, linkMark, resetButton, ...linesButtons, optionsButton);
+  addBar(table.parentElement, linkMark, scopeMark, resetButton, ...linesButtons, optionsButton);
   const entry = addBlockBlurButton(wrapper);
   columnShows.push(...columns.map(({ show }) => show), showAll, entry.show, showBlurAll, showOptions);
   entry.show = showColumns;
