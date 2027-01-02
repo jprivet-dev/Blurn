@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, leftLabel, masked, nextLevel, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
+import { LEVELS, autoScope, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, joinsBackslash, leftLabel, masked, nextLevel, pairGroups, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
 
 test('sessionTime gives the time left and stays within the session', () => {
   const duration = 5 * 60000;
@@ -190,7 +190,7 @@ test('wordSegments keeps $, @, # and ? before a word, hyphenated words and perce
   assert.deepEqual(words(samples[0]), ['$name', '$user', 'id']);
   assert.deepEqual(words(samples[1]), ['@Override', '#main', 'titre']);
   assert.deepEqual(words(samples[2]), ['peut-être', 'c\'est-à-dire', 'fin']);
-  assert.deepEqual(words(samples[3]), ['50%', 'de', '3', 'et', 'x']);
+  assert.deepEqual(words(samples[3]), ['50%', 'de', '3 %', 'et', 'x']);
   assert.deepEqual(words(samples[4]), ['git', 'oneline', 'n']);
   assert.deepEqual(words(samples[5]), ['?Xxx', 'et', 'a', 'b', 'vraiment']);
   assert.deepEqual(words(samples[6]), ['$$', '$$b', 'et', '$b', 'a']);
@@ -279,8 +279,9 @@ test('wordSegments joins operations made only of numbers and basic operators, sp
     '7 × 8 = 56': ['7 × 8', '=', '56'],
     'Soit 12 + 3 - 5 pommes': ['Soit', '12 + 3 - 5', 'pommes'],
     '16 ÷ 4, 8 / 2, 3 * 2, 9 − 1': ['16 ÷ 4', '8 / 2', '3 * 2', '9 − 1'],
-    '2,5 + 50 %, 10% × 3': ['2,5 + 50', '%', '10% × 3'],
-    '97 % et 3\u202f%, x%, en %': ['97', '%', 'et', '3', '%', 'x', 'en', '%'],
+    '2,5 + 50 %, 10% × 3, 10 % × 3': ['2,5 + 50 %', '10% × 3', '10 % × 3'],
+    '97 % et 3\u202f%, 4\u00a0%, x%, en %': ['97 %', 'et', '3\u202f%', '4\u00a0%', 'x', 'en', '%'],
+    '2,5 % de 10 000 %, 5\n%': ['2,5 %', 'de', '10 000 %', '5', '%'],
     '2020 - 2024 et 12/05/2026': ['2020 - 2024', 'et', '12/05/2026'],
     '(2 + 3) × 4': ['2 + 3', '×', '4'],
     '7 x 8': ['7', 'x', '8'],
@@ -300,7 +301,8 @@ test('wordSegments joins operations made only of numbers and basic operators, sp
   }
   assert.deepEqual(words('7 × 8 = 56', false), ['7', '8', '56']);
   assert.deepEqual(words('5 + 3', true, true), ['5', '+', '3']);
-  assert.deepEqual(words('97 %', false), ['97']);
+  assert.deepEqual(words('97 %', false), ['97 %']);
+  assert.deepEqual(words('5 % 2', true, true), ['5', '2']);
   assert.deepEqual(words('$a % 2', true, true), ['$a', '2']);
 });
 
@@ -322,6 +324,33 @@ test('wordSegments keeps a slash with the word on its left, and asks for a lone 
   }
   assert.deepEqual(words('var/cache a / b', false), ['var/', 'cache', 'a', 'b']);
   assert.deepEqual(words('cd var/cache; $a / $b', true, true), ['cd', 'var/', 'cache', '$a', '$b']);
+});
+
+test('joinsBackslash needs a word before, and a word of at least two characters after', () => {
+  assert.equal(joinsBackslash('use Symfony', 'My'), true);
+  assert.equal(joinsBackslash('Été', 'Éa'), true);
+  assert.equal(joinsBackslash('String', 'u;'), false);
+  assert.equal(joinsBackslash('App', '{User}'), false);
+  assert.equal(joinsBackslash('new ', 'App'), false);
+  assert.equal(joinsBackslash('', 'App'), false);
+});
+
+test('wordSegments keeps a backslash with the word on its left, except before a single letter, inside and outside code, text unchanged', () => {
+  const samples = {
+    'Symfony\\My\\Current\\Component': ['Symfony\\', 'My\\', 'Current\\', 'Component'],
+    '\\App\\Entity': ['App\\', 'Entity'],
+    'Symfony\\': ['Symfony\\'],
+    'C:\\Users\\Jean': ['C', 'Users\\', 'Jean'],
+    '"Hello\\n"': ['Hello', 'n'],
+    'App\\{Foo}': ['App', 'Foo'],
+  };
+  for (const [text, expected] of Object.entries(samples)) {
+    for (const code of [false, true]) {
+      const segments = wordSegments(text, true, code);
+      assert.deepEqual(segments.filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment), expected, text);
+      assert.equal(segments.map(({ segment }) => segment).join(''), text);
+    }
+  }
 });
 
 test('scoreRate rounds down, so that 100 means no failed word', () => {
@@ -349,14 +378,38 @@ test('usefulLevels drops a level blurring the same words as a higher one, but ke
   assert.deepEqual(usefulLevels([[], ['a'], [], ['a'], ['a']]), [0, 4]);
 });
 
-test('nextLevel goes up without a mistake, down with one, never below the first, and ends after the last', () => {
-  assert.equal(nextLevel([0, 1, 2, 3], 0, false), 1);
-  assert.equal(nextLevel([0, 1, 2, 3], 2, true), 1);
-  assert.equal(nextLevel([0, 1, 2, 3], 0, true), 0);
-  assert.equal(nextLevel([0, 1, 2, 3], 3, true), 2);
-  assert.equal(nextLevel([0, 1, 2, 3], 3, false), undefined);
-  assert.equal(nextLevel([0, 3], 0, false), 3);
-  assert.equal(nextLevel([0, 3], 3, true), 0);
+test('nextLevel without a mistake goes straight to the last level, and ends after it', () => {
+  assert.equal(nextLevel([0, 1, 2], 0, 0), 2);
+  assert.equal(nextLevel([0, 1, 2], 1, 0), 2);
+  assert.equal(nextLevel([0, 1, 2], 2, 0), undefined);
+  assert.equal(nextLevel([0, 2], 0, 0), 2);
+  assert.equal(nextLevel([0], 0, 0), undefined);
+});
+
+test('nextLevel stays with one mistake, goes down one level from two, and never below the first', () => {
+  for (const level of [0, 1, 2]) assert.equal(nextLevel([0, 1, 2], level, 1), level);
+  assert.equal(nextLevel([0, 1, 2], 2, 2), 1);
+  assert.equal(nextLevel([0, 1, 2], 1, 5), 0);
+  assert.equal(nextLevel([0, 1, 2], 0, 2), 0);
+  assert.equal(nextLevel([0, 2], 2, 2), 0);
+});
+
+test('LEVELS go straight from reading to reciting, a struggling group climbing back through the half, which a single word skips', () => {
+  const levelsOf = (...words) => usefulLevels(LEVELS.map(({ rule }) => words.filter((_, index) => masked(words, rule)[index])));
+  const climb = (levels, ...mistakes) => {
+    const path = [];
+    for (let level = levels[0]; level !== undefined; level = nextLevel(levels, level, mistakes.shift() ?? 0)) path.push(LEVELS[level].name);
+    return path;
+  };
+  const levels = levelsOf('le', 'vieux', 'chat', 'gris', 'dort', 'sur', 'le', 'canapé');
+  assert.deepEqual(levels.map((level) => LEVELS[level].name), ['Lire', 'Moitié 1', 'Tout flou']);
+  assert.deepEqual(climb(levels), ['Lire', 'Tout flou']);
+  assert.deepEqual(climb(levels, 0, 1), ['Lire', 'Tout flou', 'Tout flou']);
+  assert.deepEqual(climb(levels, 0, 2, 2), ['Lire', 'Tout flou', 'Moitié 1', 'Lire', 'Tout flou']);
+  assert.deepEqual(climb(levelsOf('chat')), ['Lire', 'Tout flou']);
+  assert.deepEqual(climb(levels, 0, 2), ['Lire', 'Tout flou', 'Moitié 1', 'Tout flou']);
+  assert.deepEqual(climb(levels.slice(0, 2), 0, 2), ['Lire', 'Moitié 1', 'Lire', 'Moitié 1']);
+  assert.deepEqual(climb(levels.slice(0, 1)), ['Lire']);
 });
 
 test('sentenceGroups joins sentences until a group reaches the minimum, a short last group going to the previous one', () => {
@@ -366,6 +419,23 @@ test('sentenceGroups joins sentences until a group reaches the minimum, a short 
   assert.deepEqual(sentenceGroups([2, 12, 3, 4], 7), [0, 0, 1, 1]);
   assert.deepEqual(sentenceGroups([8, 2], 7), [0, 0]);
   assert.deepEqual(sentenceGroups([1, 1, 9, 2, 3], 7), [0, 0, 0, 0, 0]);
+});
+
+test('autoScope blurs a single column as a column, and several ones by cell, or by row as soon as a cell has more than 7 words', () => {
+  assert.equal(autoScope(1, [1, 1, 1]), 'column');
+  assert.equal(autoScope(1, [12, 3]), 'column');
+  assert.equal(autoScope(2, [1, 7, 2, 7]), 'cell');
+  assert.equal(autoScope(2, [1, 7, 2, 8]), 'row');
+  assert.equal(autoScope(5, [3, 3, 3, 3, 3]), 'cell');
+  assert.equal(autoScope(2, []), 'cell');
+});
+
+test('pairGroups joins items two by two, a last one alone going to the previous pair', () => {
+  assert.deepEqual(pairGroups(0), []);
+  assert.deepEqual(pairGroups(1), [0]);
+  assert.deepEqual(pairGroups(3), [0, 0, 0]);
+  assert.deepEqual(pairGroups(4), [0, 0, 1, 1]);
+  assert.deepEqual(pairGroups(5), [0, 0, 1, 1, 1]);
 });
 
 test('shuffle keeps every item and leaves the input untouched', () => {

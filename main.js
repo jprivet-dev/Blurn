@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { LAST_SECONDS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, leftLabel, masked, nextLevel, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
+import { BLUR_DEFAULTS, LAST_SECONDS, LEVELS, autoScope, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, joinsBackslash, leftLabel, masked, nextLevel, pairGroups, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -40,7 +40,8 @@ const BLOCK_SELECTOR = [
 ].join(', ');
 const SENTENCE_UNITS = 'p, li, .line';
 const SENTENCE_END = /[.!?…]["'»)\]]*\s/;
-const SENTENCE_MIN_WORDS = 7;
+const SENTENCE_MIN_WORDS = 12;
+const VERSE = 'p > .line';
 
 const range = (from, to, step = 1) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, index) => from + index * step);
 const SIZE_LIMITS = { textSize: [80, 200], siteSize: [80, 150] };
@@ -53,6 +54,7 @@ const TAG_FREE = 1;
 const TAG_FONT_MIN = 0.6;
 const TAG_FADE = 400;
 const TAG_ZOOM = 0.6;
+const DOTS_BLINK = 400;
 const SCROLL_VALUES = range(1, 10);
 const FOLLOW_VALUES = ['underline', 'text', 'zoom'];
 const HIGHLIGHT_LABELS = { yellow: 'Jaune', green: 'Vert', orange: 'Orange', pink: 'Rose', blue: 'Bleu' };
@@ -106,7 +108,7 @@ const validators = {
   wordFollow: (v) => FOLLOW_VALUES.includes(v),
   snapBack: isBoolean,
   tagStyle: isBoolean,
-  levelAuto: isBoolean,
+  reciting: isBoolean,
   blurAll: isBoolean,
   blurBold: isBoolean,
   blurInvert: isBoolean,
@@ -116,12 +118,12 @@ const validators = {
 
 const DEFAULTS = {
   source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, disableNumbers: true, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, sentences: true, sessionMinutes: 3,
-  levelAuto: true, blurAll: false, blurBold: false, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
+  reciting: false, ...LEVELS.at(-1).rule,
   customRule: null,
 };
 const CARD_KEYS = ['source', 'slot', 'recent', 'cards', 'mode'];
-const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
-const BLUR_RESET = ['levelAuto', ...BLUR_KEYS, 'excludeComments', 'excludeHeadings', 'excludeMath', 'disableNumbers', 'codeLines'];
+const BLUR_KEYS = Object.keys(BLUR_DEFAULTS);
+const BLUR_RESET = ['reciting', ...BLUR_KEYS, 'excludeComments', 'excludeHeadings', 'excludeMath', 'disableNumbers', 'codeLines'];
 const RENDER_KEYS = ['lines', 'excludeComments', 'excludeHeadings', 'excludeMath', 'disableNumbers'];
 
 function load() {
@@ -145,7 +147,7 @@ function load() {
   const loaded = Object.fromEntries(
     Object.entries(DEFAULTS).map(([key, value]) => [key, structuredClone(validators[key](saved?.[key]) ? saved[key] : value)]),
   );
-  if (loaded.levelAuto) for (const key of BLUR_KEYS) loaded[key] = DEFAULTS[key];
+  if (saved?.levelAuto) for (const key of BLUR_KEYS) loaded[key] = DEFAULTS[key];
   if (loaded.slot > loaded.cards.length) loaded.slot = 0;
   loaded.recent = loaded.recent.filter(({ source, slot }) => source !== 'custom' || loaded.cards[slot - 1]);
   const slug = new URLSearchParams(location.search).get('ex');
@@ -267,11 +269,21 @@ function joinElisions(nodes) {
   });
 }
 
+function joinBackslashes(nodes) {
+  nodes.slice(1, -1).forEach((node, index) => {
+    const [previous, next] = [nodes[index], nodes[index + 2]];
+    if (node.data !== '\\' || !node.parentElement.closest('pre') || !joinsBackslash(previous.data, next.data)) return;
+    previous.data += node.data;
+    node.data = '';
+  });
+}
+
 function wrapWords(root) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
   while (walker.nextNode()) if (!walker.currentNode.parentElement.closest('button, select')) nodes.push(walker.currentNode);
   joinElisions(nodes);
+  joinBackslashes(nodes);
   for (const node of nodes) {
     const fragment = document.createDocumentFragment();
     for (const { segment, isWordLike } of wordSegments(node.data, !state.excludeMath, Boolean(node.parentElement.closest('pre, code')))) {
@@ -338,6 +350,12 @@ function zonedWords() {
   return [...output.querySelectorAll('.word')].filter((word) => wordSet.has(word) && inBlur(word));
 }
 
+function applyScopes() {
+  const cells = Map.groupBy(zonedWords(), (word) => word.closest('td'));
+  const tableCells = Map.groupBy(cells, ([cell]) => cell?.closest('table'));
+  for (const { table, applyScope } of tableEntries) applyScope((tableCells.get(table) ?? []).map(([, own]) => own.length));
+}
+
 const isBold = (word) => Boolean(word.closest('strong'));
 
 function zonedBlocks(zoned = zonedWords()) {
@@ -356,10 +374,13 @@ function maskedWords(blocks, rule) {
   });
 }
 
-function levelMasks(zoned) {
+function levelWords(zoned) {
   const blocks = zonedBlocks(zoned);
-  return LEVELS.map(({ rule }) => new Set(maskedWords(blocks, { ...state, ...rule })));
+  return LEVELS.map(({ rule }) => maskedWords(blocks, { ...state, ...rule }));
 }
+
+const targetWords = (zoned) => levelWords(zoned).slice(0, currentPreset() + 1);
+const levelMasks = (zoned) => targetWords(zoned).map((own) => new Set(own));
 
 function levelsByUnit(zoned) {
   const masks = levelMasks(zoned);
@@ -371,7 +392,7 @@ const levelOf = (word) => autoLevels.get(unitOf(word)) ?? 0;
 function progressOf(game) {
   if (!game.length) return 0;
   const foundShare = (own) => own.filter(isFound).length / own.length;
-  if (!state.levelAuto) return Math.round(foundShare(game) * 100);
+  if (!isLearning()) return Math.round(foundShare(game) * 100);
   const zoned = zonedWords();
   const levels = levelsByUnit(zoned);
   const played = Map.groupBy(game, unitOf);
@@ -383,14 +404,13 @@ function progressOf(game) {
   return Math.round(done / zoned.length * 100);
 }
 
+const chosenWords = (zoned = zonedWords()) => maskedWords(zonedBlocks(zoned), state);
+
 function blurredWords() {
+  if (!isLearning()) return chosenWords();
   const zoned = zonedWords();
-  if (state.levelAuto) {
-    const masks = levelMasks(zoned);
-    return zoned.filter((word) => masks[levelOf(word)].has(word));
-  }
-  const hidden = new Set(maskedWords(zonedBlocks(zoned), state));
-  return zoned.filter((word) => hidden.has(word));
+  const masks = levelMasks(zoned);
+  return zoned.filter((word) => masks[levelOf(word)].has(word));
 }
 
 function blursNothing(rule) {
@@ -401,31 +421,38 @@ function gameWords() {
   const zoned = zonedWords();
   if (state.tagAll) return zoned;
   const blurred = new Set(blurredWords());
-  const isRead = (word) => (state.levelAuto ? levelOf(word) === 0 : blursNothing(state));
+  const learning = isLearning();
+  const isRead = (word) => (learning ? levelOf(word) === 0 : blursNothing(state));
   return zoned.filter((word) => blurred.has(word) || isRead(word));
 }
 
 function applyBlur(game = gameWords()) {
-  const hidden = new Set(blurredWords());
   const playing = output.classList.contains('playing');
+  const hidden = new Set(playing ? blurredWords() : chosenWords());
   const current = playing && nextToFind(game);
   nextWord = playing ? current : game[0];
   for (const word of words) {
     word.classList.toggle('blurred', hidden.has(word) && !isFound(word));
     word.classList.toggle('current', word === current);
   }
-  showRecited();
+  showChecks(current);
   revealInBox(current);
   placeUnderline();
   showZoom();
 }
 
-function showRecited() {
-  const reciting = state.levelAuto || currentPreset() === RECITE_LEVEL;
-  const entryWords = Map.groupBy(zonedWords(), (word) => entryOf.get(blockOf.get(word)) ?? entryOf.get(word.closest('.table-card')));
+function showChecks(current) {
+  const learning = isLearning();
+  const stepOf = (word) => (learning ? unitOf(word) : word);
+  const repeated = learning && current ? unitOf(current) : null;
+  const zoned = zonedWords();
+  const unfinished = new Set(zoned.filter((word) => !isFound(word)).map(stepOf));
+  const entryWords = Map.groupBy(zoned, (word) => entryOf.get(blockOf.get(word)) ?? entryOf.get(word.closest('.table-card')));
   for (const entry of blockEntries) {
-    const recited = reciting && entryWords.get(entry)?.every((word) => isFound(word) && !isMissed(word));
-    entry.button.classList.toggle('recited', Boolean(recited));
+    const own = entryWords.get(entry) ?? [];
+    const recited = (learning || state.reciting) && own.length > 0 && own.every((word) => !isMissed(word) && !unfinished.has(stepOf(word)));
+    entry.button.classList.toggle('recited', recited);
+    entry.button.classList.toggle('repeated', own.some((word) => unitOf(word) === repeated));
   }
 }
 
@@ -573,7 +600,13 @@ function placeUnderline() {
 }
 
 const collator = new Intl.Collator('fr', { numeric: true });
-const SCOPE_LABELS = { cell: 'Cellule', column: 'Colonne', row: 'Ligne' };
+const AUTO_SCOPE = 'auto';
+const SCOPES = {
+  [AUTO_SCOPE]: { label: 'Auto', iconName: 'wand-magic-sparkles', hint: 'Une colonne cochée : Colonne. Plusieurs : Cellule, ou Ligne si une cellule dépasse 7 mots.' },
+  cell: { label: 'Cellule', iconName: 'blur-cell', hint: 'Flouter des cellules entières, ligne par ligne.' },
+  column: { label: 'Colonne', iconName: 'blur-column', hint: 'Flouter mot par mot, de haut en bas.' },
+  row: { label: 'Ligne', iconName: 'blur-row', hint: 'Flouter mot par mot, de gauche à droite.' },
+};
 const icon = (name, size = 16) =>
   `<svg width="${size}" height="${size}" fill="currentColor" class="icon" aria-hidden="true"><use href="vendor/icons.svg#${name}"/></svg>`;
 
@@ -705,29 +738,47 @@ function scrollToEnd(element) {
   scrollTo({ top: scrollY + element.getBoundingClientRect().bottom - root.clientHeight + padding });
 }
 
+const SECOND_HALF = { name: 'Moitié 2', hint: '1 mot sur 2 flouté, à partir du 1er', why: 'L\'autre moitié à trouver', rule: { ...BLUR_DEFAULTS, blurEvery: 2 } };
 const BLUR_PRESETS = [
-  { name: 'Lire', hint: 'Rien de flouté', why: 'Parfait pour débuter !', rule: {} },
-  { name: 'Moitié 1', hint: '1 mot sur 2 flouté, à partir du 2ème', why: 'La moitié pour s\'aider', rule: { blurEvery: 2, blurStart: 1 } },
-  { name: 'Réciter', hint: 'Tout flouté', why: 'Le grand défi !', rule: { blurAll: true } },
-  { name: 'Moitié 2', hint: '1 mot sur 2 flouté, à partir du 1er', why: 'L\'autre moitié à trouver', rule: { blurEvery: 2 } },
-  { name: 'Mots en gras', hint: 'Mots en gras floutés', why: 'Retenir les mots clés', rule: { blurBold: true } },
-].map(({ rule, ...preset }) => ({ ...preset, rule: Object.fromEntries(BLUR_KEYS.map((key) => [key, rule[key] ?? DEFAULTS[key]])) }));
-const RECITE_LEVEL = 2;
-const LEVELS = BLUR_PRESETS.slice(0, RECITE_LEVEL + 1);
-const AUTO = 'auto';
-const AUTO_MODE = { name: 'Auto (Lire → Réciter)', why: 'Monter sans erreur' };
+  ...LEVELS,
+  SECOND_HALF,
+  { name: 'Mots en gras', hint: 'Mots en gras floutés', why: 'Retenir les mots clés', rule: { ...BLUR_DEFAULTS, blurBold: true } },
+];
+const STAR = 'star';
 const presetOf = (index) => BLUR_PRESETS[index] ?? { name: 'Personnalisé', hint: 'Réglage personnalisé', why: 'Fait sur mesure', rule: state.customRule };
 const currentPreset = () => {
   const current = effectiveRule(state);
   return BLUR_PRESETS.findIndex(({ rule }) => BLUR_KEYS.every((key) => current[key] === rule[key]));
 };
+const isLearning = () => !state.reciting && Boolean(LEVELS[currentPreset()]);
 
 const span = (className, textContent = '') => Object.assign(document.createElement('span'), { className, textContent });
+
+const upAndDown = (from, to) => [from, Object.assign(span('mx-1'), { innerHTML: `${icon('arrows-left-right', '1em')}<span class="visually-hidden"> à </span>` }), to];
+
+const muted = (textContent) => span('fw-normal text-body-tertiary', textContent);
+
+function levelLines(preset, current) {
+  if (state.reciting) return [span('badge rounded-pill d-inline-flex px-2 py-1 text-bg-success bg-opacity-100', 'Réciter')];
+  const { name, why } = presetOf(preset);
+  if (!LEVELS[preset]) return [name, why];
+  return [infoTag('Apprendre', current > 0 ? upAndDown(LEVELS[0].name, name) : name, 'text-bg-warning bg-opacity-100', 'bg-secondary-subtle text-body'), why];
+}
+
+function levelNumber(current) {
+  if (state.reciting) return [muted('D\'une traite')];
+  if (current === -1) return ['Perso'];
+  return current === 0 ? [muted('Niveau '), '1'] : [muted('Niv. auto '), ...upAndDown(1, current + 1)];
+}
+
+function showReached(steps, count, level) {
+  if (steps.childElementCount !== count) steps.replaceChildren(...Array.from({ length: count }, () => span('rounded-pill')));
+  [...steps.children].forEach((step, index) => step.classList.toggle('reached', index <= level));
+}
 
 function levelBar(onPick) {
   let order = [];
   let current = 0;
-  const muted = (textContent) => span('fw-normal text-body-tertiary', textContent);
   const bar = Object.assign(document.createElement('div'), { className: 'word-levels' });
   const [easier, harder] = [['Plus facile', -1, '−'], ['Plus dur', 1, '+']].map(([label, step, sign]) => {
     const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-levels-end', title: label, innerHTML: `<span aria-hidden="true">Aa</span><small aria-hidden="true">${sign}</small>` });
@@ -747,25 +798,27 @@ function levelBar(onPick) {
   harder.insertAdjacentHTML('beforebegin', icon('star', 56));
   const star = harder.previousElementSibling;
   const show = (playable) => {
-    const auto = state.levelAuto;
+    const { reciting } = state;
     const preset = currentPreset();
-    const { name, why } = auto ? AUTO_MODE : presetOf(preset);
     const zoned = zonedWords();
-    const blocks = zonedBlocks(zoned);
-    order = [...usefulLevels(LEVELS.map(({ rule }) => maskedWords(blocks, { ...state, ...rule }))), AUTO];
-    current = order.indexOf(auto ? AUTO : preset);
+    order = [...usefulLevels(levelWords(zoned)), STAR];
+    current = order.indexOf(reciting ? STAR : preset);
     if (zoned.length && LEVELS[preset] && current === -1) return onPick(0);
-    number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), auto ? `1 → ${current}` : `${current + 1} / ${order.length - 1}`]));
-    share.replaceChildren(muted('Flou '), auto ? 'auto' : `${blurRate(zoned.length, blurredWords().length)} %`);
-    if (steps.childElementCount !== order.length) steps.replaceChildren(...order.map(() => span('rounded-pill')));
-    [...steps.children].forEach((step, index) => step.classList.toggle('reached', index <= current));
-    const lines = playable ? [name, why] : [NO_WORD];
-    if (label.textContent !== lines.join('')) label.replaceChildren(...lines.map((line) => span('text-truncate', line)));
+    const rate = blurRate(zoned.length, chosenWords(zoned).length);
+    number.replaceChildren(...levelNumber(current));
+    share.replaceChildren(muted('Flou '), `${rate} %`);
+    showReached(steps, order.length, current);
+    const rows = (playable ? levelLines(preset, current) : [NO_WORD]).map((line) => {
+      const row = span('text-truncate');
+      row.append(line);
+      return row;
+    });
+    if (label.textContent !== rows.map((row) => row.textContent).join('')) label.replaceChildren(...rows);
     label.classList.toggle('text-body-tertiary', playable);
     label.classList.toggle('text-danger', !playable);
     easier.disabled = current <= 0;
-    harder.classList.toggle('d-none', auto);
-    star.classList.toggle('d-none', !auto);
+    harder.classList.toggle('d-none', reciting);
+    star.classList.toggle('d-none', !reciting);
   };
   return { bar, show };
 }
@@ -820,7 +873,7 @@ function addWordTags() {
   const clearBlur = roundButton('xmark', 'Arrêter et tout afficher');
   const alignButton = roundButton('crosshairs', 'Réaligner sur le mot à trouver');
   const goButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn word-go flex-column gap-1 px-0 w-100 h-100 fs-4 lh-1', innerHTML: `<span class="d-inline-flex align-items-center gap-2">${icon('rocket', 20)}<span class="go-text">Go</span></span><span class="go-pause"></span>` });
-  const levels = levelBar((level) => (level === AUTO ? startAuto() : applyPreset(level)));
+  const levels = levelBar((level) => (level === STAR ? pickStar() : applyPreset(level)));
   presets.append(levels.bar, goButton);
   let complete = false;
   const failed = new Set();
@@ -833,6 +886,24 @@ function addWordTags() {
   progress.setAttribute('aria-valuemin', 0);
   progress.setAttribute('aria-valuemax', 100);
   progress.append(progressBar);
+  const dots = Object.assign(document.createElement('div'), { className: 'level-dots position-absolute bottom-100 start-50 translate-middle-x gap-2 mb-1 px-2 py-1 rounded-pill pe-none', hidden: true });
+  dots.setAttribute('aria-hidden', 'true');
+  const blinkDots = () => {
+    if (reducedMotion.matches) return;
+    dots.animate({ '--back': ['var(--level)', 'var(--bs-body-bg)'], '--front': ['var(--bs-body-bg)', 'var(--level)'] }, { duration: DOTS_BLINK, iterations: 2 });
+  };
+  let shown = {};
+  const showDots = (word) => {
+    dots.hidden = !word;
+    const { unit, level } = shown;
+    shown = word ? { unit: unitOf(word), level: levelOf(word) } : {};
+    if (!word) return;
+    const zoned = zonedWords();
+    const steps = usefulLevels(targetWords(zoned));
+    showReached(dots, steps.length, steps.indexOf(shown.level));
+    dots.classList.toggle('failed', zoned.some((item) => isMissed(item) && unitOf(item) === shown.unit));
+    if (shown.unit !== unit || shown.level !== level) blinkDots();
+  };
   const showStatus = (words) => {
     const ended = complete && started && words.length > 0;
     const playing = started && !ended;
@@ -855,6 +926,7 @@ function addWordTags() {
     score.hidden = !ended;
     score.classList.toggle('failed', !perfect);
     if (ended) score.style.setProperty('--score', scoreRate(words.length, failed.size));
+    showDots(playing && isLearning() && nextToFind(words));
     if (!playing) levels.show(words.length > 0);
   };
   const showGame = (words, avoid) => {
@@ -867,9 +939,9 @@ function addWordTags() {
   const changeLevel = (word, words) => {
     const unit = unitOf(word);
     const own = words.filter((item) => unitOf(item) === unit);
-    if (!state.levelAuto || !own.every(isFound)) return;
-    const slipped = own.some(isMissed);
-    const level = nextLevel(levelsByUnit(zonedWords()).get(unit), levelOf(word), slipped);
+    if (!isLearning() || !own.every(isFound)) return;
+    const mistakes = own.filter(isMissed).length;
+    const level = nextLevel(levelsByUnit(zonedWords()).get(unit), levelOf(word), mistakes);
     if (level === undefined) return;
     autoLevels.set(unit, level);
     for (const item of own) item.classList.remove('found', 'missed');
@@ -891,6 +963,7 @@ function addWordTags() {
     alignZone(words[0], words);
   };
   const refresh = () => {
+    applyScopes();
     const words = gameWords();
     if (complete && !words.every(isFound)) return restart();
     const current = new Set(words);
@@ -934,6 +1007,7 @@ function addWordTags() {
       showZoom();
       tag.classList.add('wrong');
       showStatus(words);
+      blinkDots();
       return;
     }
     next.classList.add('found');
@@ -957,7 +1031,7 @@ function addWordTags() {
   };
   for (const button of [clearBlur, alignButton]) button.classList.add('tag-action');
   tags.append(zoomFrame, score, presets, list);
-  return { tags, presets, progress, refresh, restart, prepare, restyle: () => cells.forEach(styleTag), actions: [clearBlur, alignButton] };
+  return { tags, presets, progress, dots, refresh, restart, prepare, restyle: () => cells.forEach(styleTag), actions: [clearBlur, alignButton] };
 }
 
 const wordTags = addWordTags();
@@ -965,7 +1039,7 @@ const goPause = wordTags.presets.querySelector('.go-pause');
 const studyBar = studySection.querySelector('.fixed-bottom');
 const pageBar = document.querySelector('main > .fixed-bottom');
 const studyMenu = studyBar.querySelector('.bottom-menu');
-studyMenu.prepend(wordTags.progress);
+studyMenu.prepend(wordTags.dots, wordTags.progress);
 document.getElementById('toc-button').after(...wordTags.actions);
 document.getElementById('controls').before(wordTags.tags);
 
@@ -1047,6 +1121,7 @@ function setBlocksBlur(entries, blurred) {
 function setBlockBlur(entry, blurred) {
   if (blurState(entry) === String(blurred)) return;
   setBlocksBlur([entry], blurred);
+  applyScopes();
   applyBlur();
 }
 
@@ -1373,12 +1448,18 @@ function addRowPicker(table, rows) {
   return picker;
 }
 
+function tableMark(innerHTML = '') {
+  const mark = Object.assign(document.createElement('span'), { className: 'table-mark align-self-center lh-1', innerHTML });
+  mark.setAttribute('role', 'img');
+  return mark;
+}
+
 function scopePicker(table, showOptions) {
-  const scopeButtons = Object.entries(SCOPE_LABELS).map(([scope, label]) => {
+  const scopeButtons = Object.entries(SCOPES).map(([scope, { label, iconName }]) => {
     const button = Object.assign(document.createElement('button'), {
       type: 'button',
-      className: 'btn btn-outline-primary d-flex align-items-center justify-content-center gap-2',
-      innerHTML: `${icon(`blur-${scope}`)}${label}`,
+      className: 'btn btn-outline-primary d-flex align-items-center justify-content-center gap-1 gap-sm-2 px-1 px-sm-2',
+      innerHTML: `${icon(iconName)}${label}`,
     });
     button.addEventListener('click', () => {
       setScope(scope);
@@ -1386,21 +1467,35 @@ function scopePicker(table, showOptions) {
     });
     return { scope, button };
   });
+  const scopeHint = Object.assign(document.createElement('div'), { className: 'small text-body-secondary mt-1' });
   const setScope = (current) => {
-    table.dataset.blurScope = current;
+    table.dataset.scopeChoice = current;
+    scopeHint.textContent = SCOPES[current].hint;
     for (const { scope, button } of scopeButtons) {
       button.classList.toggle('active', scope === current);
       button.setAttribute('aria-pressed', scope === current);
     }
     showOptions();
   };
+  const scopeMark = tableMark();
+  const applyScope = (counts) => {
+    const { scopeChoice } = table.dataset;
+    const auto = scopeChoice === AUTO_SCOPE;
+    const columns = table.querySelectorAll('.blurred-column').length;
+    const scope = auto ? autoScope(columns, counts) : scopeChoice;
+    table.dataset.blurScope = scope;
+    const { label, iconName } = SCOPES[scopeChoice];
+    const applied = auto && columns ? SCOPES[scope] : null;
+    scopeMark.innerHTML = icon(iconName) + (applied ? icon(applied.iconName) : '');
+    showLabel(scopeMark, `Effet de flou : ${label}${applied ? ` (${applied.label})` : ''}`);
+  };
   const scopeGroup = Object.assign(document.createElement('div'), { className: 'btn-group w-100' });
   scopeGroup.setAttribute('role', 'group');
   scopeGroup.setAttribute('aria-label', 'Effet de flou');
   scopeGroup.append(...scopeButtons.map(({ button }) => button));
   const scopeField = document.createElement('div');
-  scopeField.append(Object.assign(document.createElement('div'), { className: 'mb-1', textContent: 'Effet de flou' }), scopeGroup);
-  return { scopeField, setScope };
+  scopeField.append(Object.assign(document.createElement('div'), { className: 'mb-1', textContent: 'Effet de flou' }), scopeGroup, scopeHint);
+  return { scopeField, scopeMark, setScope, applyScope };
 }
 
 function orderPicker(table, { headers, names, original, showRange, showOptions, onReorder }) {
@@ -1514,8 +1609,7 @@ function addTableControls(table, wrapper) {
     reset();
     optionsButton.focus();
   });
-  const linkMark = Object.assign(document.createElement('span'), { className: 'align-self-center lh-1 text-primary', innerHTML: icon('link'), hidden: true });
-  linkMark.setAttribute('role', 'img');
+  const linkMark = Object.assign(tableMark(icon('link')), { hidden: true });
   showLabel(linkMark, 'Tableau lié aux tableaux similaires');
   const showLinked = (linked) => {
     linkMark.hidden = !linked;
@@ -1531,8 +1625,8 @@ function addTableControls(table, wrapper) {
 
   const onReorder = () => shareTable(tableEntry, true);
   const { orderField, getOrder, setOrder, showColumnOptions } = orderPicker(table, { headers, names, original, showRange, showOptions, onReorder });
-  const { scopeField, setScope } = scopePicker(table, showOptions);
-  setScope('cell');
+  const { scopeField, scopeMark, setScope, applyScope } = scopePicker(table, showOptions);
+  setScope(AUTO_SCOPE);
 
   const columnRows = columns.map(({ row }) => row);
   const onOrder = () => {
@@ -1548,7 +1642,7 @@ function addTableControls(table, wrapper) {
 
   const getSettings = () => ({
     ...getOrder(),
-    scope: table.dataset.blurScope,
+    scope: table.dataset.scopeChoice,
     columns: columnOrder().map((column) => {
       const { classList } = headers[column];
       return { column, inactive: classList.contains('inactive-column'), hidden: classList.contains('hidden-column') };
@@ -1573,12 +1667,12 @@ function addTableControls(table, wrapper) {
     applySettings(initialSettings);
     reblur();
   };
-  tableEntries.push(Object.assign(tableEntry, { button: optionsButton, panel, reset, getSettings, applySettings, showLinked }));
+  tableEntries.push(Object.assign(tableEntry, { table, applyScope, button: optionsButton, panel, reset, getSettings, applySettings, showLinked }));
   optionsButton.setAttribute('aria-controls', 'table-options');
   optionsButton.setAttribute('aria-expanded', false);
   optionsButton.addEventListener('click', () => toggleTableOptions(tableEntry));
 
-  addBar(table.parentElement, linkMark, resetButton, ...linesButtons, optionsButton);
+  addBar(table.parentElement, linkMark, scopeMark, resetButton, ...linesButtons, optionsButton);
   const entry = addBlockBlurButton(wrapper);
   columnShows.push(...columns.map(({ show }) => show), showAll, entry.show, showBlurAll, showOptions);
   entry.show = showColumns;
@@ -1679,6 +1773,47 @@ function showResume() {
   )));
 }
 
+function splitSentences(block) {
+  const sentences = [[]];
+  let gap = '';
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node.parentElement.closest(SENTENCE_UNITS) !== block) continue;
+    const word = node.parentElement.closest('.word');
+    if (!word) {
+      gap += node.data;
+      continue;
+    }
+    if (SENTENCE_END.test(gap) && sentences.at(-1).length) sentences.push([]);
+    gap = '';
+    sentences.at(-1).push(word);
+  }
+  return sentences;
+}
+
+function splitStanzas() {
+  const verses = Map.groupBy(words.filter((word) => blockOf.get(word)?.matches(VERSE)), (word) => blockOf.get(word));
+  return [...Map.groupBy(verses.values(), ([word]) => blockOf.get(word).parentElement).values()];
+}
+
+function joinUnits(units, groups) {
+  units.forEach((unit, index) => {
+    const [first] = units[groups.indexOf(groups[index])];
+    for (const word of unit) sentenceOf.set(word, first);
+  });
+}
+
+function groupSentences() {
+  sentenceOf = new Map();
+  for (const block of new Set(blockOf.values())) {
+    if (!block?.matches(SENTENCE_UNITS) || block.matches(VERSE) || block.closest('table')) continue;
+    const sentences = splitSentences(block);
+    joinUnits(sentences, sentenceGroups(sentences.map((sentence) => sentence.length), SENTENCE_MIN_WORDS));
+  }
+  for (const stanza of splitStanzas()) joinUnits(stanza, pairGroups(stanza.length));
+}
+
 function render() {
   closeTableOptions();
   startDemo();
@@ -1719,31 +1854,7 @@ function render() {
     }
   }
   blockOf = new Map(words.map((word) => [word, word.closest('.line, pre') ?? word.parentElement.closest(BLOCK_SELECTOR)]));
-  sentenceOf = new Map();
-  for (const block of new Set(blockOf.values())) {
-    if (!block?.matches(SENTENCE_UNITS) || block.closest('table')) continue;
-    const sentences = [[]];
-    let gap = '';
-    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) {
-      const node = walker.currentNode;
-      if (node.parentElement.closest(SENTENCE_UNITS) !== block) continue;
-      const word = node.parentElement.closest('.word');
-      if (!word) {
-        gap += node.data;
-        continue;
-      }
-      if (SENTENCE_END.test(gap) && sentences.at(-1).length) sentences.push([]);
-      gap = '';
-      sentences.at(-1).push(word);
-    }
-    const groups = sentenceGroups(sentences.map((sentence) => sentence.length), SENTENCE_MIN_WORDS);
-    const firsts = new Map();
-    sentences.forEach((sentence, index) => {
-      if (!firsts.has(groups[index])) firsts.set(groups[index], sentence[0]);
-      for (const word of sentence) sentenceOf.set(word, firsts.get(groups[index]));
-    });
-  }
+  groupSentences();
   for (const block of new Set(blockOf.values())) {
     if (block && block !== output && !block.closest('table')) addBlockBlurButton(block);
   }
@@ -2125,8 +2236,8 @@ const updateRule = (changes) => {
   showBlurRule();
   wordTags.restart();
 };
-const applyPreset = (index) => updateRule({ ...presetOf(index).rule, levelAuto: false });
-const startAuto = () => updateRule({ ...LEVELS[0].rule, levelAuto: true });
+const applyPreset = (index) => updateRule({ ...presetOf(index).rule, reciting: false });
+const pickStar = () => updateRule({ ...LEVELS.at(-1).rule, reciting: true });
 const blurPresets = document.getElementById('blur-presets');
 const presetInputs = [...BLUR_PRESETS.keys(), -1].map((index) => {
   const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: `blur-preset-${index === -1 ? 'custom' : index}`, className: 'btn-check' });
@@ -2134,7 +2245,8 @@ const presetInputs = [...BLUR_PRESETS.keys(), -1].map((index) => {
   button.append(presetOf(index).name);
   const col = Object.assign(document.createElement('div'), { className: 'col-6 col-md-4' });
   col.append(input, button);
-  blurPresets.append(col);
+  if (presetOf(index) === SECOND_HALF) blurPresets.lastElementChild.before(col);
+  else blurPresets.append(col);
   input.addEventListener('change', () => applyPreset(index));
   return input;
 });
@@ -2154,7 +2266,7 @@ bindSwitch(document.getElementById('sentences'), 'sentences', wordTags.restart);
 function showBlurRule() {
   const preset = currentPreset();
   if (preset === -1) state.customRule = Object.fromEntries(BLUR_KEYS.map((key) => [key, state[key]]));
-  for (const input of presetInputs) input.checked = !state.levelAuto && input === presetInputs.at(preset);
+  for (const input of presetInputs) input.checked = !state.reciting && input === presetInputs.at(preset);
   presetInputs.at(-1).disabled = !state.customRule;
   customDot.hidden = preset !== -1;
   for (const [key, input] of Object.entries(blurSelects)) {
@@ -2173,7 +2285,7 @@ function showBlurRule() {
 for (const input of [...Object.values(blurSelects), blurInvert, blurAll]) {
   input.addEventListener('change', () => {
     const values = Object.fromEntries(Object.entries(blurSelects).map(([key, field]) => [key, Number(field.value)]));
-    updateRule({ ...values, blurInvert: blurInvert.checked, blurAll: blurAll.checked, blurBold: false, levelAuto: false });
+    updateRule({ ...values, blurInvert: blurInvert.checked, blurAll: blurAll.checked, blurBold: false, reciting: false });
   });
 }
 
@@ -2686,10 +2798,14 @@ function categoryBadge(category, [color, iconName] = categoryStyle(category)) {
   return badge;
 }
 
-function infoTag(label, value) {
+function infoTag(label, value, labelClass = 'bg-body-secondary text-body-secondary', valueClass = 'bg-primary-subtle text-primary-emphasis') {
   const tag = Object.assign(document.createElement('span'), { className: 'badge rounded-pill d-inline-flex p-0 overflow-hidden' });
-  const part = (textContent, className) => Object.assign(document.createElement('span'), { className: `px-2 py-1 ${className}`, textContent });
-  tag.append(part(label, 'bg-body-secondary text-body-secondary'), ' ', part(value, 'bg-primary-subtle text-primary-emphasis'));
+  const part = (content, className) => {
+    const element = span(`px-2 py-1 ${className}`);
+    element.append(...[content].flat());
+    return element;
+  };
+  tag.append(part(label, labelClass), ' ', part(value, valueClass));
   return tag;
 }
 

@@ -1,3 +1,13 @@
+export const BLUR_DEFAULTS = {
+  blurAll: false, blurBold: false, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
+};
+
+export const LEVELS = [
+  { name: 'Lire', hint: 'Rien de flouté', why: 'Parfait pour débuter !', rule: BLUR_DEFAULTS },
+  { name: 'Moitié 1', hint: '1 mot sur 2 flouté, à partir du 2ème', why: 'Le niveau s\'adapte tout seul', rule: { ...BLUR_DEFAULTS, blurEvery: 2, blurStart: 1 } },
+  { name: 'Tout flou', hint: 'Tout flouté', why: 'Le niveau s\'adapte tout seul', rule: { ...BLUR_DEFAULTS, blurAll: true } },
+];
+
 export function canInvert(rule) {
   const { blurAll, blurStart, blurEnd, blurShortLetters, blurLongLetters, blurShortDigits, blurLongDigits } = rule;
   return !blurAll || [blurStart, blurEnd, blurShortLetters, blurLongLetters, blurShortDigits, blurLongDigits].some((value) => value > 0);
@@ -75,7 +85,7 @@ function joinMath(parts, code) {
   return result;
 }
 
-const NUMBER = String.raw`(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)|\d+)(?:[.,]\d+)*%?`;
+const NUMBER = String.raw`(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)|\d+)(?:[.,]\d+)*(?:[ \u00a0\u202f]?%)?`;
 const OPERATION = new RegExp(String.raw`[+\-−]?${NUMBER}(?:[^\S\n]*[+\-−×÷*/][^\S\n]*${NUMBER})*`, 'gu');
 
 function joinOperations(parts) {
@@ -114,6 +124,10 @@ export function splitElision(before, after) {
   return ELIDED_WORD.test(elision + after) ? elision : '';
 }
 
+export function joinsBackslash(before, after) {
+  return /[\p{L}\p{N}_]$/u.test(before) && /^[\p{L}\p{N}_]{2}/u.test(after);
+}
+
 const TRAILING_NARROW_SPACE = /(?<=[^\u202f])(?=\u202f+$)/;
 
 function splitNarrowSpace({ segment, isWordLike }) {
@@ -131,8 +145,10 @@ export function wordSegments(text, math = false, code = false) {
     const next = parts[i + 1];
     const isPhonetic = parts[i - 2]?.segment === '/' && !parts[i - 3]?.isWordLike && !next?.isWordLike;
     const isFraction = startsWithDigit(previous?.segment) && startsWithDigit(next?.segment);
-    const joinsSlash = part.segment === '/' && previous?.isWordLike && !isPhonetic && !isFraction;
-    const joinsPercent = part.segment === '%' && previous?.isWordLike && startsWithDigit(previous.segment);
+    const joinsPrevious = previous?.isWordLike && (
+      (part.segment === '/' && !isPhonetic && !isFraction)
+      || (part.segment === '\\' && (!next || joinsBackslash(previous.segment, next.segment)))
+      || (part.segment === '%' && startsWithDigit(previous.segment)));
     if (!code && ELISION.test(part.segment) && APOSTROPHE.test(next?.segment)) {
       const spaced = SPACE.test(parts[i + 2]?.segment) && !APOSTROPHE.test(parts[i - 1]?.segment);
       const last = i + (spaced ? 3 : 2);
@@ -141,6 +157,11 @@ export function wordSegments(text, math = false, code = false) {
         i = last;
         continue;
       }
+    }
+    if (!code && part.segment === '%' && SPACE.test(previous?.segment) && result.at(-2)?.isWordLike && startsWithDigit(result.at(-2).segment)) {
+      result.pop();
+      result.at(-1).segment += previous.segment + part.segment;
+      continue;
     }
     let end = i;
     while (PREFIXES.has(parts[end]?.segment)) end++;
@@ -157,7 +178,7 @@ export function wordSegments(text, math = false, code = false) {
     } else if (math && !code && part.segment === '-' && next?.isWordLike && SIGNED.test(next.segment) && !APOSTROPHE.test(parts[i + 2]?.segment)) {
       result.push({ segment: part.segment + next.segment, isWordLike: true });
       i++;
-    } else if (joinsPercent || joinsSlash) {
+    } else if (joinsPrevious) {
       previous.segment += part.segment;
     } else {
       result.push(part);
@@ -302,8 +323,12 @@ export function usefulLevels(blurred) {
   return [...blurred.keys()].filter((index) => index === 0 || isUseful(blurred[index], index));
 }
 
-export function nextLevel(levels, current, failed) {
-  return levels[Math.max(0, levels.indexOf(current) + (failed ? -1 : 1))];
+const STEP_DOWN_MISTAKES = 2;
+
+export function nextLevel(levels, current, mistakes) {
+  const target = levels.at(-1);
+  if (!mistakes) return current === target ? undefined : target;
+  return mistakes < STEP_DOWN_MISTAKES ? current : levels[Math.max(0, levels.indexOf(current) - 1)];
 }
 
 export function sentenceGroups(counts, min) {
@@ -319,6 +344,18 @@ export function sentenceGroups(counts, min) {
     size += count;
   }
   return size < min && group > 0 ? groups.map((value) => Math.min(value, group - 1)) : groups;
+}
+
+const CELL_MAX_WORDS = 7;
+
+export function autoScope(columns, cellCounts) {
+  if (columns === 1) return 'column';
+  return cellCounts.some((count) => count > CELL_MAX_WORDS) ? 'row' : 'cell';
+}
+
+export function pairGroups(count) {
+  const last = Math.max(0, Math.floor(count / 2) - 1);
+  return Array.from({ length: count }, (_, index) => Math.min(Math.floor(index / 2), last));
 }
 
 export function shuffle(items) {
