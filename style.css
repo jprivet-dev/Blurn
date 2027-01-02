@@ -914,6 +914,14 @@ main:not(:has(#session[data-status="running"])) > #session-line {
   background: color-mix(in srgb, var(--bs-emphasis-color) 25%, var(--back));
 }
 
+.level-dots > .reached {
+  background: var(--front);
+}
+
+.level-dots > :not(.reached) {
+  scale: 0.6;
+}
+
 .table-check {
   color: var(--bs-border-color);
   transition: color 0.15s;
@@ -1073,22 +1081,11 @@ main:not(:has(#session[data-status="running"])) > #session-line {
 .word-levels-steps > span {
   flex: 1;
   background: rgba(var(--bs-emphasis-color-rgb), 0.15);
-}
-
-.word-levels-steps > span {
   transition: background-color 0.25s ease-out;
 }
 
 .word-levels-steps > .reached {
   background: var(--bs-warning);
-}
-
-.level-dots > .reached {
-  background: var(--front);
-}
-
-.level-dots > :not(.reached) {
-  scale: 0.6;
 }
 
 .word-levels-steps > :last-child {
