@@ -48,6 +48,7 @@ function joinMath(parts, code) {
   const isBlank = (part) => !part || /^\s+$/.test(part.segment);
   const isLoneEqual = (part, index) => !code && part.segment === '=' && isBlank(parts[index - 1]) && isBlank(parts[index + 1]);
   const isLonePercent = (part, index) => !code && part.segment === '%' && isBlank(parts[index - 1]);
+  const isLoneSlash = (part, index) => !code && part.segment === '/' && isBlank(parts[index - 1]) && isBlank(parts[index + 1]);
   const isSubtraction = (part, index) => !code && part.segment === '-' && SUBTRACTION.test(parts.slice(Math.max(0, index - 2), index + 3).map(({ segment }) => segment).join('').replace(/[\u00a0\u202f]/g, ' '));
   const mathLike = (part) => isMath(part) || (code && /^-+$/.test(part.segment));
   const result = [];
@@ -62,7 +63,7 @@ function joinMath(parts, code) {
       group.push(part);
     } else {
       flush();
-      result.push(isLoneEqual(part, index) || isLonePercent(part, index) || isSubtraction(part, index) ? { ...part, isWordLike: true } : part);
+      result.push(isLoneEqual(part, index) || isLonePercent(part, index) || isLoneSlash(part, index) || isSubtraction(part, index) ? { ...part, isWordLike: true } : part);
     }
   });
   flush();
@@ -117,6 +118,7 @@ export function wordSegments(text, math = false, code = false) {
     const part = parts[i];
     const previous = result.at(-1);
     const next = parts[i + 1];
+    const isPhonetic = parts[i - 2]?.segment === '/' && !parts[i - 3]?.isWordLike && !next?.isWordLike;
     if (!code && ELISION.test(part.segment) && APOSTROPHE.test(next?.segment)) {
       const spaced = SPACE.test(parts[i + 2]?.segment) && !APOSTROPHE.test(parts[i - 1]?.segment);
       const last = i + (spaced ? 3 : 2);
@@ -142,6 +144,8 @@ export function wordSegments(text, math = false, code = false) {
       result.push({ segment: part.segment + next.segment, isWordLike: true });
       i++;
     } else if (part.segment === '%' && previous?.isWordLike && /^\p{N}/u.test(previous.segment)) {
+      previous.segment += part.segment;
+    } else if (part.segment === '/' && previous?.isWordLike && !isPhonetic && !(/^\p{N}/u.test(previous.segment) && /^\p{N}/u.test(next?.segment))) {
       previous.segment += part.segment;
     } else {
       result.push(part);

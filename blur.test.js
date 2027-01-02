@@ -304,6 +304,26 @@ test('wordSegments joins operations made only of numbers and basic operators, sp
   assert.deepEqual(words('$a % 2', true, true), ['$a', '2']);
 });
 
+test('wordSegments keeps a slash with the word on its left, and asks for a lone slash when math is enabled outside code, text unchanged', () => {
+  const words = (text, math = true, code = false) => wordSegments(text, math, code).filter(({ isWordLike }) => isWordLike).map(({ segment }) => segment);
+  const samples = {
+    'var/cache/prod': ['var/', 'cache/', 'prod'],
+    '/var/www/ et ./bin/console': ['var/', 'www/', 'et', 'bin/', 'console'],
+    'https://blurn.fr/app': ['https', 'blurn.fr/', 'app'],
+    'km/h, et/ou': ['km/', 'h', 'et/', 'ou'],
+    'Sons /t/ ou (/ɪd/, /tʃ/)': ['Sons', 't', 'ou', 'ɪd', 'tʃ'],
+    'a / b': ['a', '/', 'b'],
+    'x / 2 + 1': ['x', '/', '2 + 1'],
+    '6 / 2, 6/2, 12/05/2024': ['6 / 2', '6/2', '12/05/2024'],
+  };
+  for (const [text, expected] of Object.entries(samples)) {
+    assert.deepEqual(words(text), expected, text);
+    assert.equal(wordSegments(text, true).map(({ segment }) => segment).join(''), text);
+  }
+  assert.deepEqual(words('var/cache a / b', false), ['var/', 'cache', 'a', 'b']);
+  assert.deepEqual(words('cd var/cache; $a / $b', true, true), ['cd', 'var/', 'cache', '$a', '$b']);
+});
+
 test('scoreRate rounds down, so that 100 means no failed word', () => {
   assert.equal(scoreRate(20, 0), 100);
   assert.equal(scoreRate(20, 2), 90);
