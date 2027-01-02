@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, leftLabel, masked, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
+import { blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, fitsLength, leftLabel, masked, nextLevel, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
 
 test('sessionTime gives the time left and stays within the session', () => {
   const duration = 5 * 60000;
@@ -324,6 +324,16 @@ test('usefulLevels keeps the order whatever the number of blurred words, and dro
 test('usefulLevels drops a level blurring the same words as a higher one, but keeps the first and the last', () => {
   assert.deepEqual(usefulLevels([[], ['a'], ['b'], ['a'], ['a', 'b']]), [0, 2, 3, 4]);
   assert.deepEqual(usefulLevels([[], ['a'], [], ['a'], ['a']]), [0, 4]);
+});
+
+test('nextLevel goes up without a mistake, down with one, never below the first, and ends after the last', () => {
+  assert.equal(nextLevel([0, 1, 2, 3], 0, false), 1);
+  assert.equal(nextLevel([0, 1, 2, 3], 2, true), 1);
+  assert.equal(nextLevel([0, 1, 2, 3], 0, true), 0);
+  assert.equal(nextLevel([0, 1, 2, 3], 3, true), 2);
+  assert.equal(nextLevel([0, 1, 2, 3], 3, false), undefined);
+  assert.equal(nextLevel([0, 3], 0, false), 3);
+  assert.equal(nextLevel([0, 3], 3, true), 0);
 });
 
 test('sentenceGroups joins sentences until a group reaches the minimum, a short last group going to the previous one', () => {

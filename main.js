@@ -2,7 +2,7 @@ import { marked } from './vendor/marked.esm.js';
 import DOMPurify from './vendor/purify.es.mjs';
 import hljs from './vendor/highlight.min.js';
 import confetti from './vendor/confetti.module.mjs';
-import { LAST_SECONDS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, leftLabel, masked, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
+import { LAST_SECONDS, blurRate, canInvert, cardBody, cardInfo, cardPrompt, effectiveRule, firstLine, leftLabel, masked, nextLevel, readingTime, scoreRate, sentenceGroups, sessionTime, shuffle, splitElision, unwrapMarkdown, usefulLevels, webUrl, wordCount, wordSegments } from './blur.js';
 import { examples } from './examples.js';
 
 const STORAGE_KEY = 'blurn';
@@ -106,6 +106,7 @@ const validators = {
   wordFollow: (v) => FOLLOW_VALUES.includes(v),
   snapBack: isBoolean,
   tagStyle: isBoolean,
+  levelAuto: isBoolean,
   blurAll: isBoolean,
   blurBold: isBoolean,
   blurInvert: isBoolean,
@@ -115,11 +116,11 @@ const validators = {
 
 const DEFAULTS = {
   source: 'custom', slot: 0, recent: [], cards: [], mode: 'study', askKind: 'lesson', askLevel: '', theme: null, font: 'roboto', lines: false, highlight: false, highlightColor: 'yellow', excludeComments: true, excludeHeadings: true, excludeMath: false, disableNumbers: true, codeLines: true, textSize: 100, siteSize: 100, autoSize: true, autoMin: 120, autoMinMobile: 100, autoMax: 150, tableAuto: true, tagCount: 6, tagAll: true, scrollLines: 3, wordFollow: 'zoom', snapBack: true, tagStyle: true, sentences: true, sessionMinutes: 3,
-  blurAll: true, blurBold: false, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
+  levelAuto: true, blurAll: false, blurBold: false, blurStart: 0, blurEnd: 0, blurFirst: 0, blurLast: 0, blurEvery: 0, blurInvert: false, blurShortLetters: 0, blurLongLetters: 0, blurShortDigits: 0, blurLongDigits: 0,
   customRule: null,
 };
 const BLUR_KEYS = Object.keys(DEFAULTS).filter((key) => key.startsWith('blur'));
-const BLUR_RESET = [...BLUR_KEYS, 'excludeComments', 'excludeHeadings', 'excludeMath', 'disableNumbers', 'codeLines'];
+const BLUR_RESET = ['levelAuto', ...BLUR_KEYS, 'excludeComments', 'excludeHeadings', 'excludeMath', 'disableNumbers', 'codeLines'];
 const RENDER_KEYS = ['lines', 'excludeComments', 'excludeHeadings', 'excludeMath', 'disableNumbers'];
 
 function load() {
@@ -143,6 +144,7 @@ function load() {
   const loaded = Object.fromEntries(
     Object.entries(DEFAULTS).map(([key, value]) => [key, structuredClone(validators[key](saved?.[key]) ? saved[key] : value)]),
   );
+  if (loaded.levelAuto) for (const key of BLUR_KEYS) loaded[key] = DEFAULTS[key];
   if (loaded.slot > loaded.cards.length) loaded.slot = 0;
   loaded.recent = loaded.recent.filter(({ source, slot }) => source !== 'custom' || loaded.cards[slot - 1]);
   const slug = new URLSearchParams(location.search).get('ex');
@@ -298,6 +300,7 @@ let wordSet = new Set();
 let blockOf = new Map();
 let codeLineOf = new Map();
 let sentenceOf = new Map();
+const autoLevels = new Map();
 let blurButtons = [];
 let blockEntries = [];
 let tableEntries = [];
@@ -352,8 +355,17 @@ function maskedWords(blocks, rule) {
   });
 }
 
+function levelMasks(zoned) {
+  const blocks = zonedBlocks(zoned);
+  return LEVELS.map(({ rule }) => new Set(maskedWords(blocks, { ...state, ...rule })));
+}
+
 function blurredWords() {
   const zoned = zonedWords();
+  if (state.levelAuto) {
+    const masks = levelMasks(zoned);
+    return zoned.filter((word) => masks[autoLevels.get(unitOf(word)) ?? 0].has(word));
+  }
   const hidden = new Set(maskedWords(zonedBlocks(zoned), state));
   return zoned.filter((word) => hidden.has(word));
 }
@@ -363,7 +375,7 @@ function blursNothing(rule) {
 }
 
 function playsAll() {
-  return state.tagAll || blursNothing(state);
+  return state.levelAuto || state.tagAll || blursNothing(state);
 }
 
 function gameWords() {
@@ -594,6 +606,8 @@ const zoneOf = (word) => {
   return block && block !== output ? block : word;
 };
 
+const unitOf = (word) => codeLineOf.get(word) ?? ((state.sentences && sentenceOf.get(word)) || zoneOf(word));
+
 const groupOf = (zone) => {
   if (zone.matches('tr')) return zone.parentElement;
   return zone.matches('h1, h2, h3, h4, h5, h6') ? zone : output;
@@ -658,15 +672,18 @@ function scrollToEnd(element) {
 }
 
 const BLUR_PRESETS = [
-  { name: 'Lire', hint: 'Rien de flouté', why: 'Parfait pour débuter !', rule: { blurAll: false } },
-  { name: 'Moitié 1', hint: '1 mot sur 2 flouté, à partir du 2ème', why: 'La moitié pour s\'aider', rule: { blurAll: false, blurEvery: 2, blurStart: 1 } },
-  { name: 'Moitié 2', hint: '1 mot sur 2 flouté, à partir du 1er', why: 'L\'autre moitié à trouver', rule: { blurAll: false, blurEvery: 2 } },
-  { name: 'Réciter', hint: 'Tout flouté', why: 'Le grand défi !', rule: {} },
-  { name: 'Mots en gras', hint: 'Mots en gras floutés', why: 'Retenir les mots clés', rule: { blurAll: false, blurBold: true } },
+  { name: 'Lire', hint: 'Rien de flouté', why: 'Parfait pour débuter !', rule: {} },
+  { name: 'Moitié 1', hint: '1 mot sur 2 flouté, à partir du 2ème', why: 'La moitié pour s\'aider', rule: { blurEvery: 2, blurStart: 1 } },
+  { name: 'Moitié 2', hint: '1 mot sur 2 flouté, à partir du 1er', why: 'L\'autre moitié à trouver', rule: { blurEvery: 2 } },
+  { name: 'Réciter', hint: 'Tout flouté', why: 'Le grand défi !', rule: { blurAll: true } },
+  { name: 'Auto (Lire → Réciter)', hint: 'Un niveau de plus sans erreur, un de moins sinon', why: 'Monter sans erreur', rule: {} },
+  { name: 'Mots en gras', hint: 'Mots en gras floutés', why: 'Retenir les mots clés', rule: { blurBold: true } },
 ].map(({ rule, ...preset }) => ({ ...preset, rule: Object.fromEntries(BLUR_KEYS.map((key) => [key, rule[key] ?? DEFAULTS[key]])) }));
-const LEVELS = BLUR_PRESETS.slice(0, 4);
+const AUTO_LEVEL = 4;
+const LEVELS = BLUR_PRESETS.slice(0, AUTO_LEVEL);
 const presetOf = (index) => BLUR_PRESETS[index] ?? { name: 'Personnalisé', hint: 'Réglage personnalisé', why: 'Fait sur mesure', rule: state.customRule };
 const currentPreset = () => {
+  if (state.levelAuto) return AUTO_LEVEL;
   const current = effectiveRule(state);
   return BLUR_PRESETS.findIndex(({ rule }) => BLUR_KEYS.every((key) => current[key] === rule[key]));
 };
@@ -701,11 +718,12 @@ function levelBar(onPick) {
     const blocks = zonedBlocks(zoned);
     const blurredBy = (levelRule) => maskedWords(blocks, { ...state, ...levelRule });
     const rate = blurRate(zoned.length, blurredBy(rule).length);
-    order = usefulLevels(LEVELS.map((level) => blurredBy(level.rule)));
+    const auto = preset === AUTO_LEVEL;
+    order = [...usefulLevels(LEVELS.map((level) => blurredBy(level.rule))), AUTO_LEVEL];
     current = order.indexOf(preset);
     if (zoned.length && LEVELS[preset] && current === -1) return onPick(0);
-    number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), `${current + 1} / ${order.length}`]));
-    share.replaceChildren(muted('Flou '), `${rate} %`);
+    number.replaceChildren(...(current === -1 ? ['Perso'] : [muted('Niveau '), auto ? `1 → ${current}` : `${current + 1} / ${order.length - 1}`]));
+    share.replaceChildren(muted('Flou '), auto ? 'auto' : `${rate} %`);
     if (steps.childElementCount !== order.length) steps.replaceChildren(...order.map(() => span('rounded-pill')));
     [...steps.children].forEach((step, index) => step.classList.toggle('reached', index <= current));
     const lines = playable ? [name, why] : [NO_WORD];
@@ -713,10 +731,8 @@ function levelBar(onPick) {
     label.classList.toggle('text-body-tertiary', playable);
     label.classList.toggle('text-danger', !playable);
     easier.disabled = current <= 0;
-    harder.disabled = current === order.length - 1;
-    const full = harder.disabled && rate === 100;
-    harder.classList.toggle('d-none', full);
-    star.classList.toggle('d-none', !full);
+    harder.classList.toggle('d-none', auto);
+    star.classList.toggle('d-none', !auto);
   };
   return { bar, show };
 }
@@ -778,7 +794,6 @@ function addWordTags() {
   const failedOf = (words) => words.filter((word) => failed.has(word)).length;
   const score = Object.assign(document.createElement('div'), { className: 'word-score', hidden: true, innerHTML: '<span class="visually-hidden"> des mots trouvés du premier coup</span>' });
   score.setAttribute('role', 'status');
-  const unitOf = (word) => codeLineOf.get(word) ?? ((state.sentences && sentenceOf.get(word)) || zoneOf(word));
   const progress = Object.assign(document.createElement('div'), { className: 'progress tags-progress' });
   const progressBar = Object.assign(document.createElement('div'), { className: 'progress-bar' });
   progress.setAttribute('role', 'progressbar');
@@ -817,6 +832,26 @@ function addWordTags() {
     fitBar();
     alignZone(nextToFind(words), words);
   };
+  const changeLevel = (word, words) => {
+    const unit = unitOf(word);
+    const own = words.filter((item) => unitOf(item) === unit);
+    if (!state.levelAuto || !own.every(isFound)) return false;
+    const slipped = own.some((item) => item.classList.contains('missed'));
+    const levelWords = levelMasks(words).map((mask) => own.filter((item) => mask.has(item)));
+    const level = nextLevel(usefulLevels(levelWords), autoLevels.get(unit) ?? 0, slipped);
+    if (level === undefined) return false;
+    autoLevels.set(unit, level);
+    for (const item of own) item.classList.remove('found', 'missed');
+    return slipped;
+  };
+  const blinkTags = () => {
+    if (reducedMotion.matches) return;
+    const tint = 'var(--bs-warning)';
+    for (const cell of cells.filter((cell) => cell.textContent && !fading(cell))) {
+      const border = getComputedStyle(cell).borderColor;
+      cell.animate({ borderColor: [tint, border, tint, border], easing: 'step-end' }, 600);
+    }
+  };
   const restart = (align = started) => {
     if (complete) started = false;
     const words = gameWords();
@@ -825,6 +860,7 @@ function addWordTags() {
     list.replaceChildren(...cells);
     tags.style.setProperty('--tag-columns', state.tagCount / 2);
     failed.clear();
+    autoLevels.clear();
     complete = false;
     refresh();
     applyBlur();
@@ -885,8 +921,10 @@ function addWordTags() {
     tag.disabled = true;
     tag.classList.add('right');
     fadeTag(tag, [1, 0]).finished.then(() => clearCell(tag), () => {});
+    const lowered = changeLevel(next, words);
     complete = words.every(isFound);
     showGame(words, cellKey(tag));
+    if (lowered) blinkTags();
     if (complete && !failedOf(words)) celebrate(tags);
   });
   goButton.addEventListener('click', () => {
@@ -2063,7 +2101,7 @@ const updateRule = (changes) => {
   showBlurRule();
   wordTags.restart();
 };
-const applyPreset = (index) => updateRule(presetOf(index).rule);
+const applyPreset = (index) => updateRule({ ...presetOf(index).rule, levelAuto: index === AUTO_LEVEL });
 const blurPresets = document.getElementById('blur-presets');
 const presetInputs = [...BLUR_PRESETS.keys(), -1].map((index) => {
   const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'blur-preset', id: `blur-preset-${index === -1 ? 'custom' : index}`, className: 'btn-check' });
@@ -2089,8 +2127,8 @@ bindSwitch(document.getElementById('tag-all'), 'tagAll', wordTags.restart);
 bindSwitch(document.getElementById('sentences'), 'sentences', wordTags.restart);
 
 function openGame() {
-  const moved = currentPreset() !== 0;
-  if (moved) applyPreset(0);
+  const moved = !state.levelAuto;
+  if (moved) applyPreset(AUTO_LEVEL);
   return moved;
 }
 
@@ -2119,6 +2157,7 @@ for (const input of [...Object.values(blurSelects), blurInvert, blurAll]) {
     state.blurInvert = blurInvert.checked;
     state.blurAll = blurAll.checked;
     state.blurBold = false;
+    state.levelAuto = false;
     save();
     showBlurRule();
     wordTags.restart();
