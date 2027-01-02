@@ -882,7 +882,9 @@ function addWordTags() {
   dots.setAttribute('aria-hidden', 'true');
   const showDots = (word) => {
     dots.hidden = !word;
-    if (word) showReached(dots, currentPreset() + 1, levelOf(word));
+    if (!word) return;
+    const steps = usefulLevels(levelWords(zonedWords()).slice(0, currentPreset() + 1));
+    showReached(dots, steps.length, steps.indexOf(levelOf(word)));
   };
   const showStatus = (words) => {
     const ended = complete && started && words.length > 0;
